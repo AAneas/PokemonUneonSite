@@ -97,7 +97,7 @@ small{color:var(--mut)}
 const $=id=>document.getElementById(id);
 const COLS=["#ef4444","#ec4899","#8b5cf6","#3b82f6","#06b6d4","#22c55e","#eab308","#f97316","#f5f5f5","#111111"];
 const W=1000,H=625,DUR=800,MAXP=168,cv=$("cv"),g=cv.getContext("2d");cv.width=W;cv.height=H;
-let peer=null,host=null,conns=[],code="",lobby="",myId="me",imgData=null,imgData2=null,imgTy=[],tyL=[],tImg=null,tMask=null,tImg2=null,tMask2=null,domC=null,tp=null,ph=0,am=0,fl=1,sx=1,jn=[],jf=0,ls=0,myc=COLS[0],me={},role=null,pts=[],drawing=false,tool="cible",dtool="cible",opv=null,zc=[0,0],mp=[500,312],mvMode="",mst={},msub="",muntil=0,mrs=0,mfy=false,mnb=false,mvx=0,mvy=0,sliding=false,msl=null,rawP=null,drift=[0,0],slc=null,dv=[0,0],fvx=0,fvy=0,goal=null,gpath=[],gkey="",gts=0,gridObs=null,gridRad=0,gridBlk=null,rzs=[],joined=false,rtry=0,mfa=1,shiny=false,shs=[],nextSpk=0,og1=null,og2=null,olv=-1,olT=0,toastT=0,ra=0,lastF=0,mvis=1,mholes=[],mls=0,mlt=0,autoOn=false,boss=false,nextAuto=0,wasBoss=false,angerT=-9e9,sndOn=true,actx=null;
+let peer=null,host=null,conns=[],code="",lobby="",myId="me",imgData=null,imgData2=null,imgTy=[],tyL=[],tImg=null,tMask=null,tImg2=null,tMask2=null,domC=null,tp=null,ph=0,am=0,fl=1,sx=1,jn=[],jf=0,ls=0,myc=COLS[0],me={},role=null,pts=[],drawing=false,tool="cible",dtool="cible",opv=null,zc=[0,0],mp=[500,312],mvMode="",mst={},msub="",muntil=0,mrs=0,mfy=false,mnb=false,mvx=0,mvy=0,sliding=false,lowA=false,msl=null,rawP=null,drift=[0,0],slc=null,dv=[0,0],fvx=0,fvy=0,goal=null,gpath=[],gkey="",gts=0,gridObs=null,gridRad=0,gridBlk=null,rzs=[],joined=false,rtry=0,mfa=1,shiny=false,shs=[],nextSpk=0,og1=null,og2=null,olv=-1,olT=0,toastT=0,ra=0,lastF=0,mvis=1,mholes=[],mls=0,mlt=0,autoOn=false,boss=false,nextAuto=0,wasBoss=false,angerT=-9e9,sndOn=true,actx=null;
 const sndT={};
 const ghosts=[],last={},fx={},state={},atks=[];
 const ap=(o,p)=>{for(const k in p){if(p[k]===null)delete o[k];else o[k]=p[k]}};
@@ -329,7 +329,7 @@ function end(k,nc){const q={pts:null,fxK:k,fxN:(me.fxN||0)+1,loops:(me.loops||0)
 function check(){const n=pts.length;if(n<4)return;const a=pts[n-2],b=pts[n-1];let poly=null;
  for(let i=0;i<n-3;i++)if(seg(pts[i],pts[i+1],a,b)){poly=pts.slice(i+1);break}
  if(!poly&&n>20&&Math.hypot(pts[0][0]-b[0],pts[0][1]-b[1])<22)poly=pts;
- if(!poly||area(poly)<3000)return;
+ if(!poly||area(poly)<(lowA?300:3000))return;
  end(inside(S().tgt,poly)&&vis()?"ok":"miss");pts=[b];push();return true}
 function xcheck(){const n=pts.length;if(n<2)return;const a=pts[n-2],b=pts[n-1];
  const SS=all().filter(p=>p.presence.role==="p"&&p.peer!==myId&&p.presence.pts&&p.presence.pts.length>=4).map(p=>{const q=p.presence.pts,P=[];for(let i=0;i<q.length;i+=2)P.push([q[i],q[i+1]]);return{id:p.peer,P}});
@@ -376,7 +376,7 @@ function mjAct(p,first){if(dtool==="cible"){const m=mgn(),q=[Math.max(m,Math.min
  if(first)zc=p;const dx=p[0]-zc[0],dy=p[1]-zc[1],d=Math.round(Math.hypot(dx,dy)),x=Math.round(zc[0]),y=Math.round(zc[1]);
  setP({pv:dtool==="zone"?{k:"c",x,y,r:d}:{k:"k",x,y,r:d,d:Math.round(Math.atan2(dy,dx)*180/Math.PI),f:+$("ca").value}})}
 cv.onpointerdown=e=>{if(!role||(role==="p"&&e.button!==0))return;if(role==="p"&&me.en!==undefined&&me.en<=0)return;cv.setPointerCapture(e.pointerId);const p=pos(e);drawing=true;if(role==="mj"){const b_=e.button;dtool=tool==="cible"?(b_===2?"cone":b_===1?"zone":"cible"):tool==="obst"?"obst":(b_===2?(tool==="zone"?"cone":"zone"):tool);msl=null;return mjAct(p,true)}sliding=false;slc=null;dv=[0,0];rawP=p;drift=[0,0];if(pts.length)end("off");pts=[p];push()};
-function addPt(p,f){const l=pts[pts.length-1];if(!l||(!f&&Math.hypot(p[0]-l[0],p[1]-l[1])<8))return;
+function addPt(p,f,dr){const l=pts[pts.length-1];if(!l||(!f&&Math.hypot(p[0]-l[0],p[1]-l[1])<8))return;lowA=!!dr;
  if(iceOn()){const z=zoneAt(p[0],p[1]),ice=z&&z.k==="ice";
   if(sliding){if(ice)return;sliding=false;slc=null}
   else if(ice){const m=Math.hypot(p[0]-l[0],p[1]-l[1]);slc={ux:(p[0]-l[0])/m,uy:(p[1]-l[1])/m,v:150,x:p[0],y:p[1]};sliding=true;pts.push(p);if(pts.length>MAXP)pts.shift();push();if(hazard()){cutMe();return}if(!check()&&S().multi)xcheck();return}}
@@ -385,14 +385,14 @@ function addPt(p,f){const l=pts[pts.length-1];if(!l||(!f&&Math.hypot(p[0]-l[0],p
 function driftTick(){if(role!=="p"||!drawing||!rawP)return;const dt=.03;
  if(slc){slc.v=Math.max(75,slc.v*Math.exp(-dt*.3));slc.x+=slc.ux*slc.v*dt;slc.y+=slc.uy*slc.v*dt;const z=zoneAt(slc.x,slc.y);
   if(!(z&&z.k==="ice")||slc.x<0||slc.x>W||slc.y<0||slc.y>H){slc=null;return}
-  const l=pts[pts.length-1];if(!l||Math.hypot(slc.x-l[0],slc.y-l[1])>=8){pts.push([slc.x,slc.y]);if(pts.length>MAXP)pts.shift();push();if(hazard()){cutMe();return}if(!check()&&S().multi)xcheck()}return}
+  const l=pts[pts.length-1];if(!l||Math.hypot(slc.x-l[0],slc.y-l[1])>=8){pts.push([slc.x,slc.y]);if(pts.length>MAXP)pts.shift();push();lowA=false;if(hazard()){cutMe();return}if(!check()&&S().multi)xcheck()}return}
  const h=[rawP[0]+drift[0],rawP[1]+drift[1]],z=flowOn()?zoneAt(h[0],h[1]):null,inz=z&&z.k==="flow",t_=inz?[z.dx*100,z.dy*100]:[0,0],k=1-Math.exp(-dt*3);
  dv[0]+=(t_[0]-dv[0])*k;dv[1]+=(t_[1]-dv[1])*k;
  if(inz){drift[0]+=dv[0]*dt;drift[1]+=dv[1]*dt}else{const kk=Math.exp(-dt*1.2);drift[0]*=kk;drift[1]*=kk}
  const q=[Math.max(0,Math.min(W,rawP[0]+drift[0])),Math.max(0,Math.min(H,rawP[1]+drift[1]))],l=pts[pts.length-1];let f=false;
  if(l&&Math.hypot(q[0]-l[0],q[1]-l[1])>=1)for(let i=0;i<pts.length-2;i++)if(seg(pts[i],pts[i+1],l,q)){f=true;break}
- addPt(q,f)}
-cv.onpointermove=e=>{if(!drawing)return;const p=pos(e);if(role==="mj")return mjAct(p,false);rawP=p;addPt([Math.max(0,Math.min(W,p[0]+drift[0])),Math.max(0,Math.min(H,p[1]+drift[1]))])};
+ addPt(q,f,true)}
+cv.onpointermove=e=>{if(!drawing)return;const p=pos(e);if(role==="mj")return mjAct(p,false);rawP=p;addPt([Math.max(0,Math.min(W,p[0]+drift[0])),Math.max(0,Math.min(H,p[1]+drift[1]))],false,Math.hypot(drift[0],drift[1])>2)};
 cv.onpointerup=cv.onpointercancel=()=>{
  if(role==="mj"){const a=me.pv;if(drawing&&a){setP({pv:null});if(a.r>12)launch([a])}if(drawing&&opv){const o_=opv[0]==="v"?opv.length>=7:opv[0]==="f"?Math.hypot(opv[3]-opv[1],opv[4]-opv[2])>20:true;if(o_)setP({obs:[...(me.obs||[]),opv.map(x=>typeof x==="number"?Math.round(x):x)].slice(-30)});opv=null}}
  else if(drawing&&pts.length&&!S().test)end("off");drawing=false};
