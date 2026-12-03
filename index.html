@@ -321,6 +321,8 @@ function startClient(){const cd=$("code").value.trim().toUpperCase().replace(/[^
 const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
 const sgn=v=>v>=0,seg=(a,b,c,d)=>sgn(cr(a,b,c))!==sgn(cr(a,b,d))&&sgn(cr(c,d,a))!==sgn(cr(c,d,b));
 const ix=(a,b,c,d)=>{const t=cr(c,d,a)/(cr(c,d,a)-cr(c,d,b));return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
+const sdp=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L)),c=[a[0]+dx*t,a[1]+dy*t];return[Math.hypot(p[0]-c[0],p[1]-c[1]),c]};
+function segHit(a,b,c,d){if(seg(a,b,c,d))return ix(a,b,c,d);let best=null;for(const[p,s1,s2]of[[a,c,d],[b,c,d],[c,a,b],[d,a,b]]){const[dd,q]=sdp(p,s1,s2);if(dd<6&&(!best||dd<best[0]))best=[dd,[(p[0]+q[0])/2,(p[1]+q[1])/2]]}return best&&best[1]}
 const area=p=>Math.abs(p.reduce((s,q,i)=>{const r=p[(i+1)%p.length];return s+q[0]*r[1]-r[0]*q[1]},0))/2;
 function inside(t,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>t[1])!==(p[j][1]>t[1])&&t[0]<(p[j][0]-p[i][0])*(t[1]-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c}
 const vis=()=>(S().vis??1)>=.9;
@@ -329,28 +331,33 @@ function end(k,nc){const q={pts:null,fxK:k,fxN:(me.fxN||0)+1,loops:(me.loops||0)
 function check(){const n=pts.length;if(n<4)return;const a=pts[n-2],b=pts[n-1];let poly=null;
  for(let i=0;i<n-3;i++)if(seg(pts[i],pts[i+1],a,b)){poly=pts.slice(i+1);break}
  if(!poly&&n>20&&Math.hypot(pts[0][0]-b[0],pts[0][1]-b[1])<22)poly=pts;
- if(!poly||area(poly)<(lowA?300:3000))return;
+ if(!poly||area(poly)<(lowA?40:3000))return;
  end(inside(S().tgt,poly)&&vis()?"ok":"miss");pts=[b];push();return true}
 function xcheck(){const n=pts.length;if(n<2)return;const a=pts[n-2],b=pts[n-1];
  const SS=all().filter(p=>p.presence.role==="p"&&p.peer!==myId&&p.presence.pts&&p.presence.pts.length>=4).map(p=>{const q=p.presence.pts,P=[];for(let i=0;i<q.length;i+=2)P.push([q[i],q[i+1]]);return{id:p.peer,P}});
  SS.push({id:myId,P:pts});
- let nc=null;for(const o of SS){if(o.id===myId)continue;for(let j=0;j<o.P.length-1;j++)if(seg(a,b,o.P[j],o.P[j+1])){nc={id:o.id,j,pt:ix(a,b,o.P[j],o.P[j+1])};break}if(nc)break}
+ let nc=null;for(const o of SS){if(o.id===myId)continue;for(let j=0;j<o.P.length-1;j++){const h=segHit(a,b,o.P[j],o.P[j+1]);if(h){nc={id:o.id,j,pt:h};break}}if(nc)break}
  if(!nc)return;
- const E=[];for(let u=0;u<SS.length;u++)for(let v=u+1;v<SS.length;v++){const A=SS[u].P,B=SS[v].P;
-  for(let i=0;i<A.length-1;i++){if(SS[u].id===myId&&i===n-2)continue;for(let j=0;j<B.length-1;j++){if(SS[v].id===myId&&j===n-2)continue;if(seg(A[i],A[i+1],B[j],B[j+1]))E.push({u:SS[u].id,v:SS[v].id,iu:i,iv:j,pt:ix(A[i],A[i+1],B[j],B[j+1])})}}}
+ const E0=[];for(let u=0;u<SS.length;u++)for(let v=u+1;v<SS.length;v++){const A=SS[u].P,B=SS[v].P;
+  for(let i=0;i<A.length-1;i++)for(let j=0;j<B.length-1;j++){const h=segHit(A[i],A[i+1],B[j],B[j+1]);if(h)E0.push({u:SS[u].id,v:SS[v].id,iu:i,iv:j,pt:h,cr:seg(A[i],A[i+1],B[j],B[j+1]),nc:(SS[u].id===myId&&i===n-2)||(SS[v].id===myId&&j===n-2)})}}
+ // contacts contigus (un trait qui longe un autre) = un seul contact ; le contact en cours est écarté avec son groupe
+ E0.sort((x,y)=>x.u<y.u?-1:x.u>y.u?1:x.v<y.v?-1:x.v>y.v?1:x.iu-y.iu);
+ const E=[];let cur=null,last=null;for(const e of E0){if(cur&&cur.u===e.u&&cur.v===e.v&&Math.abs(e.iu-last.iu)<=3&&Math.abs(e.iv-last.iv)<=3){if(e.cr&&!cur.cr){e.nc=e.nc||cur.nc;cur=e;E[E.length-1]=e}else if(e.nc)cur.nc=true;last=e}else{cur=e;last=e;E.push(e)}}
+ for(let i=E.length-1;i>=0;i--)if(E[i].nc)E.splice(i,1);
  const mi=e=>e.u===myId?e.iu:e.v===myId?e.iv:-1;E.sort((x,y)=>mi(y)-mi(x));
- const prev={};prev[myId]=null;const qu=[myId];while(qu.length&&!(nc.id in prev)){const c=qu.shift();for(const e of E){const o=e.u===c?e.v:e.v===c?e.u:null;if(o!==null&&!(o in prev)){prev[o]=[c,e];qu.push(o)}}}
- if(!(nc.id in prev))return;
- const path=[];for(let c=nc.id;prev[c];c=prev[c][0])path.push([prev[c][0],c,prev[c][1]]);path.reverse();
  const SP=id=>SS.find(o=>o.id===id).P,idx=(e,id)=>id===e.u?e.iu:e.iv;
  const walk=(P,i0,p0,i1,p1)=>{const o=[p0];if(i0<i1)for(let k=i0+1;k<=i1;k++)o.push(P[k]);else if(i0>i1)for(let k=i0;k>i1;k--)o.push(P[k]);o.push(p1);return o};
- const X=nc.pt,last=path[path.length-1],first=path[0];
- let poly=walk(SP(nc.id),nc.j,X,idx(last[2],nc.id),last[2].pt);
- for(let m=path.length-1;m>=1;m--){const nd=path[m][0];poly=poly.concat(walk(SP(nd),idx(path[m][2],nd),path[m][2].pt,idx(path[m-1][2],nd),path[m-1][2].pt))}
- poly=poly.concat(walk(pts,idx(first[2],myId),first[2].pt,n-2,X));
- if(area(poly)<3000)return;
- const k=inside(S().tgt,poly)&&vis()?"ok":"miss";
- end(k);pts=[b];push();if(host&&host.open)new Set(path.map(p=>p[1])).forEach(id=>host.send({t:"cl",q:id,k}))}
+ for(let tr=0;tr<10;tr++){
+  const prev={};prev[myId]=null;const qu=[myId];while(qu.length&&!(nc.id in prev)){const c=qu.shift();for(const e of E){const o=e.u===c?e.v:e.v===c?e.u:null;if(o!==null&&!(o in prev)){prev[o]=[c,e];qu.push(o)}}}
+  if(!(nc.id in prev))return;
+  const path=[];for(let c=nc.id;prev[c];c=prev[c][0])path.push([prev[c][0],c,prev[c][1]]);path.reverse();
+  const X=nc.pt,last=path[path.length-1],first=path[0];
+  let poly=walk(SP(nc.id),nc.j,X,idx(last[2],nc.id),last[2].pt);
+  for(let m=path.length-1;m>=1;m--){const nd=path[m][0];poly=poly.concat(walk(SP(nd),idx(path[m][2],nd),path[m][2].pt,idx(path[m-1][2],nd),path[m-1][2].pt))}
+  poly=poly.concat(walk(pts,idx(first[2],myId),first[2].pt,n-2,X));
+  if(area(poly)>=40){const k=inside(S().tgt,poly)&&vis()?"ok":"miss";
+   end(k);pts=[b];push();if(host&&host.open)new Set(path.map(p=>p[1])).forEach(id=>host.send({t:"cl",q:id,k}));return}
+  E.splice(E.indexOf(first[2]),1)}}
 function onT(x,y,s){if((s.vis??1)<.9)return false;const T=s.tgt,sz=s.isz||130,[im,mk]=curI();
  if(!im||!mk)return Math.hypot(x-T[0],y-T[1])<sz*.26;
  const k=Math.min(sz/im.naturalWidth,sz/im.naturalHeight);let u=Math.floor((x-T[0])/k+mk.width/2);const v=Math.floor((y-T[1])/k+mk.height/2);
@@ -361,7 +368,7 @@ function hit(x,y,s,now){if(onT(x,y,s))return true;for(const o of s.obs||[]){if(!
 function hazard(){const s=S(),now=performance.now();for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[i-1]||a,n=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/6)||1;
  for(let j=1;j<=n;j++)if(hit(b[0]+(a[0]-b[0])*j/n,b[1]+(a[1]-b[1])*j/n,s,now))return true}return false}
 function comp(){const ps=all().filter(p=>p.presence.role==="p"&&p.presence.pts&&p.presence.pts.length>=4).map(p=>({id:p.peer,pts:p.presence.pts}));
- const links=(A,B)=>{for(let i=0;i<A.length-3;i+=2)for(let j=0;j<B.length-3;j+=2)if(seg([A[i],A[i+1]],[A[i+2],A[i+3]],[B[j],B[j+1]],[B[j+2],B[j+3]]))return true;return false};
+ const links=(A,B)=>{for(let i=0;i<A.length-3;i+=2)for(let j=0;j<B.length-3;j+=2)if(segHit([A[i],A[i+1]],[A[i+2],A[i+3]],[B[j],B[j+1]],[B[j+2],B[j+3]]))return true;return false};
  const seen=new Set([myId]),q=[myId],out=[];while(q.length){const a=ps.find(p=>p.id===q.shift());if(!a)continue;for(const b of ps)if(!seen.has(b.id)&&links(a.pts,b.pts)){seen.add(b.id);q.push(b.id);out.push(b.id)}}return out}
 function cutMe(){const ids=S().multi?comp():[];end("cut");drawing=false;if(host&&host.open)ids.forEach(q=>host.send({t:"cx",q}))}
 const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
@@ -485,7 +492,7 @@ function drawAtk(a,q,T){const[zc,fc,fk,ov]=style(a),sh=r=>{g.beginPath();if(a.k=
  g.globalAlpha=1}
 function junctions(ps){const out=[];for(let a=0;a<ps.length;a++)for(let b=a+1;b<ps.length;b++){const A=ps[a].pts,B=ps[b].pts;
  for(let i=0;i<A.length-3;i+=2){const p1=[A[i],A[i+1]],p2=[A[i+2],A[i+3]];
-  for(let j=0;j<B.length-3;j+=2){const q1=[B[j],B[j+1]],q2=[B[j+2],B[j+3]];if(seg(p1,p2,q1,q2))out.push([ix(p1,p2,q1,q2),ps[a].c,ps[b].c])}}}return out}
+  for(let j=0;j<B.length-3;j+=2){const q1=[B[j],B[j+1]],q2=[B[j+2],B[j+3]];{const h=segHit(p1,p2,q1,q2);if(h&&!out.some(o=>o[1]===ps[a].c&&o[2]===ps[b].c&&Math.hypot(o[0][0]-h[0],o[0][1]-h[1])<16))out.push([h,ps[a].c,ps[b].c])}}}}return out}
 const OBL={r:{plaine:"🌿 Buisson",eau:"🪸 Corail",ville:"🧯 Borne à incendie"},t:{neige:"⛄ Bonhomme de neige",desert:"🌵 Cactus",ville:"🚦 Feu tricolore",grotte:"⛰️ Stalagmite",volcan:"⛰️ Stalagmite"},v:{volcan:"🌋 Rivière de lave",neige:"🧊 Rivière gelée",eau:"🌊 Courant"},p:{volcan:"🌋 Flaque de lave",neige:"🧊 Flaque gelée",eau:"🌀 Courant circulaire"}},OBD={r:"🪨 Rocher",f:"🚧 Clôture",t:"🌳 Arbre",v:"🏞️ Rivière",p:"💧 Flaque"};
 function obLabels(bd){for(const o of $("ok").options)o.textContent=(OBL[o.value]||{})[bd]||OBD[o.value]}
 const sdr=(x,y,i)=>((x*13+y*7+i*37)%100)/100;
