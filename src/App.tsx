@@ -288,7 +288,38 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
             <h2>Rejoindre une table</h2>
             <form onSubmit={joinTable}>
               <label htmlFor="invite-code">Code d'invitation</label>
-              <input id="invite-code" value={inviteCode} onChange={(event) => setInviteCode(event.target.value.toUpperCase())} required maxLength={8} />
+              <div className="invite-input-wrapper">
+                <input
+                  id="invite-code"
+                  value={inviteCode}
+                  onChange={(event) => setInviteCode(event.target.value.toUpperCase())}
+                  required
+                  maxLength={8}
+                  placeholder="ABC123"
+                />
+                <button
+                  type="button"
+                  className="paste-btn"
+                  title="Coller et rejoindre"
+                  aria-label="Coller et rejoindre"
+                  onClick={async () => {
+                    try {
+                      const text = await navigator.clipboard.readText();
+                      const cleaned = text.trim().toUpperCase().slice(0, 8);
+                      setInviteCode(cleaned);
+                      if (cleaned.length === 8) {
+                        // Auto-submit after paste if code looks complete
+                        const form = document.getElementById('invite-code')?.closest('form');
+                        if (form) form.requestSubmit();
+                      }
+                    } catch {
+                      setError("Impossible de lire le presse-papiers.");
+                    }
+                  }}
+                >
+                  📝
+                </button>
+              </div>
               <button className="secondary" type="submit" disabled={loading}>Rejoindre</button>
             </form>
           </article>
