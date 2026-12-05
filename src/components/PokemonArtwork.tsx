@@ -5,7 +5,7 @@ export type ArtworkVariant = "normal" | "shiny" | "alternate" | "shinyAlternate"
 
 function extractDriveFileId(url: string | null): string | null {
   if (!url) return null;
-  const match = url.match(/\/d\/([^/]+)/) ?? url.match(/[?&]id=([^&]+)/);
+  const match = url.match(/\/d\/([^/]+)/) ?? url.match(/[?&]id=([^&]+)/) ?? url.match(/id=([^&]+)/);
   return match ? match[1] : null;
 }
 
