@@ -295,7 +295,6 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
                   onChange={(event) => setInviteCode(event.target.value.toUpperCase())}
                   required
                   maxLength={8}
-                  placeholder="ABC123"
                 />
                 <button
                   type="button"
@@ -307,11 +306,9 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
                       const text = await navigator.clipboard.readText();
                       const cleaned = text.trim().toUpperCase().slice(0, 8);
                       setInviteCode(cleaned);
-                      if (cleaned.length === 8) {
-                        // Auto-submit after paste if code looks complete
-                        const form = document.getElementById('invite-code')?.closest('form');
-                        if (form) form.requestSubmit();
-                      }
+                      // Submit the form after paste (same as clicking Rejoindre)
+                      const form = document.getElementById('invite-code')?.closest('form');
+                      if (form) form.requestSubmit();
                     } catch {
                       setError("Impossible de lire le presse-papiers.");
                     }
