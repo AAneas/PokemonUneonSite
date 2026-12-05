@@ -1,0 +1,66 @@
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  pseudonyme text unique not null,
+  display_name text not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.tables (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  invite_code text unique not null,
+  owner_id uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.table_memberships (
+  table_id uuid not null references public.tables(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  role text not null check (role in ('mj', 'joueur')),
+  created_at timestamptz not null default now(),
+  primary key (table_id, user_id)
+);
+
+alter table public.profiles enable row level security;
+alter table public.tables enable row level security;
+alter table public.table_memberships enable row level security;
+
+create policy "Profiles are readable by authenticated users"
+  on public.profiles for select to authenticated using (true);
+
+create policy "Users can insert their own profile"
+  on public.profiles for insert to authenticated with check (auth.uid() = id);
+
+create policy "Users can update their own profile"
+  on public.profiles for update to authenticated using (auth.uid() = id)
+  with check (auth.uid() = id);
+
+create policy "Table members can read tables"
+  on public.tables for select to authenticated
+  using (exists (
+    select 1 from public.table_memberships m
+    where m.table_id = tables.id and m.user_id = auth.uid()
+  ));
+
+create policy "Authenticated users can create tables"
+  on public.tables for insert to authenticated
+  with check (auth.uid() = owner_id);
+
+create policy "Owners and masters can update tables"
+  on public.tables for update to authenticated
+  using (exists (
+    select 1 from public.table_memberships m
+    where m.table_id = tables.id and m.user_id = auth.uid() and m.role = 'mj'
+  ));
+
+create policy "Members can read memberships"
+  on public.table_memberships for select to authenticated
+  using (exists (
+    select 1 from public.table_memberships own
+    where own.table_id = table_memberships.table_id and own.user_id = auth.uid()
+  ));
+
+create policy "Users can create their own membership"
+  on public.table_memberships for insert to authenticated
+  with check (auth.uid() = user_id);
