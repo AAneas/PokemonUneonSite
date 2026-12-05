@@ -33,6 +33,7 @@ function artworkSources(pokemon: PokemonEntry, variant: ArtworkVariant): { local
     shinyAlternate: { local: images.shinyAlternateLocalFile, drive: images.shinyAlternateDrive },
   }[variant];
 
+  // Always prefer drive URLs when available; only use local in dev as last resort
   const local = isProd ? null : getLocalUrl(sourceByVariant.local);
   const drive = sourceByVariant.drive;
 
