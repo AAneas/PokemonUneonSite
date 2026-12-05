@@ -76,7 +76,7 @@ export function PokemonArtwork({
       src={imageUrl}
       alt={pokemon.nameFr}
       loading="lazy"
-      crossorigin="anonymous"
+      crossOrigin="anonymous"
       onError={() => setFailedUrls((prev) => new Set(prev).add(imageUrl))}
     />
   );
