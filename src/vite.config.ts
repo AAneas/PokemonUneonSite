@@ -1,0 +1,67 @@
+import { defineConfig } from "vitest/config";
+import react from "@vitejs/plugin-react";
+import { createReadStream, existsSync } from "node:fs";
+import { extname, isAbsolute, relative, resolve, sep } from "node:path";
+
+const localPokemonAssets = resolve(
+  process.env.POKEMON_ASSETS_DIR ?? resolve(process.cwd(), "..", "Pokémon Uneon", "Pokémon"),
+);
+const contentTypes: Record<string, string> = {
+  ".gif": "image/gif",
+  ".jpeg": "image/jpeg",
+  ".jpg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+};
+
+export default defineConfig({
+  plugins: [
+    react(),
+    {
+      name: "local-pokemon-artwork",
+      configureServer(server) {
+        server.middlewares.use((request, response, next) => {
+          const url = request.url ?? "/";
+          const assetPrefix = "/pokemon-assets/";
+          if (!url.startsWith(assetPrefix)) {
+            next();
+            return;
+          }
+
+          let requestedPath: string;
+          try {
+            requestedPath = decodeURIComponent(new URL(url, "http://localhost").pathname.slice(assetPrefix.length));
+          } catch {
+            response.statusCode = 400;
+            response.end("Invalid asset path");
+            return;
+          }
+          const filePath = resolve(localPokemonAssets, requestedPath);
+          const relativePath = relative(localPokemonAssets, filePath);
+          if (relativePath === ".." || relativePath.startsWith(`..${sep}`) || isAbsolute(relativePath)) {
+            response.statusCode = 400;
+            response.end("Invalid asset path");
+            return;
+          }
+          if (!existsSync(filePath)) {
+            response.statusCode = 404;
+            response.end();
+            return;
+          }
+          response.setHeader("Content-Type", contentTypes[extname(filePath).toLowerCase()] ?? "application/octet-stream");
+          response.setHeader("Cache-Control", "public, max-age=3600");
+          createReadStream(filePath).on("error", next).pipe(response);
+        });
+      },
+    },
+  ],
+  base: "/PokemonUneonSite/",
+  build: {
+    outDir: "docs",
+    emptyOutDir: true,
+  },
+  test: {
+    environment: "jsdom",
+    setupFiles: "./src/testSetup.ts",
+  },
+});
