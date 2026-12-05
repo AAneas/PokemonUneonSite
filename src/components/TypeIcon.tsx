@@ -1,0 +1,41 @@
+const TYPE_ICON_URLS: Record<string, string> = {
+  Normal: "https://www.pokepedia.fr/images/b/bf/Miniature_Type_Normal_EV.png",
+  Combat: "https://www.pokepedia.fr/images/9/96/Miniature_Type_Combat_EV.png",
+  Vol: "https://www.pokepedia.fr/images/9/99/Miniature_Type_Vol_EV.png",
+  Poison: "https://www.pokepedia.fr/images/1/1c/Miniature_Type_Poison_EV.png",
+  Sol: "https://www.pokepedia.fr/images/4/40/Miniature_Type_Sol_EV.png",
+  Roche: "https://www.pokepedia.fr/images/f/fe/Miniature_Type_Roche_EV.png",
+  Insecte: "https://www.pokepedia.fr/images/a/a9/Miniature_Type_Insecte_EV.png",
+  Spectre: "https://www.pokepedia.fr/images/4/43/Miniature_Type_Spectre_EV.png",
+  Acier: "https://www.pokepedia.fr/images/2/27/Miniature_Type_Acier_EV.png",
+  Feu: "https://www.pokepedia.fr/images/c/c7/Miniature_Type_Feu_EV.png",
+  Eau: "https://www.pokepedia.fr/images/3/3d/Miniature_Type_Eau_EV.png",
+  Plante: "https://www.pokepedia.fr/images/d/d9/Miniature_Type_Plante_EV.png",
+  Électrique: "https://www.pokepedia.fr/images/6/6d/Miniature_Type_%C3%89lectrik_EV.png",
+  Psy: "https://www.pokepedia.fr/images/8/81/Miniature_Type_Psy_EV.png",
+  Glace: "https://www.pokepedia.fr/images/e/e7/Miniature_Type_Glace_EV.png",
+  Dragon: "https://www.pokepedia.fr/images/3/3d/Miniature_Type_Dragon_EV.png",
+  Ténèbres: "https://www.pokepedia.fr/images/b/bc/Miniature_Type_T%C3%A9n%C3%A8bres_EV.png",
+  Fée: "https://www.pokepedia.fr/images/5/58/Miniature_Type_F%C3%A9e_EV.png",
+  Divin: "https://www.pokepedia.fr/images/0/0f/Miniature_Type_Inconnu_EV.png",
+  Inconnu: "https://www.pokepedia.fr/images/0/0f/Miniature_Type_Inconnu_EV.png",
+};
+
+const UNKNOWN_TYPE_ICON = TYPE_ICON_URLS.Inconnu;
+
+export function getTypeLabel(type: string, isMaster: boolean): string {
+  return type === "Divin" && !isMaster ? "Inconnu" : type;
+}
+
+export function TypeIcon({ type, isMaster = false }: { type: string; isMaster?: boolean }) {
+  const label = getTypeLabel(type, isMaster);
+  return (
+    <img
+      className="pokemon-type-icon"
+      src={TYPE_ICON_URLS[type] ?? UNKNOWN_TYPE_ICON}
+      alt=""
+      title={label}
+      aria-hidden="true"
+    />
+  );
+}
