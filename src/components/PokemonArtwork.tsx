@@ -3,25 +3,21 @@ import type { PokemonEntry } from "../types/pokemon";
 
 export type ArtworkVariant = "normal" | "shiny" | "alternate" | "shinyAlternate";
 
-function driveImageUrl(url: string | null): string | null {
-  if (!url) return null;
-  const match = url.match(/\/d\/([^/]+)/) ?? url.match(/[?&]id=([^&]+)/);
-  return match ? `https://drive.google.com/thumbnail?id=${match[1]}&sz=w500` : url;
-}
-
 function artworkSources(pokemon: PokemonEntry, variant: ArtworkVariant): [string | null, string | null] {
   const { images } = pokemon;
+  const isProd = import.meta.env.PROD;
+
   const sourceByVariant = {
-    normal: [images.localFile, images.drive],
-    shiny: [images.shinyLocalFile, images.shinyDrive],
-    alternate: [images.alternateLocalFile, images.alternateDrive],
-    shinyAlternate: [images.shinyAlternateLocalFile, images.shinyAlternateDrive],
+    normal: isProd ? [images.drive, images.localFile] : [images.localFile, images.drive],
+    shiny: isProd ? [images.shinyDrive, images.shinyLocalFile] : [images.shinyLocalFile, images.shinyDrive],
+    alternate: isProd ? [images.alternateDrive, images.alternateLocalFile] : [images.alternateLocalFile, images.alternateDrive],
+    shinyAlternate: isProd ? [images.shinyAlternateDrive, images.shinyAlternateLocalFile] : [images.shinyAlternateLocalFile, images.shinyAlternateDrive],
   }[variant];
 
-  const [localFile, driveFile] = sourceByVariant;
+  const [first, second] = sourceByVariant;
   return [
-    localFile ? `/pokemon-assets/${encodeURIComponent(localFile)}` : null,
-    driveImageUrl(driveFile),
+    first ? (first.startsWith("http") ? first : `/pokemon-assets/${encodeURIComponent(first)}`) : null,
+    second ? (second.startsWith("http") ? second : `/pokemon-assets/${encodeURIComponent(second)}`) : null,
   ];
 }
 
