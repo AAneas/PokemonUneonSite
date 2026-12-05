@@ -8,7 +8,7 @@ import type { PokemonEntry } from "./types/pokemon";
 const pokedex = pokemonData as PokemonEntry[];
 const PAGE_SIZE = 40;
 const STAT_LABELS = ["PV", "Attaque", "Défense", "Att. spéciale", "Déf. spéciale", "Vitesse"];
-const MASTER_ONLY_HABITAT = /Ville que l'on crée\s*:\s*Hameau De Lait|Échange avec Crystal|Repère Team des Teams\s*:\s*Repère φ2 \(Phi-deux\)/i;
+const MASTER_ONLY_HABITAT = /Ville que l'on crée\s*:\s*Hameau De Lait|Échange avec Crystal|Repère Team des Teams\s*:\s*Repère φ2 \(Phi-deux\)|Colonnes Lances?/i;
 const ENCOUNTER_METHODS = ["Hautes Herbes", "Visible", "De jour", "De nuit", "Dans l'eau"];
 const HABITAT_EMOJIS: Record<string, string> = {
   "Bourg Saint Fines-Herbes": "🌿",
@@ -37,8 +37,18 @@ const HABITAT_EMOJIS: Record<string, string> = {
   "Monde distorsion": "🌀",
 };
 const HABITAT_ZONE_ORDER = Object.keys(HABITAT_EMOJIS);
+const HIDDEN_FROM_PLAYERS = new Set([
+  "Mew clône raté",
+  "Méga-Mew clône raté",
+  "Ogerpon+Pêchaminus",
+  "Zygarde+Dracaufeu",
+  "Zygarde+Mewtwo",
+  "Zygarde+Xerneas",
+  "Zygarde+Xerneas+Yveltal",
+  "Zygarde+Yveltal",
+]);
 const MAX_BASE_STAT = pokedex.reduce(
-  (maximum, pokemon) => Math.max(maximum, ...(pokemon.baseStats ?? []), ...pokemon.alternateBaseStats.flat()),
+  (maximum, pokemon) => pokemon.nameFr === "Cadavroc" ? maximum : Math.max(maximum, ...(pokemon.baseStats ?? []), ...pokemon.alternateBaseStats.flat()),
   0,
 );
 
@@ -54,7 +64,7 @@ function habitatLines(pokemon: PokemonEntry, isMaster: boolean): string[] {
   const habitats = pokemon.habitat
     .split(/,|\r?\n/)
     .map((habitat) => habitat.trim())
-    .filter((habitat) => habitat && (isMaster || (!MASTER_ONLY_HABITAT.test(habitat) && !/casino/i.test(habitat))));
+    .filter((habitat) => habitat && (isMaster || (!MASTER_ONLY_HABITAT.test(habitat) && !/casino/i.test(habitat) && !/monde distorsion/i.test(habitat))));
   return habitats
     .map((habitat) => isMaster
       ? habitat
@@ -64,6 +74,7 @@ function habitatLines(pokemon: PokemonEntry, isMaster: boolean): string[] {
 
 function visibleHabitatEntries(pokemon: PokemonEntry, isMaster: boolean): Array<{ zone: string; methods: string[] }> {
   return pokemon.habitats.flatMap(({ zone, encounters }) => {
+    if (!isMaster && zone === "Monde distorsion") return [];
     const visibleEncounters = encounters.filter((encounter) =>
       isMaster || (!encounter.postGame && !encounter.casino),
     );
@@ -235,8 +246,8 @@ function PokemonDetails({ pokemon, isMaster }: { pokemon: PokemonEntry | null; i
         {pokemon.nameEn && <p className="pokemon-name-en">{pokemon.nameEn}</p>}
         <TypeIcons types={pokemon.types} isMaster={isMaster} className="detail-types" />
       </div>
-      {pokemon.ability && <p><b>Talent :</b> <a href={talentUrl(pokemon.ability)} target="_blank" rel="noreferrer">{pokemon.ability}</a></p>}
-      {pokemon.starterAbility && <p><b>Talent de départ :</b> <a href={talentUrl(pokemon.starterAbility)} target="_blank" rel="noreferrer">{pokemon.starterAbility}</a></p>}
+      {pokemon.ability && <p><b>Talent :</b> <a href={talentUrl(pokemon.ability)} target="_blank" rel="noreferrer">{pokemon.ability}</a>{isMaster && pokemon.starterAbility && <> · <b>Si Pokémon de départ :</b> <a href={talentUrl(pokemon.starterAbility)} target="_blank" rel="noreferrer">{pokemon.starterAbility}</a></>}</p>}
+      {!pokemon.ability && isMaster && pokemon.starterAbility && <p><b>Si Pokémon de départ :</b> <a href={talentUrl(pokemon.starterAbility)} target="_blank" rel="noreferrer">{pokemon.starterAbility}</a></p>}
       {pokemon.evolution && <p><b>Évolution :</b> {pokemon.evolution}</p>}
       {pokemon.movement && <p><b>Déplacement :</b> {pokemon.movement}</p>}
       {pokemon.description && <p><b>Information :</b> {pokemon.description}</p>}
@@ -308,7 +319,7 @@ function PokemonDetails({ pokemon, isMaster }: { pokemon: PokemonEntry | null; i
                 <div className="pokemon-stat" key={STAT_LABELS[index]}>
                   <span>{STAT_LABELS[index]}</span>
                   <b>{value}</b>
-                  <span className="pokemon-stat-bar"><i style={{ width: `${Math.min(100, value / MAX_BASE_STAT * 100)}%` }} /></span>
+                  <span className="pokemon-stat-bar"><i style={{ width: `${Math.min(100, value / (pokemon.nameFr === "Cadavroc" ? 320 : MAX_BASE_STAT) * 100)}%` }} /></span>
                   <strong className="pokemon-level-stat" aria-label={`${STAT_LABELS[index]} au niveau ${level}`}>{statsAtLevel[index]}</strong>
                 </div>
               ))}
@@ -332,7 +343,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
   const [selected, setSelected] = useState<PokemonEntry | null>(null);
 
   const availablePokemon = useMemo(
-    () => pokedex.filter((pokemon) => masterView || pokemon.category !== "sinnoh"),
+    () => pokedex.filter((pokemon) => masterView || (pokemon.category !== "sinnoh" && !HIDDEN_FROM_PLAYERS.has(pokemon.nameFr))),
     [masterView],
   );
   const categoryPokemon = useMemo(
@@ -354,7 +365,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
   }, [categoryPokemon, query, typeFilter]);
   const allHabitats = useMemo(
     () => HABITAT_ZONE_ORDER.filter((zone) =>
-      categoryPokemon.some((pokemon) => visibleHabitatEntries(pokemon, masterView).some((habitat) => habitat.zone === zone)),
+      zone === "Bourg Saint Fines-Herbes" || categoryPokemon.some((pokemon) => visibleHabitatEntries(pokemon, masterView).some((habitat) => habitat.zone === zone)),
     ),
     [categoryPokemon, masterView],
   );
@@ -431,8 +442,9 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
             aria-label={`Passer au thème ${darkTheme ? "clair" : "sombre"}`}
             aria-pressed={darkTheme}
             onClick={() => setDarkTheme((current) => !current)}
+            title={darkTheme ? "Thème sombre" : "Thème clair"}
           >
-            {darkTheme ? "🔅" : "🌛"}
+            {darkTheme ? "🌛" : "🔅"}
           </button>
           <button className="secondary" type="button" onClick={onBack}>Retour aux tables</button>
         </div>
@@ -493,13 +505,13 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
                 ) : pageItems.length ? (
                   <div className="pokemon-list">
                     {pageItems.map((pokemon) => (
-                      <button
-                        className={`pokemon-row${selected?.id === pokemon.id ? " selected" : ""}`}
-                        key={pokemon.id}
-                        type="button"
-                        onClick={() => setSelected(pokemon)}
-                      >
-                        <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" />
+                          <button
+                            className={`pokemon-row${selected?.id === pokemon.id ? " selected" : ""}`}
+                            key={pokemon.id}
+                            type="button"
+                            onClick={() => setSelected(pokemon)}
+                          >
+                            <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" />
                         <span className="pokemon-list-name">
                           <strong>{pokemon.nameFr}</strong>
                           <small>{pokemon.nameEn ?? "Nom anglais non renseigné"} · {pokemon.id}</small>
@@ -548,15 +560,17 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
                       const methods = visibleHabitatEntries(pokemon, masterView)
                         .find((entry) => entry.zone === activeHabitat)?.methods ?? [];
                       return (
-                        <button
-                          className={`pokemon-row${selected?.id === pokemon.id ? " selected" : ""}`}
-                          key={pokemon.id}
-                          type="button"
-                          onClick={() => setSelected(pokemon)}
-                        >
-                          <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" />
-                          <span className="pokemon-list-name">
+                          <button
+                            className={`pokemon-row${selected?.id === pokemon.id ? " selected" : ""}`}
+                            key={pokemon.id}
+                            type="button"
+                            title={methods.join(" · ")}
+                            onClick={() => setSelected(pokemon)}
+                          >
+                            <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" />
+                            <span className="pokemon-list-name">
                             <strong>{pokemon.nameFr}</strong>
+                            <small>{pokemon.nameEn}</small>
                             <small>{pokemon.id}</small>
                             {methods.length > 0 && <small>{methods.join(" · ")}</small>}
                           </span>
