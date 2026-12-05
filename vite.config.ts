@@ -56,6 +56,10 @@ export default defineConfig({
     },
   ],
   base: "/PokemonUneonSite/",
+  build: {
+    outDir: "docs",
+    emptyOutDir: true,
+  },
   test: {
     environment: "jsdom",
     setupFiles: "./src/testSetup.ts",
