@@ -1,28 +1,47 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import type { PokemonEntry } from "../types/pokemon";
 
 export type ArtworkVariant = "normal" | "shiny" | "alternate" | "shinyAlternate";
 
-function artworkSources(pokemon: PokemonEntry, variant: ArtworkVariant): [string | null, string | null] {
+function extractDriveFileId(url: string | null): string | null {
+  if (!url) return null;
+  const match = url.match(/\/d\/([^/]+)/) ?? url.match(/[?&]id=([^&]+)/);
+  return match ? match[1] : null;
+}
+
+function buildDriveUrls(fileId: string | null): string[] {
+  if (!fileId) return [];
+  return [
+    `https://drive.google.com/thumbnail?id=${fileId}&sz=w500`,
+    `https://lh3.googleusercontent.com/d/${fileId}=s500`,
+    `https://drive.google.com/uc?export=view&id=${fileId}`,
+  ];
+}
+
+function getLocalUrl(localFile: string | null): string | null {
+  return localFile ? `/pokemon-assets/${encodeURIComponent(localFile)}` : null;
+}
+
+function artworkSources(pokemon: PokemonEntry, variant: ArtworkVariant): { local: string | null; drive: string | null } {
   const { images } = pokemon;
   const isProd = import.meta.env.PROD;
 
   const sourceByVariant = {
-    normal: isProd ? [images.drive, images.localFile] : [images.localFile, images.drive],
-    shiny: isProd ? [images.shinyDrive, images.shinyLocalFile] : [images.shinyLocalFile, images.shinyDrive],
-    alternate: isProd ? [images.alternateDrive, images.alternateLocalFile] : [images.alternateLocalFile, images.alternateDrive],
-    shinyAlternate: isProd ? [images.shinyAlternateDrive, images.shinyAlternateLocalFile] : [images.shinyAlternateLocalFile, images.shinyAlternateDrive],
+    normal: { local: images.localFile, drive: images.drive },
+    shiny: { local: images.shinyLocalFile, drive: images.shinyDrive },
+    alternate: { local: images.alternateLocalFile, drive: images.alternateDrive },
+    shinyAlternate: { local: images.shinyAlternateLocalFile, drive: images.shinyAlternateDrive },
   }[variant];
 
-  const [first, second] = sourceByVariant;
-  return [
-    first ? (first.startsWith("http") ? first : `/pokemon-assets/${encodeURIComponent(first)}`) : null,
-    second ? (second.startsWith("http") ? second : `/pokemon-assets/${encodeURIComponent(second)}`) : null,
-  ];
+  const local = isProd ? null : getLocalUrl(sourceByVariant.local);
+  const drive = sourceByVariant.drive;
+
+  return { local, drive };
 }
 
 export function hasArtworkVariant(pokemon: PokemonEntry, variant: ArtworkVariant): boolean {
-  return artworkSources(pokemon, variant).some(Boolean);
+  const { local, drive } = artworkSources(pokemon, variant);
+  return Boolean(local || drive);
 }
 
 export function PokemonArtwork({
@@ -34,13 +53,18 @@ export function PokemonArtwork({
   className?: string;
   variant?: ArtworkVariant;
 }) {
-  const [localUrl, remoteUrl] = artworkSources(pokemon, variant);
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const imageUrl = failedUrl === remoteUrl && remoteUrl
-    ? null
-    : failedUrl === localUrl && localUrl
-      ? remoteUrl
-      : localUrl ?? remoteUrl;
+  const { local, drive } = artworkSources(pokemon, variant);
+  const driveFileId = useMemo(() => extractDriveFileId(drive), [drive]);
+  const driveUrls = useMemo(() => buildDriveUrls(driveFileId), [driveFileId]);
+  const [failedUrls, setFailedUrls] = useState<Set<string>>(new Set());
+
+  // Build complete fallback chain: Drive thumbnail → lh3 direct → uc?export=view → local (dev)
+  const fallbackChain = useMemo(() => [
+    ...driveUrls,
+    local,
+  ].filter(Boolean) as string[], [driveUrls, local]);
+
+  const imageUrl = fallbackChain.find((url) => !failedUrls.has(url)) ?? null;
 
   if (!imageUrl) {
     return <span className={`pokemon-art-placeholder ${className ?? ""}`} aria-hidden="true">?</span>;
@@ -52,7 +76,8 @@ export function PokemonArtwork({
       src={imageUrl}
       alt={pokemon.nameFr}
       loading="lazy"
-      onError={() => setFailedUrl(imageUrl)}
+      crossorigin="anonymous"
+      onError={() => setFailedUrls((prev) => new Set(prev).add(imageUrl))}
     />
   );
 }
