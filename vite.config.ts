@@ -55,7 +55,7 @@ export default defineConfig({
       },
     },
   ],
-  base: "/",
+  base: "/PokemonUneonSite/",
   test: {
     environment: "jsdom",
     setupFiles: "./src/testSetup.ts",
