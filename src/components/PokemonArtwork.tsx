@@ -12,9 +12,8 @@ function extractDriveFileId(url: string | null): string | null {
 function buildDriveUrls(fileId: string | null): string[] {
   if (!fileId) return [];
   return [
-    `https://drive.google.com/thumbnail?id=${fileId}&sz=w500`,
-    `https://lh3.googleusercontent.com/d/${fileId}=s500`,
-    `https://drive.google.com/uc?export=view&id=${fileId}`,
+    `https://lh3.googleusercontent.com/d/${fileId}`,
+    `https://drive.google.com/thumbnail?id=${fileId}&sz=w800`,
   ];
 }
 

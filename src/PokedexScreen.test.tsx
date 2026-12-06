@@ -147,10 +147,10 @@ describe("PokedexScreen", () => {
     expect(screen.getByRole("button", { name: /^Sinnoh/ })).toBeInTheDocument();
 
     const themeButton = screen.getByRole("button", { name: "Passer au thème sombre" });
-    expect(themeButton).toHaveTextContent("🌛");
+    expect(themeButton).toHaveTextContent("🔅");
     fireEvent.click(themeButton);
     expect(container.querySelector(".pokedex-page")).toHaveClass("theme-dark");
-    expect(screen.getByRole("button", { name: "Passer au thème clair" })).toHaveTextContent("🔅");
+    expect(screen.getByRole("button", { name: "Passer au thème clair" })).toHaveTextContent("🌛");
 
     fireEvent.click(screen.getByRole("button", { name: "Passer en vue Joueur" }));
     expect(screen.queryByRole("button", { name: /^Sinnoh/ })).not.toBeInTheDocument();

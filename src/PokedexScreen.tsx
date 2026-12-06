@@ -341,7 +341,6 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
   const [habitatQuery, setHabitatQuery] = useState("");
   const [selectedHabitat, setSelectedHabitat] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
-  const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<PokemonEntry | null>(null);
 
   const availablePokemon = useMemo(
@@ -374,20 +373,21 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
 
   const habitatSearchResults = useMemo(() => {
     const search = normalize(habitatQuery.trim());
-    if (!search) return { pokemon: categoryPokemon, habitats: allHabitats };
-    const pokemonResults = categoryPokemon.filter((pokemon) =>
-      (typeFilter === "all" || pokemon.types.includes(typeFilter))
-      && [pokemon.nameFr, pokemon.nameEn ?? "", pokemon.id, pokemon.sourceId]
+    if (!search) return { pokemon: habitatPokemon, habitats: allHabitats };
+    // Search Pokémon within the selected habitat first
+    const pokemonResults = habitatPokemon.filter((pokemon) =>
+      [pokemon.nameFr, pokemon.nameEn ?? "", pokemon.id, pokemon.sourceId]
         .some((value) => normalize(value).includes(search)),
     );
     if (pokemonResults.length > 0) {
       return { pokemon: pokemonResults, habitats: allHabitats };
     }
+    // No Pokémon results in selected habitat → filter habitats
     const habitatMatches = allHabitats.filter((zone) => normalize(zone).includes(search));
     return { pokemon: categoryPokemon.filter((pokemon) =>
       visibleHabitatEntries(pokemon, masterView).some((h) => habitatMatches.includes(h.zone))),
       habitats: habitatMatches };
-  }, [categoryPokemon, habitatQuery, typeFilter, masterView, allHabitats]);
+  }, [habitatPokemon, habitatQuery, typeFilter, masterView, allHabitats, categoryPokemon]);
 
   const habitatPokemon = categoryPokemon.filter((pokemon) =>
     (typeFilter === "all" || pokemon.types.includes(typeFilter))
@@ -398,8 +398,6 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
     : view === "habitats"
       ? habitatPokemon
       : filtered;
-  const pageCount = Math.ceil(visibleItems.length / PAGE_SIZE);
-  const pageItems = visibleItems.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   function changeCategory(value: Category) {
     setCategory(value);
@@ -527,41 +525,34 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
             )}
             <TypeFilter types={types} value={typeFilter} isMaster={masterView} onChange={changeType} />
           </div>
-          {view === "pokedex" ? (
-            <div className="pokedex-layout">
-              <section className="pokedex-list-panel panel" aria-label="Résultats du Pokédex">
-                <div className="pokedex-result-count">{filtered.length} Pokémon</div>
-                {category === "official" ? (
-                  <p className="empty">Les données officielles ne sont pas importées.</p>
-                ) : pageItems.length ? (
-                  <div className="pokemon-list">
-                    {pageItems.map((pokemon) => (
-                          <button
-                            className={`pokemon-row${selected?.id === pokemon.id ? " selected" : ""}`}
-                            key={pokemon.id}
-                            type="button"
-                            onClick={() => setSelected(pokemon)}
-                          >
-                            <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" />
-                        <span className="pokemon-list-name">
-                          <strong>{pokemon.nameFr}</strong>
-                          <small>{pokemon.nameEn ?? "Nom anglais non renseigné"} · {pokemon.id}</small>
-                        </span>
-                        <TypeIcons types={pokemon.types} isMaster={masterView} />
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="empty">Aucun Pokémon ne correspond à cette recherche.</p>
-                )}
-                {pageCount > 1 && (
-                  <div className="pokedex-pagination">
-                    <button type="button" className="secondary" onClick={() => setPage((value) => Math.max(0, value - 1))} disabled={page === 0}>Précédent</button>
-                    <span>Page {page + 1} sur {pageCount}</span>
-                    <button type="button" className="secondary" onClick={() => setPage((value) => Math.min(pageCount - 1, value + 1))} disabled={page + 1 >= pageCount}>Suivant</button>
-                  </div>
-                )}
-              </section>
+           {view === "pokedex" ? (
+             <div className="pokedex-layout">
+               <section className="pokedex-list-panel panel" aria-label="Résultats du Pokédex">
+                 <div className="pokedex-result-count">{filtered.length} Pokémon</div>
+                 {category === "official" ? (
+                   <p className="empty">Les données officielles ne sont pas importées.</p>
+                 ) : filtered.length ? (
+                   <div className="pokemon-list">
+                     {filtered.map((pokemon) => (
+                           <button
+                             className={`pokemon-row${selected?.id === pokemon.id ? " selected" : ""}`}
+                             key={pokemon.id}
+                             type="button"
+                             onClick={() => setSelected(pokemon)}
+                           >
+                             <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" />
+                         <span className="pokemon-list-name">
+                           <strong>{pokemon.nameFr}</strong>
+                           <small>{pokemon.nameEn ?? "Nom anglais non renseigné"} · {pokemon.id}</small>
+                         </span>
+                         <TypeIcons types={pokemon.types} isMaster={masterView} />
+                       </button>
+                     ))}
+                   </div>
+                 ) : (
+                   <p className="empty">Aucun Pokémon ne correspond à cette recherche.</p>
+                 )}
+               </section>
               <aside className="pokedex-detail panel" aria-label="Détails du Pokémon sélectionné">
                 <PokemonDetails key={selected?.id ?? "empty"} pokemon={selected} isMaster={masterView} />
               </aside>
@@ -577,7 +568,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
                   ).length;
                   const countLabel = LONG_HABITATS.has(habitat) ? `${count} Pkmn` : `${count} Pokémon`;
                   return (
-                    <button className={habitat === selectedHabitat ? "active" : ""} type="button" key={habitat} onClick={() => { setSelectedHabitat(habitat); setSelected(null); setPage(0); }}>
+                    <button className={habitat === selectedHabitat ? "active" : ""} type="button" key={habitat} onClick={() => { setSelectedHabitat(habitat); setSelected(null); }}>
                       <span>{habitatEmoji(habitat) ? `${habitatEmoji(habitat)} ` : ""}{habitat}</span><small>{countLabel}</small>
                     </button>
                   );
@@ -588,9 +579,9 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
                   <h2>{selectedHabitat || "Choisis un habitat"}</h2>
                   <div className="pokedex-result-count">{visibleItems.length} Pokémon</div>
                 </div>
-                {pageItems.length ? (
+                {visibleItems.length ? (
                   <div className="pokemon-list">
-                    {pageItems.map((pokemon) => {
+                    {visibleItems.map((pokemon) => {
                       const methods = visibleHabitatEntries(pokemon, masterView)
                         .find((entry) => entry.zone === selectedHabitat)?.methods ?? [];
                       return (
@@ -614,13 +605,6 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
                     })}
                   </div>
                 ) : <p className="empty">Aucun Pokémon trouvé dans cet habitat.</p>}
-                {pageCount > 1 && (
-                  <div className="pokedex-pagination">
-                    <button type="button" className="secondary" onClick={() => setPage((value) => Math.max(0, value - 1))} disabled={page === 0}>Précédent</button>
-                    <span>Page {page + 1} sur {pageCount}</span>
-                    <button type="button" className="secondary" onClick={() => setPage((value) => Math.min(pageCount - 1, value + 1))} disabled={page + 1 >= pageCount}>Suivant</button>
-                  </div>
-                )}
               </section>
               <aside className="pokedex-detail panel" aria-label="Détails du Pokémon sélectionné">
                 <PokemonDetails key={selected?.id ?? "empty"} pokemon={selected} isMaster={masterView} />
