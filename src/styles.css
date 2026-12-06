@@ -264,6 +264,8 @@ button:disabled { opacity: .55; cursor: wait; }
 .habitat-list button.active { border-color: #d78c8e; background: #fff6f6; }
 .habitat-list button small { color: #827274; white-space: nowrap; }
 .habitat-pokemon { min-width: 0; }
+.habitat-pokemon-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.habitat-pokemon-header h2 { margin: 0; }
 .pokedex-empty { max-width: 760px; margin: 40px auto; }
 .pokedex-empty h2 { color: var(--red-dark); }
 .pokedex-empty p { line-height: 1.6; color: #795f62; }

@@ -36,6 +36,7 @@ const HABITAT_EMOJIS: Record<string, string> = {
   Sinnoh: "🔴",
   "Monde distorsion": "🌀",
 };
+const LONG_HABITATS = new Set(["Bourg Saint Fines-Herbes", "Regroupement Chantier", "Bourgade Âge-Lointain"]);
 const HABITAT_ZONE_ORDER = Object.keys(HABITAT_EMOJIS);
 const HIDDEN_FROM_PLAYERS = new Set([
   "Mew clône raté",
@@ -365,22 +366,38 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
     });
   }, [categoryPokemon, query, typeFilter]);
   const allHabitats = useMemo(
-    () => {
-      const search = normalize(habitatQuery.trim());
-      return HABITAT_ZONE_ORDER.filter((zone) => {
-        const hasPokemon = zone === "Bourg Saint Fines-Herbes" || categoryPokemon.some((pokemon) => visibleHabitatEntries(pokemon, masterView).some((habitat) => habitat.zone === zone));
-        if (!hasPokemon) return false;
-        if (!search) return true;
-        return normalize(zone).includes(search);
-      });
-    },
-    [categoryPokemon, masterView, habitatQuery],
+    () => HABITAT_ZONE_ORDER.filter((zone) =>
+      zone === "Bourg Saint Fines-Herbes" || categoryPokemon.some((pokemon) => visibleHabitatEntries(pokemon, masterView).some((habitat) => habitat.zone === zone)),
+    ),
+    [categoryPokemon, masterView],
   );
+
+  const habitatSearchResults = useMemo(() => {
+    const search = normalize(habitatQuery.trim());
+    if (!search) return { pokemon: categoryPokemon, habitats: allHabitats };
+    const pokemonResults = categoryPokemon.filter((pokemon) =>
+      (typeFilter === "all" || pokemon.types.includes(typeFilter))
+      && [pokemon.nameFr, pokemon.nameEn ?? "", pokemon.id, pokemon.sourceId]
+        .some((value) => normalize(value).includes(search)),
+    );
+    if (pokemonResults.length > 0) {
+      return { pokemon: pokemonResults, habitats: allHabitats };
+    }
+    const habitatMatches = allHabitats.filter((zone) => normalize(zone).includes(search));
+    return { pokemon: categoryPokemon.filter((pokemon) =>
+      visibleHabitatEntries(pokemon, masterView).some((h) => habitatMatches.includes(h.zone))),
+      habitats: habitatMatches };
+  }, [categoryPokemon, habitatQuery, typeFilter, masterView, allHabitats]);
+
   const habitatPokemon = categoryPokemon.filter((pokemon) =>
     (typeFilter === "all" || pokemon.types.includes(typeFilter))
     && visibleHabitatEntries(pokemon, masterView).some((habitat) => habitat.zone === selectedHabitat),
   );
-  const visibleItems = view === "habitats" ? habitatPokemon : filtered;
+  const visibleItems = view === "habitats" && habitatQuery.trim()
+    ? habitatSearchResults.pokemon
+    : view === "habitats"
+      ? habitatPokemon
+      : filtered;
   const pageCount = Math.ceil(visibleItems.length / PAGE_SIZE);
   const pageItems = visibleItems.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
@@ -553,12 +570,12 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
             <div className="habitat-layout">
               <section className="habitat-list panel" aria-label="Liste des habitats">
                 <h2>Par habitat</h2>
-                {allHabitats.length ? allHabitats.map((habitat) => {
+                { (habitatQuery.trim() ? habitatSearchResults.habitats : allHabitats).length ? (habitatQuery.trim() ? habitatSearchResults.habitats : allHabitats).map((habitat) => {
                   const count = categoryPokemon.filter((pokemon) =>
                     (typeFilter === "all" || pokemon.types.includes(typeFilter))
                     && visibleHabitatEntries(pokemon, masterView).some((entry) => entry.zone === habitat),
                   ).length;
-                  const countLabel = count >= 100 ? `${count} Pkmn` : `${count} Pokémon`;
+                  const countLabel = LONG_HABITATS.has(habitat) ? `${count} Pkmn` : `${count} Pokémon`;
                   return (
                     <button className={habitat === selectedHabitat ? "active" : ""} type="button" key={habitat} onClick={() => { setSelectedHabitat(habitat); setSelected(null); setPage(0); }}>
                       <span>{habitatEmoji(habitat) ? `${habitatEmoji(habitat)} ` : ""}{habitat}</span><small>{countLabel}</small>
@@ -567,8 +584,10 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
                 }) : <p className="empty">Aucun habitat renseigné.</p>}
               </section>
               <section className="habitat-pokemon panel" aria-label="Pokémon de l’habitat sélectionné">
-                <h2>{selectedHabitat || "Choisis un habitat"}</h2>
-                <div className="pokedex-result-count">{habitatPokemon.length} Pokémon</div>
+                <div className="habitat-pokemon-header">
+                  <h2>{selectedHabitat || "Choisis un habitat"}</h2>
+                  <div className="pokedex-result-count">{visibleItems.length} Pokémon</div>
+                </div>
                 {pageItems.length ? (
                   <div className="pokemon-list">
                     {pageItems.map((pokemon) => {
