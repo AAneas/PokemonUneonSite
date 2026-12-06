@@ -337,6 +337,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
   const [category, setCategory] = useState<Category>("uneon");
   const [view, setView] = useState<View>("pokedex");
   const [query, setQuery] = useState("");
+  const [habitatQuery, setHabitatQuery] = useState("");
   const [selectedHabitat, setSelectedHabitat] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [page, setPage] = useState(0);
@@ -364,15 +365,20 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
     });
   }, [categoryPokemon, query, typeFilter]);
   const allHabitats = useMemo(
-    () => HABITAT_ZONE_ORDER.filter((zone) =>
-      zone === "Bourg Saint Fines-Herbes" || categoryPokemon.some((pokemon) => visibleHabitatEntries(pokemon, masterView).some((habitat) => habitat.zone === zone)),
-    ),
-    [categoryPokemon, masterView],
+    () => {
+      const search = normalize(habitatQuery.trim());
+      return HABITAT_ZONE_ORDER.filter((zone) => {
+        const hasPokemon = zone === "Bourg Saint Fines-Herbes" || categoryPokemon.some((pokemon) => visibleHabitatEntries(pokemon, masterView).some((habitat) => habitat.zone === zone));
+        if (!hasPokemon) return false;
+        if (!search) return true;
+        return normalize(zone).includes(search);
+      });
+    },
+    [categoryPokemon, masterView, habitatQuery],
   );
-  const activeHabitat = allHabitats.includes(selectedHabitat) ? selectedHabitat : allHabitats[0] ?? "";
   const habitatPokemon = categoryPokemon.filter((pokemon) =>
     (typeFilter === "all" || pokemon.types.includes(typeFilter))
-    && visibleHabitatEntries(pokemon, masterView).some((habitat) => habitat.zone === activeHabitat),
+    && visibleHabitatEntries(pokemon, masterView).some((habitat) => habitat.zone === selectedHabitat),
   );
   const visibleItems = view === "habitats" ? habitatPokemon : filtered;
   const pageCount = Math.ceil(visibleItems.length / PAGE_SIZE);
@@ -386,6 +392,20 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
 
   function changeSearch(value: string) {
     setQuery(value);
+    setPage(0);
+    setSelected(null);
+  }
+
+  function changeHabitatSearch(value: string) {
+    setHabitatQuery(value);
+    // Reset selected habitat if it no longer matches
+    const search = normalize(value.trim());
+    const matches = HABITAT_ZONE_ORDER.filter((zone) =>
+      zone === "Bourg Saint Fines-Herbes" || categoryPokemon.some((pokemon) => visibleHabitatEntries(pokemon, masterView).some((habitat) => habitat.zone === zone)),
+    ).filter((zone) => !search || normalize(zone).includes(search));
+    if (!matches.includes(selectedHabitat)) {
+      setSelectedHabitat(matches[0] ?? "");
+    }
     setPage(0);
     setSelected(null);
   }
@@ -478,20 +498,14 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
                 />
               </label>
             ) : (
-              <label className="habitat-select-label">
-                <span>Choisir un habitat</span>
-                <select
-                  aria-label="Choisir un habitat"
-                  value={activeHabitat}
-                  onChange={(event) => { setSelectedHabitat(event.target.value); setSelected(null); setPage(0); }}
-                  disabled={!allHabitats.length}
-                >
-                  {allHabitats.map((habitat) => (
-                    <option key={habitat} value={habitat}>
-                      {habitatEmoji(habitat) ? `${habitatEmoji(habitat)} ` : ""}{habitat}
-                    </option>
-                  ))}
-                </select>
+              <label>
+                <span>Rechercher un Pokémon ou un habitat</span>
+                <input
+                  type="search"
+                  value={habitatQuery}
+                  onChange={(event) => changeHabitatSearch(event.target.value)}
+                  placeholder="Nom de Pokémon, ID ou habitat"
+                />
               </label>
             )}
             <TypeFilter types={types} value={typeFilter} isMaster={masterView} onChange={changeType} />
@@ -535,7 +549,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
                 <PokemonDetails key={selected?.id ?? "empty"} pokemon={selected} isMaster={masterView} />
               </aside>
             </div>
-          ) : (
+              ) : (
             <div className="habitat-layout">
               <section className="habitat-list panel" aria-label="Liste des habitats">
                 <h2>Par habitat</h2>
@@ -544,21 +558,22 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
                     (typeFilter === "all" || pokemon.types.includes(typeFilter))
                     && visibleHabitatEntries(pokemon, masterView).some((entry) => entry.zone === habitat),
                   ).length;
+                  const countLabel = count >= 100 ? `${count} Pkmn` : `${count} Pokémon`;
                   return (
-                    <button className={habitat === activeHabitat ? "active" : ""} type="button" key={habitat} onClick={() => { setSelectedHabitat(habitat); setSelected(null); setPage(0); }}>
-                      <span>{habitatEmoji(habitat) ? `${habitatEmoji(habitat)} ` : ""}{habitat}</span><small>{count} Pokémon</small>
+                    <button className={habitat === selectedHabitat ? "active" : ""} type="button" key={habitat} onClick={() => { setSelectedHabitat(habitat); setSelected(null); setPage(0); }}>
+                      <span>{habitatEmoji(habitat) ? `${habitatEmoji(habitat)} ` : ""}{habitat}</span><small>{countLabel}</small>
                     </button>
                   );
                 }) : <p className="empty">Aucun habitat renseigné.</p>}
               </section>
               <section className="habitat-pokemon panel" aria-label="Pokémon de l’habitat sélectionné">
-                <h2>{activeHabitat || "Choisis un habitat"}</h2>
+                <h2>{selectedHabitat || "Choisis un habitat"}</h2>
                 <div className="pokedex-result-count">{habitatPokemon.length} Pokémon</div>
                 {pageItems.length ? (
                   <div className="pokemon-list">
                     {pageItems.map((pokemon) => {
                       const methods = visibleHabitatEntries(pokemon, masterView)
-                        .find((entry) => entry.zone === activeHabitat)?.methods ?? [];
+                        .find((entry) => entry.zone === selectedHabitat)?.methods ?? [];
                       return (
                           <button
                             className={`pokemon-row${selected?.id === pokemon.id ? " selected" : ""}`}
