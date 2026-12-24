@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import PokedexScreen from "./PokedexScreen";
 
 // The full Pokédex list renders well over a thousand buttons: page-wide
@@ -12,6 +12,38 @@ const selectHabitat = (name: string) => fireEvent.click(habitatList().getByRole(
 const habitatPokemonRow = (name: string) => habitatPanel().queryByText(name, { selector: "strong" })?.closest("button") ?? null;
 
 describe("PokedexScreen", () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it("defers the images of both lists until their rows are near, but not the image of the sheet", () => {
+    // A browser that never reports any row as near: no list image may be downloaded.
+    const scrollAreas: unknown[] = [];
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(_callback: IntersectionObserverCallback, options?: IntersectionObserverInit) { scrollAreas.push(options?.root); }
+      observe() {}
+      unobserve() {}
+    });
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+
+    const pokedexRows = container.querySelector(".pokedex-list-panel .pokemon-list")!;
+    expect(pokedexRows.querySelectorAll(".pokemon-row").length).toBeGreaterThan(1000);
+    expect(pokedexRows.querySelector("img.pokemon-list-art")).not.toBeInTheDocument();
+    // A single observer for the whole list, measuring against the list's own scroll area.
+    expect(scrollAreas).toHaveLength(1);
+    expect(scrollAreas[0]).toBe(pokedexRows);
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un Pokémon" }), { target: { value: "Bulbasaur" } });
+    fireEvent.click(screen.getByRole("button", { name: /Bulbizarre/ }));
+    expect(container.querySelector("img.pokemon-detail-art")).toHaveAttribute("alt", "Bulbizarre");
+
+    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
+    selectHabitat("Plaine Conscience");
+    const habitatRows = container.querySelector(".habitat-pokemon .pokemon-list")!;
+    expect(habitatRows.querySelectorAll(".pokemon-row").length).toBeGreaterThan(10);
+    expect(habitatRows.querySelector("img.pokemon-list-art")).not.toBeInTheDocument();
+    expect(scrollAreas).toHaveLength(2);
+    expect(scrollAreas[1]).toBe(habitatRows);
+  });
+
   it("searches Pokémon names and keeps habitat lookup in its own tab", () => {
     render(<PokedexScreen onBack={vi.fn()} />);
 

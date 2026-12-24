@@ -1,5 +1,6 @@
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { PokemonEntry } from "../types/pokemon";
+import { canWatchVisibility, whenNearby } from "./lazyVisibility";
 
 export type ArtworkVariant = "normal" | "shiny" | "alternate" | "shinyAlternate";
 
@@ -48,10 +49,13 @@ export function PokemonArtwork({
   pokemon,
   className,
   variant = "normal",
+  lazy = false,
 }: {
   pokemon: PokemonEntry;
   className?: string;
   variant?: ArtworkVariant;
+  /** In a long list: download the image only once it is visible in the list, or close to it. */
+  lazy?: boolean;
 }) {
   const { local, drive } = artworkSources(pokemon, variant);
   const driveFileId = useMemo(() => extractDriveFileId(drive), [drive]);
@@ -66,8 +70,21 @@ export function PokemonArtwork({
 
   const imageUrl = fallbackChain.find((url) => !failedUrls.has(url)) ?? null;
 
+  // A lazy image starts as an empty box of the same size, replaced by the image once it gets close.
+  const pendingRef = useRef<HTMLSpanElement>(null);
+  const [nearby, setNearby] = useState(false);
+  const pending = lazy && !nearby && Boolean(imageUrl) && canWatchVisibility();
+  useEffect(() => {
+    if (!pending || !pendingRef.current) return;
+    return whenNearby(pendingRef.current, () => setNearby(true));
+  }, [pending]);
+
   if (!imageUrl) {
     return <span className={`pokemon-art-placeholder ${className ?? ""}`} aria-hidden="true">?</span>;
+  }
+
+  if (pending) {
+    return <span ref={pendingRef} className={`pokemon-art-pending ${className ?? ""}`} aria-hidden="true" />;
   }
 
   return (
@@ -75,7 +92,8 @@ export function PokemonArtwork({
       className={`pokemon-artwork ${className ?? ""}`}
       src={imageUrl}
       alt={pokemon.nameFr}
-      loading="lazy"
+      // A lazy image is only rendered once it is close: the browser must not delay it further.
+      loading={lazy ? undefined : "lazy"}
       crossOrigin="anonymous"
       // Google throttles Drive images (HTTP 429) by referring page: never send it.
       referrerPolicy="no-referrer"

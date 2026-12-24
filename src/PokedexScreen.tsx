@@ -535,7 +535,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
                  {category === "official" ? (
                    <p className="empty">Les données officielles ne sont pas importées.</p>
                  ) : filtered.length ? (
-                   <div className="pokemon-list">
+                   <div className="pokemon-list" data-lazy-scroll>
                      {filtered.map((pokemon) => (
                            <button
                              className={`pokemon-row${selected?.id === pokemon.id ? " selected" : ""}`}
@@ -543,7 +543,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
                              type="button"
                              onClick={() => setSelected(pokemon)}
                            >
-                             <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" />
+                             <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" lazy />
                          <span className="pokemon-list-name">
                            <strong>{pokemon.nameFr}</strong>
                            <small>{pokemon.nameEn ?? "Nom anglais non renseigné"} · {pokemon.id}</small>
@@ -583,7 +583,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
                   <div className="pokedex-result-count">{visibleItems.length} Pokémon</div>
                 </div>
                 {visibleItems.length ? (
-                  <div className="pokemon-list">
+                  <div className="pokemon-list" data-lazy-scroll>
                     {visibleItems.map((pokemon) => {
                       const methods = visibleHabitatEntries(pokemon, masterView)
                         .find((entry) => entry.zone === selectedHabitat)?.methods ?? [];
@@ -595,7 +595,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
                             title={methods.join(" · ")}
                             onClick={() => setSelected(pokemon)}
                           >
-                            <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" />
+                            <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" lazy />
                             <span className="pokemon-list-name">
                             <strong>{pokemon.nameFr}</strong>
                             <small>{pokemon.nameEn}</small>

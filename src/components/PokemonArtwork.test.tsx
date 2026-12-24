@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import pokemonData from "../data/pokedex.json";
 import { PokemonArtwork } from "./PokemonArtwork";
 import type { PokemonEntry } from "../types/pokemon";
@@ -52,5 +52,110 @@ describe("PokemonArtwork", () => {
     // Failures belong to Bulbizarre's URLs: the next Pokémon still loads from Drive.
     rerender(<PokemonArtwork pokemon={carapuce!} />);
     expect(screen.getByRole("img", { name: "Carapuce" }).getAttribute("src")).toContain(driveFileId(carapuce!));
+  });
+});
+
+/** Stands in for the browser: the test decides when an element is near the visible part of its scroll area. */
+class FakeIntersectionObserver {
+  static readonly instances: FakeIntersectionObserver[] = [];
+  readonly observed = new Set<Element>();
+
+  constructor(
+    private readonly callback: IntersectionObserverCallback,
+    readonly options: IntersectionObserverInit = {},
+  ) {
+    FakeIntersectionObserver.instances.push(this);
+  }
+
+  static watching(target: Element): FakeIntersectionObserver {
+    const observer = FakeIntersectionObserver.instances.find((instance) => instance.observed.has(target));
+    expect(observer).toBeDefined();
+    return observer!;
+  }
+
+  observe(target: Element) { this.observed.add(target); }
+  unobserve(target: Element) { this.observed.delete(target); }
+
+  report(target: Element, isIntersecting: boolean) {
+    act(() => this.callback([{ target, isIntersecting } as IntersectionObserverEntry], this as unknown as IntersectionObserver));
+  }
+}
+
+describe("PokemonArtwork in a long list (lazy)", () => {
+  const bulbizarre = pokedex.find((pokemon) => pokemon.nameFr === "Bulbizarre")!;
+  const emptyBox = (container: HTMLElement) => container.querySelector(".pokemon-art-pending");
+  const wait = (milliseconds: number) => act(() => { vi.advanceTimersByTime(milliseconds); });
+
+  beforeEach(() => {
+    vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("downloads the image only once it has stayed near the visible part of its list", () => {
+    const { container } = render(
+      <div data-lazy-scroll><PokemonArtwork pokemon={bulbizarre} className="pokemon-list-art" lazy /></div>,
+    );
+    const box = emptyBox(container)!;
+    // The empty box takes the place, and the size, of the image.
+    expect(box).toHaveClass("pokemon-list-art");
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    const observer = FakeIntersectionObserver.watching(box);
+    expect(observer.options.root).toBe(container.firstElementChild);
+    expect(observer.options.rootMargin).toBe("400px 0px");
+
+    // Far from the visible rows: nothing is downloaded.
+    observer.report(box, false);
+    wait(10_000);
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+
+    // Flying past during a fast scroll: still nothing.
+    observer.report(box, true);
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    observer.report(box, false);
+    wait(10_000);
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+
+    // Staying close: the image replaces the box and the browser may load it at once.
+    observer.report(box, true);
+    wait(10_000);
+    const image = screen.getByRole("img", { name: "Bulbizarre" });
+    expect(image.getAttribute("src")).toContain(driveFileId(bulbizarre));
+    expect(image).not.toHaveAttribute("loading");
+    expect(emptyBox(container)).not.toBeInTheDocument();
+    expect(observer.observed.size).toBe(0);
+  });
+
+  it("measures against the window outside a scrolling list", () => {
+    const { container } = render(<PokemonArtwork pokemon={bulbizarre} lazy />);
+    expect(FakeIntersectionObserver.watching(emptyBox(container)!).options.root).toBeNull();
+  });
+
+  it("stops waiting when the row disappears", () => {
+    const { container, unmount } = render(<div data-lazy-scroll><PokemonArtwork pokemon={bulbizarre} lazy /></div>);
+    const box = emptyBox(container)!;
+    const observer = FakeIntersectionObserver.watching(box);
+    observer.report(box, true);
+    expect(vi.getTimerCount()).toBe(1);
+
+    unmount();
+    expect(observer.observed.size).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("loads at once when it is not lazy, or when the browser cannot report visibility", () => {
+    const eager = render(<PokemonArtwork pokemon={bulbizarre} />);
+    // Outside lists, the browser's own lazy loading is enough.
+    expect(screen.getByRole("img", { name: "Bulbizarre" })).toHaveAttribute("loading", "lazy");
+    expect(FakeIntersectionObserver.instances.every((observer) => observer.observed.size === 0)).toBe(true);
+    eager.unmount();
+
+    vi.unstubAllGlobals();
+    render(<PokemonArtwork pokemon={bulbizarre} lazy />);
+    expect(screen.getByRole("img", { name: "Bulbizarre" }).getAttribute("src")).toContain(driveFileId(bulbizarre));
   });
 });
