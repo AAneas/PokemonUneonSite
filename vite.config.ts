@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { createReadStream, existsSync } from "node:fs";
 import { extname, isAbsolute, relative, resolve, sep } from "node:path";
@@ -63,5 +63,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: "./src/testSetup.ts",
+    // Playwright specs run with `npm run test:e2e`, not vitest.
+    exclude: [...configDefaults.exclude, "**/*.spec.ts"],
   },
 });
