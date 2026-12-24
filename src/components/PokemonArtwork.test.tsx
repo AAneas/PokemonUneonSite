@@ -55,6 +55,62 @@ describe("PokemonArtwork", () => {
   });
 });
 
+describe("PokemonArtwork thumbnail", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("downloads the reduced image, then the full one if that fails", () => {
+    const bulbizarre = pokedex.find((pokemon) => pokemon.nameFr === "Bulbizarre")!;
+    const fullSize = `https://lh3.googleusercontent.com/d/${driveFileId(bulbizarre)}`;
+    const image = () => screen.getByRole("img", { name: "Bulbizarre" });
+
+    const { unmount } = render(<PokemonArtwork pokemon={bulbizarre} thumbnail />);
+    // 96 px wide: enough for a 40 px box on a high-density screen.
+    expect(image()).toHaveAttribute("src", `${fullSize}=s96`);
+    fireEvent.error(image());
+    expect(image()).toHaveAttribute("src", fullSize);
+    unmount();
+
+    // Elsewhere, the full image comes first.
+    render(<PokemonArtwork pokemon={bulbizarre} />);
+    expect(image()).toHaveAttribute("src", fullSize);
+  });
+
+  /** Makes the image look loaded, 2 px by 2 px, with the given opacity (0 to 255) for each of its four pixels. */
+  function loadWithAlpha(image: HTMLElement, alpha: number[]) {
+    Object.defineProperty(image, "naturalWidth", { value: 2, configurable: true });
+    Object.defineProperty(image, "naturalHeight", { value: 2, configurable: true });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      drawImage: vi.fn(),
+      getImageData: () => ({ data: Uint8ClampedArray.from(alpha.flatMap((value) => [0, 0, 0, value])) }),
+    } as unknown as CanvasRenderingContext2D);
+    fireEvent.load(image);
+  }
+
+  it("replaces a reduced image that lost its transparency with the full image", () => {
+    const bulbizarre = pokedex.find((pokemon) => pokemon.nameFr === "Bulbizarre")!;
+    const fullSize = `https://lh3.googleusercontent.com/d/${driveFileId(bulbizarre)}`;
+    const image = () => screen.getByRole("img", { name: "Bulbizarre" });
+
+    // Artwork on a see-through background: at least one corner is empty, the reduced image stays.
+    const { unmount } = render(<PokemonArtwork pokemon={bulbizarre} thumbnail />);
+    loadWithAlpha(image(), [0, 255, 255, 255]);
+    expect(image()).toHaveAttribute("src", `${fullSize}=s96`);
+    unmount();
+
+    // Google turned the background black: every corner is opaque.
+    render(<PokemonArtwork pokemon={bulbizarre} thumbnail />);
+    loadWithAlpha(image(), [255, 255, 255, 255]);
+    expect(image()).toHaveAttribute("src", fullSize);
+    expect(image()).toBeVisible();
+
+    // The full image is kept whatever its corners are.
+    loadWithAlpha(image(), [255, 255, 255, 255]);
+    expect(image()).toHaveAttribute("src", fullSize);
+  });
+});
+
 /** Stands in for the browser: the test decides when an element is near the visible part of its scroll area. */
 class FakeIntersectionObserver {
   static readonly instances: FakeIntersectionObserver[] = [];

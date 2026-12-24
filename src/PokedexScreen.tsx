@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import pokemonData from "./data/pokedex.json";
 import { getTypeMatchups } from "./data/typeEffectiveness";
 import { PokemonArtwork, hasArtworkVariant, type ArtworkVariant } from "./components/PokemonArtwork";
 import { getTypeLabel, TypeIcon } from "./components/TypeIcon";
+import { shrinkToLongestLine } from "./components/wrappedText";
 import type { PokemonEntry } from "./types/pokemon";
 
 const pokedex = pokemonData as PokemonEntry[];
@@ -35,7 +36,6 @@ const HABITAT_EMOJIS: Record<string, string> = {
   Sinnoh: "🔴",
   "Monde distorsion": "🌀",
 };
-const LONG_HABITATS = new Set(["Bourg Saint Fines-Herbes", "Regroupement Chantier", "Bourgade Âge-Lointain"]);
 const HABITAT_ZONE_ORDER = Object.keys(HABITAT_EMOJIS);
 const HIDDEN_FROM_PLAYERS = new Set([
   "Mew clône raté",
@@ -116,6 +116,20 @@ function TypeIcons({ types, isMaster, className }: { types: string[]; isMaster: 
   return (
     <span className={`pokemon-type-tags${className ? ` ${className}` : ""}`} aria-label={`Types : ${accessibleTypes}`}>
       {types.map((type) => <TypeIcon key={type} type={type} isMaster={isMaster} />)}
+    </span>
+  );
+}
+
+/**
+ * Shows the first of `texts` that fits in the width left on its line, or nothing when none does.
+ * The stylesheet does the choosing (`.fitting-text`), so list them from the longest to the shortest.
+ * Screen readers only get the first one.
+ */
+function FittingText({ texts, nested = false }: { texts: string[]; nested?: boolean }) {
+  const [text, ...shorter] = texts;
+  return (
+    <span className="fitting-text" aria-hidden={nested || undefined}>
+      {text !== undefined && <><span>{text}</span><FittingText texts={shorter} nested /></>}
     </span>
   );
 }
@@ -395,6 +409,17 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
       habitats: habitatMatches };
   }, [habitatPokemon, habitatQuery, typeFilter, masterView, allHabitats, categoryPokemon]);
 
+  const shownHabitats = habitatQuery.trim() ? habitatSearchResults.habitats : allHabitats;
+  const habitatListRef = useRef<HTMLElement>(null);
+  // A habitat name too long for one line wraps: narrow it to its longest line, so the Pokémon count gets the room left.
+  useLayoutEffect(() => {
+    const list = habitatListRef.current;
+    if (!list || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => shrinkToLongestLine(list.querySelectorAll<HTMLElement>(".habitat-name")));
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [view, shownHabitats]);
+
   const visibleItems = view === "habitats" && habitatQuery.trim()
     ? habitatSearchResults.pokemon
     : view === "habitats"
@@ -457,8 +482,15 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
     { value: "custom", label: "Pokémon personnalisés" },
   ];
 
+  // The official tab only holds a notice: every other one has lists next to the Pokémon sheet.
+  const showsLists = category !== "official" || view !== "pokedex";
+  // While no sheet is open, the page fits in the window and only the lists scroll.
+  const fitsWindow = showsLists && !selected;
+  // Once a sheet is open, the lists are as tall as that sheet.
+  const showsSheet = showsLists && Boolean(selected);
+
   return (
-    <main className={`pokedex-page${darkTheme ? " theme-dark" : ""}`}>
+    <main className={`pokedex-page${darkTheme ? " theme-dark" : ""}${fitsWindow ? " fits-window" : ""}${showsSheet ? " shows-sheet" : ""}`}>
       <header className="pokedex-header">
         <div>
           <p className="eyebrow">Pokémon Uneon</p>
@@ -497,7 +529,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
         <button className={view === "habitats" ? "active" : ""} type="button" onClick={() => changeView("habitats")}>Par habitat</button>
       </nav>
 
-      {category === "official" && view === "pokedex" ? (
+      {!showsLists ? (
         <section className="pokedex-empty panel">
           <h2>Pokémon officiels</h2>
           <p>Les données officielles ne figurent pas dans le classeur importé. Elles seront ajoutées depuis les sources prévues dans une étape dédiée.</p>
@@ -543,7 +575,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
                              type="button"
                              onClick={() => setSelected(pokemon)}
                            >
-                             <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" lazy />
+                             <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" lazy thumbnail />
                          <span className="pokemon-list-name">
                            <strong>{pokemon.nameFr}</strong>
                            <small>{pokemon.nameEn ?? "Nom anglais non renseigné"} · {pokemon.id}</small>
@@ -562,17 +594,18 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
             </div>
               ) : (
             <div className="habitat-layout">
-              <section className="habitat-list panel" aria-label="Liste des habitats">
+              <section className="habitat-list panel" aria-label="Liste des habitats" ref={habitatListRef}>
                 <h2>Par habitat</h2>
-                { (habitatQuery.trim() ? habitatSearchResults.habitats : allHabitats).length ? (habitatQuery.trim() ? habitatSearchResults.habitats : allHabitats).map((habitat) => {
+                {shownHabitats.length ? shownHabitats.map((habitat) => {
                   const count = categoryPokemon.filter((pokemon) =>
                     (typeFilter === "all" || pokemon.types.includes(typeFilter))
                     && visibleHabitatEntries(pokemon, masterView).some((entry) => entry.zone === habitat),
                   ).length;
-                  const countLabel = LONG_HABITATS.has(habitat) ? `${count} Pkmn` : `${count} Pokémon`;
+                  // Written in full when the habitat name leaves room for it, otherwise shorter and shorter.
+                  const countTexts = [`${count} Pokémon`, `${count} Pkmn`, `${count} Pk`, `${count}P`, `${count}`];
                   return (
                     <button className={habitat === selectedHabitat ? "active" : ""} type="button" key={habitat} onClick={() => { setSelectedHabitat(habitat); setSelected(null); }}>
-                      <span>{habitatEmoji(habitat) ? `${habitatEmoji(habitat)} ` : ""}{habitat}</span><small>{countLabel}</small>
+                      <span className="habitat-name">{habitatEmoji(habitat) ? `${habitatEmoji(habitat)} ` : ""}{habitat}</span><small><FittingText texts={countTexts} /></small>
                     </button>
                   );
                 }) : <p className="empty">Aucun habitat renseigné.</p>}
@@ -595,7 +628,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
                             title={methods.join(" · ")}
                             onClick={() => setSelected(pokemon)}
                           >
-                            <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" lazy />
+                            <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" lazy thumbnail />
                             <span className="pokemon-list-name">
                             <strong>{pokemon.nameFr}</strong>
                             <small>{pokemon.nameEn}</small>

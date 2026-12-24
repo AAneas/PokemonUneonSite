@@ -44,6 +44,77 @@ describe("PokedexScreen", () => {
     expect(scrollAreas[1]).toBe(habitatRows);
   });
 
+  it("uses reduced images in the lists and the full image in the sheet", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un Pokémon" }), { target: { value: "Bulbasaur" } });
+    expect(container.querySelector("img.pokemon-list-art")?.getAttribute("src")).toMatch(/=s96$/);
+
+    fireEvent.click(screen.getByRole("button", { name: /Bulbizarre/ }));
+    expect(container.querySelector("img.pokemon-detail-art")?.getAttribute("src")).toMatch(/\/d\/[^=]+$/);
+
+    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
+    selectHabitat("Plaine Conscience");
+    expect(habitatPokemonRow("Roucool")?.querySelector("img.pokemon-list-art")?.getAttribute("src")).toMatch(/=s96$/);
+  });
+
+  it("fits the page in the window while no Pokémon sheet is open", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    const page = container.querySelector(".pokedex-page");
+    expect(screen.getByText("Sélectionne un Pokémon pour consulter sa fiche.")).toBeInTheDocument();
+    expect(page).toHaveClass("fits-window");
+    expect(page).not.toHaveClass("shows-sheet");
+
+    // An open sheet sets the height of the lists, and may be taller than the window: the page scrolls again.
+    fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un Pokémon" }), { target: { value: "Bulbasaur" } });
+    fireEvent.click(screen.getByRole("button", { name: /Bulbizarre/ }));
+    expect(page).not.toHaveClass("fits-window");
+    expect(page).toHaveClass("shows-sheet");
+
+    // Changing tab closes the sheet.
+    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
+    expect(page).toHaveClass("fits-window");
+    selectHabitat("Plaine Conscience");
+    fireEvent.click(habitatPokemonRow("Roucool")!);
+    expect(page).not.toHaveClass("fits-window");
+    expect(page).toHaveClass("shows-sheet");
+
+    // The official tab has no list to fit: it only holds a notice.
+    fireEvent.click(tabs().getByRole("button", { name: "Pokémon officiels" }));
+    expect(screen.getByText(/ne figurent pas dans le classeur importé/)).toBeInTheDocument();
+    expect(page).not.toHaveClass("fits-window");
+    expect(page).not.toHaveClass("shows-sheet");
+  });
+
+  it("writes the Pokémon count of a habitat in full, with shorter and shorter forms for narrow rows", () => {
+    render(<PokedexScreen onBack={vi.fn()} />);
+    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
+
+    // Long names used to be given "Pkmn": every habitat is now announced in full.
+    const row = habitatList().getByRole("button", { name: /^🌿 Bourg Saint Fines-Herbes \d+ Pokémon$/ });
+    const count = row.querySelector("small")!.querySelector("span > span")!.textContent!.replace(" Pokémon", "");
+    // The stylesheet shows the first of these that fits beside the name, or none.
+    const forms = [...row.querySelectorAll("small span:not(.fitting-text)")].map((form) => form.textContent);
+    expect(forms).toEqual([`${count} Pokémon`, `${count} Pkmn`, `${count} Pk`, `${count}P`, count]);
+  });
+
+  it("watches the width of the habitat list, to narrow the names that wrap", () => {
+    const observed: Element[] = [];
+    const disconnect = vi.fn();
+    vi.stubGlobal("ResizeObserver", class {
+      observe(target: Element) { observed.push(target); }
+      disconnect = disconnect;
+    });
+    render(<PokedexScreen onBack={vi.fn()} />);
+    expect(observed).toHaveLength(0);
+
+    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
+    expect(observed).toHaveLength(1);
+    expect(observed[0]).toBe(screen.getByRole("region", { name: "Liste des habitats" }));
+
+    fireEvent.click(tabs().getByRole("button", { name: /^Uneon/ }));
+    expect(disconnect).toHaveBeenCalledOnce();
+  });
+
   it("searches Pokémon names and keeps habitat lookup in its own tab", () => {
     render(<PokedexScreen onBack={vi.fn()} />);
 

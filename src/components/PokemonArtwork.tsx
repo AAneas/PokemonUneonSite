@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PokemonEntry } from "../types/pokemon";
+import { hasOpaqueCorners } from "./imageTransparency";
 import { canWatchVisibility, whenNearby } from "./lazyVisibility";
 
 export type ArtworkVariant = "normal" | "shiny" | "alternate" | "shinyAlternate";
@@ -10,10 +11,16 @@ function extractDriveFileId(url: string | null): string | null {
   return match ? match[1] : null;
 }
 
-function buildDriveUrls(fileId: string | null): string[] {
+/** Size in pixels of the reduced images: list artwork is 40 px wide, so this stays sharp on high-density screens. */
+const THUMBNAIL_SIZE = 96;
+
+function buildDriveUrls(fileId: string | null, thumbnail: boolean): string[] {
   if (!fileId) return [];
+  const fullSize = `https://lh3.googleusercontent.com/d/${fileId}`;
   return [
-    `https://lh3.googleusercontent.com/d/${fileId}`,
+    // Google resizes the image on request: a few kilobytes instead of several hundred.
+    ...(thumbnail ? [`${fullSize}=s${THUMBNAIL_SIZE}`] : []),
+    fullSize,
     `https://drive.google.com/thumbnail?id=${fileId}&sz=w800`,
   ];
 }
@@ -50,25 +57,30 @@ export function PokemonArtwork({
   className,
   variant = "normal",
   lazy = false,
+  thumbnail = false,
 }: {
   pokemon: PokemonEntry;
   className?: string;
   variant?: ArtworkVariant;
   /** In a long list: download the image only once it is visible in the list, or close to it. */
   lazy?: boolean;
+  /** For small artwork: download the reduced version of the image, and the full one only if that fails or comes without transparency. */
+  thumbnail?: boolean;
 }) {
   const { local, drive } = artworkSources(pokemon, variant);
   const driveFileId = useMemo(() => extractDriveFileId(drive), [drive]);
-  const driveUrls = useMemo(() => buildDriveUrls(driveFileId), [driveFileId]);
+  const driveUrls = useMemo(() => buildDriveUrls(driveFileId, thumbnail), [driveFileId, thumbnail]);
   const [failedUrls, setFailedUrls] = useState<Set<string>>(new Set());
 
-  // Build complete fallback chain: Drive thumbnail → lh3 direct → uc?export=view → local (dev)
+  // Fallback chain: Google's copies (the reduced one first when asked for), then the local file (dev only)
   const fallbackChain = useMemo(() => [
     ...driveUrls,
     local,
   ].filter(Boolean) as string[], [driveUrls, local]);
 
   const imageUrl = fallbackChain.find((url) => !failedUrls.has(url)) ?? null;
+  const giveUp = (url: string) => setFailedUrls((prev) => new Set(prev).add(url));
+  const reduced = thumbnail && imageUrl !== null && imageUrl === driveUrls[0];
 
   // A lazy image starts as an empty box of the same size, replaced by the image once it gets close.
   const pendingRef = useRef<HTMLSpanElement>(null);
@@ -89,6 +101,8 @@ export function PokemonArtwork({
 
   return (
     <img
+      // A new element for each source: nothing of a rejected image stays on screen.
+      key={imageUrl}
       className={`pokemon-artwork ${className ?? ""}`}
       src={imageUrl}
       alt={pokemon.nameFr}
@@ -97,7 +111,13 @@ export function PokemonArtwork({
       crossOrigin="anonymous"
       // Google throttles Drive images (HTTP 429) by referring page: never send it.
       referrerPolicy="no-referrer"
-      onError={() => setFailedUrls((prev) => new Set(prev).add(imageUrl))}
+      onError={() => giveUp(imageUrl)}
+      // Google reduces some see-through images to a JPEG on a black background: use the full image for those.
+      onLoad={reduced ? (event) => {
+        if (!hasOpaqueCorners(event.currentTarget)) return;
+        event.currentTarget.style.visibility = "hidden";
+        giveUp(imageUrl);
+      } : undefined}
     />
   );
 }
