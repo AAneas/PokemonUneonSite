@@ -1,7 +1,8 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import pokemonData from "./data/pokedex.json";
 import { getTypeMatchups } from "./data/typeEffectiveness";
 import { PokemonArtwork, hasArtworkVariant, type ArtworkVariant } from "./components/PokemonArtwork";
+import { ThemeToggle } from "./components/ThemeToggle";
 import { getTypeLabel, TypeIcon } from "./components/TypeIcon";
 import { shrinkToLongestLine } from "./components/wrappedText";
 import type { PokemonEntry } from "./types/pokemon";
@@ -35,7 +36,26 @@ const HABITAT_EMOJIS: Record<string, string> = {
   "Hameau Diable": "👺",
   Sinnoh: "🔴",
   "Monde distorsion": "🌀",
+  "Colonnes Lance": "🏛️",
+  "Échanges Crystal": "💎",
+  "Repère φ2": "🦹",
+  Casino: "🎰",
+  "Hameau de Lait": "🥛",
 };
+/**
+ * Places that only the game master sees. They have no sheet of their own in the workbook: the Pokémon found there
+ * are read from the "Habitat" column of the Pokédex sheet. `strip` removes the name of the place from a line of
+ * that column, which leaves the conditions of the encounter.
+ */
+const MASTER_ZONES: Array<{ zone: string; pattern: RegExp; strip: RegExp }> = [
+  { zone: "Colonnes Lance", pattern: /Colonnes Lances?/i, strip: /Colonnes Lances?/i },
+  { zone: "Échanges Crystal", pattern: /Échange avec Crystal/i, strip: /Échange avec Crystal\s*(?:si\s+)?/i },
+  { zone: "Repère φ2", pattern: /Repère φ2/i, strip: /\s*:?\s*Repère Team des Teams\s*:\s*Repère φ2 \(Phi-deux\)/i },
+  { zone: "Casino", pattern: /Casino/i, strip: /Casino\s*(?:de\s+)?/i },
+  { zone: "Hameau de Lait", pattern: /Hameau De Lait/i, strip: /(?:Ville que l'on crée\s*:\s*)?Hameau De Lait\s*(?:-\s*)?/i },
+];
+/** Width in pixels of the artwork in the lists, chosen with a slider and kept from one visit to the next. */
+const LIST_ART_SIZE = { min: 24, max: 120, step: 4, initial: 40, storageKey: "pokemon-uneon:list-art-size" };
 const HABITAT_ZONE_ORDER = Object.keys(HABITAT_EMOJIS);
 const HIDDEN_FROM_PLAYERS = new Set([
   "Mew clône raté",
@@ -59,21 +79,34 @@ function normalize(value: string): string {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
+/** The lines of the "Habitat" column of the workbook: one per place. */
+function rawHabitatLines(pokemon: PokemonEntry): string[] {
+  return (pokemon.habitat ?? "").split(/,|\r?\n/).map((habitat) => habitat.trim()).filter(Boolean);
+}
+
 function habitatLines(pokemon: PokemonEntry, isMaster: boolean): string[] {
-  if (!pokemon.habitat) return [];
-  const habitats = pokemon.habitat
-    .split(/,|\r?\n/)
-    .map((habitat) => habitat.trim())
-    .filter((habitat) => habitat && (isMaster || (!MASTER_ONLY_HABITAT.test(habitat) && !/casino/i.test(habitat) && !/monde distorsion/i.test(habitat))));
+  const habitats = rawHabitatLines(pokemon)
+    .filter((habitat) => (isMaster || (!MASTER_ONLY_HABITAT.test(habitat) && !/casino/i.test(habitat) && !/monde distorsion/i.test(habitat))));
   return habitats
     .map((habitat) => isMaster
       ? habitat
-      : habitat.replace(/(^|:\s*)(?:Route|Ville)\b[^:]*:\s*/i, (_match, prefix: string) => prefix ? " : " : "").trim())
+      : habitat.replace(/(^|:\s*)(?:Route|Ville|Grande ville)\b[^:]*:\s*/i, (_match, prefix: string) => prefix ? " : " : "").trim())
     .filter(Boolean);
 }
 
-function visibleHabitatEntries(pokemon: PokemonEntry, isMaster: boolean): Array<{ zone: string; methods: string[] }> {
-  return pokemon.habitats.flatMap(({ zone, encounters }) => {
+type HabitatEntry = { zone: string; methods: string[] };
+const habitatEntriesCache = new WeakMap<PokemonEntry, { master?: HabitatEntry[]; player?: HabitatEntry[] }>();
+
+/** The habitats of a Pokémon that the given role may see, each with the conditions of the encounter. */
+function visibleHabitatEntries(pokemon: PokemonEntry, isMaster: boolean): HabitatEntry[] {
+  // Asked for every Pokémon of every habitat at each render: computed once per Pokémon and role.
+  let cached = habitatEntriesCache.get(pokemon);
+  if (!cached) habitatEntriesCache.set(pokemon, cached = {});
+  return cached[isMaster ? "master" : "player"] ??= computeHabitatEntries(pokemon, isMaster);
+}
+
+function computeHabitatEntries(pokemon: PokemonEntry, isMaster: boolean): HabitatEntry[] {
+  const entries = pokemon.habitats.flatMap(({ zone, encounters }) => {
     if (!isMaster && zone === "Monde distorsion") return [];
     const visibleEncounters = encounters.filter((encounter) =>
       isMaster || (!encounter.postGame && !encounter.casino),
@@ -87,6 +120,25 @@ function visibleHabitatEntries(pokemon: PokemonEntry, isMaster: boolean): Array<
     if (isMaster && visibleEncounters.some((encounter) => encounter.casino)) methods.push("Casino");
     return [{ zone, methods }];
   });
+  if (!isMaster) return entries;
+
+  const lines = rawHabitatLines(pokemon);
+  for (const { zone, pattern, strip } of MASTER_ZONES) {
+    const matching = lines.filter((line) => pattern.test(line));
+    if (!matching.length) continue;
+    const conditions = matching.map((line) => line.replace(strip, "").trim()).filter(Boolean);
+    entries.push({ zone, methods: [...new Set(conditions)] });
+  }
+  return entries;
+}
+
+function storedListArtSize(): number {
+  try {
+    const size = Number(localStorage.getItem(LIST_ART_SIZE.storageKey));
+    return size >= LIST_ART_SIZE.min && size <= LIST_ART_SIZE.max ? size : LIST_ART_SIZE.initial;
+  } catch {
+    return LIST_ART_SIZE.initial;
+  }
 }
 
 function habitatEmoji(habitat: string): string {
@@ -96,6 +148,11 @@ function habitatEmoji(habitat: string): string {
     place.includes(normalize(name)) || normalize(habitat).includes(normalize(name)),
   );
   return match?.[1] ?? "";
+}
+
+/** What follows the French name on a list row: " · English name · identifier · conditions", without the missing parts. */
+function rowDetails(parts: Array<string | null | false>): string {
+  return parts.filter(Boolean).map((part) => ` · ${part}`).join("");
 }
 
 function calculateStats(baseStats: number[], level: number): number[] {
@@ -224,8 +281,12 @@ function PokemonDetails({ pokemon, isMaster }: { pokemon: PokemonEntry | null; i
 
   return (
     <>
+      <div className="pokemon-detail-intro">
+      <div className="pokemon-detail-figure">
       <div className={`pokemon-detail-art-wrap${pokemon.id === "U487O+890" ? " transparent-art" : ""}`}>
         <PokemonArtwork pokemon={pokemon} className="pokemon-detail-art" variant={variant} />
+      </div>
+      <div className="artwork-toggles">
         {(hasArtworkVariant(pokemon, "shiny") || hasArtworkVariant(pokemon, "shinyAlternate")) && (
           <button
             type="button"
@@ -252,8 +313,9 @@ function PokemonDetails({ pokemon, isMaster }: { pokemon: PokemonEntry | null; i
       {shiny && alternate && !variantAvailable && (
         <p className="artwork-unavailable">La version attaquante chromatique n’est pas disponible pour cette forme.</p>
       )}
+      </div>
       <p className="eyebrow">
-        {pokemon.category === "sinnoh" ? "Pokémon de Sinnoh" : pokemon.category === "custom" ? "Pokémon personnalisé" : "Pokémon d’Uneon"} · {pokemon.id}
+        {pokemon.category === "sinnoh" ? "Pokémon de Sinnoh" : pokemon.category === "custom" ? "Pokémon personnalisé" : "Pokémon d’Uneon"}{isMaster && ` · ${pokemon.id}`}
       </p>
       <h2>{pokemon.nameFr}</h2>
       <div className="pokemon-detail-name-meta">
@@ -265,6 +327,7 @@ function PokemonDetails({ pokemon, isMaster }: { pokemon: PokemonEntry | null; i
       {pokemon.evolution && <p><b>Évolution :</b> {pokemon.evolution}</p>}
       {pokemon.movement && <p><b>Déplacement :</b> {pokemon.movement}</p>}
       {pokemon.description && <p><b>Information :</b> {pokemon.description}</p>}
+      </div>
       {habitats.length > 0 && (
         <section className="pokemon-habitats" aria-labelledby="habitat-title">
           <h3 id="habitat-title">Habitats</h3>
@@ -347,7 +410,7 @@ function PokemonDetails({ pokemon, isMaster }: { pokemon: PokemonEntry | null; i
 
 export default function PokedexScreen({ onBack, isMaster = false }: { onBack: () => void; isMaster?: boolean }) {
   const [masterView, setMasterView] = useState(isMaster);
-  const [darkTheme, setDarkTheme] = useState(false);
+  const [listArtSize, setListArtSize] = useState(storedListArtSize);
   const [category, setCategory] = useState<Category>("uneon");
   const [view, setView] = useState<View>("pokedex");
   const [query, setQuery] = useState("");
@@ -426,6 +489,46 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
       ? habitatPokemon
       : filtered;
 
+  // The slider moves by small steps: the reduced images only change when the artwork passes one of these widths.
+  const artworkWidth = [48, 96].find((width) => listArtSize <= width) ?? LIST_ART_SIZE.max;
+  const selectedId = selected?.id;
+  // Rows are rebuilt only when their content changes, not at each step of the slider (which only sets a CSS variable).
+  const pokedexRows = useMemo(() => view !== "pokedex" ? null : filtered.map((pokemon) => (
+    <button
+      className={`pokemon-row${selectedId === pokemon.id ? " selected" : ""}`}
+      key={pokemon.id}
+      type="button"
+      onClick={() => setSelected(pokemon)}
+    >
+      <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" lazy thumbnail={artworkWidth} />
+      <span className="pokemon-list-name">
+        <strong>{pokemon.nameFr}</strong>
+        <small>{rowDetails([pokemon.nameEn ?? "Nom anglais non renseigné", masterView && pokemon.id])}</small>
+      </span>
+      <TypeIcons types={pokemon.types} isMaster={masterView} />
+    </button>
+  )), [view, filtered, selectedId, masterView, artworkWidth]);
+  const habitatRows = useMemo(() => view !== "habitats" ? null : visibleItems.map((pokemon) => {
+    const methods = visibleHabitatEntries(pokemon, masterView)
+      .find((entry) => entry.zone === selectedHabitat)?.methods ?? [];
+    return (
+      <button
+        className={`pokemon-row${selectedId === pokemon.id ? " selected" : ""}`}
+        key={pokemon.id}
+        type="button"
+        title={methods.join(", ")}
+        onClick={() => setSelected(pokemon)}
+      >
+        <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" lazy thumbnail={artworkWidth} />
+        <span className="pokemon-list-name">
+          <strong>{pokemon.nameFr}</strong>
+          <small>{rowDetails([pokemon.nameEn, masterView && pokemon.id, methods.join(", ")])}</small>
+        </span>
+        <TypeIcons types={pokemon.types} isMaster={masterView} />
+      </button>
+    );
+  }), [view, visibleItems, selectedId, masterView, artworkWidth, selectedHabitat]);
+
   function changeCategory(value: Category) {
     setCategory(value);
     setSelected(null);
@@ -466,6 +569,15 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
     setSelected(null);
   }
 
+  function changeListArtSize(size: number) {
+    setListArtSize(size);
+    try {
+      localStorage.setItem(LIST_ART_SIZE.storageKey, String(size));
+    } catch {
+      // Private browsing: the size still applies, until the page is closed.
+    }
+  }
+
   function changeRoleView() {
     const nextMasterView = !masterView;
     setMasterView(nextMasterView);
@@ -490,12 +602,12 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
   const showsSheet = showsLists && Boolean(selected);
 
   return (
-    <main className={`pokedex-page${darkTheme ? " theme-dark" : ""}${fitsWindow ? " fits-window" : ""}${showsSheet ? " shows-sheet" : ""}`}>
+    <main
+      className={`pokedex-page${fitsWindow ? " fits-window" : ""}${showsSheet ? " shows-sheet" : ""}`}
+      style={{ "--list-art-size": `${listArtSize}px` } as CSSProperties}
+    >
       <header className="pokedex-header">
-        <div>
-          <p className="eyebrow">Pokémon Uneon</p>
-          <h1>Pokédex</h1>
-        </div>
+        <h1>Pokédex</h1>
         <div className="pokedex-header-actions">
           <button
             className="secondary"
@@ -506,16 +618,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
           >
             Vue {masterView ? "Meneur" : "Joueur"}
           </button>
-          <button
-            className="secondary"
-            type="button"
-            aria-label={`Passer au thème ${darkTheme ? "clair" : "sombre"}`}
-            aria-pressed={darkTheme}
-            onClick={() => setDarkTheme((current) => !current)}
-            title={darkTheme ? "Thème sombre" : "Thème clair"}
-          >
-            {darkTheme ? "🌛" : "🔅"}
-          </button>
+          <ThemeToggle className="secondary" />
           <button className="secondary" type="button" onClick={onBack}>Retour aux tables</button>
         </div>
       </header>
@@ -544,7 +647,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
                   type="search"
                   value={query}
                   onChange={(event) => changeSearch(event.target.value)}
-                  placeholder="Nom français, anglais ou ID"
+                  placeholder={masterView ? "Nom français, anglais ou ID" : "Nom français ou anglais"}
                 />
               </label>
             ) : (
@@ -554,11 +657,23 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
                   type="search"
                   value={habitatQuery}
                   onChange={(event) => changeHabitatSearch(event.target.value)}
-                  placeholder="Nom de Pokémon, ID ou habitat"
+                  placeholder={masterView ? "Nom de Pokémon, ID ou habitat" : "Nom de Pokémon ou habitat"}
                 />
               </label>
             )}
             <TypeFilter types={types} value={typeFilter} isMaster={masterView} onChange={changeType} />
+            <label className="list-art-size">
+              <span>Taille des vignettes</span>
+              <input
+                type="range"
+                min={LIST_ART_SIZE.min}
+                max={LIST_ART_SIZE.max}
+                step={LIST_ART_SIZE.step}
+                value={listArtSize}
+                aria-valuetext={`${listArtSize} pixels`}
+                onChange={(event) => changeListArtSize(Number(event.target.value))}
+              />
+            </label>
           </div>
            {view === "pokedex" ? (
              <div className="pokedex-layout">
@@ -567,23 +682,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
                  {category === "official" ? (
                    <p className="empty">Les données officielles ne sont pas importées.</p>
                  ) : filtered.length ? (
-                   <div className="pokemon-list" data-lazy-scroll>
-                     {filtered.map((pokemon) => (
-                           <button
-                             className={`pokemon-row${selected?.id === pokemon.id ? " selected" : ""}`}
-                             key={pokemon.id}
-                             type="button"
-                             onClick={() => setSelected(pokemon)}
-                           >
-                             <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" lazy thumbnail />
-                         <span className="pokemon-list-name">
-                           <strong>{pokemon.nameFr}</strong>
-                           <small>{pokemon.nameEn ?? "Nom anglais non renseigné"} · {pokemon.id}</small>
-                         </span>
-                         <TypeIcons types={pokemon.types} isMaster={masterView} />
-                       </button>
-                     ))}
-                   </div>
+                   <div className="pokemon-list" data-lazy-scroll>{pokedexRows}</div>
                  ) : (
                    <p className="empty">Aucun Pokémon ne correspond à cette recherche.</p>
                  )}
@@ -612,34 +711,12 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
               </section>
               <section className="habitat-pokemon panel" aria-label="Pokémon de l’habitat sélectionné">
                 <div className="habitat-pokemon-header">
-                  <h2>{selectedHabitat || "Choisis un habitat"}</h2>
+                  {/* A habitat of the master view is forgotten when the preview goes back to the player view. */}
+                  <h2>{allHabitats.includes(selectedHabitat) ? selectedHabitat : "Choisis un habitat"}</h2>
                   <div className="pokedex-result-count">{visibleItems.length} Pokémon</div>
                 </div>
                 {visibleItems.length ? (
-                  <div className="pokemon-list" data-lazy-scroll>
-                    {visibleItems.map((pokemon) => {
-                      const methods = visibleHabitatEntries(pokemon, masterView)
-                        .find((entry) => entry.zone === selectedHabitat)?.methods ?? [];
-                      return (
-                          <button
-                            className={`pokemon-row${selected?.id === pokemon.id ? " selected" : ""}`}
-                            key={pokemon.id}
-                            type="button"
-                            title={methods.join(" · ")}
-                            onClick={() => setSelected(pokemon)}
-                          >
-                            <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" lazy thumbnail />
-                            <span className="pokemon-list-name">
-                            <strong>{pokemon.nameFr}</strong>
-                            <small>{pokemon.nameEn}</small>
-                            <small>{pokemon.id}</small>
-                            {methods.length > 0 && <small>{methods.join(" · ")}</small>}
-                          </span>
-                          <TypeIcons types={pokemon.types} isMaster={masterView} />
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <div className="pokemon-list" data-lazy-scroll>{habitatRows}</div>
                 ) : <p className="empty">Aucun Pokémon trouvé dans cet habitat.</p>}
               </section>
               <aside className="pokedex-detail panel" aria-label="Détails du Pokémon sélectionné">

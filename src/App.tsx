@@ -1,6 +1,7 @@
 import { FormEvent, lazy, Suspense, useEffect, useState } from "react";
 import { LocalAdapter } from "./data/localAdapter";
 import { SupabaseAdapter } from "./data/supabaseAdapter";
+import { ThemeToggle } from "./components/ThemeToggle";
 import type { GameAdapter } from "./data/gameAdapter";
 import type { Table, TableMembership } from "./types";
 
@@ -56,6 +57,7 @@ function AuthScreen({ onConnected }: { onConnected: () => void }) {
 
   return (
     <main className="auth-page">
+      <ThemeToggle className="secondary theme-toggle-corner" />
       <section className="auth-card" aria-labelledby="auth-title">
         <img className="auth-mark" src="https://drive.google.com/thumbnail?id=1xcDd6hYDELBio1vXQ87slOP8QMU5EAhv&sz=w200" alt="Logo Pokémon Uneon" />
         <p className="eyebrow">Jeu de rôle</p>
@@ -214,6 +216,7 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
         <div className="profile">
           <span className="avatar" aria-hidden="true">{user.displayName.slice(0, 1).toUpperCase()}</span>
           <strong>{user.displayName}</strong>
+          <ThemeToggle />
           <button type="button" onClick={() => setShowPokedex(true)}>Pokédex</button>
           <a className="profile-link" href={`${import.meta.env.BASE_URL}peche-minijeu.html`}>Pêche</a>
           <button type="button" onClick={() => setPasswordOpen((open) => !open)}>Modifier le mot de passe</button>

@@ -77,6 +77,22 @@ describe("PokemonArtwork thumbnail", () => {
     expect(image()).toHaveAttribute("src", fullSize);
   });
 
+  it("asks for a reduced image twice as wide as the artwork is displayed", () => {
+    const bulbizarre = pokedex.find((pokemon) => pokemon.nameFr === "Bulbizarre")!;
+    const fullSize = `https://lh3.googleusercontent.com/d/${driveFileId(bulbizarre)}`;
+    const image = () => screen.getByRole("img", { name: "Bulbizarre" });
+
+    const { rerender } = render(<PokemonArtwork pokemon={bulbizarre} thumbnail={48} />);
+    expect(image()).toHaveAttribute("src", `${fullSize}=s96`);
+    rerender(<PokemonArtwork pokemon={bulbizarre} thumbnail={52} />);
+    expect(image()).toHaveAttribute("src", `${fullSize}=s192`);
+    rerender(<PokemonArtwork pokemon={bulbizarre} thumbnail={96} />);
+    expect(image()).toHaveAttribute("src", `${fullSize}=s192`);
+    // The largest reduced image is still far lighter than the full one.
+    rerender(<PokemonArtwork pokemon={bulbizarre} thumbnail={120} />);
+    expect(image()).toHaveAttribute("src", `${fullSize}=s256`);
+  });
+
   /** Makes the image look loaded, 2 px by 2 px, with the given opacity (0 to 255) for each of its four pixels. */
   function loadWithAlpha(image: HTMLElement, alpha: number[]) {
     Object.defineProperty(image, "naturalWidth", { value: 2, configurable: true });

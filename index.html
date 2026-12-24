@@ -6,6 +6,10 @@
     <meta name="theme-color" content="#c71f24" />
     <link rel="icon" type="image/png" href="https://drive.google.com/thumbnail?id=1xcDd6hYDELBio1vXQ87slOP8QMU5EAhv&sz=w32" />
     <title>Pokémon Uneon</title>
+    <script>
+      // Before the first paint, so that the dark theme does not start with a flash of the light one (see src/theme.ts).
+      try { if (localStorage.getItem("pokemon-uneon:theme") === "dark") document.documentElement.classList.add("theme-dark"); } catch (error) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
