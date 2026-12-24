@@ -57,7 +57,7 @@ export default defineConfig({
   ],
   base: "/PokemonUneonSite/",
   build: {
-    outDir: "docs",
+    outDir: "dist",
     emptyOutDir: true,
   },
   test: {
