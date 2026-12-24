@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pêche – mini-jeu</title>
+<style>
+:root{--abyss:#03101c;--deep:#0a2c47;--mid:#14597a;--foam:#d4ecf5;--coral:#ff6b57}
+*{box-sizing:border-box}
+body{margin:0;background:var(--abyss);color:var(--foam);font:16px/1.5 "Trebuchet MS",Verdana,sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px}
+#bar{display:flex;flex-direction:column;gap:10px;align-items:center;width:100%;max-width:1100px;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+button,select,label.file{background:var(--deep);color:var(--foam);border:1px solid var(--mid);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+button:hover,label.file:hover{border-color:var(--foam)}
+button:focus-visible,select:focus-visible,input:focus-visible,label.file:focus-within{outline:2px solid var(--coral);outline-offset:2px}
+#go.on,#again,#dexb.on{background:var(--coral);border-color:var(--coral);color:#1a0500;font-weight:bold}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+input[type=range]{accent-color:var(--coral);vertical-align:middle;width:76px}
+input[type=checkbox]{accent-color:var(--coral)}
+output{display:inline-block;min-width:1.2em}
+#dv{min-width:1.4em}
+#stage{position:relative;width:100%;max-width:900px}
+canvas{display:block;width:100%;aspect-ratio:900/900;border-radius:12px;border:1px solid var(--mid);cursor:crosshair;touch-action:none}
+#again{position:absolute;left:50%;bottom:18%;transform:translateX(-50%);padding:10px 22px;font-size:18px}
+#again[hidden]{display:none}
+#rv{min-width:9.5em}
+#go{display:inline-flex;align-items:center;padding:8px 16px}
+#paste{padding:6px 12px}
+#room{opacity:.85;font-size:15px}
+#copy{padding:4px 10px}
+#role{position:fixed;inset:0;background:rgba(3,16,28,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:10;text-align:center;padding:20px}
+#role[hidden]{display:none}
+#role h1{margin:0;font-size:34px}
+#role .choices{display:flex;gap:16px}
+#role .choices button{font-size:22px;padding:16px 40px}
+#role input{background:var(--deep);color:var(--foam);border:1px solid var(--mid);border-radius:8px;padding:8px 12px;font:inherit;font-size:20px;text-transform:uppercase;width:7em;text-align:center}
+#role p{margin:0;min-height:1.5em;opacity:.85}
+body[data-role="meneur"] .j,body[data-role="joueur"] .m{display:none!important}
+body[data-role="joueur"] #again{display:none}
+</style>
+</head>
+<body>
+<div id="role">
+  <h1>Pêche</h1>
+  <div class="choices"><button id="bM">Meneur</button><button id="bJ">Joueur</button></div>
+  <div id="joinBox" hidden><label>Code de la salle <input id="code" maxlength="6" autocomplete="off"></label> <button id="paste" title="Coller le code">📋</button> <button id="join">Rejoindre</button></div>
+  <p id="rmsg"></p>
+</div>
+<div id="bar">
+  <div class="row">
+    <label class="file m">Choisir les Pokémon<input type="file" id="files" accept="image/*" multiple></label>
+    <label class="m">Déplacements <select id="mv">
+      <option value="all">Tous</option><option value="ligne">Ligne droite</option><option value="sinus">Sinusoïde</option>
+      <option value="zigzag">Zigzag</option><option value="arc">Grand arc</option><option value="stop">Pause-nage</option></select></label>
+    <label class="j">Leurre <select id="lure"><option value="">Aucun</option></select></label>
+    <button id="dexb" class="j">Pokédex</button>
+    <label>Son <input type="range" id="vol" min="0" max="100" value="60"></label>
+    <span id="room"></span><button id="copy" hidden title="Copier le code de la salle">📋</button>
+  </div>
+  <div class="row m">
+    <label>Apparition <input type="range" id="rate" min="1" max="20" value="4"> <output id="rv">toutes les 1 min</output></label>
+    <label>Nb Poké simultanés <input type="range" id="maxf" min="1" max="6" value="1"> <output id="mfv">1</output></label>
+    <label>Difficulté <input type="range" id="diff" min="1" max="10" value="5"> <output id="dv">5</output></label>
+    <button id="go" title="Démarrer la pêche" aria-label="Démarrer la pêche"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 1.5v13l11-6.5z" fill="currentColor"/></svg></button>
+    <button id="boss">Boss</button>
+  </div>
+</div>
+<div id="stage">
+  <canvas id="cv" aria-label="Zone de pêche : ciel et terre en haut, eau en dessous"></canvas>
+  <button id="again" hidden>Relancer la pêche</button>
+</div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const TYPES=[["Normal","#a8a77a"],["Feu","#ee8130"],["Eau","#6390f0"],["Plante","#7ac74c"],["Électrique","#f7d02c"],["Glace","#96d9d6"],["Combat","#c22e28"],["Poison","#a33ea1"],["Sol","#e2bf65"],["Vol","#a98ff3"],["Psy","#f95587"],["Insecte","#a6b91a"],["Roche","#b6a136"],["Spectre","#735797"],["Dragon","#6f35fc"],["Ténèbres","#705746"],["Acier","#b7b7ce"],["Fée","#d685ad"]];
+const PATS=["ligne","sinus","zigzag","arc","stop"];
+const FACE=-1;        // sens vers lequel regardent tes images : -1 = gauche, 1 = droite
+const BTN_GAP=150;    // ms mini entre deux appuis du même bouton (≈6,7 appuis/s max avec un seul bouton)
+const MIN_GAP=135;    // ms mini entre deux appuis, tous boutons confondus (≈7,4 appuis/s max au total : l’alternance n’apporte qu’un petit plus)
+const ALT_STEP=.015;  // bonus de gain par appui alterné d’affilée (série d’alternance)
+const ALT_MAX=.06;    // bonus maximal de la série (+6 %)
+const OBJ_P=.5;       // probabilité d’avoir un objet au fond à chaque partie (0 ou 1 objet)
+const SHINY_P=(typeof location!=="undefined"&&/[?&]shiny\b/.test(location.search))?1:1/2000;   // chance qu’un Pokémon soit « shiny » (?shiny dans l’adresse : toujours, pour tester)
+const DODGE=16;       // px : décalage vertical max d’une esquive (toujours < zone d’accroche, pour que le hameçonnage reste possible)
+const FLEE_V=450;     // px/s : vitesse de fuite d’un Pokémon qui s’échappe
+const REEL_TAU=.35;   // s : lissage de la remontée (plus grand = plus fluide, mais plus d’inertie)
+const LURE_W=4;       // poids d’apparition d’un Pokémon dont un type correspond au leurre
+const W=900,H=900,N=44,AX=W/2,ANCH=44,LMAX=1000,LMIN=40;   // LMAX : longueur du fil (atteint les coins de l’écran)
+const SURF=152,GROUND=H-110,YMIN=SURF+Math.round((GROUND-SURF)*.4),YMAX=GROUND-70; // surface de l’eau, fond (zone de terre dessous), zone de nage (en bas)
+const SC=(GROUND-SURF)/448,TGY=Math.round(H*.55);   // échelle des distances (réglages calés pour 448 px d’eau) ; hauteur de départ de l’hameçon
+const GAIN=Math.round(14*SC);   // px de fil remontés par appui
+const SLACK0=Math.round(70*SC); // px de mou laissés dans le fil juste après la touche (le « ferrage » reprend le reste)
+const rageLow=()=>{const d=+$("diff").value;return d>=5?1:1+(5-d)*.3};   // pénalité du fil rouge renforcée aux bas niveaux (niveaux 5 et plus inchangés)
+const RAGE_ADD=.35,RAGE_MAX=1.2,RAGE_PULL=2.5,RAGE_REEL=1;   // pénalité des clics pendant que le fil est rouge : durée ajoutée par clic, durée max, multiplicateur de traction du boss, efficacité du clic
+const BOSS_PULL=55*SC,RN=GAIN*7.14;   // poussée de base du boss ; débit de remontée de référence (≈ 1 bouton à ~7 appuis/s)
+let PK4=.3135,PK8=.575,PK9=.655,PK10=.68;   // poussée du Pokémon aux niveaux 4, 8, 9 et 10 (géométrique entre 4 et 8 ; sous le 4 : ×0,78 par niveau)
+const ESC_Y=GROUND-30;     // profondeur des algues : un Pokémon hameçonné qui l’atteint s’enfuit
+const SLOTS=[110,340,570,800]; // emplacements des rochers / objets au fond
+const BASE=[200,SURF-31],RODT=.12,RC=[BASE[0]+(AX-BASE[0])*RODT,BASE[1]+(ANCH-BASE[1])*RODT+16]; // base de la canne, centre du moulinet
+const $=id=>document.getElementById(id),cv=$("cv"),ctx=cv.getContext("2d");
+cv.width=W;cv.height=H;
+if(!ctx.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"").replace(/^electrik$/,"electrique");   // sans casse, accents ni caractères spéciaux
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+[...TYPES].sort((a,b)=>a[0].localeCompare(b[0],"fr")).forEach(([n])=>$("lure").add(new Option(n,norm(n))));   // ordre alphabétique, « Aucun » reste en tête
+let msgText="",localMsg="";   // localMsg : message visible seulement par le Meneur
+const say=t=>{msgText=t;localMsg=""};
+
+let ROLE=null;const NET={peer:null,conns:[],host:null,dexMsg:null,evq:[],sendT:0,ptrT:0};   // ROLE : "meneur" | "joueur" | "solo"
+/* ---------- Sensations : sons (WebAudio, sans fichier) ---------- */
+let AC=null;
+const snd=()=>+$("vol").value>0,VOL=()=>(+$("vol").value)/60;
+function ac(){if(AC===null){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){AC=false}}if(AC&&AC.state==="suspended")AC.resume();return AC||null}
+function tone(f0,f1,dur,type,vol){if(!snd())return;const a=ac();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();
+  o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+  g.gain.setValueAtTime(vol*VOL(),t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur)}
+function noise(dur,f0,f1,vol){if(!snd())return;const a=ac();if(!a)return;
+  const n=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime;s.buffer=b;f.type="lowpass";
+  f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(40,f1),t+dur);
+  g.gain.setValueAtTime(vol*VOL(),t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(a.destination);s.start(t)}
+const SFX={
+  click:(sp,out)=>tone(out?900+sp*3:1500+sp*5,out?600:1100,.02,"square",.03),   // cliquetis du moulinet : plus aigu quand on remonte vite, plus grave quand le Pokémon prend du fil
+  bite:()=>{tone(720,170,.14,"sine",.14);noise(.1,3000,500,.06)},
+  thump:()=>tone(110,45,.16,"sine",.2),   // à-coup du Pokémon
+  splash:()=>{noise(.35,5000,300,.16);tone(400,90,.2,"sine",.06)},
+  swoosh:()=>noise(.4,2500,200,.08),
+  tick:()=>tone(1300,1300,.07,"sine",.12)};
+const sfx=Object.fromEntries(Object.keys(SFX).map(k=>[k,(...a)=>{if(ROLE==="meneur")NET.evq.push([k,a]);SFX[k](...a)}]));   // le Meneur envoie aussi les sons aux Joueurs
+function bite(x,y){sfx.bite();for(let i=0;i<10;i++)foam.push({x,y,vx:(Math.random()-.5)*90,vy:-30-Math.random()*60,r:2+Math.random()*3,l:.7,l0:.7})}   // touche : bulles
+function splash(x,y){for(let i=0;i<26;i++)foam.push({x,y,vx:(Math.random()-.5)*220,vy:-120-Math.random()*220,g:700,f:1,r:1.5+Math.random()*3,l:.9,l0:.9});   // éclaboussure + ondulations
+  for(let i=0;i<3;i++)ripples.push({x,r:4+i*8,l:1})}
+
+/* ---------- Catalogue (images choisies par le joueur) ---------- */
+function mk(img,color){const k=160/Math.max(img.width,img.height),c=document.createElement("canvas");
+  c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));
+  const x=c.getContext("2d");x.drawImage(img,0,0,c.width,c.height);
+  x.globalCompositeOperation="source-in";x.fillStyle=color;x.fillRect(0,0,c.width,c.height);return c}
+function entry(i,img){return{name:i.name,types:i.types,fn:i.fn||"",nt:i.types.map(norm),img,ar:img.height/img.width,sil:mk(img,"#06142b")}}
+// « XXX.X-Nom précision (type1.type2).png » → nom « Nom précision », types [type1, type2]
+function parse(fn){const b=fn.replace(/\.(png|jpe?g|webp|gif|avif|bmp|svg)$/i,""),m=b.match(/\(([^)]*)\)/);
+  const types=[...new Set(m?m[1].split(".").map(s=>s.trim()).filter(Boolean):[])];
+  const name=b.replace(/\(.*$/,"").replace(/^\s*[\d.]+\s*-\s*/,"").trim()||b;
+  return{name,types,fn:b}}
+function testFish(){const c=document.createElement("canvas");c.width=160;c.height=90;const x=c.getContext("2d");
+  x.fillStyle="#5aa9d6";x.beginPath();x.ellipse(70,45,60,30,0,0,7);x.fill();
+  x.beginPath();x.moveTo(120,45);x.lineTo(158,15);x.lineTo(158,75);x.fill();
+  x.fillStyle="#fff";x.beginPath();x.arc(35,38,6,0,7);x.fill();
+  return entry({name:"Poisson d’essai",types:["Eau"]},c)}
+let dex=[testFish()];
+const SHINY={};let FID=0;   // images « shiny » mises de côté (jamais tirées au hasard) ; FID : identifiants des Pokémon
+const skey=s=>s.toLowerCase().replace(/\s+/g," ").trim();
+const shinyFn=fn=>fn.replace(/^(\d+)\.(\d+)-/,(m,a,b)=>a+"."+(+b+1)+"-")+" - shiny";   // « XXX.n-Nom (type) » → « XXX.n+1-Nom (type) - shiny »
+const isShinyFn=fn=>/ - shiny\s*$/i.test(fn);
+function shinyFor(e){   // image shiny d’un Pokémon : « XXX.n+1-Nom (type) - shiny », sinon n’importe quel « XXX.?-Nom (type) - shiny »
+  if(!e.fn)return null;const k=skey(shinyFn(e.fn));if(SHINY[k])return SHINY[k];
+  const m=skey(e.fn).match(/^(\d+)\.\d+-(.*)$/);if(!m)return null;
+  for(const q in SHINY){const t=q.match(/^(\d+)\.\d+-(.*) - shiny$/);if(t&&t[1]===m[1]&&t[2]===m[2])return SHINY[q]}
+  return null}
+const winImg=f=>(f.shiny&&shinyFor(f.e))||f.e.img;
+const small=im=>new Promise(r=>{const k=Math.min(1,320/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
+  c.getContext("2d").drawImage(im,0,0,c.width,c.height);c.toBlob(b=>b.arrayBuffer().then(r),"image/png")});   // version allégée envoyée aux Joueurs
+$("files").onchange=async e=>{
+  const fs=[...e.target.files];e.target.blur();if(!fs.length)return;
+  const got=await Promise.all(fs.map(f=>new Promise(res=>{const im=new Image();im.onload=async()=>res({f,im,buf:NET.peer?await small(im):null});im.onerror=()=>res(null);im.src=URL.createObjectURL(f)})));
+  const list=[],shin={},mf=[],ms=[];
+  for(const g of got){if(!g)continue;const i=parse(g.f.name);
+    if(isShinyFn(i.fn)){shin[skey(i.fn)]=g.im;if(g.buf)ms.push({n:i.fn,b:g.buf})}
+    else{list.push(entry(i,g.im));if(g.buf)mf.push({n:i.fn,b:g.buf})}}
+  if(!list.length){const ns0=Object.keys(shin).length;if(!ns0)return;   // sélection de shiny seulement : on les ajoute aux Pokémon déjà chargés
+    Object.assign(SHINY,shin);if(NET.dexMsg){NET.dexMsg.shin=(NET.dexMsg.shin||[]).concat(ms);bcast(NET.dexMsg)}
+    localMsg=ns0+" shiny ajouté(s).";setTimeout(()=>{localMsg=""},6000);return}
+  dex=list;for(const k in SHINY)delete SHINY[k];Object.assign(SHINY,shin);fish=fish.filter(f=>dex.includes(f.e));
+  NET.dexMsg=NET.peer?{t:"dex",files:mf,shin:ms}:null;bcast(NET.dexMsg);   // les Joueurs reçoivent les mêmes images
+  const ns=Object.keys(shin).length;localMsg=list.length+" Pokémon chargé(s)"+(ns?" + "+ns+" shiny":"")+".";setTimeout(()=>{localMsg=""},6000)};
+
+/* ---------- État du jeu ---------- */
+let pts,fish,objs,tg,hs,hf,len,reelV,reelP=0,reelAng=0,tautK=0,T=0,run=false,over=false,victory=null,acc=0,last=0,spawnT=1,lure="",lastCount=0,lastClick=-1e9,lastBtn=null,lastBy={},foam=[],lureDir={x:0,y:-1},spawnWait=false,altStreak=0,clk=0,lastClk=0,rippleT=0,ripples=[],winT=0,winMsg="",bossMode=false,GR=0,GA=0,DK=0;
+const keys={},mouse={x:AX,y:330};
+const bubbles=Array.from({length:24},()=>({x:Math.random()*W,y:SURF+Math.random()*(GROUND-SURF),r:1+Math.random()*3,s:15+Math.random()*30}));
+const isM=f=>lure&&f.e.nt.includes(lure);
+const rate=()=>+$("rate").value;
+const pullK=()=>{const d=+$("diff").value;return d<=4?PK4*Math.pow(.78,4-d):d<=8?PK4*Math.pow(PK8/PK4,(d-4)/4):d===9?PK9:PK10};
+const bd=()=>{const d=+$("diff").value;return (d<4?Math.pow(1.1,-1)*Math.pow(.82,4-d):Math.pow(1.1,-1)*Math.pow(1.05,d-4))*(d>=9?.94:1)};   // difficulté du boss : inchangée au niveau 4, plus simple en dessous, un peu moins dure aux niveaux 9 et 10
+const interval=()=>rate()*15*(.6+.8*Math.random())*(dex.some(e=>lure&&e.nt.includes(lure))?.7:1);   // le curseur d’apparition monte de 15 s par cran (15 s à 5 min)
+function addObj(){const free=SLOTS.map((_,i)=>i).filter(i=>!objs.some(o=>o.slot===i));if(!free.length)return;
+  const i=free[Math.floor(Math.random()*free.length)];
+  objs.push({obj:true,slot:i,x:SLOTS[i]+Math.random()*16-8,y:GROUND-14,r:12+Math.random()*4})}
+function reset(){pts=[];for(let i=0;i<N;i++){const y=ANCH+i*12;pts.push({x:AX,y,px:AX,py:y})}
+  fish=[];objs=[];if(Math.random()<OBJ_P)addObj();
+  tg={x:AX,y:TGY};hs="free";hf=null;len=LMAX;reelV=0;reelP=0;spawnT=1;over=false;victory=null;lastBtn=null;lastBy={};lastCount=0;lastClick=-1e9;foam=[];lureDir={x:0,y:-1};spawnWait=false;altStreak=0;ripples=[];winT=0;bossMode=false;GR=0;GA=0;DK=0;$("again").hidden=true}
+
+const segDist=(px,py,ax,ay,bx,by)=>{const dx=bx-ax,dy=by-ay,t=clamp(((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(px-(ax+dx*t),py-(ay+dy*t))};
+const strike=()=>{const h=pts[N-1];reelV=Math.max(0,len-(Math.hypot(h.x-AX,h.y-ANCH)+SLACK0))/REEL_TAU};   // ferrage : reprend vite le mou du fil
+/* ---------- Combat de boss (bouton « Boss ») : il s’ajoute à ce qui est déjà à l’écran ----------
+   1) Mordillement : le boss rôde autour de l’hameçon ; garder l’hameçon dans sa zone bleue jusqu’à ce que l’anneau se remplisse.
+   2) Course : la couleur du fil indique la tension (blanc → bleu → bleu foncé → corail → rouge). On entame son endurance
+      (barre verte au-dessus de lui) en tirant avec une tension modérée ; pendant ses à-coups il faut relâcher. Cliquer alors que le fil
+      est rouge lui permet de faire descendre la ligne plus vite ; il ne s’enfuit que s’il atteint les algues.
+   3) Attaques selon le type, à partir de 66 % d’endurance. Victoire : endurance à 0, ou boss remonté jusqu’à la surface. */
+const ATK={eau:"swirl",electrique:"shock",glace:"freeze",spectre:"mist",tenebres:"dark",acier:"slash",fee:"charm",vol:"dive",poison:"cloud",sol:"rubble",roche:"armor",combat:"charge",psy:"psy",plante:"grow",feu:"eruption",insecte:"web",dragon:"breath",normal:"volley"};
+const ATK_TIME={swirl:2,shock:1.1,freeze:2.5,mist:3,dive:1.3,cloud:3,rubble:3.2,armor:2.5,charge:.6,psy:2.5,grow:4,eruption:3,web:4,breath:1.2,volley:2.4,slash:1.6,dark:3,charm:3.5};
+const ATK_COL={swirl:"#6fc3ff",shock:"#ffe44d",freeze:"#bff4ff",mist:"#cfd8dc",dive:"#d4ecf5",cloud:"#a33ea1",rubble:"#8b5a2b",armor:"#8b5a2b",charge:"#e07a3a",psy:"#f95587",grow:"#59d36b",eruption:"#ee8130",web:"#b8f2a0",breath:"#b8a4ff",volley:"#e4f4f8",slash:"#dfe8ee",dark:"#6b6b8a",charm:"#ff7fb0"};
+const bossAtks=f=>{const a=f.e.nt.map(t=>ATK[t]).filter(Boolean);return a.length?a:["dive"]};
+function startBoss(){
+  if(fish.some(f=>f.boss))return;
+  const e=dex[Math.floor(Math.random()*dex.length)];
+  let h=125,w=h/e.ar;if(w>220){w=220;h=w*e.ar}
+  const dir=Math.random()<.5?1:-1;
+  fish.push({boss:true,id:++FID,shiny:Math.random()<SHINY_P,e,st:"swim",bp:"approach",dir,w,h,r:Math.min(w,h)*.42,mr:clamp(Math.min(w,h)*.3,24,40),
+    x:dir===1?-w:W+w,y:YMIN+(YMAX-YMIN)*.5,t:0,lane:0,dz:0,fl:0,ph:0,w2:2,t2:2,ang:0,bt:2,burst:0,tf:0,
+    end:100,ten:.3,rage:0,dizzy:0,atk:null,atkT:0,warn:0,warn0:1,next:null,atkIn:4,stun:0,mo:1,prog:0,pat:45,ax:0,ay:0,shoveV:0,webBroken:0,jets:[],vb:false,spike:0,sd:1,slashHit:0,hearts:[]});
+  bossMode=true}
+function hookBoss(b){b.st="fight";b.bp="fight";hs="fight";hf=b;strike();bite(b.x+b.dir*b.w*.4,b.y);b.ang=0;b.ten=.3;b.rage=0;b.end=100;b.atkIn=4}
+function bossFlee(b){b.st="flee";b.bp="flee";b.fl=0}
+function bossWin(f){
+  fish.splice(fish.indexOf(f),1);hs="free";hf=null;reelV=0;bossMode=false;tg.x=AX;tg.y=TGY;
+  victory={e:f.e,boss:true,x:f.x,y:f.y,w:f.w,h:f.h,img:winImg(f),sh:f.shiny};winMsg="Remonté : "+f.e.name+" — prêt à être affronté."+(f.e.types.length?"\n"+f.e.types.join(" "):"");winT=1.3}
+function bossLift(){const v=victory,k=1-winT/1.3,r=clamp(k/.5,0,1),e=r*r;   // il est vite remonté hors de l’eau (accélération), puis reste suspendu
+  return{x:v.x+(AX-v.x)*.35*e,y:v.y+((SURF-90)-v.y)*e+(k>.5?Math.sin((k-.5)*14)*4:0)}}
+const ring=(x,y,c,gr)=>foam.push({x,y,vx:0,vy:0,r:10,gr:gr||240,l:.45,l0:.45,c,al:.9});   // anneau qui s’élargit
+function bossFx(f,dt){   // animations des attaques (annonce faible, puis effet plus fort) : pas de texte
+  const R=Math.max(f.w,f.h)*.5,h=pts[N-1];
+  if(f.dizzy>0){let m=8*dt;while(m>0){if(Math.random()<Math.min(1,m))foam.push({o:f,a:Math.random()*6.283,rr:R*.45,w:6,x:0,y:0,vx:0,vy:0,r:2.5,l:.8,l0:.8,f:1,c:"#ffe44d"});m-=1}}   // étourdi après la charge : des étoiles tournent
+  const k=f.warn>0?f.next:f.atkT>0?f.atk:null;if(!k)return;
+  if(k==="charge"){   // annonce : l’énergie converge vers le boss (il se ramasse en arrière) ; charge : traînées de vitesse derrière lui
+    let m=(f.warn>0?40:70)*dt;const ux=Math.sin(f.ang),uy=Math.cos(f.ang);
+    while(m>0){if(Math.random()<Math.min(1,m)){
+      if(f.warn>0){const a=Math.random()*6.283,rr=R*1.5;foam.push({x:f.x+Math.cos(a)*rr,y:f.y+Math.sin(a)*rr,vx:-Math.cos(a)*170,vy:-Math.sin(a)*170,r:2.5,l:.5,l0:.5,f:1,c:ATK_COL.charge})}
+      else foam.push({x:f.x-ux*R*.8+(Math.random()-.5)*50,y:f.y-uy*R*.8+(Math.random()-.5)*50,vx:-ux*320,vy:-uy*320,r:2,l:.3,l0:.3,ln:1,c:"#fff"})}
+      m-=1}
+    return}
+  if(k==="eruption"){   // jets de bulles orange à des endroits différents
+    if(f.atkT>0){const el=ATK_TIME.eruption-f.atkT;for(const j of f.jets){if(el>=j.t&&el<j.t+.9){let m=90*dt;while(m>0){if(Math.random()<Math.min(1,m))foam.push({x:j.x+(Math.random()-.5)*14,y:GROUND-GR,vx:(Math.random()-.5)*30,vy:-320-Math.random()*200,r:2+Math.random()*3,l:.9,l0:.9,f:1,c:ATK_COL.eruption,al:.8});m-=1}}}}
+    return}
+  let n=(f.warn>0?9:26)*dt;
+  while(n>0){if(Math.random()<Math.min(1,n)){
+    const a=Math.random()*6.283,rr=R*(.6+Math.random()*.5),cx=f.x+Math.cos(a)*rr,cy=f.y+Math.sin(a)*rr*.7;
+    if(k==="swirl")foam.push({o:f,a,rr,w:3.2,x:0,y:0,vx:0,vy:0,r:2+Math.random()*3,l:1.2,l0:1.2,c:ATK_COL.swirl});   // bulles en orbite = tourbillon
+    else if(k==="shock")foam.push({x:cx,y:cy,vx:(Math.random()-.5)*70,vy:(Math.random()-.5)*70,r:1.5+Math.random()*2,l:.25,l0:.25,f:1,c:ATK_COL.shock});   // étincelles
+    else if(k==="freeze")foam.push({x:cx,y:cy,vx:(Math.random()-.5)*20,vy:8+Math.random()*14,r:2+Math.random()*3,l:1.1,l0:1.1,f:1,c:ATK_COL.freeze});   // givre
+    else if(k==="mist")foam.push({x:cx,y:cy,vx:(Math.random()-.5)*14,vy:-4-Math.random()*8,r:12+Math.random()*16,l:1.6,l0:1.6,f:1,c:ATK_COL.mist,al:.22});   // brume
+    else if(k==="cloud")foam.push({x:cx,y:cy,vx:(Math.random()-.5)*16,vy:-6-Math.random()*8,r:14+Math.random()*18,l:1.8,l0:1.8,f:1,c:ATK_COL.cloud,al:.2});   // nuage toxique violet
+    else if(k==="rubble")foam.push({x:f.x+(Math.random()-.5)*440,y:GROUND-GR+6,vx:(Math.random()-.5)*20,vy:-40-Math.random()*60,r:2+Math.random()*4,l:1.3,l0:1.3,f:1,c:ATK_COL.rubble,al:.7});   // sédiments bruns qui montent
+    else if(k==="armor")foam.push({x:cx,y:cy,vx:0,vy:0,r:1.5+Math.random()*2,l:.35,l0:.35,f:1,c:"#e0b080"});   // reflets de la carapace
+    else if(k==="psy")foam.push({o:f,a,rr:R*(.5+Math.random()*.4),w:5,x:0,y:0,vx:0,vy:0,r:2+Math.random()*2.5,l:1.1,l0:1.1,f:1,c:ATK_COL.psy});   // spirale rose
+    else if(k==="grow")foam.push({x:Math.random()*W,y:GROUND-GR,vx:0,vy:-30-Math.random()*40,r:2,l:.9,l0:.9,f:1,c:ATK_COL.grow});   // pousses vertes au fond
+    else if(k==="breath"){const sx=f.dir;   // souffle : annonce = bulles aspirées vers la bouche ; effet = vague de bulles qui balaie l’écran
+      if(f.warn>0)foam.push({x:h.x+(Math.random()-.5)*160,y:h.y+(Math.random()-.5)*160,vx:0,vy:0,r:2.5,l:.5,l0:.5,f:1,c:ATK_COL.breath,al:.7});
+      else for(let q=0;q<2;q++)foam.push({x:f.x+sx*f.w*.5,y:h.y+(Math.random()-.5)*300,vx:sx*(520+Math.random()*120),vy:(Math.random()-.5)*30,r:2+Math.random()*4,l:1,l0:1,c:ATK_COL.breath})}
+    else if(k==="charm")foam.push({x:cx,y:cy,vx:0,vy:-25,r:2,l:.8,l0:.8,f:1,c:ATK_COL.charm});   // paillettes roses
+    else if(k==="volley"||k==="web"||k==="slash"||k==="dark"){}   // rafale et toile : animés ailleurs
+    else foam.push({x:f.x+(Math.random()-.5)*f.w*.8,y:f.y+f.h*.3,vx:(Math.random()-.5)*20,vy:-70-Math.random()*60,r:2+Math.random()*4,l:.9,l0:.9})}   // plongeon : colonne de bulles
+    n-=1}}
+function bossForces(f,dt){   // appelé à chaque pas pendant la course
+  const h=pts[N-1];
+  f.ph+=f.w2*dt;f.tf+=dt;f.t2-=dt;if(f.t2<=0){f.w2=1.8+Math.random()*1.4;f.t2=2+Math.random()*2.5}
+  f.bt-=dt;if(f.bt<=0){f.burst=.8+Math.random()*.5;f.bt=2.2+Math.random()*1.8;sfx.thump()}
+  const on=f.burst>0;if(on)f.burst-=dt;
+  if(f.stun>0)f.stun-=dt;if(f.dizzy>0)f.dizzy-=dt;if(f.rage>0)f.rage-=dt;if(f.shoveV)f.shoveV*=Math.exp(-dt/.25);
+  if(f.warn>0){f.warn-=dt;if(f.warn<=0){f.atk=f.next;f.atkT=ATK_TIME[f.atk];
+    if(f.atk==="shock")f.stun=ATK_TIME.shock;
+    if(f.atk==="web")f.webBroken=0;
+    if(f.atk==="breath")f.shoveV=f.dir*400;   // le souffle pousse l’hameçon de côté
+    if(f.atk==="charge"){ring(f.x,f.y,"#ffd9a8",300);sfx.thump()}}}
+  else if(f.atkT>0){f.atkT-=dt;if(f.atkT<=0){if(f.atk==="charge")f.dizzy=1.2;f.atk=null}}   // après la charge, le boss est étourdi
+  else if(f.end<=66&&f.dizzy<=0){f.atkIn-=dt;if(f.atkIn<=0){const l=bossAtks(f);f.next=l[Math.floor(Math.random()*l.length)];
+    f.warn=f.warn0=f.next==="charge"?1:.8;f.atkIn=(f.end<=33?3:5)+Math.random()*2;sfx.tick();
+    if(f.next==="slash"){f.sd=Math.random()<.5?1:-1;f.slashHit=0}
+    if(f.next==="charm")f.hearts=Array.from({length:9},()=>({a:Math.random()*6.283,r:Math.random()*26,s:16+Math.random()*14,ph:Math.random()*6}));   // cœurs qui couvriront la flèche
+    if(f.next==="eruption")f.jets=[0,1,2].map(i=>({x:clamp(h.x+(i-1)*170+(Math.random()-.5)*60,60,W-60),t:.2+i*.7,hit:0}))}}   // trois jets autour de l’hameçon
+  f.mo+=((f.atk==="mist"&&f.atkT>0?.28:1)-f.mo)*Math.min(1,dt*4);   // brume : le boss devient moins visible
+  const A=f.atkT>0?f.atk:null,el=A?ATK_TIME[A]-f.atkT:0;
+  const vb=A==="volley"&&(el%.8)<.45;   // rafale : trois à-coups rapprochés
+  if(vb&&!f.vb){sfx.thump();ring(h.x,h.y,ATK_COL.volley,220)}f.vb=vb;
+  if(A==="eruption")for(const j of f.jets)if(el>=j.t&&el<j.t+.9&&!j.hit&&Math.abs(h.x-j.x)<28){j.hit=1;f.shoveV=(h.x<j.x?-1:1)*320;sfx.thump()}   // le jet qui touche l’hameçon le pousse de côté
+  if(f.spike>0)f.spike-=dt;
+  if(A==="slash"){const p=Math.min(1,el/1.4),cx=f.sd>0?-100+(W+200)*p:W+100-(W+200)*p,lk=.35*f.sd;   // tranchant : un trait de lumière balaie l’écran ; quand il croise le fil, la tension fait un pic
+    if(!f.slashHit)for(let i=0;i<N-1;i++){const a=pts[i],c=pts[i+1],d1=a.x-(cx+lk*(a.y-SURF)),d2=c.x-(cx+lk*(c.y-SURF));
+      if(d1*d2<0){f.slashHit=1;f.spike=.6;sfx.thump();for(let q=0;q<14;q++)foam.push({x:a.x,y:a.y,vx:(Math.random()-.5)*260,vy:(Math.random()-.5)*260,r:1.5,l:.3,l0:.3,f:1,c:"#fff"});break}}}
+  if(A==="web"&&performance.now()-lastCount>1000)f.webBroken=1;   // relâcher une seconde fait tomber la toile
+  if(f.warn>0||A==="grow"){const top=GROUND-GR-72*(1+GA*1.6);   // plante : le boss qui touche les algues regagne des PV
+    if(GA>.3&&f.y+f.h*.5>top){f.end=Math.min(100,f.end+8*dt);if(Math.random()<dt*30)foam.push({x:f.x+(Math.random()-.5)*f.w,y:f.y+f.h*.4,vx:0,vy:-50,r:2.5,l:.7,l0:.7,f:1,c:ATK_COL.grow})}}
+  bossFx(f,dt);trail(f,dt,on||f.rage>0||A==="charge"||vb);
+  const sw=A==="swirl",dv=A==="dive",ch=A==="charge",mul=(on?2.6:1)*(dv?3:1)*(sw?1.2:1)*(ch?4:1)*(f.dizzy>0?.3:1)*(A==="volley"?(vb?3:.4):1);
+  const vtx=Math.sin(f.ph)*110*(sw?2.5:1)*(on?1.3:1)+(f.shoveV||0),vty=BOSS_PULL*Math.sqrt(bd())*Math.min(1+(mul-1)*.6,3.2)*(f.rage>0?RAGE_PULL*rageLow():1);
+  f.ang+=(clamp(vtx/100,-.9,.9)-f.ang)*Math.min(1,dt*6);if(Math.abs(vtx)>25)f.dir=Math.sign(vtx);
+  const tt=.1+.25*Math.min(mul,3)+.8*clamp(reelP/(RN*1.6),0,1.2)+(A==="freeze"?.2:0)+(f.spike>0?.4:0)+(A==="cloud"?.13*Math.sin(T*9)+.07*Math.sin(T*17):0);   // tension visée (le poison la fait osciller)
+  f.ten+=(tt-f.ten)*Math.min(1,dt*4);
+  const rv=reelP/RN;let z=f.ten<.3?.25:f.ten<=.8?1:0;   // zone : trop lâche / optimale / trop tendue
+  if(A==="armor")z*=.25;if(f.dizzy>0)z*=2;   // carapace : presque insensible ; étourdi : vulnérable
+  f.end-=rv*9*z*dt/Math.sqrt(bd());if(rv<.1)f.end=Math.min(100,f.end+2*Math.pow(bd(),2.5)*dt);   // le boss récupère quand on ne tire pas
+  if(f.end<=0){bossWin(f);return[0,0]}
+  return[vtx,vty]}
+function bossStep(b,dt){
+  const h=pts[N-1];
+  GR+=(((b.next==="rubble"&&b.warn>0)||(b.atk==="rubble"&&b.atkT>0)?70:0)-GR)*Math.min(1,dt*2);   // éboulis : le fond remonte
+  DK+=(((b.atk==="dark"&&b.atkT>0)?1:(b.next==="dark"&&b.warn>0)?.35:0)-DK)*Math.min(1,dt*3);   // obscurité
+  GA+=(((b.next==="grow"&&b.warn>0)||(b.atk==="grow"&&b.atkT>0)?1:0)-GA)*Math.min(1,dt*1.2);   // plante : les algues grandissent
+  if(b.bp==="flee"){b.fl+=dt;const t=b.fl,v=t<.3?-60*(1-t/.3):Math.min(1,(t-.3)/.7)**2*FLEE_V;b.x+=b.dir*v*dt;
+    if(v>30&&Math.random()<.8)foam.push({x:b.x-b.dir*b.w*.45,y:b.y+(Math.random()-.5)*b.h*.6,vx:-b.dir*20,vy:-15-Math.random()*20,r:3+Math.random()*5,l:.8,l0:.8});return}
+  if(b.bp==="fight"){   // charge : le boss recule nettement et tremble (annonce), puis fonce vers l’avant
+    const wc=b.warn>0&&b.next==="charge",wp=wc?1-b.warn/b.warn0:0,rec=wc?45*Math.sin(wp*Math.PI/2):(b.atk==="charge"&&b.atkT>0?-25*(1-b.atkT/ATK_TIME.charge):0);
+    const k=Math.min(1,dt*10),o=Math.min(b.w,b.h)*.35+rec;
+    b.x+=(h.x-Math.sin(b.ang)*o-b.x)*k;b.y+=(h.y-Math.cos(b.ang)*o-b.y)*k;
+    if(wc){b.x+=(Math.random()-.5)*3;b.y+=(Math.random()-.5)*3}
+    return}
+  if(b.bp==="approach"){
+    const tx=h.x-b.dir*b.w*.4,ty=h.y-b.h*.05,dx=tx-b.x;
+    b.x+=Math.sign(dx)*Math.min(Math.abs(dx),150*dt);b.y+=(ty-b.y)*Math.min(1,dt*1.5);
+    if(Math.abs(dx)<20&&Math.abs(ty-b.y)<25){b.bp="bite";b.ax=h.x;b.ay=h.y;b.prog=0}
+    return}
+  // mordillement : il rôde autour de l’hameçon ; l’anneau se remplit tant que l’hameçon reste dans sa zone bleue
+  b.ax+=(h.x-b.ax)*dt*.15;b.ay+=(h.y-b.ay)*dt*.15;
+  const mx=clamp(b.ax+Math.sin(b.t*.8)*110,60,W-60),my=clamp(b.ay+Math.sin(b.t*1.1+1)*45,SURF+90,GROUND-90);
+  b.x+=(mx-b.dir*b.w*.4-b.x)*Math.min(1,dt*3);b.y+=(my-b.h*.05-b.y)*Math.min(1,dt*3);
+  const mmx=b.x+b.dir*b.w*.4,mmy=b.y+b.h*.05,inside=Math.hypot(h.x-mmx,h.y-mmy)<b.mr*2;
+  if(hs==="free"){b.prog=inside?b.prog+dt/1.4:Math.max(0,b.prog-dt/.9);if(b.prog>=1)hookBoss(b)}
+  b.pat-=dt;if(b.pat<=0)bossFlee(b)}
+function bossHud(){
+  const b=fish.find(f=>f.boss);if(!b||over)return;
+  if(b.bp==="bite"){const mx=b.x+b.dir*b.w*.4,my=b.y+b.h*.05,r=b.mr*2;   // zone bleue : garder l’hameçon dedans pour le ferrer
+    ctx.fillStyle="rgba(59,156,255,.22)";ctx.beginPath();ctx.arc(mx,my,r,0,7);ctx.fill();
+    ctx.strokeStyle="#3b9cff";ctx.lineWidth=3;ctx.beginPath();ctx.arc(mx,my,r,0,7);ctx.stroke();
+    if(b.prog>0){ctx.strokeStyle="#bfe0ff";ctx.lineWidth=7;ctx.beginPath();ctx.arc(mx,my,r+8,-Math.PI/2,-Math.PI/2+b.prog*Math.PI*2);ctx.stroke()}}
+  if(b.warn>0){const hk=pts[N-1],fx=b.bp==="fight",mx=fx?hk.x:b.x+b.dir*b.w*.4,my=fx?hk.y:b.y+b.h*.05;   // annonce : petit cercle de la couleur de l’attaque, autour de la bouche
+    ctx.strokeStyle=ATK_COL[b.next];ctx.lineWidth=3;ctx.globalAlpha=.7;ctx.beginPath();ctx.arc(mx,my,20+4*Math.sin(T*14),0,7);ctx.stroke();ctx.globalAlpha=1}
+  if((b.next==="eruption"&&b.warn>0)||b.atk==="eruption"&&b.atkT>0){const el=b.atkT>0?ATK_TIME.eruption-b.atkT:-1;   // éruption : lueur au fond puis colonnes orange
+    for(const j of b.jets){const on=el>=j.t&&el<j.t+.9;
+      if(on){const g=ctx.createLinearGradient(0,SURF,0,GROUND);g.addColorStop(0,"rgba(238,129,48,0)");g.addColorStop(1,"rgba(238,129,48,.28)");ctx.fillStyle=g;ctx.fillRect(j.x-22,SURF,44,GROUND-GR-SURF)}
+      else if(el<j.t){ctx.fillStyle="rgba(238,129,48,"+(.35+.25*Math.sin(T*12))+")";ctx.beginPath();ctx.ellipse(j.x,GROUND-GR,24,8,0,0,7);ctx.fill()}}}
+  if(b.next==="web"&&b.warn>0||(b.atk==="web"&&b.atkT>0&&!b.webBroken)){   // toile : fils vert clair du boss vers le fil, tant qu’on n’a pas relâché une seconde
+    const f=b.warn>0?1-b.warn/b.warn0:1;ctx.strokeStyle=ATK_COL.web;ctx.lineWidth=1.6;ctx.globalAlpha=.85;
+    for(const k of [.3,.5,.7,.9]){const p=pts[Math.floor(N*k)];ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x+(p.x-b.x)*f+Math.sin(T*6+k*9)*3,b.y+(p.y-b.y)*f);ctx.stroke()}
+    ctx.globalAlpha=1}
+  if((b.next==="slash"&&b.warn>0)||(b.atk==="slash"&&b.atkT>0)){   // petits clous alignés : aperçu pâle à l’annonce, puis balayage de l’écran
+    const on=b.atk==="slash"&&b.atkT>0,p=on?Math.min(1,(ATK_TIME.slash-b.atkT)/1.4):0,cx=b.sd>0?-100+(W+200)*p:W+100-(W+200)*p,lk=.35*b.sd,d=b.sd;
+    ctx.globalAlpha=on?1:.35+.2*Math.sin(T*18);ctx.lineCap="round";
+    for(let y=SURF+14;y<GROUND-6;y+=30){const x=cx+lk*(y-SURF);   // clou : tige, tête à l’arrière, pointe vers l’avant
+      ctx.strokeStyle="#dfe8ee";ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x-d*16,y);ctx.lineTo(x+d*4,y);ctx.stroke();
+      ctx.fillStyle="#f4f8fb";ctx.beginPath();ctx.arc(x-d*16,y,3.6,0,7);ctx.fill();
+      ctx.fillStyle="#9fb0bd";ctx.beginPath();ctx.moveTo(x+d*10,y);ctx.lineTo(x+d*3,y-2.5);ctx.lineTo(x+d*3,y+2.5);ctx.fill()}
+    ctx.globalAlpha=1;ctx.lineCap="butt"}
+  if(b.bp==="fight"){const bw=clamp(b.w*.9,90,170),x=b.x-bw/2,y=b.y-b.h/2-18;   // PV : barre verte horizontale juste au-dessus du boss
+    ctx.fillStyle="rgba(3,16,28,.75)";ctx.fillRect(x-2,y-2,bw+4,13);ctx.fillStyle="#59d36b";ctx.fillRect(x,y,bw*clamp(b.end,0,100)/100,9)}}
+function spawn(){
+  const w8=dex.map(e=>lure&&e.nt.includes(lure)?LURE_W:1);let r=Math.random()*w8.reduce((a,b)=>a+b),i=0;
+  while((r-=w8[i])>0)i++;const e=dex[Math.min(i,dex.length-1)];
+  let h=56+Math.random()*44,w=h/e.ar;if(w>170){w=170;h=w*e.ar}
+  const dir=Math.random()<.5?1:-1,mv=$("mv").value,y=YMIN+10+Math.random()*(YMAX-YMIN-20);
+  fish.push({id:++FID,shiny:Math.random()<SHINY_P,e,st:"swim",dir,w,h,r:Math.min(w,h)*.42,mr:clamp(Math.min(w,h)*.42,26,44),fl:0,dg:0,dgT:0,x:dir===1?-w:W+w,y,y0:y,
+    sp:90+Math.random()*80,t:0,pat:mv==="all"?PATS[Math.floor(Math.random()*PATS.length)]:mv,zt:0,zv:70,
+    lane:0,dz:0,ph:Math.random()*6,w2:2,t2:2,ang:0,bt:0,burst:0})}
+
+/* Direction : pour remonter un Pokémon, il faut tirer dans le sens opposé au sien.
+   Souris : curseur du côté opposé à l’hameçon (cône de ±60° autour de l’opposé du cap du Pokémon, donc vers le haut).
+   Clavier : ↑ maintenue + flèche horizontale inverse. Un objet ne tire pas : aucune direction requise. */
+function dirOK(kind){
+  const f=hf;if(!f||f.obj)return true;
+  const ux=Math.sin(f.ang),uy=Math.cos(f.ang),h=pts[N-1];
+  if(kind==="click"){const dx=mouse.x-h.x,dy=mouse.y-h.y,d=Math.hypot(dx,dy);return d>30&&-(dx*ux+dy*uy)/d>.5}
+  const hx=Math.abs(ux)>.25?Math.sign(ux):0,kd=(keys.right?1:0)-(keys.left?1:0);
+  return !!keys.up&&(hx===0||kd===-hx)}
+
+/* Appuis : Espace ou clic. Les clics priment (Espace ignoré s’il y a eu un clic il y a moins d’1 s).
+   Plafond par bouton + plafond global un peu plus haut : alterner les deux boutons est plus fort, sans excès. */
+function press(kind,btn){
+  if(hs!=="fight"||!dirOK(kind))return;
+  if(hf.boss&&hf.stun>0)return;   // étourdi par la décharge
+  const t=performance.now(),b=kind==="space"?"s":btn;
+  if(kind==="space"&&t-lastClick<1000)return;
+  if(t-(lastBy[b]||0)<BTN_GAP||t-lastCount<MIN_GAP)return;
+  if(kind==="click")lastClick=t;
+  const alt=lastBtn!==null&&b!==lastBtn&&t-lastCount<400;altStreak=alt?altStreak+1:0;   // série d’alternance : bonus croissant
+  {let g=GAIN/REEL_TAU*(1+Math.min(ALT_MAX,ALT_STEP*altStreak));if(hf.boss){if(hf.rage>0)g*=RAGE_REEL;if(hf.atk==="web"&&hf.atkT>0&&!hf.webBroken)g*=.5}reelV+=g;reelP+=g}   // reelP : seulement ce que le joueur tire (hors ferrage)
+  if(hf.boss&&hf.ten>dangerThr())hf.rage=Math.min(RAGE_MAX,(hf.rage||0)+RAGE_ADD);   // cliquer alors que le fil est rouge : le boss le fait descendre plus vite
+  lastBy[b]=t;lastCount=t;lastBtn=b}
+
+/* ---------- Simulation ---------- */
+function step(dt){
+  T+=dt;const l0=len;if(!fish.some(f=>f.boss)){if(GR>0)GR=Math.max(0,GR-dt*60);if(GA>0)GA=Math.max(0,GA-dt);if(DK>0)DK=Math.max(0,DK-dt*2)}
+  if(winT>0){winT-=dt;if(winT<=0){over=true;$("again").hidden=false;say(winMsg)}}   // écran de victoire après le saut hors de l’eau
+  const fight=hs==="fight";let vtx=0,vty=0;
+  if(fight){const f=hf;
+    if(f.boss){const v=bossForces(f,dt);vtx=v[0];vty=v[1]}
+    else if(!f.obj){   // le Pokémon se débat : tire vers le bas, en arcs de cercle gauche/droite, avec des à-coups
+      f.ph+=f.w2*dt;f.tf=(f.tf||0)+dt;f.t2-=dt;if(f.t2<=0){f.w2=1.8+Math.random()*1.4;f.t2=2+Math.random()*2.5}
+      f.bt-=dt;if(f.bt<=0){f.burst=.7+Math.random()*.4;f.bt=1.6+Math.random()*1.8;sfx.thump()}
+      const on=f.burst>0;if(on)f.burst-=dt;const m=isM(f);
+      vtx=Math.sin(f.ph)*110*(m?.6:1)*(on?1.3:1);vty=92*SC*pullK()*(1-clamp((f.tf-18)/30,0,.5))*(m?.55:1)*(on?2.6:1);
+      f.ang+=(clamp(vtx/100,-.9,.9)-f.ang)*Math.min(1,dt*6);
+      if(Math.abs(vtx)>25)f.dir=Math.sign(vtx);trail(f,dt,on)}
+  }else{
+    const kx=(keys.right?1:0)-(keys.left?1:0),ky=(keys.down?1:0)-(keys.up?1:0);
+    tg.x=clamp(tg.x+kx*280*dt,20,W-20);tg.y=clamp(tg.y+ky*280*dt,SURF+20,GROUND-6);
+    len=Math.min(LMAX,len+400*dt)}
+  len=Math.max(LMIN,len-reelV*dt);reelV*=Math.exp(-dt/REEL_TAU);reelP*=Math.exp(-dt/REEL_TAU);
+  const seg=len/(N-1);
+  for(let i=1;i<N;i++){const p=pts[i],vx=p.x-p.px,vy=p.y-p.py;let ax=0,ay=20;
+    if(i===N-1){if(fight){ax=(vtx-vx/dt)*6;ay=(vty-vy/dt)*6}else{ax=(tg.x-p.x)*16-vx/dt*5;ay=(tg.y-p.y)*16-vy/dt*5}}
+    p.px=p.x;p.py=p.y;p.x+=vx*.98+ax*dt*dt;p.y+=vy*.98+ay*dt*dt}
+  for(const f of fish){if(f.st==="fight"||f.boss)continue;   // remous : un Pokémon qui frôle le fil le fait vaciller
+    if(Math.abs(f.dz)>.15)continue;   // devant/derrière le fil : aucun remous
+    const wf=.8;
+    for(let i=1;i<N-1;i++){const p=pts[i],dx=(p.x-f.x)/(f.w*.5),dy=(p.y-f.y)/(f.h*.5);
+      if(dx*dx+dy*dy<1){p.x+=f.dir*(f.st==="flee"?FLEE_V:f.sp)*dt*wf;p.y+=(Math.random()-.5)*2}}}
+  for(let it=0;it<26;it++){
+    for(let i=0;i<N-1;i++){const a=pts[i],b=pts[i+1],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.001;
+      if(d>seg){const k=(d-seg)/d;
+        if(i===0){b.x-=dx*k;b.y-=dy*k}else{a.x+=dx*k/2;a.y+=dy*k/2;b.x-=dx*k/2;b.y-=dy*k/2}}}
+    pts[0].x=AX;pts[0].y=ANCH}
+  const h=pts[N-1];
+  {const sc=200,tx=-(h.x-h.px)/dt/sc,ty=-1-(h.y-h.py)/dt/sc,tl=Math.hypot(tx,ty)||1,k=Math.min(1,dt*8);   // cap de la queue : opposé au mouvement de l’hameçon
+   lureDir.x+=(tx/tl-lureDir.x)*k;lureDir.y+=(ty/tl-lureDir.y)*k;const ll=Math.hypot(lureDir.x,lureDir.y)||1;lureDir.x/=ll;lureDir.y/=ll}
+  const rx=h.x-AX,ry=h.y-ANCH,rd=Math.hypot(rx,ry)||1;
+  if(rd>len){h.x=AX+rx*len/rd;h.y=ANCH+ry*len/rd}
+  tautK=fight?clamp((rd/len-.9)/.1,0,1):0;
+  if(tautK>0){   // fil tendu : il se redresse
+    const hx=h.x-AX,hy=h.y-ANCH;
+    for(let i=1;i<N-1;i++){const p=pts[i],ddx=(AX+hx*i/(N-1)-p.x)*tautK*.5,ddy=(ANCH+hy*i/(N-1)-p.y)*tautK*.5;
+      p.x+=ddx;p.y+=ddy;p.px+=ddx;p.py+=ddy}}
+  if(fight&&hf){const f=hf;
+    h.x=clamp(h.x,25,W-25);
+    if(f.obj){f.x=h.x;f.y=h.y+f.r+5}
+    else if(rd>=len-3)len=Math.min(LMAX,len+Math.max(0,vty*ry/rd)*(f.boss?.75:.9)*dt);   // fil tendu : le Pokémon prend du fil
+    if(h.y<=SURF+10){   // remonté jusqu’à la démarcation eau / ciel
+      hs="free";hf=null;reelV=0;tg.x=AX;tg.y=TGY;
+      splash(h.x,SURF);sfx.splash();
+      if(f.obj){objs.splice(objs.indexOf(f),1);say("Objet remonté")}
+      else if(f.boss)bossWin(f);   // le boss remonté jusqu’à la surface gagne aussi la partie
+      else{fish.splice(fish.indexOf(f),1);victory={e:f.e,x:h.x,img:winImg(f),sh:f.shiny};winT=.9;
+        winMsg="Remonté : "+f.e.name+" — prêt à être affronté."+(f.e.types.length?"\n"+f.e.types.join(" "):"")}
+    }else if(!f.obj&&h.y>ESC_Y-GR){   // tiré trop bas (jusqu’aux algues) : il s’enfuit, sans message
+      hs="free";hf=null;reelV=0;if(f.boss)bossFlee(f);else f.st="flee";tg.x=clamp(h.x,20,W-20);tg.y=clamp(h.y,SURF+20,GROUND-20);sfx.swoosh();say("")}}
+
+  reelAng+=(l0-len)*.05;
+  if(fight){clk+=Math.abs(l0-len);if(clk>=10&&performance.now()-lastClk>28){clk=0;lastClk=performance.now();sfx.click(Math.abs(l0-len)/dt,len>l0)}}   // cliquetis du moulinet
+  for(const f of fish){f.t+=dt;if(f.shiny&&Math.random()<dt*2.2)foam.push({x:f.x+(Math.random()-.5)*f.w*.8,y:f.y+(Math.random()-.5)*f.h*.8,vx:0,vy:-12,r:3+Math.random()*2.5,l:.8,l0:.8,star:1,c:"#fff2a8",al:.95});   // shiny : petites étoiles
+    if(f.boss){bossStep(f,dt);continue}
+    const dz0=f.dz;f.dz+=((f.st==="swim"?f.lane:0)-f.dz)*Math.min(1,dt*(f.lane?2:(f.nh?10:2)));f.dzv=(f.dz-dz0)/dt;   // dzv : vitesse du changement de plan
+    if(f.st==="swim"){
+      let vy=0;
+      if(f.pat==="sinus")vy=Math.cos(f.t*2.2)*90;
+      else if(f.pat==="zigzag"){if((f.zt-=dt)<=0){f.zt=.7+Math.random()*.7;f.zv=-f.zv}vy=f.zv}
+      else if(f.pat==="arc")vy=Math.cos(f.t*1.1)*110;
+      const sp=f.sp*(f.pat==="stop"?.1+1.4*Math.max(0,Math.sin(f.t*1.7)):1);
+      f.x+=f.dir*sp*dt;f.y0=clamp(f.y0+vy*dt,YMIN,YMAX);f.y=f.y0+f.dg;
+      // sur le point de heurter le fil : passe devant ou derrière, seulement loin de l’hameçon
+      const hh=pts[N-1];f.nh=Math.hypot(hh.x-f.x,hh.y-f.y)<=f.w*.5+170;let any=false;
+      if(!f.nh)for(let i=1;i<N-3;i++){const p=pts[i],ah=(p.x-f.x)*f.dir;
+        if(ah>(f.lane?-(f.w*.5+25):0)&&ah<f.w*.5+110&&Math.abs(p.y-f.y)<f.h*.55){any=true;break}}
+      if(any&&!f.lane)f.lane=Math.random()<.5?1:-1;else if(!any)f.lane=0;
+      if(Math.random()<dt*7)foam.push({x:f.x+f.dir*f.w*.45,y:f.y+f.h*.05,vx:f.dir*10,vy:-14,r:1.5+Math.random()*2,l:.9,l0:.9});   // remous à la bouche
+      if(hs==="free"){
+        const mx=f.x+f.dir*f.w*.4,my=f.y+f.h*.05,dx=hh.x-f.x,dy=hh.y-my,d=Math.hypot(dx,dy)||1,dm=Math.hypot(hh.x-mx,hh.y-my);
+        if(isM(f)){const R=280;if(d<R){const k=(1-d/R)*110;f.y0=clamp(f.y0+dy/d*k*dt,YMIN,YMAX);if(dx*f.dir>0)f.x+=f.dir*k*.35*dt}}   // type du leurre : attiré par le leurre
+        else f.dgT=(dm>f.mr*2.2&&d<110)?-Math.sign(dy||1)*DODGE*(1-d/110):0;   // esquive : léger décalage vertical, plafonné, qui s’annule près de la bouche
+        if(isM(f))f.dgT=0;
+        f.dg+=(f.dgT-f.dg)*Math.min(1,dt*3);
+        if(!f.lane&&Math.abs(f.dz)<.45&&[0,.5,1].some(u=>segDist(hh.px+(hh.x-hh.px)*u,hh.py+(hh.y-hh.py)*u,f.x,f.y,mx,my)<f.mr)){   // accroche : tête du Pokémon (du centre à la bouche), trajet de l’hameçon compris
+          f.st="fight";hs="fight";hf=f;strike();bite(hh.x,hh.y);
+          f.ang=0;f.dir=Math.random()<.5?-1:1;f.w2=1.8+Math.random()*1.4;f.t2=2+Math.random()*2.5;f.bt=1+Math.random()*1.5;f.burst=0;say("")}}
+    }else if(f.st==="fight"){   // accroché : le Pokémon suit l’hameçon, tête dans le sens où il tire
+      const k=Math.min(1,dt*10);
+      f.x+=(h.x-Math.sin(f.ang)*f.w*.35-f.x)*k;f.y+=(h.y-Math.cos(f.ang)*f.w*.35-f.y)*k;
+    }else{   // fuite : petit recul (effet boomerang), puis accélération, avec un sillage de bulles
+      f.fl+=dt;const t=f.fl,v=t<.2?-70*(1-t/.2):Math.min(1,(t-.2)/.45)**2*FLEE_V;
+      f.x+=f.dir*v*dt;
+      if(v>30&&Math.random()<.7)foam.push({x:f.x-f.dir*f.w*.45,y:f.y+(Math.random()-.5)*f.h*.5,vx:-f.dir*20,vy:-15-Math.random()*20,r:2+Math.random()*4,l:.8,l0:.8})}
+  }
+  fish=fish.filter(f=>f.st==="fight"||(f.x>-f.w*2&&f.x<W+f.w*2));
+  if(bossMode&&!fish.some(f=>f.boss)&&winT<=0&&!over)bossMode=false;   // fin du combat de boss
+  if(hs==="free")for(const o of objs)if(Math.hypot(h.x-o.x,h.y-(o.y-GR))<o.r+5){hs="fight";hf=o;strike();bite(h.x,h.y);say("");break}
+
+  if(winT>0&&victory&&victory.boss&&!victory.sp){const q=bossLift();if(q.y<SURF){victory.sp=1;splash(q.x,SURF);sfx.splash()}}   // éclaboussure quand le boss franchit la surface
+  spawnT-=dt;if(spawnT<=0){const n=fish.filter(f=>!f.boss&&(f.st==="swim"||f.st==="fight")).length;   // le boss ne compte pas dans le nombre de Pokémon en même temps
+    if(n<+$("maxf").value){spawn();spawnT=interval()}else spawnT=1.5}
+  foam=foam.filter(p=>(p.l-=dt)>0);for(const p of foam){if(p.o){p.a+=p.w*dt;p.x=p.o.x+Math.cos(p.a)*p.rr;p.y=p.o.y+Math.sin(p.a)*p.rr*.6}else{p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vy+=p.g*dt;if(p.gr)p.r+=p.gr*dt}}if(foam.length>300)foam.splice(0,foam.length-300);
+  for(const q of ripples){q.r+=50*dt;q.l-=dt*.9}ripples=ripples.filter(q=>q.l>0);   // ondulations à l’endroit où le fil traverse la surface
+  rippleT-=dt;if(rippleT<=0){rippleT=fight?(tautK>.5?.25:.45):1.1;let ix=pts[0].x;
+    for(let i=1;i<N;i++)if(pts[i].y>=SURF){const a=pts[i-1],b=pts[i];ix=a.x+(b.x-a.x)*(SURF-a.y)/((b.y-a.y)||1);break}
+    ripples.push({x:ix,r:3,l:1})}
+}
+
+/* ---------- Rendu ---------- */
+const HELP="Déplacer l'hameçon : souris ou ↑←↓→ ou ZQSD.\nQuand un Pokémon mord, martèle [espace] ou les clics en tirant dans le sens opposé à la direction du Pokémon : souris de l’autre côté de l’hameçon, ou au clavier ↑ maintenue avec la flèche ← ou → opposée";
+const dangerThr=()=>.93-.008*(+$("diff").value);   // tension à partir de laquelle le fil est en danger (plus bas en difficulté haute)
+function trail(f,dt,boost){   // bulles qui partent du Pokémon accroché en ligne droite, dans la direction inverse de la flèche ; plus nombreuses en difficulté haute et pendant les à-coups
+  const dx=Math.sin(f.ang),dy=Math.cos(f.ang);
+  let n=(2+2.4*(+$("diff").value))*(boost?4:1)*dt;
+  while(n>0){if(Math.random()<Math.min(1,n)){const sp=65+Math.random()*15;
+    foam.push({x:f.x-dx*f.w*.3+(Math.random()-.5)*3,y:f.y-dy*f.w*.3+(Math.random()-.5)*3,vx:-dx*sp,vy:-dy*sp,r:1.5+Math.random()*3.5,l:.9,l0:.9})}n-=1}}
+function ropeColor(){   // couleur du fil = tension du boss : blanc → bleu → bleu foncé → corail → rouge (danger) ; cyan clair pendant le gel
+  const b=hs==="fight"&&hf&&hf.boss?hf:null;if(!b)return"#fff";
+  if(b.atk==="freeze"&&b.atkT>0)return"#a8f0ff";
+  const t=clamp(b.ten,0,1),d=dangerThr(),S=[[0,[255,255,255]],[.3,[255,255,255]],[.55,[59,156,255]],[.8,[27,63,166]],[d,[255,107,87]],[1,[224,25,25]]];
+  for(let i=1;i<S.length;i++)if(t<=S[i][0]){const a=S[i-1],c=S[i],k=(t-a[0])/((c[0]-a[0])||1);return"rgb("+[0,1,2].map(j=>Math.round(a[1][j]+(c[1][j]-a[1][j])*k)).join(",")+")"}
+  return"rgb(224,25,25)"}
+function lightning(){   // décharge : petits éclairs le long du fil
+  const b=hs==="fight"&&hf&&hf.boss&&hf.atk==="shock"&&hf.atkT>0?hf:null;if(!b)return;
+  ctx.lineCap="round";
+  for(let k=0;k<7;k++){const i=2+Math.floor(Math.random()*(N-4)),p=pts[i];let x=p.x,y=p.y;
+    ctx.beginPath();ctx.moveTo(x,y);for(let s=0;s<3;s++){x+=(Math.random()-.5)*18;y+=(Math.random()-.2)*14;ctx.lineTo(x,y)}
+    ctx.strokeStyle="#ffe44d";ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle="#fff";ctx.lineWidth=1;ctx.stroke()}
+  ctx.lineCap="butt"}
+function wrapT(t,maxW){const out=[];for(const para of t.split("\n")){let line="";for(const w of para.split(" ")){const test=line?line+" "+w:w;if(ctx.measureText(test).width>maxW&&line){out.push(line);line=w}else line=test}out.push(line)}return out}
+function drawText(){   // message et aide, écrits dans la zone d’algues
+  const rows=[];
+  if(msgText){ctx.font="bold 15px Trebuchet MS, sans-serif";for(const l of wrapT(msgText,W-60))rows.push([l,"bold 15px Trebuchet MS, sans-serif","#e4f4f8",19])}
+  if(localMsg&&ROLE!=="joueur"){ctx.font="bold 15px Trebuchet MS, sans-serif";for(const l of wrapT(localMsg,W-60))rows.push([l,"bold 15px Trebuchet MS, sans-serif","#ffe9a8",19])}
+  if(hs!=="fight"&&!over){ctx.font="13px Trebuchet MS, sans-serif";for(const l of wrapT(HELP,W-60))rows.push([l,"13px Trebuchet MS, sans-serif","#b9d6e3",17])}
+  ctx.fillStyle="rgba(3,16,28,.28)";ctx.fillRect(0,GROUND+4,W,H-GROUND);
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.shadowColor="rgba(0,0,0,.7)";ctx.shadowBlur=3;
+  let y=H-50-rows.reduce((a,r)=>a+r[3],0)/2;
+  for(const [t,f,c,lh] of rows){ctx.font=f;ctx.fillStyle=c;ctx.fillText(t,W/2,y+lh/2);y+=lh}
+  ctx.shadowBlur=0;ctx.textBaseline="alphabetic"}
+function heart(x,y,s){ctx.beginPath();ctx.moveTo(x,y+s*.35);ctx.bezierCurveTo(x+s*.9,y-s*.2,x+s*.55,y-s*.85,x,y-s*.35);ctx.bezierCurveTo(x-s*.55,y-s*.85,x-s*.9,y-s*.2,x,y+s*.35);ctx.fill();ctx.stroke()}
+function hearts(){   // Fée : des cœurs roses cachent en grande partie la flèche
+  const b=hf,on=b.atk==="charm"&&b.atkT>0,wn=b.next==="charm"&&b.warn>0;if(!(on||wn))return;
+  const g=wn?1-b.warn/b.warn0:Math.min(1,b.atkT/.4),h=pts[N-1],mx=h.x+Math.sin(b.ang)*53,my=h.y+Math.cos(b.ang)*53;
+  ctx.fillStyle="#ff7fb0";ctx.strokeStyle="#fff";ctx.lineWidth=1.5;ctx.globalAlpha=.95;
+  for(const q of b.hearts){const a=q.a+Math.sin(T*.9+q.ph)*.8;heart(mx+Math.cos(a)*q.r*1.3,my+Math.sin(a)*q.r+Math.sin(T*2.2+q.ph)*3,q.s*g)}
+  ctx.globalAlpha=1}
+function darkOverlay(){   // Ténèbres : l’eau s’assombrit, seul un halo reste autour de l’hameçon
+  const h=pts[N-1],g=ctx.createRadialGradient(h.x,h.y,24,h.x,h.y,64);g.addColorStop(0,"rgba(2,6,14,0)");g.addColorStop(.5,"rgba(2,6,14,"+(.8*DK)+")");g.addColorStop(1,"rgba(2,6,14,"+DK+")");ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+function blit(f,img){   // trapèze : pendant un changement de plan, le museau s’incline vers la caméra (>0) ou vers le fond (<0), puis l’image reprend sa forme
+  const p=f.dzv?clamp(f.dzv*.17,-.35,.35):0;
+  if(Math.abs(p)<.015){ctx.drawImage(img,-f.w/2,-f.h/2,f.w,f.h);return}
+  const S=20,cw=img.width/S,w=f.w/S;
+  for(let i=0;i<S;i++){const hh=f.h*(1+p*2*(((i+.5)/S-.5)*FACE));ctx.drawImage(img,i*cw,0,cw,img.height,-f.w/2+i*w,-hh/2,w+.7,hh)}}
+function drawFish(f){const s=1+.2*f.dz,a=(f.dz>=0?.88+.12*f.dz:.88+.4*f.dz)*(f.mo===undefined?1:f.mo);   // devant : plus grand et foncé ; derrière : plus petit et clair
+  ctx.save();ctx.translate(f.x,f.y);ctx.scale((f.dir===FACE?1:-1)*s,s);
+  if(f.st==="fight"){const t=1.1-Math.abs(f.ang)*.6;ctx.rotate(FACE===-1?-t:t)}   // tête vers le bas, inclinée selon la traction
+  const sq=f.boss?(f.atk==="charge"&&f.atkT>0?.18:(f.warn>0&&f.next==="charge"?-.08:0)):0;if(sq)ctx.scale(1+sq,1-sq*.5);   // charge : le boss se ramasse puis s’étire
+  if(f.dizzy>0)ctx.rotate(Math.sin(T*7)*.12);   // étourdi : il vacille
+  ctx.globalAlpha=a;blit(f,(f.atk==="armor"&&f.atkT>0)?(f.e.sb||(f.e.sb=mk(f.e.img,"#6b4423"))):f.e.sil);ctx.restore()}
+
+function hint(){   // animation d’appuis successifs, en bas de l’écran
+  const c=Math.floor(T*8)%4,x=W/2+40,y=H-50,dn=c%2===0;
+  ctx.fillStyle="rgba(3,16,28,.6)";ctx.beginPath();ctx.roundRect(x-186,y-32,300,64,14);ctx.fill();
+  ctx.fillStyle=dn?"#ff6b57":"#d4ecf5";ctx.beginPath();ctx.roundRect(x-170,y-12+(dn?4:0),170,28,6);ctx.fill();
+  ctx.fillStyle="#03101c";ctx.font="14px Trebuchet MS, sans-serif";ctx.textAlign="center";ctx.fillText("Espace",x-85,y+7+(dn?4:0));
+  ctx.fillStyle="#d4ecf5";ctx.fillText("ou",x+22,y+6);
+  const mx=x+90;ctx.fillStyle="#ff6b57";
+  if(c===1){ctx.beginPath();ctx.roundRect(mx-15,y-21,14,19,[13,0,0,0]);ctx.fill()}
+  if(c===3){ctx.beginPath();ctx.roundRect(mx+1,y-21,14,19,[0,13,0,0]);ctx.fill()}
+  ctx.strokeStyle="#d4ecf5";ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(mx-16,y-22,32,44,14);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(mx,y-22);ctx.lineTo(mx,y-3);ctx.moveTo(mx-16,y-3);ctx.lineTo(mx+16,y-3);ctx.stroke()}
+
+function draw(){
+  let g=ctx.createLinearGradient(0,0,0,SURF);g.addColorStop(0,"#9fd4e8");g.addColorStop(1,"#e4f4f8");
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,SURF);
+  ctx.fillStyle="#35563f";ctx.beginPath();ctx.moveTo(0,SURF);ctx.lineTo(0,SURF-40);
+  ctx.quadraticCurveTo(170,SURF-50,260,SURF-14);ctx.lineTo(310,SURF);ctx.fill();   // la terre
+  ctx.lineCap="round";
+  ctx.strokeStyle="#2a1c14";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(BASE[0],BASE[1]);ctx.lineTo(BASE[0]+(AX-BASE[0])*.1,BASE[1]+(ANCH-BASE[1])*.1);ctx.stroke();   // poignée
+  ctx.strokeStyle="#4a3425";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(BASE[0],BASE[1]);ctx.lineTo(AX,ANCH);ctx.stroke();   // la canne
+  ctx.strokeStyle="#fff";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(RC[0],RC[1]-9);
+  ctx.lineTo(BASE[0]+(AX-BASE[0])*RODT,BASE[1]+(ANCH-BASE[1])*RODT-2);ctx.lineTo(AX,ANCH-2);ctx.stroke();   // fil : du moulinet au bout de la canne
+  const wr=6+7*clamp((LMAX-len)/(LMAX-LMIN),0,1),ca=Math.cos(reelAng),sa=Math.sin(reelAng);   // moulinet : le fil s’enroule quand on remonte
+  ctx.fillStyle="#2b2b33";ctx.strokeStyle="#8a8a96";ctx.lineWidth=2;ctx.beginPath();ctx.arc(RC[0],RC[1],15,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle="#f2f7fa";ctx.beginPath();ctx.arc(RC[0],RC[1],wr,0,7);ctx.fill();
+  ctx.strokeStyle="#2b2b33";ctx.lineWidth=2;ctx.beginPath();
+  for(let k=0;k<3;k++){const a=reelAng+k*2.094;ctx.moveTo(RC[0],RC[1]);ctx.lineTo(RC[0]+Math.cos(a)*wr,RC[1]+Math.sin(a)*wr)}ctx.stroke();
+  ctx.strokeStyle="#8a8a96";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(RC[0]+ca*15,RC[1]+sa*15);ctx.lineTo(RC[0]+ca*24,RC[1]+sa*24);ctx.stroke();   // manivelle
+  ctx.fillStyle="#d4ecf5";ctx.beginPath();ctx.arc(RC[0]+ca*24,RC[1]+sa*24,3.5,0,7);ctx.fill();
+  ctx.lineCap="butt";
+  g=ctx.createLinearGradient(0,SURF,0,H);g.addColorStop(0,"#1c7a9b");g.addColorStop(.4,"#0a2c47");g.addColorStop(1,"#03101c");
+  ctx.fillStyle=g;ctx.fillRect(0,SURF,W,H-SURF);
+  ctx.fillStyle="rgba(212,236,245,.05)";
+  [[120,70],[420,100],[720,60]].forEach(([x,w])=>{ctx.beginPath();ctx.moveTo(x,SURF);ctx.lineTo(x+w,SURF);ctx.lineTo(x+w-170,H);ctx.lineTo(x-170-w/2,H);ctx.fill()});
+  ctx.strokeStyle="rgba(255,255,255,.6)";ctx.lineWidth=2;ctx.beginPath();
+  for(let x=0;x<=W;x+=10){const y=SURF+Math.sin(x*.03+T*1.5)*2;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();   // démarcation
+  ctx.strokeStyle="#fff";ctx.lineWidth=1.5;for(const q of ripples){ctx.globalAlpha=Math.max(0,q.l)*.55;ctx.beginPath();ctx.ellipse(q.x,SURF+1,q.r,q.r*.22,0,0,7);ctx.stroke()}ctx.globalAlpha=1;
+  ctx.strokeStyle="rgba(212,236,245,.35)";ctx.lineWidth=1;
+  for(const b of bubbles){ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.stroke()}
+  g=ctx.createLinearGradient(0,GROUND,0,H);g.addColorStop(0,"#5b4733");g.addColorStop(1,"#2a1f15");ctx.fillStyle=g;   // zone de terre au fond
+  ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W;x+=20)ctx.lineTo(x,GROUND-GR+Math.sin(x*.05)*3+Math.sin(x*.13)*2);ctx.lineTo(W,H);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.07)";for(let i=0;i<30;i++){ctx.beginPath();ctx.arc((i*97)%W,GROUND+14+(i*53)%80,2+(i%3),0,7);ctx.fill()}
+  ctx.fillStyle="#06142b";   // objets : simples disques foncés, posés sur la terre
+  for(const o of objs){ctx.beginPath();ctx.arc(o.x,o.y-(hf===o&&hs==="fight"?0:GR),o.r,0,7);ctx.fill()}   // l’objet remonte avec le sol
+  for(const f of fish)if(f.dz<.1)drawFish(f);   // derrière le fil
+  ctx.globalAlpha=(winT>0&&victory&&victory.boss)?0:1;ctx.strokeStyle=ropeColor();ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
+  const j=tautK*1.6;   // légère vibration quand le fil est tendu
+  for(let i=1;i<N;i++)ctx.lineTo(pts[i].x+(j?(Math.random()-.5)*j*2*Math.sin(i/(N-1)*Math.PI):0),pts[i].y);ctx.stroke();
+  if(hs==="fight"&&hf&&hf.boss&&hf.atk==="cloud"&&hf.atkT>0){ctx.strokeStyle="rgba(163,62,161,.7)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);   // poison : le fil ondule en violet
+    for(let i=1;i<N;i++)ctx.lineTo(pts[i].x+Math.sin(T*10+i*.8)*4*Math.sin(i/(N-1)*Math.PI),pts[i].y);ctx.stroke();ctx.strokeStyle=ropeColor();ctx.lineWidth=2}
+  const h=pts[N-1];
+  ctx.beginPath();ctx.arc(h.x+3,h.y+8,7,Math.PI*.9,Math.PI*2.2);ctx.stroke();
+  if(bossMode)lightning();
+  if(lure){const t=TYPES.find(t=>norm(t[0])===lure);   // leurre : bouche à la jonction fil/hameçon, queue traînée dans le sillage
+    ctx.save();ctx.translate(h.x+lureDir.x*12,h.y+lureDir.y*12);ctx.rotate(Math.atan2(lureDir.y,lureDir.x)+Math.sin(T*9)*.08);if(lureDir.x<0)ctx.scale(1,-1);
+    ctx.fillStyle=t[1];ctx.strokeStyle="#fff";ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.ellipse(0,0,12,6,0,0,7);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(19,-6);ctx.lineTo(19,6);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-6,-1.5,1.8,0,7);ctx.fill();
+    ctx.fillStyle="#03101c";ctx.beginPath();ctx.arc(-6,-1.5,.8,0,7);ctx.fill();ctx.restore()}
+  ctx.globalAlpha=1;
+  for(const f of fish)if(f.dz>=.1)drawFish(f);   // devant le fil
+  for(const p of foam){ctx.globalAlpha=Math.max(0,p.l/p.l0)*(p.al||.8);ctx.strokeStyle=p.c||"#d4ecf5";ctx.lineWidth=1.2;ctx.beginPath();if(p.ln){ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*.07,p.y-p.vy*.07);ctx.lineWidth=2;ctx.stroke()}
+    else if(p.star){const r=p.r;ctx.fillStyle=p.c;ctx.moveTo(p.x,p.y-r*1.6);ctx.lineTo(p.x+r*.4,p.y-r*.4);ctx.lineTo(p.x+r*1.6,p.y);ctx.lineTo(p.x+r*.4,p.y+r*.4);ctx.lineTo(p.x,p.y+r*1.6);ctx.lineTo(p.x-r*.4,p.y+r*.4);ctx.lineTo(p.x-r*1.6,p.y);ctx.lineTo(p.x-r*.4,p.y-r*.4);ctx.closePath();ctx.fill()}   // étoile
+    else{ctx.arc(p.x,p.y,p.r,0,7);ctx.stroke();if(p.f){ctx.fillStyle=p.c||"#fff";ctx.fill()}}}
+  ctx.globalAlpha=1;
+  if(hs==="free")for(const f of fish){if(f.st!=="swim"||f.lane||f.boss)continue;   // réticule d’approche : se resserre vers la bouche, s’allume quand on est tout près
+    const mx=f.x+f.dir*f.w*.4,my=f.y+f.h*.05,d=Math.hypot(h.x-mx,h.y-my);if(d>170)continue;
+    const near=d<f.mr*2.2,rr=f.mr+clamp((d-f.mr)*.35,0,45);
+    ctx.globalAlpha=clamp(1.15-d/170,.2,.95);ctx.strokeStyle=near?"#7be0a4":"#fff";ctx.lineWidth=near?3:2;
+    ctx.beginPath();ctx.arc(mx,my,rr,0,7);ctx.stroke();
+    if(near){ctx.fillStyle="rgba(123,224,164,.25)";ctx.beginPath();ctx.arc(mx,my,f.mr,0,7);ctx.fill()}
+    ctx.globalAlpha=1}
+  ctx.fillStyle="#04212c";   // rochers au fond
+  for(const x of SLOTS){ctx.beginPath();ctx.ellipse(x+24,GROUND-GR+4,28,14,0,0,7);ctx.fill()}
+  ctx.lineWidth=7;ctx.lineCap="round";ctx.strokeStyle=GA>.02?"rgb("+Math.round(5+26*GA)+","+Math.round(43+79*GA)+","+Math.round(54+22*GA)+")":"#052b36";   // algues au premier plan
+  for(let i=0;i<24;i++){const x=i*40+(i*37)%17,hh=(45+(i*53)%55)*(1+GA*1.6);
+    ctx.beginPath();ctx.moveTo(x,GROUND-GR+4);ctx.quadraticCurveTo(x+Math.sin(T*1.6+i)*14,GROUND-GR-hh/2,x+Math.sin(T*1.6+i+1)*22,GROUND-GR-hh);ctx.stroke()}
+  ctx.lineCap="butt";
+  if(hs==="fight"&&hf&&!hf.obj&&!(hf.atk==="mist"&&hf.atkT>0)){   // flèche : sens dans lequel tirer (vert quand l’entrée est valide)
+    let ux=Math.sin(hf.ang),uy=Math.cos(hf.ang);const ok=dirOK("click")||dirOK("space");
+    if(hf.atk==="psy"&&hf.atkT>0){const a0=Math.atan2(uy,ux)+T*7;ux=Math.cos(a0);uy=Math.sin(a0)}   // confusion : la flèche tourne sur elle-même (affichage seulement)
+    const x1=h.x+ux*34,y1=h.y+uy*34,x2=h.x+ux*72,y2=h.y+uy*72,a=Math.atan2(uy,ux);
+    ctx.strokeStyle=ctx.fillStyle=ok?"#3b9cff":"#4b5159";ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x2+Math.cos(a)*9,y2+Math.sin(a)*9);ctx.lineTo(x2+Math.cos(a+2.5)*9,y2+Math.sin(a+2.5)*9);ctx.lineTo(x2+Math.cos(a-2.5)*9,y2+Math.sin(a-2.5)*9);ctx.fill()}
+  if(hs==="fight"&&hf&&hf.boss)hearts();
+  if(DK>.01)darkOverlay();
+  if(hs==="fight")hint();
+  if(bossMode)bossHud();
+  if(winT>0&&victory&&!victory.boss){const e=victory.e,im=victory.img||e.img,ar=im.height/im.width,k=1-winT/.9;let hh=90,ww=hh/ar;if(ww>150){ww=150;hh=ww*ar}   // le Pokémon jaillit de l’eau
+    ctx.save();ctx.translate(victory.x,SURF-15-Math.sin(k*Math.PI)*75);ctx.scale(FACE===-1?1:-1,1);ctx.drawImage(im,-ww/2,-hh/2,ww,hh);ctx.restore()}
+  if(winT>0&&victory&&victory.boss){const q=bossLift(),e=victory.e,ww=victory.w,hh=victory.h;   // le boss est remonté hors de l’eau au bout du fil
+    ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(AX,ANCH);ctx.lineTo(q.x,q.y-hh*.2);ctx.stroke();
+    for(const up of [0,1]){ctx.save();ctx.beginPath();ctx.rect(0,up?0:SURF,W,up?SURF:H-SURF);ctx.clip();ctx.translate(q.x,q.y);ctx.scale(FACE===-1?1:-1,1);ctx.drawImage(up?(victory.img||e.img):e.sil,-ww/2,-hh/2,ww,hh);ctx.restore()}}
+  if(over&&victory){const e=victory.e,im=victory.img||e.img,ar=im.height/im.width;let hh=210,ww=hh/ar;if(ww>320){ww=320;hh=ww*ar}
+    ctx.fillStyle="rgba(3,16,28,.78)";ctx.fillRect(0,0,W,H);
+    ctx.textAlign="center";ctx.fillStyle="#ff6b57";ctx.font="bold 28px Trebuchet MS, sans-serif";ctx.fillText("Pokémon remonté !",W/2,Math.round(H*.12));
+    ctx.save();ctx.translate(W/2,Math.round(H*.3));ctx.scale(FACE===-1?1:-1,1);ctx.drawImage(im,-ww/2,-hh/2,ww,hh);ctx.restore();
+    ctx.fillStyle="#d4ecf5";ctx.font="bold 30px Trebuchet MS, sans-serif";ctx.fillText(e.name,W/2,Math.round(H*.5));
+    ctx.fillStyle="#9fd4e8";ctx.font="20px Trebuchet MS, sans-serif";ctx.fillText(e.types.join(" "),W/2,Math.round(H*.545))}
+  if(!run){ctx.fillStyle="rgba(70,76,84,.62)";ctx.fillRect(0,0,W,H);   // pêche arrêtée : zone de jeu grisée
+    ctx.fillStyle="#fff";ctx.font="bold 56px Trebuchet MS, sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("Pause",W/2,H*.4);ctx.textBaseline="alphabetic"}
+  pokedexOverlay();
+  drawText();
+}
+
+function pokedexOverlay(){   // Pokédex : carré autour du curseur (hors hameçon) ; l’image passe en clair dans le coin quand l’un recouvre 80 % de l’autre
+  if(!pokeOn)return;const S=90,sx=mouse.x-S/2,sy=mouse.y-S/2;
+  ctx.strokeStyle="#ffe44d";ctx.lineWidth=2;ctx.strokeRect(sx,sy,S,S);
+  let hit=null;
+  for(const f of fish){const s=1+.2*(f.dz||0),bw=f.w*s,bh=f.h*s,bx=f.x-bw/2,by=f.y-bh/2,
+    ix=Math.max(0,Math.min(sx+S,bx+bw)-Math.max(sx,bx)),iy=Math.max(0,Math.min(sy+S,by+bh)-Math.max(sy,by)),I=ix*iy;
+    if(I>=.8*bw*bh||I>=.8*S*S){hit=f;break}}
+  if(!hit)return;
+  const e=hit.e,px=W-190,py=10;
+  ctx.fillStyle="rgba(3,16,28,.88)";ctx.fillRect(px,py,180,210);ctx.strokeStyle="#14597a";ctx.lineWidth=2;ctx.strokeRect(px,py,180,210);
+  let hh=120,ww=hh/e.ar;if(ww>150){ww=150;hh=ww*e.ar}
+  ctx.save();ctx.translate(px+90,py+80);ctx.scale(FACE===-1?1:-1,1);ctx.drawImage(e.img,-ww/2,-hh/2,ww,hh);ctx.restore();
+  ctx.textAlign="center";ctx.fillStyle="#e4f4f8";ctx.font="bold 15px Trebuchet MS, sans-serif";ctx.fillText(e.name,px+90,py+170);
+  ctx.fillStyle="#9fd4e8";ctx.font="13px Trebuchet MS, sans-serif";ctx.fillText(e.types.join(" "),px+90,py+192)}
+
+/* ---------- Jeu en ligne : le Meneur héberge la partie (il calcule tout) ; les Joueurs envoient leurs actions et affichent le même écran ---------- */
+const SOLO=typeof location!=="undefined"&&/[?&]solo\b/.test(location.search);   // ?solo : test local, Meneur et Joueur sur le même écran
+const rmsg=t=>{$("rmsg").textContent=t};
+const FK=["id","st","bp","x","y","w","h","dir","lane","dz","dzv","ang","mo","boss","shiny","atk","atkT","warn","warn0","next","ten","end","prog","dizzy","mr","sd","webBroken"];
+function packFish(f){const o={ei:dex.indexOf(f.e)};
+  for(const k of FK)if(f[k]!==undefined)o[k]=typeof f[k]==="number"?Math.round(f[k]*100)/100:f[k];
+  if(f.boss&&(f.atk==="eruption"||f.next==="eruption"))o.jets=f.jets;
+  if(f.boss&&(f.atk==="charm"||f.next==="charm"))o.hearts=f.hearts;
+  return o}
+const packFoam=p=>({x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,r:Math.round(p.r*10)/10,a:Math.round(Math.max(0,p.l/p.l0)*(p.al||.8)*100)/100,c:p.c,f:p.f,ln:p.ln,vx:Math.round(p.vx||0),vy:Math.round(p.vy||0),s:p.star});
+function snapshot(){
+  const o={t:"s",run,diff:+$("diff").value,lure,hs,len,ra:reelAng,tk:tautK,GR,GA,DK,winT,over,msg:msgText,bm:bossMode,ld:[lureDir.x,lureDir.y],
+    p:pts.map(q=>[Math.round(q.x*10)/10,Math.round(q.y*10)/10]),f:fish.map(packFish),o:objs.map(q=>[Math.round(q.x),Math.round(q.y),q.r]),
+    hf:hf?(hf.obj?"o"+objs.indexOf(hf):hf.id):null,fm:foam.map(packFoam),rp:ripples.map(q=>[Math.round(q.x),Math.round(q.r*10)/10,Math.round(q.l*100)/100]),ev:NET.evq.splice(0)};
+  if(victory)o.v={ei:dex.indexOf(victory.e),x:victory.x,y:victory.y,w:victory.w,h:victory.h,boss:victory.boss,sp:victory.sp,sh:victory.sh};
+  return o}
+function applySnap(s){   // Joueur : reconstruit l’écran du Meneur
+  run=s.run;$("diff").value=s.diff;lure=s.lure;if(document.activeElement!==$("lure"))$("lure").value=lure;
+  hs=s.hs;len=s.len;reelAng=s.ra;tautK=s.tk;GR=s.GR;GA=s.GA;DK=s.DK;winT=s.winT;over=s.over;msgText=s.msg;bossMode=s.bm;lureDir.x=s.ld[0];lureDir.y=s.ld[1];
+  if(!pts||pts.length!==s.p.length||pts[0].tx===undefined)pts=s.p.map(q=>({x:q[0],y:q[1],tx:q[0],ty:q[1]}));
+  else s.p.forEach((q,i)=>{pts[i].tx=q[0];pts[i].ty=q[1]});
+  const prev=new Map(fish.map(f=>[f.id,f]));fish=[];
+  for(const q of s.f){const e=dex[q.ei];if(!e)continue;const old=prev.get(q.id),f=old||{},ox=f.x,oy=f.y;Object.assign(f,q,{e});f.tx=q.x;f.ty=q.y;if(old){f.x=ox;f.y=oy}fish.push(f)}
+  objs=s.o.map(q=>({obj:true,x:q[0],y:q[1],r:q[2]}));
+  hf=s.hf===null?null:typeof s.hf==="string"?objs[+s.hf.slice(1)]:fish.find(f=>f.id===s.hf)||null;
+  foam=s.fm.map(q=>({x:q.x,y:q.y,r:q.r,l:q.a,l0:1,al:1,c:q.c,f:q.f,ln:q.ln,vx:q.vx,vy:q.vy,star:q.s}));
+  ripples=s.rp.map(q=>({x:q[0],r:q[1],l:q[2]}));
+  if(s.v){const e=dex[s.v.ei];victory=e?{e,x:s.v.x,y:s.v.y,w:s.v.w,h:s.v.h,boss:s.v.boss,sp:s.v.sp,sh:s.v.sh,img:(s.v.sh&&shinyFor(e))||e.img}:null}else victory=null;
+  for(const [k,a] of s.ev)if(SFX[k])SFX[k](...a)}   // sons du Meneur
+function buildDex(m){   // Joueur : images envoyées par le Meneur
+  for(const k in SHINY)delete SHINY[k];
+  if(!m.files.length){dex=[testFish()];return}
+  const out=new Array(m.files.length),tot=m.files.length+m.shin.length;let n=0;
+  const done=()=>{if(++n===tot)dex=out.filter(Boolean)};
+  const img=(b,cb)=>{const im=new Image();im.onload=()=>cb(im);im.onerror=done;im.src=URL.createObjectURL(new Blob([b],{type:"image/png"}))};
+  m.files.forEach((f,i)=>img(f.b,im=>{out[i]=entry(parse(f.n+".png"),im);done()}));
+  m.shin.forEach(f=>img(f.b,im=>{SHINY[skey(f.n)]=im;done()}))}
+const onClientMsg=m=>{if(m.t==="s")applySnap(m);else if(m.t==="dex")buildDex(m)};
+function onHostMsg(m){   // Meneur : actions des Joueurs
+  if(m.t==="ptr"){mouse.x=m.x;mouse.y=m.y;aim()}
+  else if(m.t==="press")press(m.kind,m.btn);
+  else if(m.t==="keys"){for(const k in m.k)keys[k]=m.k[k]}
+  else if(m.t==="lure")lure=m.v}
+const toHost=m=>{if(NET.host&&NET.host.open)NET.host.send(m)};
+const bcast=m=>{if(!m)return;for(const c of NET.conns)if(c.open)c.send(m)};
+function setRole(r){ROLE=r;document.body.dataset.role=r;$("role").hidden=true}
+function startHost(tries){
+  if(typeof Peer==="undefined"){rmsg("Connexion en ligne indisponible (bibliothèque PeerJS non chargée).");return}
+  const code=Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join("");
+  rmsg("Création de la salle…");
+  const peer=new Peer("peche-"+code);
+  peer.on("open",()=>{NET.peer=peer;NET.code=code;setRole("meneur");$("room").textContent="Salle : "+code;$("copy").hidden=false});
+  peer.on("connection",c=>{NET.conns.push(c);
+    c.on("open",()=>{if(NET.dexMsg)c.send(NET.dexMsg)});
+    c.on("data",onHostMsg);
+    c.on("close",()=>{NET.conns=NET.conns.filter(x=>x!==c)})});
+  peer.on("error",e=>{if(e.type==="unavailable-id"&&tries<5){peer.destroy();startHost(tries+1)}else rmsg("Erreur de connexion : "+e.type)})}
+function startJoin(){
+  const code=$("code").value.trim().toUpperCase();if(!code){rmsg("Entre le code de la salle.");return}
+  if(typeof Peer==="undefined"){rmsg("Connexion en ligne indisponible (bibliothèque PeerJS non chargée).");return}
+  rmsg("Connexion…");const peer=new Peer();NET.peer=peer;
+  peer.on("open",()=>{const c=peer.connect("peche-"+code,{reliable:true});NET.host=c;
+    c.on("open",()=>{setRole("joueur");$("room").textContent="Salle : "+code});
+    c.on("data",onClientMsg);
+    c.on("close",()=>{msgText="Connexion avec le Meneur perdue.";run=false});
+    setTimeout(()=>{if(ROLE!=="joueur")rmsg("Salle introuvable (vérifie le code).")},8000)});
+  peer.on("error",e=>rmsg(e.type==="peer-unavailable"?"Salle introuvable (vérifie le code).":"Erreur de connexion : "+e.type))}
+function animBubbles(dt){for(const b of bubbles){b.y-=b.s*dt;if(b.y<SURF+5){b.y=GROUND;b.x=Math.random()*W}}}   // chaque écran anime ses propres bulles d’ambiance
+function frame(dt){
+  if(ROLE==="joueur"){   // Joueur : affiche l’écran du Meneur, déplacements lissés entre deux envois
+    T+=dt;animBubbles(dt);const k=1-Math.exp(-dt*20);
+    for(const q of pts)if(q.tx!==undefined){q.x+=(q.tx-q.x)*k;q.y+=(q.ty-q.y)*k}
+    for(const f of fish)if(f.tx!==undefined){f.x+=(f.tx-f.x)*k;f.y+=(f.ty-f.y)*k}
+    for(const p of foam){p.x+=p.vx*dt;p.y+=p.vy*dt}
+    draw();return}
+  animBubbles(dt);
+  if(over||!run)T+=dt;else{acc+=dt;while(acc>=1/60){step(1/60);acc-=1/60}}
+  draw();
+  if(NET.conns.length){NET.sendT+=dt;if(NET.sendT>=1/30){NET.sendT=0;const sn=snapshot();   // le Meneur envoie l’écran à environ 30 Hz
+    for(const c of NET.conns)if(c.open&&(!c.dataChannel||c.dataChannel.bufferedAmount<2e5))c.send(sn)}}}
+function loop(ts){const dt=Math.min(.05,(ts-last)/1000);last=ts;frame(dt);requestAnimationFrame(loop)}
+
+/* ---------- Commandes ---------- */
+const ICON_PLAY='<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 1.5v13l11-6.5z" fill="currentColor"/></svg>',ICON_STOP='<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" fill="currentColor"/></svg>';
+function goUI(on){const b=$("go");b.classList.toggle("on",on);b.innerHTML=on?ICON_STOP:ICON_PLAY;b.title=on?"Arrêter la pêche":"Démarrer la pêche";if(b.setAttribute)b.setAttribute("aria-label",b.title)}   // triangle = démarrer, carré = arrêter
+$("go").onclick=()=>{ac();run=!run;acc=0;goUI(run);$("go").blur();
+  reset();say(run?"Déplace l’hameçon vers un Pokémon, en bas.":"Pêche arrêtée.")};
+$("again").onclick=e=>{reset();say("");e.target.blur()};
+$("boss").onclick=e=>{ac();   // le boss s’ajoute à la partie en cours (démarre la pêche si besoin)
+  if(over||!run){if(!run){run=true;acc=0;goUI(true)}reset()}
+  startBoss();e.target.blur()};
+$("lure").onchange=e=>{lure=e.target.value;if(ROLE==="joueur")toHost({t:"lure",v:lure});e.target.blur()};
+$("mv").onchange=e=>e.target.blur();
+const rateText=v=>{const t=v*15,m=Math.floor(t/60),r=t%60;return"toutes les "+(m?m+" min"+(r?" "+r:""):r+" s")};
+$("rate").oninput=e=>{$("rv").textContent=rateText(+e.target.value);spawnT=Math.min(spawnT,interval())};
+$("rate").onchange=e=>e.target.blur();
+$("maxf").oninput=e=>{$("mfv").textContent=e.target.value};
+$("maxf").onchange=e=>e.target.blur();
+$("diff").oninput=e=>{$("dv").textContent=e.target.value};
+$("diff").onchange=e=>e.target.blur();
+$("vol").onchange=e=>e.target.blur();
+let pokeOn=false;
+$("dexb").onclick=e=>{pokeOn=!pokeOn;e.target.classList.toggle("on",pokeOn);cv.style.cursor=pokeOn?"none":"crosshair";e.target.blur()};
+const pos=e=>{const r=cv.getBoundingClientRect();mouse.x=(e.clientX-r.left)*W/r.width;mouse.y=(e.clientY-r.top)*H/r.height};
+const aim=()=>{if(hs==="free"){tg.x=mouse.x;tg.y=clamp(mouse.y,SURF+20,GROUND-6)}};
+// Entrées : le Meneur ne pilote pas ; le Joueur envoie ses actions au Meneur ; en mode solo elles s’appliquent directement
+function inPtr(){if(ROLE==="joueur"){const t=performance.now();if(t-NET.ptrT>33){NET.ptrT=t;toHost({t:"ptr",x:mouse.x,y:mouse.y})}}else if(ROLE!=="meneur")aim()}
+function inPress(kind,btn){if(pokeOn&&kind==="click")return;if(ROLE==="joueur")toHost({t:"press",kind,btn});else if(ROLE!=="meneur")press(kind,btn)}
+function inKeys(){if(ROLE==="joueur")toHost({t:"keys",k:{...keys}})}
+cv.addEventListener("pointermove",e=>{if(ROLE==="meneur")return;pos(e);if(!pokeOn)inPtr()});
+cv.addEventListener("pointerdown",e=>{if(ROLE==="meneur")return;pos(e);if(!pokeOn)inPtr();if(e.pointerType!=="mouse"){ac();e.preventDefault();inPress("click",0)}});   // tactile / stylet
+// souris : mousedown se déclenche aussi pour un 2e bouton pressé avant d’avoir relâché le 1er (pointerdown, lui, non)
+cv.addEventListener("mousedown",e=>{if(ROLE==="meneur")return;pos(e);if(!pokeOn)inPtr();ac();if(e.button===0||e.button===2)inPress("click",e.button)});
+cv.addEventListener("contextmenu",e=>e.preventDefault());   // le clic droit compte comme un clic
+const KEYMAP={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right",ArrowUp:"up",KeyW:"up",ArrowDown:"down",KeyS:"down"};
+// event.code = touche physique : KeyW/KeyA = Z/Q en AZERTY, W/A en QWERTY
+const keyDir=e=>{const c=KEYMAP[e.code];if(c)return c;const k=(e.key||"").toLowerCase();return k==="z"||k==="w"?"up":k==="q"||k==="a"?"left":k==="s"?"down":k==="d"?"right":null};   // W = Z et A = Q, quelle que soit la disposition du clavier
+addEventListener("keydown",e=>{
+  if(ROLE==="meneur"||/SELECT|INPUT/.test(document.activeElement.tagName))return;   // seul le Joueur pilote l’hameçon
+  if(e.code==="Space"){if(run){e.preventDefault();if(!e.repeat)inPress("space")}return}
+  const k=keyDir(e);if(!k)return;keys[k]=true;inKeys();if(run)e.preventDefault()});
+addEventListener("keyup",e=>{if(ROLE==="meneur")return;const k=keyDir(e);if(k){keys[k]=false;inKeys()}});
+addEventListener("blur",()=>{if(ROLE==="meneur")return;for(const k in keys)keys[k]=false;inKeys()});
+$("bM").onclick=()=>{ac();startHost(0)};
+$("bJ").onclick=()=>{$("joinBox").hidden=false;$("code").focus()};
+$("join").onclick=()=>{ac();startJoin()};
+$("paste").onclick=async()=>{   // colle le code de la salle depuis le presse-papiers
+  try{const t=await navigator.clipboard.readText();$("code").value=t.toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/^SALLE/,"").slice(0,6)}
+  catch(x){rmsg("Colle le code avec Ctrl+V dans la case.")}
+  $("code").focus()};
+$("copy").onclick=async e=>{const b=e.target,code=NET.code||"";   // copie le code de la salle
+  try{await navigator.clipboard.writeText(code)}catch(x){const t=document.createElement("textarea");t.value=code;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove()}
+  b.textContent="✔";setTimeout(()=>{b.textContent="📋"},1200)};
+$("code").onkeydown=e=>{if(e.key==="Enter")$("join").click()};
+if(SOLO)setRole("solo");
+
+reset();draw();last=performance.now();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
