@@ -77,6 +77,8 @@ export function PokemonArtwork({
       alt={pokemon.nameFr}
       loading="lazy"
       crossOrigin="anonymous"
+      // Google throttles Drive images (HTTP 429) by referring page: never send it.
+      referrerPolicy="no-referrer"
       onError={() => setFailedUrls((prev) => new Set(prev).add(imageUrl))}
     />
   );

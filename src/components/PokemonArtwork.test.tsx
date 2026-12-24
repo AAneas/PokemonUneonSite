@@ -30,6 +30,8 @@ describe("PokemonArtwork", () => {
     rerender(<PokemonArtwork pokemon={bulbizarre!} />);
     const image = () => screen.getByRole("img", { name: "Bulbizarre" });
     const bulbizarreId = driveFileId(bulbizarre!);
+    // Google answers 429 to Drive images when the referring page is sent.
+    expect(image()).toHaveAttribute("referrerpolicy", "no-referrer");
 
     // Every Drive URL is tried before the local file.
     const driveAttempts: string[] = [];
