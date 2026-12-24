@@ -21,6 +21,17 @@ export interface TableMembership {
   displayName?: string;
 }
 
+/** What a user chose on the site, and the Pokémon marked as captured. Kept for each account. */
+export interface UserSettings {
+  theme?: "light" | "dark";
+  /** Colour of the site: "#rrggbb" or "rainbow" (see src/palette.ts). */
+  color?: string;
+  /** Spoiler mode; without a choice it depends on the role (see PokedexScreen). */
+  spoilers?: "hidden" | "shown";
+  /** Identifiers of the captured Pokémon. */
+  captured?: string[];
+}
+
 export interface SessionState {
   user: AppUser | null;
   tables: Table[];

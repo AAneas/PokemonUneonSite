@@ -1,4 +1,4 @@
-import type { AppUser, Table, TableMembership } from "../types";
+import type { AppUser, Table, TableMembership, UserSettings } from "../types";
 import type { GameAdapter } from "./gameAdapter";
 
 const USERS_KEY = "capture-styler.users";
@@ -6,6 +6,23 @@ const TABLES_KEY = "capture-styler.tables";
 const MEMBERSHIPS_KEY = "capture-styler.memberships";
 const SESSION_KEY = "capture-styler.session";
 const CHANNEL_NAME = "capture-styler";
+
+/** Where the settings of one user are kept in this browser. */
+export function userSettingsKey(userId: string): string {
+  return `capture-styler.user-settings.${userId}`;
+}
+
+export function readLocalUserSettings(userId: string): UserSettings | null {
+  return read<UserSettings | null>(userSettingsKey(userId), null);
+}
+
+export function writeLocalUserSettings(userId: string, settings: UserSettings): void {
+  try {
+    localStorage.setItem(userSettingsKey(userId), JSON.stringify(settings));
+  } catch {
+    // Storage full or refused: the settings still apply until the page is closed.
+  }
+}
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -152,6 +169,14 @@ export class LocalAdapter implements GameAdapter {
       write(MEMBERSHIPS_KEY, memberships);
     }
     return table;
+  }
+
+  async loadUserSettings(userId: string): Promise<UserSettings | null> {
+    return readLocalUserSettings(userId);
+  }
+
+  async saveUserSettings(userId: string, settings: UserSettings): Promise<void> {
+    writeLocalUserSettings(userId, settings);
   }
 
   subscribe(callback: () => void): () => void {

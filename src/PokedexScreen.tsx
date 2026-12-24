@@ -1,11 +1,17 @@
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import captureIcon from "./assets/capture.png";
 import pokemonData from "./data/pokedex.json";
 import { getTypeMatchups } from "./data/typeEffectiveness";
-import { PokemonArtwork, hasArtworkVariant, type ArtworkVariant } from "./components/PokemonArtwork";
-import { ThemeToggle } from "./components/ThemeToggle";
-import { getTypeLabel, TypeIcon } from "./components/TypeIcon";
+import {
+  artworkSource, attackPoses, baseSex, hasShinyArtwork, nextPose, otherPoses, poseAppearance, poseLabel, resolveArtwork, sexLabel, sexPoses,
+  type Sex,
+} from "./components/artworkPoses";
+import { PokemonArtwork } from "./components/PokemonArtwork";
+import { SiteControls } from "./components/SiteControls";
+import { getTypeColor, getTypeGroup, getTypeLabel, TypeIcon } from "./components/TypeIcon";
 import { shrinkToLongestLine } from "./components/wrappedText";
 import type { PokemonEntry } from "./types/pokemon";
+import { setSpoilers, toggleCaptured, useUserData } from "./userData";
 
 const pokedex = pokemonData as PokemonEntry[];
 const STAT_LABELS = ["PV", "Attaque", "Défense", "Att. spéciale", "Déf. spéciale", "Vitesse"];
@@ -57,6 +63,32 @@ const MASTER_ZONES: Array<{ zone: string; pattern: RegExp; strip: RegExp }> = [
 /** Width in pixels of the artwork in the lists, chosen with a slider and kept from one visit to the next. */
 const LIST_ART_SIZE = { min: 24, max: 120, step: 4, initial: 40, storageKey: "pokemon-uneon:list-art-size" };
 const HABITAT_ZONE_ORDER = Object.keys(HABITAT_EMOJIS);
+/** The first entry of the list of habitats, "Tous": the whole region of the tab. */
+const ALL_ZONES = "";
+const ALL_ZONES_LABEL = "🗺️ Tous";
+/** The town where the journey starts: listed among the habitats of Uneon even when no Pokémon is found there. */
+const FIRST_TOWN = "Bourg Saint Fines-Herbes";
+/** Whether the list of habitats is folded, kept from one visit to the next. */
+const ZONES_FOLDED_KEY = "pokemon-uneon:habitats-folded";
+/** Under this width the three panels are cramped, or stacked: the list of habitats starts folded away. */
+const NARROW_SCREEN = "(max-width: 1000px)";
+/** What the "Habitat" column of the workbook still writes, and what the site shows instead. */
+const HABITAT_RENAMES: Array<[RegExp, string]> = [
+  [/Mont Strueux/gi, "Mont Struosité"],
+  // Latios and Latias roam the whole region.
+  [/Partout sauf Repère des Teams et Fondation Æther \(unique\)/gi, "Parcourt Uneon"],
+];
+/** The kind of a place, written before its name ("Route 8 : ", "Détour 3 : "): only the game master sees it. */
+const PLACE_KIND = /(?:Route|Ville|Grande ville|Détour)(?![\p{L}\p{N}])[^:]*:\s*/iu;
+const STARTS_WITH_PLACE_KIND = /^(?:Route|Ville|Grande ville|Détour)(?![\p{L}\p{N}])/iu;
+/** How or when a Pokémon is met in a place: written before the place in the column, shown after it in brackets. */
+const HABITAT_CONDITION = /^(?:de jour|de nuit|dans l['’]eau(?: de (?:jour|nuit))?|en hiver|sur la côte|à faire revivre|mini-jeu mine|unique|après la fin du jeu|spécifique à un scénario(?: post-game)?)$/i;
+/** "Dans l'eau Route 8 : Pente Nue": the colon is missing between the condition and the place. */
+const CONDITION_WITHOUT_COLON = /^(de jour|de nuit|dans l['’]eau)\s+(?=(?:Route|Ville|Grande ville|Détour)(?![\p{L}\p{N}]))/iu;
+/** Conditions that players are not told: the places they come with are hidden from them. */
+const MASTER_ONLY_CONDITION = /^(?:après la fin du jeu|spécifique à un scénario)/i;
+/** The entries that close the list of a Pokémon: what is written before the earlier places does not apply to them. */
+const HABITAT_LIST_END = /^(?:Échange|Empruntable|Repère|Ville que l['’]on crée)/i;
 const HIDDEN_FROM_PLAYERS = new Set([
   "Mew clône raté",
   "Méga-Mew clône raté",
@@ -73,7 +105,28 @@ const MAX_BASE_STAT = pokedex.reduce(
 );
 
 type Category = "official" | "uneon" | "sinnoh" | "custom";
-type View = "pokedex" | "habitats";
+type CaptureFilter = "all" | "captured" | "missing";
+
+/** Mega and Gigantamax forms are not listed while the spoiler mode hides them. */
+function isSpoilerForm(pokemon: PokemonEntry): boolean {
+  return /^Méga-/i.test(pokemon.nameFr) || /\bGigamax\b/i.test(pokemon.nameFr);
+}
+
+/**
+ * True when the name or the code of the Pokémon holds the search. A search that starts with a zero, such as
+ * "011", also finds the codes whose number starts with what follows: 11 and 111, but neither 211 nor U311.
+ */
+function matchesSearch(pokemon: PokemonEntry, search: string): boolean {
+  if ([pokemon.nameFr, pokemon.nameEn ?? "", pokemon.id, pokemon.sourceId].some((value) => normalize(value).includes(search))) return true;
+  const start = /^0+(\d+)$/.exec(search)?.[1];
+  return start !== undefined && (/\d+/.exec(pokemon.sourceId)?.[0] ?? "").startsWith(start);
+}
+
+/** Colours of the frame of a row or of the sheet: the first type at the top left, the second at the bottom right. */
+function typeFrame(types: string[]): CSSProperties {
+  const first = getTypeColor(types[0] ?? "Inconnu");
+  return { "--type-1": first, "--type-2": types[1] ? getTypeColor(types[1]) : first } as CSSProperties;
+}
 
 function normalize(value: string): string {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -81,17 +134,60 @@ function normalize(value: string): string {
 
 /** The lines of the "Habitat" column of the workbook: one per place. */
 function rawHabitatLines(pokemon: PokemonEntry): string[] {
-  return (pokemon.habitat ?? "").split(/,|\r?\n/).map((habitat) => habitat.trim()).filter(Boolean);
+  return (pokemon.habitat ?? "").split(/,|\r?\n/)
+    .map((habitat) => HABITAT_RENAMES.reduce((line, [from, to]) => line.replace(from, to), habitat.trim()))
+    .filter(Boolean);
 }
 
+/** "De nuit" → "de nuit": a condition is written in brackets, after the name of the place. */
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLocaleLowerCase("fr") + text.slice(1);
+}
+
+/**
+ * The lines of the "Habitats" section of the sheet: one per place, with the conditions of the encounter after
+ * its name, in brackets ("Plaine Conscience (de nuit)").
+ *
+ * In the column, a condition is written before a place ("De nuit : Route 1 : Plaine Conscience") and also
+ * applies to the places listed after it, until another condition or the entries that close the list: the zone
+ * sheets of the workbook confirm it. Players read neither the kind of a place ("Route 1 : ") nor the places and
+ * conditions kept for the game master.
+ */
 function habitatLines(pokemon: PokemonEntry, isMaster: boolean): string[] {
-  const habitats = rawHabitatLines(pokemon)
-    .filter((habitat) => (isMaster || (!MASTER_ONLY_HABITAT.test(habitat) && !/casino/i.test(habitat) && !/monde distorsion/i.test(habitat))));
-  return habitats
-    .map((habitat) => isMaster
-      ? habitat
-      : habitat.replace(/(^|:\s*)(?:Route|Ville|Grande ville)\b[^:]*:\s*/i, (_match, prefix: string) => prefix ? " : " : "").trim())
-    .filter(Boolean);
+  const lines: string[] = [];
+  // The conditions of the last place that had some.
+  let inherited: string[] = [];
+  // A condition cut from its place by a comma: "Dans l'eau, de nuit : Route 5 : Canal Terre".
+  let pending: string[] = [];
+  for (const raw of rawHabitatLines(pokemon)) {
+    const segments = raw.replace(CONDITION_WITHOUT_COLON, "$1 : ").split(/\s*:\s*/);
+    if (segments.length === 1 && HABITAT_CONDITION.test(segments[0])) {
+      pending.push(segments[0]);
+      continue;
+    }
+    const own = pending;
+    pending = [];
+    while (segments.length > 1 && HABITAT_CONDITION.test(segments[0])) own.push(segments.shift()!);
+    const closesList = HABITAT_LIST_END.test(segments[0]);
+    const hasKind = segments.length > 1 && STARTS_WITH_PLACE_KIND.test(segments[0]);
+    // "Casino de Métropole Igone" and the like neither take the conditions written earlier nor end them.
+    const conditions = own.length ? own : hasKind && !closesList ? inherited : [];
+    if (closesList) inherited = [];
+    else if (own.length) inherited = own;
+
+    const masterOnly = MASTER_ONLY_HABITAT.test(raw) || /casino|monde distorsion/i.test(raw)
+      || conditions.some((condition) => MASTER_ONLY_CONDITION.test(condition));
+    if (masterOnly && !isMaster) continue;
+    const place = isMaster
+      ? segments.join(" : ")
+      : hasKind
+        ? segments.slice(1).join(" : ")
+        // "Plateau Mnipotence près de Détour 3 : Mont Struosité": the kind of the place is inside the sentence.
+        : segments.join(" : ").replace(PLACE_KIND, "");
+    const line = `${place}${conditions.length ? ` (${conditions.map(lowerFirst).join(", ")})` : ""}`.trim();
+    if (line && !lines.includes(line)) lines.push(line);
+  }
+  return lines;
 }
 
 type HabitatEntry = { zone: string; methods: string[] };
@@ -109,7 +205,7 @@ function computeHabitatEntries(pokemon: PokemonEntry, isMaster: boolean): Habita
   const entries = pokemon.habitats.flatMap(({ zone, encounters }) => {
     if (!isMaster && zone === "Monde distorsion") return [];
     const visibleEncounters = encounters.filter((encounter) =>
-      isMaster || (!encounter.postGame && !encounter.casino),
+      isMaster || (!encounter.postGame && !encounter.casino && !encounter.scenario),
     );
     if (!visibleEncounters.length) return [];
 
@@ -117,6 +213,7 @@ function computeHabitatEntries(pokemon: PokemonEntry, isMaster: boolean): Habita
       visibleEncounters.some((encounter) => encounter.methods.includes(method)),
     );
     if (isMaster && visibleEncounters.some((encounter) => encounter.postGame)) methods.push("Après la fin du jeu");
+    if (isMaster && visibleEncounters.some((encounter) => encounter.scenario)) methods.push("Scénario");
     if (isMaster && visibleEncounters.some((encounter) => encounter.casino)) methods.push("Casino");
     return [{ zone, methods }];
   });
@@ -130,6 +227,28 @@ function computeHabitatEntries(pokemon: PokemonEntry, isMaster: boolean): Habita
     entries.push({ zone, methods: [...new Set(conditions)] });
   }
   return entries;
+}
+
+function isFoundIn(pokemon: PokemonEntry, zone: string, isMaster: boolean): boolean {
+  return visibleHabitatEntries(pokemon, isMaster).some((entry) => entry.zone === zone);
+}
+
+/** The name of a habitat as the lists show it, after its emoji; "Tous" for the whole region. */
+function zoneLabel(zone: string): string {
+  if (zone === ALL_ZONES) return ALL_ZONES_LABEL;
+  const emoji = habitatEmoji(zone);
+  return emoji ? `${emoji} ${zone}` : zone;
+}
+
+function storedZonesFolded(): boolean {
+  try {
+    const stored = localStorage.getItem(ZONES_FOLDED_KEY);
+    if (stored !== null) return stored === "1";
+  } catch {
+    // Private browsing: as on a first visit.
+  }
+  // On a narrow screen the Pokémon come first, and the habitats when asked for.
+  return typeof matchMedia === "function" && matchMedia(NARROW_SCREEN).matches;
 }
 
 function storedListArtSize(): number {
@@ -168,6 +287,38 @@ function talentUrl(name: string): string {
   return `https://www.pokepedia.fr/${encodeURIComponent(name.trim().replace(/\s+/g, "_"))}`;
 }
 
+/**
+ * The talents of a cell of the workbook: "M : Rivalité ; F : Cran" gives one per sex, and "Puanteur ?" a talent
+ * that is not certain. Neither the sex nor the question mark belongs to the name, nor to its address.
+ */
+function parseTalents(value: string): Array<{ sex: Sex | null; name: string; uncertain: boolean }> {
+  return value.split(/\s*;\s*/).filter(Boolean).map((part) => {
+    const sex = /^([MF])\s*:\s*/.exec(part);
+    const rest = sex ? part.slice(sex[0].length) : part;
+    return {
+      sex: sex ? (sex[1] === "M" ? "m" : "f") : null,
+      name: rest.replace(/\s*\?\s*$/, "").trim(),
+      uncertain: /\?\s*$/.test(rest),
+    };
+  });
+}
+
+/** Each talent leads to its own page; a talent kept for one sex comes after the sign of that sex. */
+function Talents({ value }: { value: string }) {
+  return (
+    <>
+      {parseTalents(value).map(({ sex, name, uncertain }, index) => (
+        <span key={`${sex ?? ""}${name}`}>
+          {index > 0 && " ; "}
+          {sex && <><span role="img" aria-label={sexLabel(sex)}>{sex === "m" ? "♂️" : "♀️"}</span>{" "}</>}
+          <a href={talentUrl(name)} target="_blank" rel="noreferrer">{name}</a>
+          {uncertain && " ?"}
+        </span>
+      ))}
+    </>
+  );
+}
+
 function TypeIcons({ types, isMaster, className }: { types: string[]; isMaster: boolean; className?: string }) {
   const accessibleTypes = types.map((type) => getTypeLabel(type, isMaster)).join(", ");
   return (
@@ -191,51 +342,80 @@ function FittingText({ texts, nested = false }: { texts: string[]; nested?: bool
   );
 }
 
+/**
+ * Types to show, several at once: each one is ticked or unticked with a click. `excluded` holds the unticked ones.
+ * The first button ticks them all, or unticks them all when they all are.
+ */
 function TypeFilter({
   types,
-  value,
+  excluded,
   isMaster,
   onChange,
 }: {
   types: string[];
-  value: string;
+  excluded: ReadonlySet<string>;
   isMaster: boolean;
-  onChange: (value: string) => void;
+  onChange: (excluded: Set<string>) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const selectedType = value === "all" ? null : value;
+  const container = useRef<HTMLDivElement>(null);
+  const selected = types.filter((type) => !excluded.has(type));
+  const allSelected = selected.length === types.length;
 
-  function chooseType(type: string) {
-    onChange(type);
-    setOpen(false);
+  // The menu stays open while types are ticked: a click elsewhere, or the Escape key, closes it.
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent ? event.key === "Escape" : !container.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+
+  function toggle(type: string) {
+    const next = new Set(excluded);
+    if (!next.delete(type)) next.add(type);
+    onChange(next);
   }
 
+  const summary = allSelected ? "" : ` : ${selected.length ? selected.map((type) => getTypeLabel(type, isMaster)).join(", ") : "aucun"}`;
   return (
-    <div className="type-filter">
+    <div className="type-filter" ref={container}>
       <span className="filter-label">Type</span>
       <button
         className="type-filter-trigger"
         type="button"
-        aria-label={`Filtrer par type${selectedType ? ` : ${getTypeLabel(selectedType, isMaster)}` : ""}`}
+        aria-label={`Filtrer par type${summary}`}
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen((current) => !current)}
       >
-        {selectedType ? <TypeIcon type={selectedType} isMaster={isMaster} /> : <span aria-hidden="true">Tous</span>}
+        {selected.length === 1 && !allSelected
+          ? <TypeIcon type={selected[0]} isMaster={isMaster} />
+          : <span aria-hidden="true">{allSelected ? "Tous" : selected.length ? `${selected.length} types` : "Aucun"}</span>}
         <span aria-hidden="true">⌄</span>
       </button>
       {open && (
         <div className="type-filter-menu" role="group" aria-label="Filtrer par type">
-          <button type="button" aria-label="Tous les types" aria-pressed={value === "all"} onClick={() => chooseType("all")}>
-            Tous les types
+          <button
+            type="button"
+            className="type-filter-all"
+            aria-label={allSelected ? "Aucun type" : "Tous les types"}
+            onClick={() => onChange(new Set(allSelected ? types : []))}
+          >
+            {allSelected ? "Aucun" : "Tous"}
           </button>
           {types.map((type) => (
             <button
               key={type}
               type="button"
               aria-label={getTypeLabel(type, isMaster)}
-              aria-pressed={value === type}
-              onClick={() => chooseType(type)}
+              aria-pressed={!excluded.has(type)}
+              onClick={() => toggle(type)}
             >
               <TypeIcon type={type} isMaster={isMaster} />
             </button>
@@ -246,11 +426,69 @@ function TypeFilter({
   );
 }
 
-function PokemonDetails({ pokemon, isMaster }: { pokemon: PokemonEntry | null; isMaster: boolean }) {
+/** The logo next to the name: grey until the user marks the Pokémon as captured, which is kept for their account. */
+function CaptureToggle({ pokemon, captured }: { pokemon: PokemonEntry; captured: boolean }) {
+  return (
+    <button
+      type="button"
+      className="capture-toggle"
+      aria-label={`Capturé : ${pokemon.nameFr}`}
+      aria-pressed={captured}
+      title={captured ? "Capturé (cliquer pour annuler)" : "Marquer comme capturé"}
+      onClick={() => toggleCaptured(pokemon.id)}
+    >
+      <img src={captureIcon} alt="" />
+    </button>
+  );
+}
+
+/** One Pokémon of a list. A click anywhere on the row opens its sheet, except on the capture logo. */
+const PokemonRow = memo(function PokemonRow({
+  pokemon,
+  details,
+  title,
+  selected,
+  captured,
+  isMaster,
+  artworkWidth,
+  onSelect,
+}: {
+  pokemon: PokemonEntry;
+  /** What follows the French name. */
+  details: string;
+  title?: string;
+  selected: boolean;
+  captured: boolean;
+  isMaster: boolean;
+  /** Width of the artwork in pixels, or null when the spoiler mode hides it. */
+  artworkWidth: number | null;
+  onSelect: (pokemon: PokemonEntry) => void;
+}) {
+  return (
+    <div
+      className={`pokemon-row type-frame${selected ? " selected" : ""}${artworkWidth === null ? " without-art" : ""}`}
+      style={typeFrame(pokemon.types)}
+      title={title}
+    >
+      {artworkWidth !== null && <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" lazy thumbnail={artworkWidth} />}
+      <CaptureToggle pokemon={pokemon} captured={captured} />
+      <button className="pokemon-row-open" type="button" aria-current={selected || undefined} onClick={() => onSelect(pokemon)}>
+        <span className="pokemon-list-name">
+          <strong>{pokemon.nameFr}</strong>
+          <small>{details}</small>
+        </span>
+      </button>
+      <TypeIcons types={pokemon.types} isMaster={isMaster} />
+    </div>
+  );
+});
+
+function PokemonDetails({ pokemon, isMaster, captured }: { pokemon: PokemonEntry | null; isMaster: boolean; captured: boolean }) {
   const [level, setLevel] = useState(5);
   const [levelInput, setLevelInput] = useState("5");
   const [shiny, setShiny] = useState(false);
-  const [alternate, setAlternate] = useState(false);
+  // "base", "a" (attacking) or the letter of another artwork: see src/components/artworkPoses.ts.
+  const [pose, setPose] = useState("base");
 
   function updateLevel(value: number) {
     const nextLevel = Math.min(100, Math.max(1, Math.round(value)));
@@ -260,21 +498,19 @@ function PokemonDetails({ pokemon, isMaster }: { pokemon: PokemonEntry | null; i
 
   if (!pokemon) return <p className="empty">Sélectionne un Pokémon pour consulter sa fiche.</p>;
 
-  const requestedVariant: ArtworkVariant = shiny && alternate
-    ? "shinyAlternate"
-    : alternate
-      ? "alternate"
-      : shiny
-        ? "shiny"
-        : "normal";
-  const variantAvailable = hasArtworkVariant(pokemon, requestedVariant);
-  const variant: ArtworkVariant = shiny && alternate && !variantAvailable
-    ? hasArtworkVariant(pokemon, "alternate")
-      ? "alternate"
-      : hasArtworkVariant(pokemon, "shiny")
-        ? "shiny"
-        : "normal"
-    : requestedVariant;
+  const artwork = resolveArtwork(pokemon, pose, shiny);
+  const sexes = sexPoses(pokemon);
+  const others = otherPoses(pokemon);
+  // While Métamorph looks like another Pokémon, only the attacking artwork of that appearance is offered.
+  const appearance = poseAppearance(pokemon, pose);
+  const attacks = attackPoses(pokemon, pose);
+  const shownLabel = poseLabel(pokemon, artwork.pose);
+  const mainSex = baseSex(pokemon);
+  // The sex of the artwork shown; the attacking and special artworks are those of the main sex.
+  const shownSex = pose === "m" || pose === "f" ? pose : mainSex;
+  const nextSex = nextPose(pose, sexes);
+  const nextSexLabel = nextSex === "m" || nextSex === "f" ? sexLabel(nextSex) : mainSex ? sexLabel(mainSex) : "principale";
+  const source = artworkSource(pokemon, artwork.pose, artwork.shiny);
   const relations = getTypeMatchups(pokemon.types);
   const habitats = habitatLines(pokemon, isMaster);
   const statsAtLevel = pokemon.baseStats ? calculateStats(pokemon.baseStats, level) : null;
@@ -284,10 +520,10 @@ function PokemonDetails({ pokemon, isMaster }: { pokemon: PokemonEntry | null; i
       <div className="pokemon-detail-intro">
       <div className="pokemon-detail-figure">
       <div className={`pokemon-detail-art-wrap${pokemon.id === "U487O+890" ? " transparent-art" : ""}`}>
-        <PokemonArtwork pokemon={pokemon} className="pokemon-detail-art" variant={variant} />
+        <PokemonArtwork pokemon={pokemon} className="pokemon-detail-art" variant={artwork.variant} />
       </div>
       <div className="artwork-toggles">
-        {(hasArtworkVariant(pokemon, "shiny") || hasArtworkVariant(pokemon, "shinyAlternate")) && (
+        {hasShinyArtwork(pokemon) && (
           <button
             type="button"
             className="artwork-toggle"
@@ -298,32 +534,72 @@ function PokemonDetails({ pokemon, isMaster }: { pokemon: PokemonEntry | null; i
             🌟
           </button>
         )}
-        {(hasArtworkVariant(pokemon, "alternate") || hasArtworkVariant(pokemon, "shinyAlternate")) && (
+        {attacks.length > 0 && (
           <button
             type="button"
             className="artwork-toggle"
             aria-label="Version attaquante"
-            aria-pressed={alternate}
-            onClick={() => setAlternate((current) => !current)}
+            aria-pressed={attacks.includes(pose)}
+            title={attacks.length > 1 && attacks.includes(pose) ? `Version attaquante ${attacks.indexOf(pose) + 1} sur ${attacks.length}` : "Version attaquante"}
+            onClick={() => setPose((current) => nextPose(current, attackPoses(pokemon, current), poseAppearance(pokemon, current) ?? "base"))}
           >
             A
           </button>
         )}
+        {sexes.length > 0 && (
+          <button
+            type="button"
+            className="artwork-toggle sex-toggle"
+            aria-label={`Afficher l’illustration ${nextSexLabel}`}
+            title={shownSex ? `Illustration ${sexLabel(shownSex)}` : "Illustration mâle ou femelle"}
+            onClick={() => setPose(nextSex)}
+          >
+            <span className={shownSex === "m" ? "shown" : undefined}>♂️</span>
+            <span aria-hidden="true">/</span>
+            <span className={shownSex === "f" ? "shown" : undefined}>♀️</span>
+          </button>
+        )}
+        {others.length > 3 && (
+          <select
+            className="artwork-select"
+            aria-label="Autre illustration"
+            value={others.includes(pose) ? pose : appearance ?? "base"}
+            onChange={(event) => setPose(event.target.value)}
+          >
+            <option value="base">Autre illustration…</option>
+            {others.map((other) => <option key={other} value={other}>{poseLabel(pokemon, other) ?? other}</option>)}
+          </select>
+        )}
+        {others.length > 0 && others.length <= 3 && (
+          <button
+            type="button"
+            className="artwork-toggle"
+            aria-label="Autre illustration"
+            aria-pressed={others.includes(pose)}
+            title={others.includes(pose) ? `Autre illustration ${others.indexOf(pose) + 1} sur ${others.length}` : "Autre illustration"}
+            onClick={() => setPose((current) => nextPose(current, others))}
+          >
+            Autre
+          </button>
+        )}
       </div>
-      {shiny && alternate && !variantAvailable && (
-        <p className="artwork-unavailable">La version attaquante chromatique n’est pas disponible pour cette forme.</p>
-      )}
+      {shownLabel && <p className="artwork-caption">Illustration : {shownLabel}</p>}
+      {artwork.notice && <p className="artwork-unavailable">{artwork.notice}</p>}
       </div>
       <p className="eyebrow">
         {pokemon.category === "sinnoh" ? "Pokémon de Sinnoh" : pokemon.category === "custom" ? "Pokémon personnalisé" : "Pokémon d’Uneon"}{isMaster && ` · ${pokemon.id}`}
       </p>
-      <h2>{pokemon.nameFr}</h2>
+      <div className="pokemon-detail-title">
+        <CaptureToggle pokemon={pokemon} captured={captured} />
+        {/* The name leads to where the artwork shown comes from. */}
+        <h2>{source ? <a href={source} target="_blank" rel="noreferrer" title="Voir l’illustration d’origine">{pokemon.nameFr}</a> : pokemon.nameFr}</h2>
+      </div>
       <div className="pokemon-detail-name-meta">
         {pokemon.nameEn && <p className="pokemon-name-en">{pokemon.nameEn}</p>}
         <TypeIcons types={pokemon.types} isMaster={isMaster} className="detail-types" />
       </div>
-      {pokemon.ability && <p><b>Talent :</b> <a href={talentUrl(pokemon.ability)} target="_blank" rel="noreferrer">{pokemon.ability}</a>{isMaster && pokemon.starterAbility && <> · <b>Si Pokémon de départ :</b> <a href={talentUrl(pokemon.starterAbility)} target="_blank" rel="noreferrer">{pokemon.starterAbility}</a></>}</p>}
-      {!pokemon.ability && isMaster && pokemon.starterAbility && <p><b>Si Pokémon de départ :</b> <a href={talentUrl(pokemon.starterAbility)} target="_blank" rel="noreferrer">{pokemon.starterAbility}</a></p>}
+      {pokemon.ability && <p><b>Talent :</b> <Talents value={pokemon.ability} />{isMaster && pokemon.starterAbility && <> · <b>Si Pokémon de départ :</b> <Talents value={pokemon.starterAbility} /></>}</p>}
+      {!pokemon.ability && isMaster && pokemon.starterAbility && <p><b>Si Pokémon de départ :</b> <Talents value={pokemon.starterAbility} /></p>}
       {pokemon.evolution && <p><b>Évolution :</b> {pokemon.evolution}</p>}
       {pokemon.movement && <p><b>Déplacement :</b> {pokemon.movement}</p>}
       {pokemon.description && <p><b>Information :</b> {pokemon.description}</p>}
@@ -409,125 +685,130 @@ function PokemonDetails({ pokemon, isMaster }: { pokemon: PokemonEntry | null; i
 }
 
 export default function PokedexScreen({ onBack, isMaster = false }: { onBack: () => void; isMaster?: boolean }) {
-  const [masterView, setMasterView] = useState(isMaster);
+  // Only a game master may switch between both views; anyone else stays in the player view.
+  const [masterChoice, setMasterChoice] = useState<boolean | null>(null);
+  const masterView = isMaster && (masterChoice ?? true);
+  const { spoilers, captured } = useUserData();
+  // Until the user chooses: hidden for players, shown for game masters.
+  const spoilersHidden = (spoilers ?? (isMaster ? "shown" : "hidden")) === "hidden";
   const [listArtSize, setListArtSize] = useState(storedListArtSize);
   const [category, setCategory] = useState<Category>("uneon");
-  const [view, setView] = useState<View>("pokedex");
   const [query, setQuery] = useState("");
-  const [habitatQuery, setHabitatQuery] = useState("");
-  const [selectedHabitat, setSelectedHabitat] = useState("");
-  const [typeFilter, setTypeFilter] = useState("all");
+  // The habitat chosen in the list of habitats of each tab; none stands for ALL_ZONES ("Tous"), the whole region
+  // of the tab. Each tab keeps its own: what one tab shows never depends on the tab seen before it.
+  const [selectedZones, setSelectedZones] = useState<Partial<Record<Category, string>>>({});
+  const [zonesFolded, setZonesFolded] = useState(storedZonesFolded);
+  // The types unticked in the filter: none at first, so every type is shown.
+  const [excludedTypes, setExcludedTypes] = useState<ReadonlySet<string>>(() => new Set());
+  const [captureFilter, setCaptureFilter] = useState<CaptureFilter>("all");
   const [selected, setSelected] = useState<PokemonEntry | null>(null);
 
   const availablePokemon = useMemo(
-    () => pokedex.filter((pokemon) => masterView || (pokemon.category !== "sinnoh" && !HIDDEN_FROM_PLAYERS.has(pokemon.nameFr))),
-    [masterView],
+    () => pokedex.filter((pokemon) =>
+      (masterView || (pokemon.category !== "sinnoh" && !HIDDEN_FROM_PLAYERS.has(pokemon.nameFr)))
+      && !(spoilersHidden && isSpoilerForm(pokemon))),
+    [masterView, spoilersHidden],
   );
+  // A sheet left open by a Pokémon that is no longer listed (spoiler mode, player view) is closed.
+  useEffect(() => {
+    if (selected && !availablePokemon.includes(selected)) setSelected(null);
+  }, [selected, availablePokemon]);
+  /** The filters shared by every habitat: a Pokémon stays when one of its types is ticked, and for its capture. */
+  const passesFilters = useCallback((pokemon: PokemonEntry) =>
+    (excludedTypes.size === 0 || pokemon.types.some((type) => !excludedTypes.has(getTypeGroup(type))))
+    && (captureFilter === "all" || captured.has(pokemon.id) === (captureFilter === "captured")),
+  [excludedTypes, captureFilter, captured]);
   const categoryPokemon = useMemo(
     () => category === "official" ? [] : availablePokemon.filter((pokemon) => pokemon.category === category),
     [availablePokemon, category],
   );
+  // The types without a picture of their own share one entry of the filter: "Inconnu".
   const types = useMemo(
-    () => [...new Set(categoryPokemon.flatMap((pokemon) => pokemon.types))].sort((a, b) => a.localeCompare(b, "fr")),
+    () => [...new Set(categoryPokemon.flatMap((pokemon) => pokemon.types.map(getTypeGroup)))].sort((a, b) => a.localeCompare(b, "fr")),
     [categoryPokemon],
   );
-  const filtered = useMemo(() => {
-    const search = normalize(query.trim());
-    return categoryPokemon.filter((pokemon) => {
-      if (typeFilter !== "all" && !pokemon.types.includes(typeFilter)) return false;
-      if (!search) return true;
-      return [pokemon.nameFr, pokemon.nameEn ?? "", pokemon.id, pokemon.sourceId]
-        .some((value) => normalize(value).includes(search));
-    });
-  }, [categoryPokemon, query, typeFilter]);
-  const allHabitats = useMemo(
+  /** The habitats of the tab, in the order of the journey. */
+  const zones = useMemo(
     () => HABITAT_ZONE_ORDER.filter((zone) =>
-      zone === "Bourg Saint Fines-Herbes" || categoryPokemon.some((pokemon) => visibleHabitatEntries(pokemon, masterView).some((habitat) => habitat.zone === zone)),
+      (category === "uneon" && zone === FIRST_TOWN) || categoryPokemon.some((pokemon) => isFoundIn(pokemon, zone, masterView)),
     ),
-    [categoryPokemon, masterView],
+    [categoryPokemon, category, masterView],
   );
-  const habitatPokemon = useMemo(
-    () => categoryPokemon.filter((pokemon) =>
-      (typeFilter === "all" || pokemon.types.includes(typeFilter))
-      && visibleHabitatEntries(pokemon, masterView).some((habitat) => habitat.zone === selectedHabitat),
-    ),
-    [categoryPokemon, typeFilter, masterView, selectedHabitat],
-  );
-
-  const habitatSearchResults = useMemo(() => {
-    const search = normalize(habitatQuery.trim());
-    if (!search) return { pokemon: habitatPokemon, habitats: allHabitats };
-    // Search Pokémon within the selected habitat first
-    const pokemonResults = habitatPokemon.filter((pokemon) =>
-      [pokemon.nameFr, pokemon.nameEn ?? "", pokemon.id, pokemon.sourceId]
-        .some((value) => normalize(value).includes(search)),
-    );
-    if (pokemonResults.length > 0) {
-      return { pokemon: pokemonResults, habitats: allHabitats };
+  // A habitat that the view no longer lists (a place of the game master) gives way to the whole region.
+  const selectedZone = selectedZones[category] ?? ALL_ZONES;
+  const zone = zones.includes(selectedZone) ? selectedZone : ALL_ZONES;
+  const filteredPokemon = useMemo(() => categoryPokemon.filter(passesFilters), [categoryPokemon, passesFilters]);
+  /**
+   * What both lists show. The search looks for Pokémon in the habitat chosen; when none has that name there,
+   * it looks for the habitats of that name instead, and lists their Pokémon.
+   */
+  const listing = useMemo(() => {
+    const search = normalize(query.trim());
+    const named = search ? filteredPokemon.filter((pokemon) => matchesSearch(pokemon, search)) : filteredPokemon;
+    const found = zone === ALL_ZONES ? named : named.filter((pokemon) => isFoundIn(pokemon, zone, masterView));
+    const namedZones = search && !found.length ? zones.filter((name) => normalize(name).includes(search)) : [];
+    // `counted`: the Pokémon counted beside each habitat. With a search, the counts tell where its Pokémon are found.
+    if (!namedZones.length) return { pokemon: found, zones, zone, counted: named, searchesZones: false };
+    return {
+      pokemon: filteredPokemon.filter((pokemon) => namedZones.some((name) => isFoundIn(pokemon, name, masterView))),
+      zones: namedZones,
+      // The rows tell how each Pokémon is met in one habitat: none when the search names several.
+      zone: namedZones.length === 1 ? namedZones[0] : ALL_ZONES,
+      counted: filteredPokemon,
+      searchesZones: true,
+    };
+  }, [query, zone, zones, filteredPokemon, masterView]);
+  const zoneCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const pokemon of listing.counted) {
+      for (const name of new Set(visibleHabitatEntries(pokemon, masterView).map((entry) => entry.zone))) {
+        counts.set(name, (counts.get(name) ?? 0) + 1);
+      }
     }
-    // No Pokémon results in selected habitat → filter habitats
-    const habitatMatches = allHabitats.filter((zone) => normalize(zone).includes(search));
-    return { pokemon: categoryPokemon.filter((pokemon) =>
-      visibleHabitatEntries(pokemon, masterView).some((h) => habitatMatches.includes(h.zone))),
-      habitats: habitatMatches };
-  }, [habitatPokemon, habitatQuery, typeFilter, masterView, allHabitats, categoryPokemon]);
+    return counts;
+  }, [listing.counted, masterView]);
 
-  const shownHabitats = habitatQuery.trim() ? habitatSearchResults.habitats : allHabitats;
+  const shownZones = listing.zones;
   const habitatListRef = useRef<HTMLElement>(null);
   // A habitat name too long for one line wraps: narrow it to its longest line, so the Pokémon count gets the room left.
   useLayoutEffect(() => {
     const list = habitatListRef.current;
-    if (!list || typeof ResizeObserver === "undefined") return;
+    if (zonesFolded || !list || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => shrinkToLongestLine(list.querySelectorAll<HTMLElement>(".habitat-name")));
     observer.observe(list);
     return () => observer.disconnect();
-  }, [view, shownHabitats]);
-
-  const visibleItems = view === "habitats" && habitatQuery.trim()
-    ? habitatSearchResults.pokemon
-    : view === "habitats"
-      ? habitatPokemon
-      : filtered;
+  }, [zonesFolded, shownZones]);
 
   // The slider moves by small steps: the reduced images only change when the artwork passes one of these widths.
-  const artworkWidth = [48, 96].find((width) => listArtSize <= width) ?? LIST_ART_SIZE.max;
+  // No artwork in the rows while the spoiler mode hides it: the sheet still shows it.
+  const artworkWidth = spoilersHidden ? null : [48, 96].find((width) => listArtSize <= width) ?? LIST_ART_SIZE.max;
   const selectedId = selected?.id;
   // Rows are rebuilt only when their content changes, not at each step of the slider (which only sets a CSS variable).
-  const pokedexRows = useMemo(() => view !== "pokedex" ? null : filtered.map((pokemon) => (
-    <button
-      className={`pokemon-row${selectedId === pokemon.id ? " selected" : ""}`}
-      key={pokemon.id}
-      type="button"
-      onClick={() => setSelected(pokemon)}
-    >
-      <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" lazy thumbnail={artworkWidth} />
-      <span className="pokemon-list-name">
-        <strong>{pokemon.nameFr}</strong>
-        <small>{rowDetails([pokemon.nameEn ?? "Nom anglais non renseigné", masterView && pokemon.id])}</small>
-      </span>
-      <TypeIcons types={pokemon.types} isMaster={masterView} />
-    </button>
-  )), [view, filtered, selectedId, masterView, artworkWidth]);
-  const habitatRows = useMemo(() => view !== "habitats" ? null : visibleItems.map((pokemon) => {
-    const methods = visibleHabitatEntries(pokemon, masterView)
-      .find((entry) => entry.zone === selectedHabitat)?.methods ?? [];
+  const rows = useMemo(() => listing.pokemon.map((pokemon) => {
+    // In a habitat, each row tells how the Pokémon is met there.
+    const methods = listing.zone === ALL_ZONES
+      ? ""
+      : visibleHabitatEntries(pokemon, masterView).find((entry) => entry.zone === listing.zone)?.methods.join(", ") ?? "";
     return (
-      <button
-        className={`pokemon-row${selectedId === pokemon.id ? " selected" : ""}`}
+      <PokemonRow
         key={pokemon.id}
-        type="button"
-        title={methods.join(", ")}
-        onClick={() => setSelected(pokemon)}
-      >
-        <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" lazy thumbnail={artworkWidth} />
-        <span className="pokemon-list-name">
-          <strong>{pokemon.nameFr}</strong>
-          <small>{rowDetails([pokemon.nameEn, masterView && pokemon.id, methods.join(", ")])}</small>
-        </span>
-        <TypeIcons types={pokemon.types} isMaster={masterView} />
-      </button>
+        pokemon={pokemon}
+        details={rowDetails([
+          pokemon.nameEn ?? (listing.zone === ALL_ZONES && "Nom anglais non renseigné"),
+          masterView && pokemon.id,
+          methods,
+        ])}
+        title={methods || undefined}
+        selected={selectedId === pokemon.id}
+        captured={captured.has(pokemon.id)}
+        isMaster={masterView}
+        artworkWidth={artworkWidth}
+        onSelect={setSelected}
+      />
     );
-  }), [view, visibleItems, selectedId, masterView, artworkWidth, selectedHabitat]);
+  }), [listing, selectedId, captured, masterView, artworkWidth]);
+  const capturedCount = useMemo(() => listing.pokemon.filter((pokemon) => captured.has(pokemon.id)).length, [listing, captured]);
+  const resultCount = `${listing.pokemon.length} Pokémon${capturedCount && captureFilter === "all" ? ` · ${capturedCount} capturé${capturedCount > 1 ? "s" : ""}` : ""}`;
 
   function changeCategory(value: Category) {
     setCategory(value);
@@ -539,33 +820,30 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
     setSelected(null);
   }
 
-  function changeHabitatSearch(value: string) {
-    setHabitatQuery(value);
-    const search = normalize(value.trim());
-    // Keep the selected habitat while the search matches one of its Pokémon
-    const matchesSelectedHabitatPokemon = search !== "" && habitatPokemon.some((pokemon) =>
-      [pokemon.nameFr, pokemon.nameEn ?? "", pokemon.id, pokemon.sourceId]
-        .some((field) => normalize(field).includes(search)),
-    );
-    if (!matchesSelectedHabitatPokemon) {
-      // Reset selected habitat if it no longer matches
-      const matches = HABITAT_ZONE_ORDER.filter((zone) =>
-        zone === "Bourg Saint Fines-Herbes" || categoryPokemon.some((pokemon) => visibleHabitatEntries(pokemon, masterView).some((habitat) => habitat.zone === zone)),
-      ).filter((zone) => !search || normalize(zone).includes(search));
-      if (!matches.includes(selectedHabitat)) {
-        setSelectedHabitat(matches[0] ?? "");
-      }
+  function chooseZone(name: string) {
+    setSelectedZones((current) => ({ ...current, [category]: name }));
+    // A habitat found by its name is now the one chosen: the search has done its work.
+    if (listing.searchesZones) setQuery("");
+    setSelected(null);
+  }
+
+  function toggleZones() {
+    const folded = !zonesFolded;
+    setZonesFolded(folded);
+    try {
+      localStorage.setItem(ZONES_FOLDED_KEY, folded ? "1" : "0");
+    } catch {
+      // Private browsing: the list still folds, until the page is closed.
     }
+  }
+
+  function changeTypes(excluded: Set<string>) {
+    setExcludedTypes(excluded);
     setSelected(null);
   }
 
-  function changeView(value: View) {
-    setView(value);
-    setSelected(null);
-  }
-
-  function changeType(value: string) {
-    setTypeFilter(value);
+  function changeCaptureFilter(value: CaptureFilter) {
+    setCaptureFilter(value);
     setSelected(null);
   }
 
@@ -580,7 +858,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
 
   function changeRoleView() {
     const nextMasterView = !masterView;
-    setMasterView(nextMasterView);
+    setMasterChoice(nextMasterView);
     if (!nextMasterView && category === "sinnoh") {
       setCategory("uneon");
       setSelected(null);
@@ -594,138 +872,151 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
     { value: "custom", label: "Pokémon personnalisés" },
   ];
 
-  // The official tab only holds a notice: every other one has lists next to the Pokémon sheet.
-  const showsLists = category !== "official" || view !== "pokedex";
-  // While no sheet is open, the page fits in the window and only the lists scroll.
-  const fitsWindow = showsLists && !selected;
-  // Once a sheet is open, the lists are as tall as that sheet.
-  const showsSheet = showsLists && Boolean(selected);
+  /** One habitat of the list, or "Tous": a click lists its Pokémon. */
+  const zoneButton = (name: string, count: number) => {
+    // Written in full when the habitat name leaves room for it, otherwise shorter and shorter.
+    const countTexts = [`${count} Pokémon`, `${count} Pkmn`, `${count} Pk`, `${count}P`, `${count}`];
+    const active = name === listing.zone;
+    return (
+      <button
+        className={`${active ? "active" : ""}${count ? "" : " without-pokemon"}`.trim()}
+        type="button"
+        key={name || "tous"}
+        aria-pressed={active}
+        onClick={() => chooseZone(name)}
+      >
+        <span className="habitat-name">{zoneLabel(name)}</span><small><FittingText texts={countTexts} /></small>
+      </button>
+    );
+  };
 
   return (
+    // While no sheet is open, the page fits in the window and only the lists scroll.
+    // Once a sheet is open, the lists are as tall as that sheet.
     <main
-      className={`pokedex-page${fitsWindow ? " fits-window" : ""}${showsSheet ? " shows-sheet" : ""}`}
+      className={`pokedex-page ${selected ? "shows-sheet" : "fits-window"}`}
       style={{ "--list-art-size": `${listArtSize}px` } as CSSProperties}
     >
       <header className="pokedex-header">
         <h1>Pokédex</h1>
         <div className="pokedex-header-actions">
+          {isMaster && (
+            <button
+              className="secondary"
+              type="button"
+              aria-label={`Passer en vue ${masterView ? "Joueur" : "Meneur"}`}
+              aria-pressed={masterView}
+              onClick={changeRoleView}
+            >
+              Vue {masterView ? "Meneur" : "Joueur"}
+            </button>
+          )}
           <button
             className="secondary"
             type="button"
-            aria-label={`Passer en vue ${masterView ? "Joueur" : "Meneur"}`}
-            aria-pressed={masterView}
-            onClick={changeRoleView}
+            aria-pressed={!spoilersHidden}
+            title={spoilersHidden
+              ? "Images des listes masquées, Méga et Gigamax absents"
+              : "Images des listes, Méga et Gigamax affichés"}
+            onClick={() => setSpoilers(spoilersHidden ? "shown" : "hidden")}
           >
-            Vue {masterView ? "Meneur" : "Joueur"}
+            Mode spoiler : {spoilersHidden ? "cachés" : "affichés"}
           </button>
-          <ThemeToggle className="secondary" />
+          <SiteControls className="secondary" />
           <button className="secondary" type="button" onClick={onBack}>Retour aux tables</button>
         </div>
       </header>
 
       <nav className="pokedex-tabs" aria-label="Listes du Pokédex">
         {categories.map(({ value, label }) => (
-          <button className={view === "pokedex" && category === value ? "active" : ""} key={value} type="button" onClick={() => { changeCategory(value); changeView("pokedex"); }}>
+          <button className={category === value ? "active" : ""} key={value} type="button" onClick={() => changeCategory(value)}>
             {label} {value !== "official" && <span>{availablePokemon.filter((pokemon) => pokemon.category === value).length}</span>}
           </button>
         ))}
-        <button className={view === "habitats" ? "active" : ""} type="button" onClick={() => changeView("habitats")}>Par habitat</button>
       </nav>
 
-      {!showsLists ? (
-        <section className="pokedex-empty panel">
-          <h2>Pokémon officiels</h2>
-          <p>Les données officielles ne figurent pas dans le classeur importé. Elles seront ajoutées depuis les sources prévues dans une étape dédiée.</p>
-        </section>
-      ) : (
-        <>
-          <div className="pokedex-filters">
-            {view === "pokedex" ? (
-              <label>
-                <span>Rechercher un Pokémon</span>
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(event) => changeSearch(event.target.value)}
-                  placeholder={masterView ? "Nom français, anglais ou ID" : "Nom français ou anglais"}
-                />
-              </label>
-            ) : (
-              <label>
-                <span>Rechercher un Pokémon ou un habitat</span>
-                <input
-                  type="search"
-                  value={habitatQuery}
-                  onChange={(event) => changeHabitatSearch(event.target.value)}
-                  placeholder={masterView ? "Nom de Pokémon, ID ou habitat" : "Nom de Pokémon ou habitat"}
-                />
-              </label>
-            )}
-            <TypeFilter types={types} value={typeFilter} isMaster={masterView} onChange={changeType} />
-            <label className="list-art-size">
-              <span>Taille des vignettes</span>
-              <input
-                type="range"
-                min={LIST_ART_SIZE.min}
-                max={LIST_ART_SIZE.max}
-                step={LIST_ART_SIZE.step}
-                value={listArtSize}
-                aria-valuetext={`${listArtSize} pixels`}
-                onChange={(event) => changeListArtSize(Number(event.target.value))}
-              />
-            </label>
-          </div>
-           {view === "pokedex" ? (
-             <div className="pokedex-layout">
-               <section className="pokedex-list-panel panel" aria-label="Résultats du Pokédex">
-                 <div className="pokedex-result-count">{filtered.length} Pokémon</div>
-                 {category === "official" ? (
-                   <p className="empty">Les données officielles ne sont pas importées.</p>
-                 ) : filtered.length ? (
-                   <div className="pokemon-list" data-lazy-scroll>{pokedexRows}</div>
-                 ) : (
-                   <p className="empty">Aucun Pokémon ne correspond à cette recherche.</p>
-                 )}
-               </section>
-              <aside className="pokedex-detail panel" aria-label="Détails du Pokémon sélectionné">
-                <PokemonDetails key={selected?.id ?? "empty"} pokemon={selected} isMaster={masterView} />
-              </aside>
-            </div>
-              ) : (
-            <div className="habitat-layout">
-              <section className="habitat-list panel" aria-label="Liste des habitats" ref={habitatListRef}>
-                <h2>Par habitat</h2>
-                {shownHabitats.length ? shownHabitats.map((habitat) => {
-                  const count = categoryPokemon.filter((pokemon) =>
-                    (typeFilter === "all" || pokemon.types.includes(typeFilter))
-                    && visibleHabitatEntries(pokemon, masterView).some((entry) => entry.zone === habitat),
-                  ).length;
-                  // Written in full when the habitat name leaves room for it, otherwise shorter and shorter.
-                  const countTexts = [`${count} Pokémon`, `${count} Pkmn`, `${count} Pk`, `${count}P`, `${count}`];
-                  return (
-                    <button className={habitat === selectedHabitat ? "active" : ""} type="button" key={habitat} onClick={() => { setSelectedHabitat(habitat); setSelected(null); }}>
-                      <span className="habitat-name">{habitatEmoji(habitat) ? `${habitatEmoji(habitat)} ` : ""}{habitat}</span><small><FittingText texts={countTexts} /></small>
-                    </button>
-                  );
-                }) : <p className="empty">Aucun habitat renseigné.</p>}
-              </section>
-              <section className="habitat-pokemon panel" aria-label="Pokémon de l’habitat sélectionné">
-                <div className="habitat-pokemon-header">
-                  {/* A habitat of the master view is forgotten when the preview goes back to the player view. */}
-                  <h2>{allHabitats.includes(selectedHabitat) ? selectedHabitat : "Choisis un habitat"}</h2>
-                  <div className="pokedex-result-count">{visibleItems.length} Pokémon</div>
-                </div>
-                {visibleItems.length ? (
-                  <div className="pokemon-list" data-lazy-scroll>{habitatRows}</div>
-                ) : <p className="empty">Aucun Pokémon trouvé dans cet habitat.</p>}
-              </section>
-              <aside className="pokedex-detail panel" aria-label="Détails du Pokémon sélectionné">
-                <PokemonDetails key={selected?.id ?? "empty"} pokemon={selected} isMaster={masterView} />
-              </aside>
+      <div className="pokedex-filters">
+        <label>
+          <span>Rechercher un Pokémon</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => changeSearch(event.target.value)}
+            placeholder={masterView ? "Nom français, anglais, ID ou habitat" : "Nom français, anglais ou habitat"}
+          />
+        </label>
+        <TypeFilter types={types} excluded={excludedTypes} isMaster={masterView} onChange={changeTypes} />
+        <label>
+          <span>Capture</span>
+          <select value={captureFilter} onChange={(event) => changeCaptureFilter(event.target.value as CaptureFilter)}>
+            <option value="all">Tous</option>
+            <option value="captured">Capturés</option>
+            <option value="missing">Non capturés</option>
+          </select>
+        </label>
+        {!spoilersHidden && (
+          <label className="list-art-size">
+            <span>Taille des vignettes</span>
+            <input
+              type="range"
+              min={LIST_ART_SIZE.min}
+              max={LIST_ART_SIZE.max}
+              step={LIST_ART_SIZE.step}
+              value={listArtSize}
+              aria-valuetext={`${listArtSize} pixels`}
+              onChange={(event) => changeListArtSize(Number(event.target.value))}
+            />
+          </label>
+        )}
+      </div>
+      <div className={`pokedex-layout${zonesFolded ? " zones-folded" : ""}`}>
+        {/* Every tab lists its habitats: "Tous" for the whole region, then each place. The arrow folds the list away. */}
+        <section className="habitat-list panel" aria-label="Liste des habitats" ref={habitatListRef}>
+          <h2>
+            <button
+              className="habitat-fold"
+              type="button"
+              aria-expanded={!zonesFolded}
+              aria-controls={zonesFolded ? undefined : "habitat-zones"}
+              title={zonesFolded ? "Déplier la liste des habitats" : "Replier la liste des habitats"}
+              onClick={toggleZones}
+            >
+              <span>Par habitat</span>
+              <span className="habitat-fold-arrow" aria-hidden="true" />
+            </button>
+          </h2>
+          {!zonesFolded && (
+            <div className="habitat-zones" id="habitat-zones">
+              {!listing.searchesZones && zoneButton(ALL_ZONES, listing.counted.length)}
+              {shownZones.map((name) => zoneButton(name, zoneCounts.get(name) ?? 0))}
             </div>
           )}
-        </>
-      )}
+        </section>
+        <section className="pokedex-list-panel panel" aria-label="Résultats du Pokédex">
+          <div className="pokedex-list-header">
+            <h2>{listing.searchesZones && listing.zone === ALL_ZONES ? `${shownZones.length} habitats` : zoneLabel(listing.zone)}</h2>
+            <div className="pokedex-result-count">{resultCount}</div>
+          </div>
+          {category === "official" ? (
+            <p className="empty">Les données officielles ne figurent pas dans le classeur importé. Elles seront ajoutées depuis les sources prévues dans une étape dédiée.</p>
+          ) : listing.pokemon.length ? (
+            <div className="pokemon-list" data-lazy-scroll>{rows}</div>
+          ) : (
+            <p className="empty">
+              {listing.zone === ALL_ZONES ? "Aucun Pokémon ne correspond à cette recherche." : "Aucun Pokémon trouvé dans cet habitat."}
+              {/* The search and the filters only look in the habitat chosen: a way out when their Pokémon are elsewhere. */}
+              {listing.zone !== ALL_ZONES && listing.counted.length > 0 && (
+                <button className="secondary empty-action" type="button" onClick={() => chooseZone(ALL_ZONES)}>
+                  Chercher dans tous les habitats ({listing.counted.length})
+                </button>
+              )}
+            </p>
+          )}
+        </section>
+        <aside className={`pokedex-detail panel${selected ? " type-frame" : ""}`} style={selected ? typeFrame(selected.types) : undefined} aria-label="Détails du Pokémon sélectionné">
+          <PokemonDetails key={selected?.id ?? "empty"} pokemon={selected} isMaster={masterView} captured={Boolean(selected && captured.has(selected.id))} />
+        </aside>
+      </div>
     </main>
   );
 }

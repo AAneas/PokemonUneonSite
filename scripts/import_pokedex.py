@@ -3,8 +3,11 @@ import copy
 import json
 import re
 import unicodedata
+import zipfile
 from functools import lru_cache
+from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 from openpyxl import load_workbook
 
@@ -53,7 +56,9 @@ def encounter_details(condition):
         methods.append("Dans l'eau")
     return {
         "methods": [method for method in ENCOUNTER_METHODS if method in methods],
-        "postGame": "apresavoirfinilejeu" in value or "apreslafindujeu" in value,
+        "postGame": "apresavoirfinilejeu" in value or "apreslafindujeu" in value or "postgame" in value,
+        # "Spécifique à un scénario": the game master decides when; players are not told.
+        "scenario": "scenario" in value,
     }
 
 
@@ -62,8 +67,10 @@ def raw_habitat_encounters(habitat, zones, aliases):
         return []
 
     occurrences = []
+    # What is written before a place ("De nuit : ") also applies to the places that follow it in the list.
     current_methods = []
     current_post_game = False
+    current_scenario = False
     for part in str(habitat).split(","):
         part = part.strip()
         if not part:
@@ -71,12 +78,14 @@ def raw_habitat_encounters(habitat, zones, aliases):
 
         prefix = normalized(part.split(":", 1)[0])
         prefix_details = encounter_details(part.split(":", 1)[0])
-        if prefix_details["methods"] or prefix_details["postGame"]:
+        if prefix_details["methods"] or prefix_details["postGame"] or prefix_details["scenario"]:
             current_methods = prefix_details["methods"]
             current_post_game = prefix_details["postGame"]
+            current_scenario = prefix_details["scenario"]
         elif prefix.startswith(("echange", "empruntable", "repere", "villequeloncree")):
             current_methods = []
             current_post_game = False
+            current_scenario = False
 
         normalized_part = normalized(part)
         zone = next(
@@ -96,8 +105,9 @@ def raw_habitat_encounters(habitat, zones, aliases):
             "zone": zone,
             "methods": [] if casino else current_methods,
             "postGame": False if casino else current_post_game,
+            "scenario": False if casino else current_scenario,
             "casino": casino,
-            "fallback": not casino and not current_methods and not current_post_game,
+            "fallback": not casino and not current_methods and not current_post_game and not current_scenario,
         })
     return occurrences
 
@@ -127,6 +137,7 @@ def source_habitat_encounters(workbook, area_rows):
             encounters.setdefault(key, {}).setdefault(zone, []).append({
                 "methods": details["methods"],
                 "postGame": details["postGame"],
+                "scenario": details["scenario"],
                 "casino": False,
             })
     return encounters
@@ -163,7 +174,7 @@ def add_habitat_encounters(records, workbook):
                 continue
             grouped.setdefault(zone, []).append({
                 key: occurrence[key]
-                for key in ("methods", "postGame", "casino")
+                for key in ("methods", "postGame", "scenario", "casino")
             })
 
         for zone, occurrences in known_zones.items():
@@ -181,11 +192,14 @@ def add_habitat_encounters(records, workbook):
             unique = {}
             for occurrence in occurrences:
                 methods = [method for method in ENCOUNTER_METHODS if method in occurrence["methods"]]
-                key = (tuple(methods), occurrence["postGame"], occurrence["casino"])
+                scenario = occurrence.get("scenario", False)
+                key = (tuple(methods), occurrence["postGame"], occurrence["casino"], scenario)
                 unique[key] = {
                     "methods": methods,
                     "postGame": occurrence["postGame"],
                     "casino": occurrence["casino"],
+                    # Rare: only written when true.
+                    **({"scenario": True} if scenario else {}),
                 }
             if unique:
                 ordered_habitats.append({
@@ -204,6 +218,260 @@ def drive_url(value):
     if match and "drive.google.com" in value:
         return f"https://drive.google.com/uc?export=view&id={match.group(1)}"
     return value
+
+
+def linked_url(href):
+    """The address a link of the HTML export leads to: Google wraps each one in a redirection."""
+    if not href:
+        return None
+    parsed = urlparse(href)
+    if parsed.netloc.endswith("google.com") and parsed.path == "/url":
+        target = parse_qs(parsed.query).get("q")
+        if target:
+            href = target[0]
+    return href if href.startswith(("http://", "https://")) else None
+
+
+class SheetLinksParser(HTMLParser):
+    """
+    Reads one sheet of the HTML export: for each numbered row, its cells as lists of [text, link] pieces.
+    The xlsx export keeps a single link per cell, and several cells of the Pokédex hold one link per letter.
+    """
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.rows = {}
+        self.row = None
+        self.row_number = None
+        self.cell = None
+        self.skipped_cell = False
+        self.span = 1
+        self.href = None
+        self.header = None
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if tag == "tr":
+            self.row, self.row_number = [], None
+        elif tag == "th":
+            self.header = ""
+        elif tag == "td" and self.row is not None:
+            # The bar that separates the frozen columns is exported as a cell of its own.
+            self.skipped_cell = "freezebar" in (attributes.get("class") or "")
+            self.cell = []
+            self.span = int(attributes.get("colspan") or 1)
+        elif tag == "a" and self.cell is not None:
+            self.href = linked_url(attributes.get("href"))
+
+    def handle_endtag(self, tag):
+        if tag == "tr" and self.row is not None:
+            if self.row_number is not None:
+                self.rows[self.row_number] = self.row
+            self.row = None
+        elif tag == "th" and self.header is not None:
+            if self.header.strip().isdigit():
+                self.row_number = int(self.header.strip())
+            self.header = None
+        elif tag == "td" and self.cell is not None and self.row is not None:
+            if not self.skipped_cell:
+                self.row.append(self.cell)
+                self.row.extend([] for _ in range(self.span - 1))
+            self.cell = None
+        elif tag == "a":
+            self.href = None
+
+    def handle_data(self, data):
+        if self.header is not None:
+            self.header += data
+        elif self.cell is not None:
+            self.cell.append([data, self.href])
+
+
+def read_sheet_links(path):
+    """The cells of the Pokédex sheet, from the HTML export of the workbook (the zip file, or the page of the sheet)."""
+    if zipfile.is_zipfile(path):
+        with zipfile.ZipFile(path) as archive:
+            names = [name for name in archive.namelist() if name.endswith("Pokédex.html")]
+            if not names:
+                raise ValueError(f"Page de l'onglet 📕Pokédex introuvable dans {path}")
+            content = archive.read(names[0]).decode("utf-8")
+    else:
+        content = Path(path).read_text(encoding="utf-8")
+    parser = SheetLinksParser()
+    parser.feed(content)
+    return parser.rows
+
+
+def cell_text(cell):
+    return "".join(text for text, _link in cell).strip()
+
+
+def first_link(cell):
+    return next((link for _text, link in cell if link), None)
+
+
+def artwork_links(normal_cell, shiny_cell):
+    """
+    The artwork of columns D (usual colours) and C (shiny colours): one link per letter, such as "fa" for the
+    female and the attacking artwork. A piece of several letters gives its link to each of them.
+    Returns ({letter: link}, {letter: link}) for the usual and the shiny colours.
+    """
+    normal, shiny = {}, {}
+    for text, link in shiny_cell:
+        if link:
+            for letter in "".join(text.split()):
+                shiny.setdefault(letter, drive_url(link))
+    for text, link in normal_cell:
+        letters = "".join(text.split())
+        # A star in column D marks a shiny artwork kept there (Packdeux).
+        target = shiny if "*" in letters else normal
+        if link:
+            for letter in letters:
+                target.setdefault(letter, drive_url(link))
+    return normal, shiny
+
+
+# What the letters of columns C and D stand for, besides "*" (shiny), "a" (attacking), "m" and "f" (sex).
+SPECIAL_ARTWORKS = {
+    "b": "brillant", "u": "sans masque", "e": "électrifié", "r": "se reposant", "1": "apparence 1", "2": "apparence 2",
+    "c": "chargé", "v": "volant", "s": "scanner", "n": "nageant", "t": "totem", "d": "défense", "j": "jaune",
+    "p": "pêche", "F": "entièrement chromatique", "C": "Charbambin chromatique", "R": "Rexilius chromatique",
+    "T": "Trépa chromatique", "G": "Gardevoir chromatique", "H": "Hexagel chromatique",
+    "E": "Zacian chromatique", "B": "Zamazenta chromatique",
+}
+# The same letter means something else on these rows: (code of the row, letter). None: the letter is not an artwork.
+SPECIAL_ARTWORK_ROWS = {
+    ("550", "b"): "bleu", ("M875", "b"): "brisé", ("773", "r"): "info", ("783", "r"): "fiche",
+    ("1017", "v"): "sans masque", ("964", "v"): "attaquant", ("920H", "d"): "déguisé", ("875", "p"): "percé",
+    ("132", "t"): "transformé", ("832+1", "e"): None,
+}
+# Shown by the button of the attacking artwork, as "a" is.
+ATTACK_ARTWORKS = {"attaquant", "chargé", "volant", "scanner", "nageant", "totem", "défense", "pêche"}
+# The Pokémon after it was hit by an attack.
+HURT_ARTWORKS = {"percé", "brisé"}
+METAMORPH_ROW = "132"
+# "132+047.2-Métamorph-Parasect…": Métamorph looking like another Pokémon.
+METAMORPH_APPEARANCE = re.compile(r"^132\+\d")
+ATTACKING_SUFFIX = " attaquant"
+
+
+def artwork_variants(normal, shiny, source_id):
+    """
+    Every artwork but the main and the attacking ones: other sex ("m", "f") and special poses, in sheet order.
+    A special pose comes with its `label` and, for some, its `kind`: "attack" or "hurt".
+    """
+    variants = []
+    for key in dict.fromkeys(key for key in [*normal, *shiny] if key not in ("*", "a")):
+        variant = {"key": key, "drive": normal.get(key), "shinyDrive": shiny.get(key)}
+        if key not in ("m", "f"):
+            label = SPECIAL_ARTWORK_ROWS.get((source_id, key), SPECIAL_ARTWORKS.get(key))
+            if (source_id, key) in SPECIAL_ARTWORK_ROWS and label is None:
+                continue
+            if label:
+                variant["label"] = label
+                if label in ATTACK_ARTWORKS:
+                    variant["kind"] = "attack"
+                elif label in HURT_ARTWORKS:
+                    variant["kind"] = "hurt"
+        variants.append(variant)
+    return variants
+
+
+def share_mega_gigantamax_artwork(records):
+    """A Mega form without artwork of its own uses the one of the Gigantamax form of the same Pokémon, and conversely."""
+    by_name = {record["nameFr"]: record for record in records}
+    for record in records:
+        name = record["nameFr"]
+        if name.startswith("Méga-"):
+            twin = by_name.get(f"{name[len('Méga-'):]} Gigamax")
+        elif name.endswith(" Gigamax"):
+            twin = by_name.get(f"Méga-{name[:-len(' Gigamax')]}")
+        else:
+            continue
+        if twin and not record["images"].get("drive") and twin["images"].get("drive"):
+            record["images"] = copy.deepcopy(twin["images"])
+            if "sources" in twin:
+                record["sources"] = copy.deepcopy(twin["sources"])
+
+
+def read_drive_listing(path):
+    """Lines "file id <TAB> file name" of the Drive folder of the artwork, one file per line."""
+    files = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        file_id, _, name = line.partition("\t")
+        if file_id and name:
+            files.append((file_id.strip(), name.strip()))
+    return files
+
+
+def metamorph_transformations(listing):
+    """
+    The artworks of Métamorph looking like another Pokémon: the files "132+<number>-Métamorph-<name> (types).png"
+    of the Drive folder, each with its " - shiny" twin. Copies ("… (1).png") are left out.
+    "<name> attaquant" is the attacking artwork of the appearance "<name>": it comes right after it, with the key
+    of that appearance in `of`, so that the sheet only offers it while that appearance is shown.
+    """
+    pattern = re.compile(r"^132\+(\d+)\.(\d+)-(?:Métamorph-)?(.+?) \((.*?)\)( - shiny)?\.png$")
+    found = {}
+    for file_id, name in listing:
+        match = pattern.match(name)
+        if not match:
+            continue
+        number, _index, label, _types, is_shiny = match.groups()
+        attacking = label.endswith(ATTACKING_SUFFIX)
+        if attacking:
+            label = label[:-len(ATTACKING_SUFFIX)]
+        found.setdefault((number, label), {})[(attacking, bool(is_shiny))] = drive_url(
+            f"https://drive.google.com/file/d/{file_id}/view"
+        )
+    variants = []
+    appearances = {}
+    for (number, label), files in sorted(found.items(), key=lambda item: (int(item[0][0]), item[0][1])):
+        appearances[number] = appearances.get(number, 0) + 1
+        key = f"t{number}" + (f"-{appearances[number]}" if appearances[number] > 1 else "")
+        usual = {
+            "key": key, "drive": files.get((False, False)), "shinyDrive": files.get((False, True)),
+            "label": label, "kind": "transformation",
+        }
+        attack = {
+            "key": f"{key}a", "drive": files.get((True, False)), "shinyDrive": files.get((True, True)),
+            "label": label + ATTACKING_SUFFIX, "kind": "attack", "of": key,
+        }
+        has_attack = bool(attack["drive"] or attack["shinyDrive"])
+        if usual["drive"] or usual["shinyDrive"]:
+            variants.append(usual)
+            if has_attack:
+                variants.append(attack)
+        elif has_attack:
+            # No usual artwork of that appearance: the attacking one stands for it in the list.
+            variants.append({**usual, "drive": attack["drive"], "shinyDrive": attack["shinyDrive"], "label": attack["label"]})
+    return variants
+
+
+def source_links(cell):
+    """
+    Where each artwork comes from (column O), as [letter, address] pairs: "n" usual, "*" shiny, "m" male,
+    "f" female, "a" attacking… The letter is empty when the cell only holds addresses.
+    """
+    sources = []
+    for text, link in cell:
+        label = text.strip()
+        if not label:
+            continue
+        if re.fullmatch(r"https?://\S+", label):
+            # A cell edited by hand may keep the link of its former text: the address written is the right one.
+            sources.append(["", label])
+        elif link and len(label) <= 2:
+            sources.append([label, link])
+        elif link:
+            sources.append(["", link])
+        else:
+            sources.extend(["", address.rstrip(";,")] for address in re.findall(r"https?://\S+", label))
+    unique = []
+    for source in sources:
+        if source not in unique:
+            unique.append(source)
+    return unique
 
 
 def parse_stats(raw):
@@ -250,6 +518,9 @@ def local_image_name(source_number, name, files, variant="normal"):
     for filename in files:
         candidate = normalized(filename)
         if target not in candidate:
+            continue
+        # Métamorph looking like another Pokémon is never the artwork of Métamorph itself.
+        if METAMORPH_APPEARANCE.match(filename):
             continue
         is_shiny = "shiny" in candidate
         is_attacking = "attaquant" in candidate
@@ -422,14 +693,16 @@ def expand_special_forms(records, files, sheet):
             form["baseStats"] = None
             form["alternateBaseStats"] = []
             form["baseStatsRaw"] = None
-            form["images"] = {key: None for key in source["images"]}
+            form["images"] = {key: None for key in source["images"] if key != "variants"}
+            form.pop("sources", None)
             expanded.append(form)
             gigantamax = create_form(source, f"{base_name} Gigamax", types, f"{base_name} Gigamax")
             gigantamax["id"] = f"{source['id']}-{normalized(base_name)}gigamax"
             gigantamax["baseStats"] = None
             gigantamax["alternateBaseStats"] = []
             gigantamax["baseStatsRaw"] = None
-            gigantamax["images"] = {key: None for key in source["images"]}
+            gigantamax["images"] = {key: None for key in source["images"] if key != "variants"}
+            gigantamax.pop("sources", None)
             expanded.append(gigantamax)
     expanded = order_sinnoh_species_forms(expanded)
     ids = [record["id"] for record in expanded]
@@ -441,6 +714,15 @@ def expand_special_forms(records, files, sheet):
 def main():
     parser = argparse.ArgumentParser(description="Importe le Pokédex du classeur Unean_Pokemon.xlsx.")
     parser.add_argument("--workbook", type=Path, default=DEFAULT_WORKBOOK)
+    parser.add_argument(
+        "--links", type=Path, required=True,
+        help="Export HTML du même classeur (fichier zip, ou page de l'onglet 📕Pokédex) : il garde tous les liens d'une cellule.",
+    )
+    parser.add_argument(
+        "--drive-listing", type=Path,
+        help="Liste « identifiant <tab> nom » des fichiers du dossier Drive des illustrations : "
+             "sert aux apparences de Métamorph transformé (fichiers 132+…).",
+    )
     parser.add_argument("--assets", type=Path, default=DEFAULT_ASSETS)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args()
@@ -452,6 +734,10 @@ def main():
     if "📕Pokédex" not in workbook.sheetnames:
         raise ValueError("Onglet 📕Pokédex introuvable dans le classeur source.")
     sheet = workbook["📕Pokédex"]
+    if not args.links.is_file():
+        raise FileNotFoundError(f"Export HTML introuvable : {args.links}")
+    linked_rows = read_sheet_links(args.links)
+    transformations = metamorph_transformations(read_drive_listing(args.drive_listing)) if args.drive_listing else []
     files = image_candidates(args.assets)
     records = []
     missing_ids = []
@@ -477,6 +763,19 @@ def main():
         ability, starter_ability = split_abilities(clean(sheet.cell(row_number, 9).value))
         stat_variants, stats_raw = parse_stats(sheet.cell(row_number, 14).value)
         source_number = sheet.cell(row_number, 2).value
+        # Columns C, D, E and O of the HTML export (the bar of the frozen columns is skipped).
+        linked_cells = linked_rows.get(row_number, [])
+        linked_cells = linked_cells + [[] for _ in range(15 - len(linked_cells))]
+        if cell_text(linked_cells[4]) != clean(sheet.cell(row_number, 5).value):
+            raise ValueError(
+                f"Ligne {row_number} : les deux exports ne correspondent pas "
+                f"({cell_text(linked_cells[4])!r} et {sheet.cell(row_number, 5).value!r}). Les télécharger en même temps."
+            )
+        normal_links, shiny_links = artwork_links(linked_cells[3], linked_cells[2])
+        variants = artwork_variants(normal_links, shiny_links, source_id)
+        if source_id == METAMORPH_ROW and transformations:
+            variants = [variant for variant in variants if variant["key"] != "t"] + transformations
+        sources = source_links(linked_cells[14])
         image_search_name = (
             "Giratina-Éthernatos forme originelle"
             if normalized(name_fr) == "giratinaethernatosoriginel"
@@ -507,13 +806,17 @@ def main():
                 "shinyLocalFile": local_image_name(source_number, image_search_name, files, "shiny"),
                 "alternateLocalFile": local_image_name(source_number, image_search_name, files, "attacking"),
                 "shinyAlternateLocalFile": local_image_name(source_number, image_search_name, files, "shiny_attacking"),
-                "drive": drive_url(sheet.cell(row_number, 5).hyperlink.target if sheet.cell(row_number, 5).hyperlink else None),
-                "shinyDrive": drive_url(sheet.cell(row_number, 3).hyperlink.target if sheet.cell(row_number, 3).hyperlink else None),
-                "alternateDrive": drive_url(sheet.cell(row_number, 4).hyperlink.target if sheet.cell(row_number, 4).hyperlink else None),
-                "shinyAlternateDrive": None,
+                "drive": drive_url(first_link(linked_cells[4])),
+                "shinyDrive": shiny_links.get("*"),
+                "alternateDrive": normal_links.get("a"),
+                "shinyAlternateDrive": shiny_links.get("a"),
             },
             "sourceRow": row_number,
         }
+        if variants:
+            record["images"]["variants"] = variants
+        if sources:
+            record["sources"] = sources
         if source_id == "94G":
             record["images"].update({
                 "shinyDrive": drive_url("https://drive.google.com/file/d/1VF5MRhlKdKXGRwUnhckcl5fag7rfL_Z9/view"),
@@ -531,6 +834,7 @@ def main():
             suffix = re.sub(r"-+", "-", normalized(suffix_source)).strip("-")
             record["id"] = f"{record['id']}-{suffix or record['sourceRow']}"
     records = expand_special_forms(records, files, sheet)
+    share_mega_gigantamax_artwork(records)
     infer_form_english_names(records)
     add_habitat_encounters(records, workbook)
 

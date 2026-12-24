@@ -7,8 +7,18 @@
     <link rel="icon" type="image/png" href="https://drive.google.com/thumbnail?id=1xcDd6hYDELBio1vXQ87slOP8QMU5EAhv&sz=w32" />
     <title>Pokémon Uneon</title>
     <script>
-      // Before the first paint, so that the dark theme does not start with a flash of the light one (see src/theme.ts).
-      try { if (localStorage.getItem("pokemon-uneon:theme") === "dark") document.documentElement.classList.add("theme-dark"); } catch (error) {}
+      // Before the first paint, so that the page does not start with a flash of the default colours (see src/theme.ts).
+      try {
+        var root = document.documentElement;
+        if (localStorage.getItem("pokemon-uneon:theme") === "dark") root.classList.add("theme-dark");
+        var palette = JSON.parse(localStorage.getItem("pokemon-uneon:palette") || "null");
+        if (palette && palette.variables) {
+          if (palette.dark) root.classList.add("surfaces-dark");
+          for (var name in palette.variables) {
+            if (/^--[a-z-]+$/.test(name)) root.style.setProperty(name, String(palette.variables[name]));
+          }
+        }
+      } catch (error) {}
     </script>
   </head>
   <body>

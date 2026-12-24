@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient, type RealtimeChannel } from "@supabase/supabase-js";
-import type { AppUser, Table, TableMembership } from "../types";
+import type { AppUser, Table, TableMembership, UserSettings } from "../types";
 import type { GameAdapter } from "./gameAdapter";
+import { readLocalUserSettings, writeLocalUserSettings } from "./localAdapter";
 
 function normalizePseudonyme(value: string): string {
   return value
@@ -160,6 +161,30 @@ export class SupabaseAdapter implements GameAdapter {
       ownerId: data.owner_id,
       updatedAt: data.updated_at,
     };
+  }
+
+  /**
+   * Settings follow the account (table `user_settings`, see supabase/schema.sql). This browser keeps a copy,
+   * used when the table cannot be reached, for instance before its script was run.
+   */
+  async loadUserSettings(userId: string): Promise<UserSettings | null> {
+    const { data, error } = await this.client
+      .from("user_settings")
+      .select("data")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error || !data?.data) return readLocalUserSettings(userId);
+    const settings = data.data as UserSettings;
+    writeLocalUserSettings(userId, settings);
+    return settings;
+  }
+
+  async saveUserSettings(userId: string, settings: UserSettings): Promise<void> {
+    writeLocalUserSettings(userId, settings);
+    const { error } = await this.client
+      .from("user_settings")
+      .upsert({ user_id: userId, data: settings, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    if (error) throw error;
   }
 
   subscribe(callback: () => void): () => void {

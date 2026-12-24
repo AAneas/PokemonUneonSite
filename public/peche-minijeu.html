@@ -7,16 +7,64 @@
 <script>
 /* Thème du site, partagé avec les autres pages (voir src/theme.ts) : appliqué avant le premier affichage. */
 try{if(localStorage.getItem("pokemon-uneon:theme")==="dark")document.documentElement.classList.add("theme-dark")}catch(e){}
+/* Journal du site (voir src/logger.ts) : les actions et erreurs de cette page s'ajoutent à celles lues par l'écran « Journal ». */
+(function(){
+  var KEY="pokemon-uneon:logs",MAX=500;
+  function cut(text){text=String(text);return text.length>600?text.slice(0,600)+"…":text}
+  function tidy(text,length){return String(text||"").replace(/\s+/g," ").trim().slice(0,length)}
+  function log(kind,message,details){
+    try{
+      var list=JSON.parse(localStorage.getItem(KEY)||"[]");
+      if(!Array.isArray(list))list=[];
+      var entry={time:new Date().toISOString(),kind:kind,message:cut("Pêche — "+message)};
+      if(details)entry.details=cut(details);
+      list.push(entry);
+      localStorage.setItem(KEY,JSON.stringify(list.slice(-MAX)));
+    }catch(e){}
+  }
+  log("info","ouverture de la page");
+  addEventListener("error",function(event){
+    var target=event.target;
+    /* Script ou image introuvable : l'erreur vient de l'élément, sans message. */
+    if(target&&target!==window&&(target.src||target.href)){log("erreur","chargement impossible : "+(target.src||target.href));return}
+    if(!event.message)return;
+    log("erreur",event.message,(event.filename||"")+":"+event.lineno+":"+event.colno+(event.error&&event.error.stack?"\n"+event.error.stack:""));
+  },true);
+  addEventListener("unhandledrejection",function(event){
+    var reason=event.reason;
+    log("erreur","promesse rejetée : "+(reason&&reason.message||reason),reason&&reason.stack);
+  });
+  addEventListener("click",function(event){
+    var target=event.target&&event.target.closest?event.target.closest("button,a,label.file,input[type=checkbox]"):null;
+    if(!target)return;
+    log("action","clic : « "+tidy(target.getAttribute("aria-label")||target.textContent||target.title||target.id,80)+" »");
+  },true);
+  addEventListener("change",function(event){
+    var field=event.target;
+    if(!field||!/^(SELECT|INPUT)$/.test(field.tagName)||field.type==="file"||field.type==="checkbox")return;
+    /* Le libellé est le texte placé avant le champ : celui d'une liste contient aussi tous ses choix. */
+    var label=field.labels&&field.labels[0]&&field.labels[0].firstChild?field.labels[0].firstChild.textContent:field.id;
+    log("action","saisie : « "+tidy(label,60)+" » = « "+tidy(field.value,40)+" »");
+  },true);
+})();
 </script>
 <style>
 /* Thème clair par défaut, comme le reste du site ; la scène de pêche garde ses couleurs. */
 :root{--abyss:#fffafa;--deep:#fff1f1;--mid:#dcbcbe;--foam:#35272a;--coral:#ff6b57;--veil:rgba(255,250,250,.97)}
 :root.theme-dark{--abyss:#03101c;--deep:#0a2c47;--mid:#14597a;--foam:#d4ecf5;--veil:rgba(3,16,28,.97)}
-#theme{position:fixed;top:12px;right:12px;z-index:11;padding:6px 10px}
-@media (max-width:1240px){body{padding-top:58px}}
+/* Interrupteur du thème, comme sur le reste du site : le bouton rond glisse du soleil, en haut, à la lune, en bas. */
+#theme{position:absolute;top:12px;right:12px;z-index:11;display:grid;grid-template-rows:1fr 1fr;place-items:center;width:30px;height:78px;padding:3px 0;border-radius:15px;font-size:14px;line-height:1}
+#theme::before{content:"";position:absolute;top:8px;left:50%;width:24px;height:24px;margin-left:-12px;border:1px solid var(--mid);border-radius:50%;background:var(--abyss);box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s ease}
+#theme[aria-checked="true"]::before{transform:translateY(35px)}
+#theme span{position:relative;transition:opacity .2s,filter .2s}
+/* Le thème en cours garde ses couleurs ; l'autre s'efface. */
+#theme[aria-checked="false"] .moon,#theme[aria-checked="true"] .sun{opacity:.45;filter:grayscale(1)}
+@media (prefers-reduced-motion:reduce){#theme::before,#theme span{transition:none}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--abyss);color:var(--foam);font:16px/1.5 "Trebuchet MS",Verdana,sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px}
 #bar{display:flex;flex-direction:column;gap:10px;align-items:center;width:100%;max-width:1100px;font-size:15px}
+/* Écran étroit : la barre laisse la place de l'interrupteur du thème, dans le coin haut droit. */
+@media (max-width:1240px){#bar{min-height:78px;padding:0 44px}}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
 button,select,label.file{background:var(--deep);color:var(--foam);border:1px solid var(--mid);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
 button:hover,label.file:hover{border-color:var(--foam)}
@@ -48,21 +96,20 @@ body[data-role="joueur"] #again{display:none}
 </style>
 </head>
 <body>
-<button id="theme" type="button"></button>
+<button id="theme" type="button" role="switch" aria-label="Thème sombre"><span class="sun" aria-hidden="true">🔅</span><span class="moon" aria-hidden="true">🌛</span></button>
 <script>
 (function(){
   var KEY="pokemon-uneon:theme",root=document.documentElement,button=document.getElementById("theme");
   function show(){
     var dark=root.classList.contains("theme-dark");
-    button.textContent=dark?"🌛":"🔅";
-    button.title=dark?"Thème sombre":"Thème clair";
-    button.setAttribute("aria-label","Passer au thème "+(dark?"clair":"sombre"));
-    button.setAttribute("aria-pressed",dark);
+    button.setAttribute("aria-checked",dark);
+    button.title="Passer au thème "+(dark?"clair":"sombre");
   }
   button.onclick=function(){
     var dark=!root.classList.contains("theme-dark");
     root.classList.toggle("theme-dark",dark);
-    try{localStorage.setItem(KEY,dark?"dark":"light")}catch(e){}
+    /* Le site reprend ce choix pour le compte de l'utilisateur (voir src/userData.ts). */
+    try{localStorage.setItem("pokemon-uneon:theme-changed","1");localStorage.setItem(KEY,dark?"dark":"light")}catch(e){}
     show();
   };
   /* Thème changé dans un autre onglet du site. */

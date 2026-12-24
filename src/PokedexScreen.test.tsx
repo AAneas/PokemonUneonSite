@@ -1,26 +1,65 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PokedexScreen from "./PokedexScreen";
-import { setTheme } from "./theme";
+import { DEFAULT_SITE_COLOR } from "./palette";
+import { setSiteColor, setTheme } from "./theme";
+import { endUserSession, setSpoilers, startUserSession } from "./userData";
+import type { UserSettings } from "./types";
 
 // The full Pokédex list renders well over a thousand buttons: page-wide
 // getByRole("button") queries are very slow in jsdom, so scope them.
-const tabs = () => within(screen.getByRole("navigation", { name: "Listes du Pokédex" }));
-const habitatList = () => within(screen.getByRole("region", { name: "Liste des habitats" }));
-const habitatPanel = () => within(screen.getByRole("region", { name: "Pokémon de l’habitat sélectionné" }));
+const tabs = () => within(document.querySelector<HTMLElement>(".pokedex-tabs")!);
+// Every tab lists its habitats beside its Pokémon: "Tous" for the whole region of the tab, then each place.
+const habitatList = () => within(document.querySelector<HTMLElement>(".habitat-list")!);
+const results = () => within(document.querySelector<HTMLElement>(".pokedex-list-panel")!);
 const selectHabitat = (name: string) => fireEvent.click(habitatList().getByRole("button", { name: new RegExp(name) }));
+const zoneButtons = () => [...document.querySelectorAll<HTMLElement>(".habitat-zones button")];
+/** The names of the habitats listed, without their emoji. */
+const zoneNames = () => zoneButtons().map((button) => button.querySelector(".habitat-name")!.textContent!.replace(/^\S+ /, ""));
+const foldButton = () => habitatList().getByRole("button", { name: "Par habitat" });
+/** The habitat whose Pokémon are listed, and how many they are. */
+const listTitle = () => document.querySelector<HTMLElement>(".pokedex-list-header h2")!;
+const resultCount = () => document.querySelector<HTMLElement>(".pokedex-result-count")!;
 // Match the French name only: some English names (Ho-Oh) are identical.
-const habitatPokemonRow = (name: string) => habitatPanel().queryByText(name, { selector: "strong" })?.closest("button") ?? null;
+const habitatPokemonRow = (name: string) => results().queryByText(name, { selector: "strong" })?.closest<HTMLElement>(".pokemon-row") ?? null;
+// The buttons of the header, without going through the rows of the lists.
+const header = () => within(document.querySelector<HTMLElement>(".pokedex-header")!);
+const spoilerButton = () => header().getByRole("button", { name: /^Mode spoiler/ });
+const searchBox = () => document.querySelector<HTMLInputElement>('.pokedex-filters input[type="search"]')!;
+const search = (value: string) => fireEvent.change(searchBox(), { target: { value } });
+const typeMenu = () => within(screen.getByRole("group", { name: "Filtrer par type" }));
+const listedNames = (container: HTMLElement) => [...container.querySelectorAll(".pokemon-list strong")].map((name) => name.textContent);
+const sheetImage = (container: HTMLElement) => container.querySelector("img.pokemon-detail-art")?.getAttribute("src");
+/** The lines of the "Habitats" section of the sheet, without their emoji. */
+const habitatTexts = (container: HTMLElement) => [...container.querySelectorAll(".pokemon-habitats li")]
+  .map((line) => [...line.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent).join(""));
+/** Searches a Pokémon by its French name, opens its sheet and gives the lines of its habitats. */
+const habitatsOf = (container: HTMLElement, name: string) => {
+  search(name);
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${name} ·`) }));
+  return habitatTexts(container);
+};
+/** Settings kept in memory, as the adapter of the site keeps them for each account. */
+function fakeStore(initial: Record<string, UserSettings> = {}) {
+  const saved = { ...initial };
+  return {
+    saved,
+    loadUserSettings: async (userId: string) => saved[userId] ?? null,
+    saveUserSettings: async (userId: string, settings: UserSettings) => { saved[userId] = settings; },
+  };
+}
 
 describe("PokedexScreen", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
-    // Theme and artwork size are kept from one visit to the next: start each test afresh.
+    // Theme, colour, artwork size, spoiler mode and captures are kept from one visit to the next: start each test afresh.
     setTheme("light");
+    setSiteColor(DEFAULT_SITE_COLOR);
     localStorage.clear();
+    endUserSession();
   });
 
-  it("defers the images of both lists until their rows are near, but not the image of the sheet", () => {
+  it("defers the images of the list until its rows are near, in every habitat, but not the image of the sheet", () => {
     // A browser that never reports any row as near: no list image may be downloaded.
     const scrollAreas: unknown[] = [];
     vi.stubGlobal("IntersectionObserver", class {
@@ -28,6 +67,7 @@ describe("PokedexScreen", () => {
       observe() {}
       unobserve() {}
     });
+    setSpoilers("shown");
     const { container } = render(<PokedexScreen onBack={vi.fn()} />);
 
     const pokedexRows = container.querySelector(".pokedex-list-panel .pokemon-list")!;
@@ -38,27 +78,29 @@ describe("PokedexScreen", () => {
     expect(scrollAreas[0]).toBe(pokedexRows);
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un Pokémon" }), { target: { value: "Bulbasaur" } });
-    fireEvent.click(screen.getByRole("button", { name: /Bulbizarre/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Bulbizarre/ }));
     expect(container.querySelector("img.pokemon-detail-art")).toHaveAttribute("alt", "Bulbizarre");
 
-    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
+    // The same list shows the Pokémon of a habitat: their images wait in the same way, with the same observer.
+    search("");
     selectHabitat("Plaine Conscience");
-    const habitatRows = container.querySelector(".habitat-pokemon .pokemon-list")!;
-    expect(habitatRows.querySelectorAll(".pokemon-row").length).toBeGreaterThan(10);
-    expect(habitatRows.querySelector("img.pokemon-list-art")).not.toBeInTheDocument();
-    expect(scrollAreas).toHaveLength(2);
-    expect(scrollAreas[1]).toBe(habitatRows);
+    expect(container.querySelector(".pokedex-list-panel .pokemon-list")).toBe(pokedexRows);
+    expect(pokedexRows.querySelectorAll(".pokemon-row").length).toBeGreaterThan(10);
+    expect(pokedexRows.querySelectorAll(".pokemon-row").length).toBeLessThan(1000);
+    expect(pokedexRows.querySelector("img.pokemon-list-art")).not.toBeInTheDocument();
+    expect(scrollAreas).toHaveLength(1);
   });
 
   it("uses reduced images in the lists and the full image in the sheet", () => {
+    setSpoilers("shown");
     const { container } = render(<PokedexScreen onBack={vi.fn()} />);
     fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un Pokémon" }), { target: { value: "Bulbasaur" } });
     expect(container.querySelector("img.pokemon-list-art")?.getAttribute("src")).toMatch(/=s96$/);
 
-    fireEvent.click(screen.getByRole("button", { name: /Bulbizarre/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Bulbizarre/ }));
     expect(container.querySelector("img.pokemon-detail-art")?.getAttribute("src")).toMatch(/\/d\/[^=]+$/);
 
-    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
+    search("");
     selectHabitat("Plaine Conscience");
     expect(habitatPokemonRow("Roucool")?.querySelector("img.pokemon-list-art")?.getAttribute("src")).toMatch(/=s96$/);
   });
@@ -72,28 +114,30 @@ describe("PokedexScreen", () => {
 
     // An open sheet sets the height of the lists, and may be taller than the window: the page scrolls again.
     fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un Pokémon" }), { target: { value: "Bulbasaur" } });
-    fireEvent.click(screen.getByRole("button", { name: /Bulbizarre/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Bulbizarre/ }));
     expect(page).not.toHaveClass("fits-window");
     expect(page).toHaveClass("shows-sheet");
 
-    // Changing tab closes the sheet.
-    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
+    // Another search closes the sheet, and so does another habitat.
+    search("");
     expect(page).toHaveClass("fits-window");
     selectHabitat("Plaine Conscience");
-    fireEvent.click(habitatPokemonRow("Roucool")!);
+    fireEvent.click(within(habitatPokemonRow("Roucool")!).getByRole("button", { name: /^Roucool/ }));
     expect(page).not.toHaveClass("fits-window");
     expect(page).toHaveClass("shows-sheet");
+    selectHabitat("Tous");
+    expect(page).toHaveClass("fits-window");
+    expect(page).not.toHaveClass("shows-sheet");
 
-    // The official tab has no list to fit: it only holds a notice.
+    // The official tab has the same lists, with a notice where its Pokémon will be.
     fireEvent.click(tabs().getByRole("button", { name: "Pokémon officiels" }));
-    expect(screen.getByText(/ne figurent pas dans le classeur importé/)).toBeInTheDocument();
-    expect(page).not.toHaveClass("fits-window");
+    expect(results().getByText(/ne figurent pas dans le classeur importé/)).toBeInTheDocument();
+    expect(page).toHaveClass("fits-window");
     expect(page).not.toHaveClass("shows-sheet");
   });
 
   it("writes the Pokémon count of a habitat in full, with shorter and shorter forms for narrow rows", () => {
     render(<PokedexScreen onBack={vi.fn()} />);
-    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
 
     // Long names used to be given "Pkmn": every habitat is now announced in full.
     const row = habitatList().getByRole("button", { name: /^🌿 Bourg Saint Fines-Herbes \d+ Pokémon$/ });
@@ -111,48 +155,143 @@ describe("PokedexScreen", () => {
       disconnect = disconnect;
     });
     render(<PokedexScreen onBack={vi.fn()} />);
-    expect(observed).toHaveLength(0);
-
-    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
+    // The list of habitats is open at first.
     expect(observed).toHaveLength(1);
-    expect(observed[0]).toBe(screen.getByRole("region", { name: "Liste des habitats" }));
+    expect(observed[0]).toBe(document.querySelector(".habitat-list"));
 
-    fireEvent.click(tabs().getByRole("button", { name: /^Uneon/ }));
+    // Folded away, it has no name left to measure.
+    fireEvent.click(foldButton());
     expect(disconnect).toHaveBeenCalledOnce();
   });
 
-  it("searches Pokémon names and keeps habitat lookup in its own tab", () => {
+  it("searches Pokémon names, and lists the habitats beside the Pokémon instead of in a tab of their own", () => {
     render(<PokedexScreen onBack={vi.fn()} />);
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un Pokémon" }), { target: { value: "Bulbasaur" } });
-    expect(screen.getByText("1 Pokémon")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Bulbizarre/ }));
+    expect(resultCount()).toHaveTextContent(/^1 Pokémon$/);
+    fireEvent.click(screen.getByRole("button", { name: /^Bulbizarre/ }));
     expect(screen.getByRole("heading", { name: "Bulbizarre" })).toBeInTheDocument();
     expect(screen.getByText("Pente Nue")).toBeInTheDocument();
     expect(screen.queryByText(/Route 8/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Échange avec Crystal/)).not.toBeInTheDocument();
     expect(screen.queryByText("Aucune")).not.toBeInTheDocument();
 
-    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
-    expect(screen.getByRole("heading", { name: "Par habitat" })).toBeInTheDocument();
-    expect(screen.getByRole("searchbox", { name: "Rechercher un Pokémon ou un habitat" })).toBeInTheDocument();
-    expect(habitatList().getByRole("button", { name: /^🏔️ Pente Nue \d+ Pokémon$/ })).toBeInTheDocument();
+    // No tab of their own any more: the habitats are listed beside the Pokémon, "Tous" first.
+    expect(tabs().queryByRole("button", { name: "Par habitat" })).not.toBeInTheDocument();
+    expect(habitatList().getByRole("heading", { name: "Par habitat" })).toBeInTheDocument();
+    expect(zoneButtons()[0]).toHaveAccessibleName(/Tous 1 Pokémon$/);
+    expect(zoneButtons()[0]).toHaveAttribute("aria-pressed", "true");
+    expect(listTitle()).toHaveTextContent(/Tous$/);
+    // With a search, the counts tell where its Pokémon are found.
+    expect(habitatList().getByRole("button", { name: /Pente Nue 1 Pokémon$/ })).toBeInTheDocument();
+    expect(habitatList().getByRole("button", { name: /Plaine Conscience 0 Pokémon$/ })).toHaveClass("without-pokemon");
   });
 
   it("searches Pokémon inside the selected habitat before filtering habitats", () => {
     render(<PokedexScreen onBack={vi.fn()} />);
-    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
+    const allZones = zoneButtons().length;
     selectHabitat("Plaine Conscience");
 
-    const search = screen.getByRole("searchbox", { name: "Rechercher un Pokémon ou un habitat" });
-    fireEvent.change(search, { target: { value: "Roucool" } });
-    expect(screen.getByRole("heading", { name: "Plaine Conscience" })).toBeInTheDocument();
+    search("Roucool");
+    expect(listTitle()).toHaveTextContent(/Plaine Conscience$/);
     expect(habitatPokemonRow("Roucool")).toBeInTheDocument();
+    expect(zoneButtons()).toHaveLength(allZones);
 
-    fireEvent.change(search, { target: { value: "Forêt" } });
-    expect(screen.getByRole("heading", { name: "Forêt Alizé" })).toBeInTheDocument();
-    expect(habitatList().getAllByRole("button").map((button) => button.textContent ?? ""))
-      .toEqual([expect.stringContaining("Forêt Alizé")]);
+    // No Pokémon of that name there: the search is the name of a habitat, whose Pokémon are listed.
+    search("Forêt");
+    expect(listTitle()).toHaveTextContent(/Forêt Alizé$/);
+    expect(zoneNames()).toEqual(["Forêt Alizé"]);
+    expect(listedNames(document.body).length).toBeGreaterThan(10);
+
+    // A click on the habitat found chooses it: the search has done its work.
+    fireEvent.click(zoneButtons()[0]);
+    expect(searchBox()).toHaveValue("");
+    expect(listTitle()).toHaveTextContent(/Forêt Alizé$/);
+    expect(zoneButtons()).toHaveLength(allZones);
+
+    // A Pokémon found elsewhere: the counts tell where it is, and a button looks in every habitat.
+    search("Bulbasaur");
+    expect(results().getByText("Aucun Pokémon trouvé dans cet habitat.")).toBeInTheDocument();
+    expect(zoneButtons()).toHaveLength(allZones);
+    expect(habitatList().getByRole("button", { name: /Pente Nue 1 Pokémon$/ })).toBeInTheDocument();
+    fireEvent.click(results().getByRole("button", { name: "Chercher dans tous les habitats (1)" }));
+    expect(listTitle()).toHaveTextContent(/Tous$/);
+    expect(listedNames(document.body)).toEqual(["Bulbizarre"]);
+    expect(searchBox()).toHaveValue("Bulbasaur");
+  });
+
+  it("gives every tab its own habitats after Tous, and its own choice among them", () => {
+    render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    expect(document.querySelector(".pokedex-tabs")).toHaveAttribute("aria-label", "Listes du Pokédex");
+    expect(document.querySelector(".habitat-list")).toHaveAttribute("aria-label", "Liste des habitats");
+    expect(document.querySelector(".pokedex-list-panel")).toHaveAttribute("aria-label", "Résultats du Pokédex");
+    expect(zoneNames().slice(0, 3)).toEqual(["Tous", "Bourg Saint Fines-Herbes", "Plaine Conscience"]);
+    expect(zoneButtons()[0]).toHaveAttribute("aria-pressed", "true");
+    selectHabitat("Plaine Conscience");
+    expect(listTitle()).toHaveTextContent(/Plaine Conscience$/);
+    expect(resultCount()).toHaveTextContent(/^119 Pokémon$/);
+
+    // Sinnoh: its own region, and the places of Uneon where its Pokémon are met too. It opens on all of them.
+    fireEvent.click(tabs().getByRole("button", { name: /^Sinnoh/ }));
+    expect(zoneNames()).toEqual(["Tous", "Regroupement Chantier", "Mine de rien", "Métropole Igone", "Commune Hiver", "Sinnoh", "Colonnes Lance"]);
+    expect(zoneButtons()[0]).toHaveAccessibleName(/Tous 38 Pokémon$/);
+    expect(zoneButtons()[0]).toHaveAttribute("aria-pressed", "true");
+    expect(listTitle()).toHaveTextContent(/Tous$/);
+    selectHabitat("Mine de rien");
+    expect(resultCount()).toHaveTextContent(/^2 Pokémon$/);
+
+    // Official and custom Pokémon have no habitat yet: "Tous" alone.
+    fireEvent.click(tabs().getByRole("button", { name: "Pokémon officiels" }));
+    expect(zoneNames()).toEqual(["Tous"]);
+    expect(zoneButtons()[0]).toHaveAccessibleName(/Tous 0 Pokémon$/);
+    fireEvent.click(tabs().getByRole("button", { name: /^Pokémon personnalisés/ }));
+    expect(zoneNames()).toEqual(["Tous"]);
+    expect(resultCount()).toHaveTextContent(/^2 Pokémon$/);
+
+    // Back on a tab, whatever the tabs seen in between: the habitat chosen there, with its Pokémon.
+    fireEvent.click(tabs().getByRole("button", { name: /^Uneon/ }));
+    expect(listTitle()).toHaveTextContent(/Plaine Conscience$/);
+    expect(resultCount()).toHaveTextContent(/^119 Pokémon$/);
+    expect(habitatPokemonRow("Roucool")).toBeInTheDocument();
+    fireEvent.click(tabs().getByRole("button", { name: /^Sinnoh/ }));
+    expect(listTitle()).toHaveTextContent(/Mine de rien$/);
+    expect(resultCount()).toHaveTextContent(/^2 Pokémon$/);
+  }, 20000);
+
+  it("folds the list of habitats away with its arrow, and remembers it", () => {
+    const first = render(<PokedexScreen onBack={vi.fn()} />);
+    const layout = () => document.querySelector(".pokedex-layout")!;
+    expect(foldButton()).toHaveAttribute("aria-expanded", "true");
+    expect(foldButton()).toHaveAttribute("title", "Replier la liste des habitats");
+    expect(foldButton().querySelector(".habitat-fold-arrow")).toHaveAttribute("aria-hidden", "true");
+    selectHabitat("Plaine Conscience");
+
+    fireEvent.click(foldButton());
+    expect(foldButton()).toHaveAttribute("aria-expanded", "false");
+    expect(foldButton()).toHaveAttribute("title", "Déplier la liste des habitats");
+    expect(zoneButtons()).toHaveLength(0);
+    expect(layout()).toHaveClass("zones-folded");
+    // The habitat chosen stays chosen: its name is above its Pokémon.
+    expect(listTitle()).toHaveTextContent(/Plaine Conscience$/);
+    expect(habitatPokemonRow("Roucool")).toBeInTheDocument();
+    first.unmount();
+
+    // Folded on the next visit too, until the arrow unfolds it.
+    render(<PokedexScreen onBack={vi.fn()} />);
+    expect(foldButton()).toHaveAttribute("aria-expanded", "false");
+    expect(zoneButtons()).toHaveLength(0);
+    fireEvent.click(foldButton());
+    expect(zoneButtons().length).toBeGreaterThan(10);
+    expect(layout()).not.toHaveClass("zones-folded");
+    expect(localStorage.getItem("pokemon-uneon:habitats-folded")).toBe("0");
+  }, 20000);
+
+  it("starts with the habitats folded away on a narrow screen, where the lists are cramped or stacked", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(max-width: 1000px)" }));
+    render(<PokedexScreen onBack={vi.fn()} />);
+    expect(foldButton()).toHaveAttribute("aria-expanded", "false");
+    expect(zoneButtons()).toHaveLength(0);
+    expect(localStorage.getItem("pokemon-uneon:habitats-folded")).toBeNull();
   });
 
   it("shows the Sinnoh subset and official-data notice only to a master", () => {
@@ -162,7 +301,7 @@ describe("PokedexScreen", () => {
 
     render(<PokedexScreen onBack={vi.fn()} isMaster />);
     fireEvent.click(tabs().getByRole("button", { name: /^Sinnoh/ }));
-    expect(screen.getByText("38 Pokémon")).toBeInTheDocument();
+    expect(resultCount()).toHaveTextContent(/^38 Pokémon$/);
     expect(screen.queryByText("Carmadura de Sinnoh")).not.toBeInTheDocument();
     fireEvent.click(tabs().getByRole("button", { name: "Pokémon officiels" }));
     expect(screen.getByText(/ne figurent pas dans le classeur importé/)).toBeInTheDocument();
@@ -175,15 +314,14 @@ describe("PokedexScreen", () => {
   it("shortens embedded Route and Ville habitat labels for players", () => {
     render(<PokedexScreen onBack={vi.fn()} />);
     fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un Pokémon" }), { target: { value: "Germignon" } });
-    fireEvent.click(screen.getByRole("button", { name: /Germignon/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Germignon/ }));
 
     expect(screen.getByText("Plaine Conscience")).toBeInTheDocument();
     expect(screen.getByText("Coin Plante-au-feu")).toBeInTheDocument();
     expect(screen.queryByText(/Route 1|Ville arène/)).not.toBeInTheDocument();
 
-    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
-    const habitats = habitatList().getAllByRole("button").map((button) => button.textContent ?? "");
-    expect(habitats.length).toBeGreaterThan(0);
+    const habitats = zoneButtons().map((button) => button.textContent ?? "");
+    expect(habitats.length).toBeGreaterThan(10);
     expect(habitats.some((habitat) => /Route 1|Ville arène/.test(habitat))).toBe(false);
   });
 
@@ -191,7 +329,7 @@ describe("PokedexScreen", () => {
     render(<PokedexScreen onBack={vi.fn()} isMaster />);
     fireEvent.click(tabs().getByRole("button", { name: /^Pokémon personnalisés/ }));
     fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un Pokémon" }), { target: { value: "Méga-Carmadura" } });
-    fireEvent.click(screen.getByRole("button", { name: /Méga-Carmadura/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Méga-Carmadura/ }));
 
     expect(screen.getByRole("heading", { name: "Méga-Carmadura" })).toBeInTheDocument();
     expect(screen.getAllByLabelText("Types : Psy, Spectre")).toHaveLength(2);
@@ -204,7 +342,6 @@ describe("PokedexScreen", () => {
 
   it("groups habitats by area and displays encounter methods", () => {
     render(<PokedexScreen onBack={vi.fn()} />);
-    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
     selectHabitat("Coin Plante-au-feu");
 
     const germignon = habitatPokemonRow("Germignon");
@@ -215,34 +352,38 @@ describe("PokedexScreen", () => {
   });
 
   it("omits an empty habitat section", () => {
+    setSpoilers("shown");
     render(<PokedexScreen onBack={vi.fn()} />);
     fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un Pokémon" }), { target: { value: "Méga-Florizarre" } });
-    fireEvent.click(screen.getByRole("button", { name: /Méga-Florizarre/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Méga-Florizarre/ }));
 
     expect(screen.queryByRole("heading", { name: "Habitats" })).not.toBeInTheDocument();
     expect(screen.queryByText("Habitat non renseigné.")).not.toBeInTheDocument();
   });
 
   it("hides Casino and post-game encounters from players but shows them to masters", () => {
-    render(<PokedexScreen onBack={vi.fn()} />);
-    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
+    render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    fireEvent.click(header().getByLabelText("Passer en vue Joueur"));
 
     selectHabitat("Métropole Igone");
     expect(habitatPokemonRow("Salamèche")).not.toBeInTheDocument();
+    // Met in a scenario: for the game master only.
+    expect(habitatPokemonRow("Mewtwo")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByLabelText("Passer en vue Meneur"));
+    fireEvent.click(header().getByLabelText("Passer en vue Meneur"));
     expect(habitatPokemonRow("Salamèche")).toHaveTextContent("Casino");
+    expect(habitatPokemonRow("Mewtwo")).toHaveTextContent("Mewtwo · Mewtwo · U150 · Après la fin du jeu, Scénario");
     selectHabitat("Plaine Conscience");
     expect(habitatPokemonRow("Ho-Oh")).toHaveTextContent("Après la fin du jeu");
 
-    fireEvent.click(screen.getByLabelText("Passer en vue Joueur"));
+    fireEvent.click(header().getByLabelText("Passer en vue Joueur"));
     expect(habitatPokemonRow("Ho-Oh")).not.toBeInTheDocument();
   });
 
   it("scales the longest stat bar to Cadavroc's maximum of 320", () => {
     const { container } = render(<PokedexScreen onBack={vi.fn()} isMaster />);
     fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un Pokémon" }), { target: { value: "Cadavroc" } });
-    fireEvent.click(screen.getByRole("button", { name: /Cadavroc/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Cadavroc/ }));
 
     const bars = container.querySelectorAll(".pokemon-stat-bar i");
     expect(bars[2]).toHaveStyle({ width: "100%" });
@@ -252,7 +393,7 @@ describe("PokedexScreen", () => {
   it("links talents and shows level-based stats only to masters", () => {
     const masterView = render(<PokedexScreen onBack={vi.fn()} isMaster />);
     fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un Pokémon" }), { target: { value: "Salamèche" } });
-    fireEvent.click(screen.getByRole("button", { name: /Salamèche/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Salamèche/ }));
 
     expect(screen.getByRole("link", { name: "Intimidation" })).toHaveAttribute("href", "https://www.pokepedia.fr/Intimidation");
     const level = screen.getByRole("slider", { name: "Niveau avec le curseur" });
@@ -265,29 +406,46 @@ describe("PokedexScreen", () => {
     masterView.unmount();
     render(<PokedexScreen onBack={vi.fn()} />);
     fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un Pokémon" }), { target: { value: "Salamèche" } });
-    fireEvent.click(screen.getByRole("button", { name: /Salamèche/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Salamèche/ }));
     expect(screen.queryByRole("heading", { name: "Statistiques de base" })).not.toBeInTheDocument();
   });
 
   it("toggles the role preview and page theme", () => {
-    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    const { container } = render(<PokedexScreen onBack={vi.fn()} isMaster />);
     // Each toggle re-renders the visible list: use the small custom list to keep it fast.
     fireEvent.click(tabs().getByRole("button", { name: /^Pokémon personnalisés/ }));
-    fireEvent.click(screen.getByLabelText("Passer en vue Meneur"));
+    // A game master starts in the master view.
+    expect(header().getByLabelText("Passer en vue Joueur")).toHaveTextContent("Vue Meneur");
     expect(tabs().getByRole("button", { name: /^Sinnoh/ })).toBeInTheDocument();
 
     // The theme belongs to the whole site: it is set on the root element, not on the Pokédex page.
-    const themeButton = screen.getByLabelText("Passer au thème sombre");
-    expect(themeButton).toHaveTextContent("🔅");
+    // Its switch is in the menu of the colours of the site: off on the sun, at the top; on once down on the moon.
+    expect(header().queryByRole("switch")).not.toBeInTheDocument();
+    fireEvent.click(header().getByRole("button", { name: "Choisir la couleur du site" }));
+    const themeSwitch = header().getByRole("switch", { name: "Thème sombre" });
+    expect([...themeSwitch.children].map((child) => child.textContent)).toEqual(["🔅", "🌛"]);
+    expect(themeSwitch).toHaveAttribute("aria-checked", "false");
+    expect(themeSwitch).toHaveAttribute("title", "Passer au thème sombre");
     expect(document.documentElement).not.toHaveClass("theme-dark");
-    fireEvent.click(themeButton);
+    fireEvent.click(themeSwitch);
     expect(document.documentElement).toHaveClass("theme-dark");
     expect(container.querySelector(".pokedex-page")).not.toHaveClass("theme-dark");
-    expect(screen.getByLabelText("Passer au thème clair")).toHaveTextContent("🌛");
+    expect(themeSwitch).toHaveAttribute("aria-checked", "true");
+    expect(themeSwitch).toHaveAttribute("title", "Passer au thème clair");
     expect(localStorage.getItem("pokemon-uneon:theme")).toBe("dark");
 
-    fireEvent.click(screen.getByLabelText("Passer en vue Joueur"));
+    fireEvent.click(header().getByLabelText("Passer en vue Joueur"));
     expect(tabs().queryByRole("button", { name: /^Sinnoh/ })).not.toBeInTheDocument();
+    fireEvent.click(header().getByLabelText("Passer en vue Meneur"));
+    expect(tabs().getByRole("button", { name: /^Sinnoh/ })).toBeInTheDocument();
+  });
+
+  it("keeps a user who masters no table in the player view, without the button to change it", () => {
+    render(<PokedexScreen onBack={vi.fn()} />);
+    expect(header().queryByLabelText(/^Passer en vue/)).not.toBeInTheDocument();
+    expect(header().queryByText(/^Vue (Meneur|Joueur)$/)).not.toBeInTheDocument();
+    expect(tabs().queryByRole("button", { name: /^Sinnoh/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Rechercher un Pokémon" })).toHaveAttribute("placeholder", "Nom français, anglais ou habitat");
   });
 
   it("no longer shows the name of the site above the title", () => {
@@ -297,55 +455,57 @@ describe("PokedexScreen", () => {
   });
 
   it("separates names and identifier with a middle dot, and shows identifiers only to masters", () => {
-    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
-    const search = () => screen.getByRole("searchbox", { name: "Rechercher un Pokémon" });
+    const { container } = render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    const searchBox = () => screen.getByRole("searchbox", { name: "Rechercher un Pokémon" });
     const rowText = () => container.querySelector(".pokedex-list-panel .pokemon-list-name")?.textContent;
 
-    fireEvent.change(search(), { target: { value: "Bulbasaur" } });
+    fireEvent.change(searchBox(), { target: { value: "Bulbasaur" } });
+    fireEvent.click(header().getByLabelText("Passer en vue Joueur"));
     expect(rowText()).toBe("Bulbizarre · Bulbasaur");
-    expect(search()).toHaveAttribute("placeholder", "Nom français ou anglais");
-    fireEvent.click(screen.getByRole("button", { name: /Bulbizarre/ }));
+    expect(searchBox()).toHaveAttribute("placeholder", "Nom français, anglais ou habitat");
+    fireEvent.click(screen.getByRole("button", { name: /^Bulbizarre/ }));
     expect(container.querySelector(".pokedex-detail .eyebrow")).toHaveTextContent(/^Pokémon d’Uneon$/);
 
-    fireEvent.click(screen.getByLabelText("Passer en vue Meneur"));
+    fireEvent.click(header().getByLabelText("Passer en vue Meneur"));
     expect(rowText()).toBe("Bulbizarre · Bulbasaur · U1");
-    expect(search()).toHaveAttribute("placeholder", "Nom français, anglais ou ID");
+    expect(searchBox()).toHaveAttribute("placeholder", "Nom français, anglais, ID ou habitat");
     expect(container.querySelector(".pokedex-detail .eyebrow")).toHaveTextContent(/^Pokémon d’Uneon · U1$/);
   });
 
   it("separates the conditions of a habitat with commas, after the names", () => {
-    render(<PokedexScreen onBack={vi.fn()} />);
-    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
+    render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    fireEvent.click(header().getByLabelText("Passer en vue Joueur"));
     selectHabitat("Coin Plante-au-feu");
     const germignon = habitatPokemonRow("Germignon")!;
     expect(germignon.querySelector(".pokemon-list-name")?.textContent).toBe("Germignon · Chikorita · Hautes Herbes, Visible, De jour, De nuit");
     expect(germignon).toHaveAttribute("title", "Hautes Herbes, Visible, De jour, De nuit");
 
-    fireEvent.click(screen.getByLabelText("Passer en vue Meneur"));
+    fireEvent.click(header().getByLabelText("Passer en vue Meneur"));
     expect(habitatPokemonRow("Germignon")!.querySelector(".pokemon-list-name")?.textContent)
       .toBe("Germignon · Chikorita · U152 · Hautes Herbes, Visible, De jour, De nuit");
   });
 
   it("hides the kind of place before Métropole Igone from players", () => {
-    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    const { container } = render(<PokedexScreen onBack={vi.fn()} isMaster />);
     const habitats = () => [...container.querySelectorAll(".pokemon-habitats li")].map((line) => line.textContent);
     fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un Pokémon" }), { target: { value: "Wigglytuff" } });
+    fireEvent.click(header().getByLabelText("Passer en vue Joueur"));
     fireEvent.click(screen.getByRole("button", { name: /^Grodoudou/ }));
     expect(habitats()).toEqual(["🏙️ Métropole Igone"]);
 
-    fireEvent.click(screen.getByLabelText("Passer en vue Meneur"));
+    fireEvent.click(header().getByLabelText("Passer en vue Meneur"));
     expect(habitats()).toEqual(["🏙️ Grande ville : Métropole Igone", "Échange avec Crystal si 6 badges"]);
   });
 
   it("lists the places of the Habitat column that have no sheet of their own, for masters only", () => {
-    render(<PokedexScreen onBack={vi.fn()} />);
-    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
+    render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    fireEvent.click(header().getByLabelText("Passer en vue Joueur"));
     const masterZones = { "Colonnes Lance": 4, "Échanges Crystal": 1161, "Repère φ2": 635, Casino: 144, "Hameau de Lait": 910 };
     for (const zone of Object.keys(masterZones)) {
       expect(habitatList().queryByRole("button", { name: new RegExp(zone) })).not.toBeInTheDocument();
     }
 
-    fireEvent.click(screen.getByLabelText("Passer en vue Meneur"));
+    fireEvent.click(header().getByLabelText("Passer en vue Meneur"));
     for (const [zone, count] of Object.entries(masterZones)) {
       expect(habitatList().getByRole("button", { name: new RegExp(`${zone} ${count} Pokémon$`) })).toBeInTheDocument();
     }
@@ -358,14 +518,18 @@ describe("PokedexScreen", () => {
     selectHabitat("Casino");
     expect(habitatPokemonRow("Salamèche")).toHaveTextContent("Métropole Igone");
     selectHabitat("Colonnes Lance");
-    expect(habitatPanel().getByText("4 Pokémon")).toBeInTheDocument();
+    expect(resultCount()).toHaveTextContent(/^4 Pokémon$/);
     expect(habitatPokemonRow("Dialga fatigué")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByLabelText("Passer en vue Joueur"));
+    // A place of the game master is not listed in the player view: the whole region again.
+    fireEvent.click(header().getByLabelText("Passer en vue Joueur"));
     expect(habitatList().queryByRole("button", { name: /Colonnes Lance/ })).not.toBeInTheDocument();
+    expect(listTitle()).toHaveTextContent(/Tous$/);
+    expect(zoneButtons()[0]).toHaveAttribute("aria-pressed", "true");
   });
 
   it("sizes the artwork of the lists with a slider, and remembers the size", () => {
+    setSpoilers("shown");
     const first = render(<PokedexScreen onBack={vi.fn()} />);
     fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un Pokémon" }), { target: { value: "Bulbasaur" } });
     const slider = () => screen.getByRole("slider", { name: "Taille des vignettes" });
@@ -389,7 +553,7 @@ describe("PokedexScreen", () => {
   it("puts the artwork beside the first information of the sheet, with its buttons under it", () => {
     const { container } = render(<PokedexScreen onBack={vi.fn()} />);
     fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un Pokémon" }), { target: { value: "Bulbasaur" } });
-    fireEvent.click(screen.getByRole("button", { name: /Bulbizarre/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Bulbizarre/ }));
 
     const intro = container.querySelector(".pokedex-detail .pokemon-detail-intro")!;
     const figure = intro.querySelector(".pokemon-detail-figure")!;
@@ -400,6 +564,489 @@ describe("PokedexScreen", () => {
     expect(within(figure.querySelector<HTMLElement>(".artwork-toggles")!).getByRole("button", { name: "Version attaquante" })).toBeInTheDocument();
     // Habitats and type matchups stay under the artwork, on the full width.
     expect(intro).not.toContainElement(screen.getByRole("heading", { name: "Habitats" }));
+  });
+
+  it("filters on several types at once: a Pokémon stays when one of its types is ticked", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    const trigger = () => container.querySelector(".type-filter-trigger")!;
+    search("Charizard");
+    expect(listedNames(container)).toContain("Dracaufeu");
+
+    // Every type is ticked at first: the first button then unticks them all.
+    expect(trigger()).toHaveTextContent("Tous");
+    fireEvent.click(trigger());
+    expect(typeMenu().getByRole("button", { name: "Dragon" })).toHaveAttribute("aria-pressed", "true");
+    const all = container.querySelector(".type-filter-all")!;
+    expect(all).toHaveTextContent(/^Aucun$/);
+
+    // A click unticks a type, and the menu stays open. Dracaufeu (Dragon, Feu) stays for its other type.
+    fireEvent.click(typeMenu().getByRole("button", { name: "Dragon" }));
+    expect(typeMenu().getByRole("button", { name: "Dragon" })).toHaveAttribute("aria-pressed", "false");
+    expect(all).toHaveTextContent(/^Tous$/);
+    expect(all).toHaveAccessibleName("Tous les types");
+    expect(listedNames(container)).toContain("Dracaufeu");
+    fireEvent.click(typeMenu().getByRole("button", { name: "Feu" }));
+    expect(listedNames(container)).not.toContain("Dracaufeu");
+    expect(trigger()).toHaveTextContent(/^\d+ types/);
+
+    // "Tous" ticks them all again, "Aucun" unticks them all.
+    fireEvent.click(all);
+    expect(all).toHaveTextContent(/^Aucun$/);
+    expect(all).toHaveAccessibleName("Aucun type");
+    expect(listedNames(container)).toContain("Dracaufeu");
+    fireEvent.click(all);
+    expect(trigger()).toHaveTextContent("Aucun");
+    expect(screen.getByText("Aucun Pokémon ne correspond à cette recherche.")).toBeInTheDocument();
+
+    // A single ticked type is shown by its logo on the button of the filter.
+    fireEvent.click(typeMenu().getByRole("button", { name: "Feu" }));
+    expect(trigger().querySelector("img")).toHaveAttribute("title", "Feu");
+    expect(trigger()).toHaveAccessibleName("Filtrer par type : Feu");
+    expect(listedNames(container)).toContain("Dracaufeu");
+    fireEvent.click(typeMenu().getByRole("button", { name: "Feu" }));
+    fireEvent.click(typeMenu().getByRole("button", { name: "Glace" }));
+    expect(listedNames(container)).not.toContain("Dracaufeu");
+
+    // The Escape key closes the menu; the ticked types stay.
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("group", { name: "Filtrer par type" })).not.toBeInTheDocument();
+    expect(trigger()).toHaveAccessibleName("Filtrer par type : Glace");
+  });
+
+  it("frames rows and sheet with the colours of the types, from the first to the second", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    const frame = (element: Element | null) => {
+      const style = (element as HTMLElement).style;
+      return [style.getPropertyValue("--type-1"), style.getPropertyValue("--type-2")];
+    };
+    search("Charizard");
+    const row = screen.getByRole("button", { name: /^Dracaufeu ·/ }).closest(".pokemon-row")!;
+    expect(row).toHaveClass("type-frame");
+    expect(frame(row)).toEqual(["#5060e1", "#e62829"]);
+
+    const sheet = container.querySelector(".pokedex-detail")!;
+    expect(sheet).not.toHaveClass("type-frame");
+    fireEvent.click(screen.getByRole("button", { name: /^Dracaufeu ·/ }));
+    expect(sheet).toHaveClass("type-frame");
+    expect(frame(sheet)).toEqual(["#5060e1", "#e62829"]);
+
+    // A single type gives a frame of one colour.
+    search("Bulbasaur");
+    expect(frame(container.querySelector(".pokemon-row"))).toEqual(["#3fd8ff", "#3fd8ff"]);
+  });
+
+  it("hides list artwork, Mega and Gigantamax forms while the spoiler mode hides them", () => {
+    const first = render(<PokedexScreen onBack={vi.fn()} />);
+    // Hidden for a player until they choose.
+    const button = spoilerButton;
+    expect(button()).toHaveTextContent("Mode spoiler : cachés");
+    expect(button()).toHaveAttribute("aria-pressed", "false");
+    expect(first.container.querySelector(".list-art-size")).not.toBeInTheDocument();
+    search("Charizard");
+    expect(listedNames(first.container)).toContain("Dracaufeu");
+    expect(listedNames(first.container).some((name) => /Méga-|Gigamax/.test(name ?? ""))).toBe(false);
+    expect(first.container.querySelector(".pokemon-row")).toHaveClass("without-art");
+    expect(first.container.querySelector(".pokemon-list .pokemon-list-art")).not.toBeInTheDocument();
+    // The sheet keeps its artwork.
+    fireEvent.click(screen.getByRole("button", { name: /^Dracaufeu ·/ }));
+    expect(first.container.querySelector("img.pokemon-detail-art")).toHaveAttribute("alt", "Dracaufeu");
+
+    fireEvent.click(button());
+    expect(button()).toHaveTextContent("Mode spoiler : affichés");
+    expect(button()).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("slider", { name: "Taille des vignettes" })).toBeInTheDocument();
+    expect(listedNames(first.container)).toContain("Dracaufeu Gigamax");
+    expect(listedNames(first.container).some((name) => /^Méga-Dracaufeu/.test(name ?? ""))).toBe(true);
+    expect(first.container.querySelector(".pokemon-list img.pokemon-list-art")).toBeInTheDocument();
+
+    // Hiding again closes the sheet of a form that is no longer listed.
+    fireEvent.click(screen.getByRole("button", { name: /^Dracaufeu Gigamax ·/ }));
+    expect(screen.getByRole("heading", { name: "Dracaufeu Gigamax" })).toBeInTheDocument();
+    fireEvent.click(button());
+    expect(screen.queryByRole("heading", { name: "Dracaufeu Gigamax" })).not.toBeInTheDocument();
+    expect(screen.getByText("Sélectionne un Pokémon pour consulter sa fiche.")).toBeInTheDocument();
+
+    // The choice is kept, and replaces the default of a game master (shown).
+    first.unmount();
+    render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    expect(button()).toHaveTextContent("Mode spoiler : cachés");
+  });
+
+  it("shows spoilers to a game master until they choose otherwise", () => {
+    render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    expect(spoilerButton()).toHaveTextContent("Mode spoiler : affichés");
+    search("Méga-Florizarre");
+    expect(resultCount()).toHaveTextContent(/^1 Pokémon$/);
+  });
+
+  it("marks Pokémon as captured with the logo beside their name, and filters on it", () => {
+    const first = render(<PokedexScreen onBack={vi.fn()} />);
+    search("Bulbasaur");
+    const logo = () => screen.getAllByRole("button", { name: "Capturé : Bulbizarre" });
+    expect(logo()).toHaveLength(1);
+    expect(logo()[0]).toHaveAttribute("aria-pressed", "false");
+    // The logo comes before the French name.
+    expect(logo()[0].nextElementSibling).toBe(screen.getByRole("button", { name: /^Bulbizarre ·/ }));
+
+    // A click on the logo captures without opening the sheet.
+    fireEvent.click(logo()[0]);
+    expect(logo()[0]).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Sélectionne un Pokémon pour consulter sa fiche.")).toBeInTheDocument();
+    expect(screen.getByText("1 Pokémon · 1 capturé")).toBeInTheDocument();
+
+    // The sheet has the same logo, in the same state.
+    fireEvent.click(screen.getByRole("button", { name: /^Bulbizarre ·/ }));
+    expect(logo()).toHaveLength(2);
+    expect(first.container.querySelector(".pokemon-detail-title .capture-toggle")).toHaveAttribute("aria-pressed", "true");
+
+    const filter = () => screen.getByRole("combobox", { name: "Capture" });
+    search("");
+    fireEvent.change(filter(), { target: { value: "captured" } });
+    expect(listedNames(first.container)).toEqual(["Bulbizarre"]);
+    expect(resultCount()).toHaveTextContent(/^1 Pokémon$/);
+    fireEvent.change(filter(), { target: { value: "missing" } });
+    expect(listedNames(first.container)).not.toContain("Bulbizarre");
+    expect(listedNames(first.container).length).toBeGreaterThan(1000);
+
+    // The filter also applies to the habitats.
+    fireEvent.change(filter(), { target: { value: "captured" } });
+    expect(habitatList().getByRole("button", { name: /Tous 1 Pokémon$/ })).toBeInTheDocument();
+    expect(habitatList().getByRole("button", { name: /Pente Nue 1 Pokémon$/ })).toBeInTheDocument();
+    expect(habitatList().getByRole("button", { name: /Plaine Conscience 0 Pokémon$/ })).toBeInTheDocument();
+
+    // Captures are kept from one visit to the next; a second click releases the Pokémon.
+    first.unmount();
+    const second = render(<PokedexScreen onBack={vi.fn()} />);
+    search("Bulbasaur");
+    expect(logo()[0]).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(logo()[0]);
+    expect(logo()[0]).toHaveAttribute("aria-pressed", "false");
+    expect(second.container.querySelector(".pokedex-result-count")).toHaveTextContent(/^1 Pokémon$/);
+  });
+
+  it("keeps the captures and the spoiler mode of each account", async () => {
+    const store = fakeStore({ sacha: { captured: ["U1"], spoilers: "shown" } });
+    await startUserSession(store, "sacha");
+    const first = render(<PokedexScreen onBack={vi.fn()} />);
+    expect(spoilerButton()).toHaveTextContent("Mode spoiler : affichés");
+    search("Charmander");
+    fireEvent.click(screen.getByRole("button", { name: "Capturé : Salamèche" }));
+    expect(new Set(store.saved.sacha.captured)).toEqual(new Set(["U1", "U4"]));
+    first.unmount();
+
+    // Another account of the same browser has its own captures.
+    await startUserSession(store, "ondine");
+    render(<PokedexScreen onBack={vi.fn()} />);
+    expect(spoilerButton()).toHaveTextContent("Mode spoiler : cachés");
+    search("Charmander");
+    expect(screen.getByRole("button", { name: "Capturé : Salamèche" })).toHaveAttribute("aria-pressed", "false");
+    expect(store.saved.sacha.captured).toHaveLength(2);
+  });
+
+  it("switches between the male and female artworks, in usual or shiny colours", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    search("Bulbasaur");
+    fireEvent.click(screen.getByRole("button", { name: /^Bulbizarre ·/ }));
+    const toggles = within(container.querySelector<HTMLElement>(".artwork-toggles")!);
+    const shownSex = () => container.querySelector(".sex-toggle .shown")?.textContent;
+
+    // The main artwork of Bulbizarre is the male; the workbook notes the female apart.
+    expect(sheetImage(container)).toContain("1ReBxfl_E4k3Qs7kIAOhCMPYvpAhuLfPp");
+    expect(shownSex()).toBe("♂️");
+    fireEvent.click(toggles.getByRole("button", { name: "Afficher l’illustration femelle" }));
+    expect(sheetImage(container)).toContain("11ObIBuFg6QHri3_bwntAMObaMD2UNkeH");
+    expect(shownSex()).toBe("♀️");
+
+    // Same rule as the attacking artwork: the star gives the shiny colours of the artwork shown.
+    fireEvent.click(toggles.getByRole("button", { name: "Version chromatique" }));
+    expect(sheetImage(container)).toContain("1rRzfFjUHE0sCtgmpedzYjWvdBNJvzqvp");
+    fireEvent.click(toggles.getByRole("button", { name: "Afficher l’illustration mâle" }));
+    expect(sheetImage(container)).toContain("155kSnEd_izQE-Uc1dFEOeB9imLiDnqqZ");
+    expect(shownSex()).toBe("♂️");
+    fireEvent.click(toggles.getByRole("button", { name: "Version attaquante" }));
+    expect(sheetImage(container)).toContain("1o9fTymn1X_Yz5QXuZpQNJIWVDS1zn_z2");
+
+    // A Pokémon with a single artwork has no such button.
+    search("Charmander");
+    fireEvent.click(screen.getByRole("button", { name: /^Salamèche ·/ }));
+    expect(container.querySelector(".sex-toggle")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Autre illustration" })).not.toBeInTheDocument();
+  });
+
+  it("goes through the other artworks of a Pokémon with a single button", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    search("Galopa");
+    fireEvent.click(screen.getByRole("button", { name: /^Galopa ·/ }));
+    const other = screen.getByRole("button", { name: "Autre illustration" });
+    const main = sheetImage(container);
+    expect(other).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(other);
+    expect(sheetImage(container)).toContain("1cXU99NdGs-MNnlBFhdasbenKVDHBTldR");
+    expect(other).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Version chromatique" }));
+    expect(sheetImage(container)).toContain("1n8uPmmw2UeX0uUhzr7EG21JH54hLBGbM");
+
+    // After the last one, the main artwork again.
+    fireEvent.click(other);
+    expect(other).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(screen.getByRole("button", { name: "Version chromatique" }));
+    expect(sheetImage(container)).toBe(main);
+  });
+
+  it("links the name of the sheet to where the artwork shown comes from, in a new tab", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    search("Bulbasaur");
+    fireEvent.click(screen.getByRole("button", { name: /^Bulbizarre ·/ }));
+    const link = () => within(screen.getByRole("heading", { level: 2, name: "Bulbizarre" })).getByRole("link", { name: "Bulbizarre" });
+    const toggles = within(container.querySelector<HTMLElement>(".artwork-toggles")!);
+
+    expect(link()).toHaveAttribute("href", "https://youtu.be/aTtWJxgSi0w?si=9TQzxXyKZO5DodkL&t=66");
+    expect(link()).toHaveAttribute("target", "_blank");
+    fireEvent.click(toggles.getByRole("button", { name: "Afficher l’illustration femelle" }));
+    expect(link()).toHaveAttribute("href", "https://youtu.be/qBAZk6aQ4n8?si=8-1RC9Gf-UjpaeT5&t=45");
+    fireEvent.click(toggles.getByRole("button", { name: "Version attaquante" }));
+    expect(link()).toHaveAttribute("href", "https://idontbeau.files.wordpress.com/2014/11/ice-cie-baby.jpg");
+
+    // "n" is the usual artwork, another letter the artwork of that letter.
+    search("Galopa");
+    fireEvent.click(screen.getByRole("button", { name: /^Galopa ·/ }));
+    const galopa = () => within(screen.getByRole("heading", { level: 2, name: "Galopa" })).getByRole("link");
+    expect(galopa()).toHaveAttribute("href", "https://www.instagram.com/p/CSuVpxRL31a");
+    fireEvent.click(screen.getByRole("button", { name: "Autre illustration" }));
+    expect(galopa().getAttribute("href")).toMatch(/^https:\/\/www\.reddit\.com\//);
+  });
+
+  it("finds the codes that start with what follows the leading zeros of a search", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    const codes = () => [...container.querySelectorAll(".pokemon-list small")].map((details) => details.textContent!.split(" · ").pop()!);
+
+    search("011");
+    // 11, 110 to 119 and their forms; U1011 holds "011" as before.
+    expect(codes()).toEqual(expect.arrayContaining(["U11", "U111", "U111S", "U119", "UM110+1", "U1011"]));
+    expect(codes()).not.toEqual(expect.arrayContaining(["U211"]));
+    expect(codes().every((code) => /^\D*11/.test(code) || code.includes("011"))).toBe(true);
+    expect(codes()).toHaveLength(21);
+
+    // Without the zero, the search finds the code anywhere, as before.
+    search("11");
+    expect(codes()).toEqual(expect.arrayContaining(["U11", "U211", "U311"]));
+  });
+
+  it("offers the colours of the site as small circles without names, and the journal as a newspaper", () => {
+    render(<PokedexScreen onBack={vi.fn()} />);
+    fireEvent.click(header().getByRole("button", { name: "Choisir la couleur du site" }));
+    const colors = within(header().getByRole("group", { name: "Couleur du site" }));
+    const circles = colors.getAllByRole("button");
+    expect(circles).toHaveLength(17);
+    // No name under the circles: it is their accessible name and their tooltip.
+    expect(circles.every((circle) => circle.textContent === "" && circle.title !== "")).toBe(true);
+    // Each circle is ringed by the colour that the borders take with it.
+    expect(colors.getByRole("button", { name: "Violet" }).style.borderColor).not.toBe("");
+    expect(colors.getByLabelText("Couleur personnalisée")).toHaveAttribute("type", "color");
+    fireEvent.click(colors.getByRole("button", { name: "Violet" }));
+    expect(localStorage.getItem("pokemon-uneon:color")).toBe("#7a2fc2");
+    expect(colors.getByRole("button", { name: "Violet" })).toHaveAttribute("aria-pressed", "true");
+    expect(header().getByRole("button", { name: "Journal" })).toHaveTextContent(/^📰$/);
+  });
+
+  it("hides the kind of every place from players, Détour included, and names Mont Struosité", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    const sheet = () => container.querySelector<HTMLElement>(".pokemon-habitats")!.textContent ?? "";
+    search("Herbizarre");
+    fireEvent.click(screen.getByRole("button", { name: /^Herbizarre ·/ }));
+    // The game master reads where the place is.
+    expect(sheet()).toMatch(/Détour 3 : 🗻\s?Mont Struosité|🗻\s?Détour 3 : Mont Struosité/);
+    expect(sheet()).not.toContain("Mont Strueux");
+
+    fireEvent.click(header().getByLabelText("Passer en vue Joueur"));
+    expect(sheet()).toMatch(/🗻\s?Mont Struosité/);
+    expect(sheet()).not.toMatch(/Détour|Route 8|Mont Strueux/);
+
+    // After a condition too, even without its colon: "Dans l'eau Route 8 : Pente Nue".
+    expect(habitatsOf(container, "Limagma glacé")).toEqual(["Pente Nue", "Pente Nue (dans l'eau)"]);
+    // Inside a sentence: "Plateau Mnipotence près de Détour 3 : Mont Strueux".
+    expect(habitatsOf(container, "Éthernatos")).toEqual(["Plateau Mnipotence près de Mont Struosité"]);
+  });
+
+  it("writes the conditions of a place after its name, in brackets, for that place and the next ones", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    // "De nuit : Grande ville : Métropole Igone, Route 4 : Ligne Ifuge, De jour : Ville arène ténèbres : Cité Les Viseurs, …":
+    // a condition written before a place also holds for the next ones, until another condition.
+    // The entries that close the list (the town built, the lair, the trades) take none.
+    expect(habitatsOf(container, "Caninos mâle")).toEqual([
+      "Grande ville : Métropole Igone (de nuit)",
+      "Route 4 : Ligne Ifuge (de nuit)",
+      "Ville arène ténèbres : Cité Les Viseurs (de jour)",
+      "Ville que l'on crée : Hameau De Lait - Zone Électrique : Salle d'arcade",
+      "Empruntable Nv 1 : Repère Team des Teams : Repère φ2 (Phi-deux)",
+      "Échange avec Crystal si 2 badges",
+    ]);
+
+    fireEvent.click(header().getByLabelText("Passer en vue Joueur"));
+    expect(habitatTexts(container)).toEqual(["Métropole Igone (de nuit)", "Ligne Ifuge (de nuit)", "Cité Les Viseurs (de jour)"]);
+    expect(habitatsOf(container, "Stari")).toEqual(["Regroupement Chantier (de nuit)", "Val Sahérienne (de nuit)"]);
+    // The same place twice: on land, then in the water with the places listed after "Dans l'eau : ".
+    expect(habitatsOf(container, "Ptitard")).toEqual([
+      "Bourgade Âge-Lointain", "Marais Veur",
+      "Bourg Saint Fines-Herbes (dans l'eau)", "Plaine Conscience (dans l'eau)", "Coin Plante-au-feu (dans l'eau)",
+      "Côte Eau (dans l'eau)", "Bourgade Âge-Lointain (dans l'eau)", "Marais Veur (dans l'eau)",
+    ]);
+    // A condition cut by a comma: "Dans l'eau, de nuit : Route 5 : Canal Terre".
+    expect(habitatsOf(container, "Sharpedo")).toEqual(["Épave Enture (dans l'eau)", "Canal Terre (dans l'eau, de nuit)"]);
+    // "Casino de Métropole Igone", kept for the game master, neither takes the condition nor ends it.
+    expect(habitatsOf(container, "Tarsal Yin")).toEqual(["Métropole Igone (de jour)", "Bourgade Âge-Lointain (de jour)"]);
+    // The other conditions of the column are written the same way.
+    expect(habitatsOf(container, "Fouinette")).toEqual([
+      "Pente Nue", "Bourg Saint Fines-Herbes (en hiver)", "Plaine Conscience (en hiver)", "Coin Plante-au-feu (en hiver)",
+    ]);
+    expect(habitatsOf(container, "Amonita")).toEqual(["Regroupement Chantier (à faire revivre)"]);
+    expect(habitatsOf(container, "Rayquaza")).toEqual(["Val Sahérienne (unique)", "Désert aux ions (unique)"]);
+  }, 20000);
+
+  it("keeps the places met after the end of the game or in a scenario for the game master", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    expect(habitatsOf(container, "Ho-Oh")).toEqual(["Route 1 : Plaine Conscience (après la fin du jeu, de jour)"]);
+    expect(habitatsOf(container, "Celebi")).toEqual(["Route 7 : Marais Veur (après la fin du jeu)"]);
+    expect(habitatsOf(container, "Genesect")).toEqual(["Fondation Æther (spécifique à un scénario)"]);
+    expect(habitatsOf(container, "Mewtwo")).toEqual(["Grande ville : Métropole Igone (spécifique à un scénario post-game)"]);
+
+    fireEvent.click(header().getByLabelText("Passer en vue Joueur"));
+    for (const name of ["Ho-Oh", "Celebi", "Genesect", "Mewtwo"]) {
+      expect(habitatsOf(container, name)).toEqual([]);
+      // The sheet is the one of that Pokémon, without any section of habitats.
+      expect(container.querySelector(".pokedex-detail h2")).toHaveTextContent(name);
+      expect(container.querySelector(".pokemon-habitats")).not.toBeInTheDocument();
+    }
+  }, 20000);
+
+  it("says that Latios and Latias roam Uneon", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    expect(habitatsOf(container, "Latios")).toEqual(["Parcourt Uneon"]);
+    expect(habitatsOf(container, "Latias")).toEqual(["Parcourt Uneon"]);
+  });
+
+  it("gives each talent its own link, after the sign of its sex, and leaves the question mark out of the address", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    const talent = () => [...container.querySelectorAll<HTMLElement>(".pokemon-detail-intro p")].find((line) => line.textContent?.startsWith("Talent"))!;
+    const links = () => within(talent()).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")]);
+    search("Houndour");
+    fireEvent.click(screen.getByRole("button", { name: /^Malosse ·/ }));
+    // "M : Rivalité ; F : Cran" in the workbook.
+    expect(talent()).toHaveTextContent(/^Talent : ♂️ Rivalité ; ♀️ Cran$/);
+    expect(within(talent()).getByRole("img", { name: "mâle" })).toHaveTextContent("♂️");
+    expect(within(talent()).getByRole("img", { name: "femelle" })).toHaveTextContent("♀️");
+    expect(links()).toEqual([["Rivalité", "https://www.pokepedia.fr/Rivalit%C3%A9"], ["Cran", "https://www.pokepedia.fr/Cran"]]);
+
+    // "Puanteur ?": the talent is not certain; the question mark is neither in the link nor in its address.
+    search("Moufflair mâle");
+    fireEvent.click(screen.getByRole("button", { name: /^Moufflair mâle ·/ }));
+    expect(talent()).toHaveTextContent(/^Talent : Puanteur \?$/);
+    expect(links()).toEqual([["Puanteur", "https://www.pokepedia.fr/Puanteur"]]);
+  });
+
+  it("lists the types without a picture of their own once, as Inconnu", () => {
+    setSpoilers("shown");
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    search("Terapagos");
+    fireEvent.click(container.querySelector(".type-filter-trigger")!);
+    const menu = within(container.querySelector<HTMLElement>(".type-filter-menu")!);
+    // Divin and Stellaire are both drawn with the picture of the unknown type: one entry for them.
+    expect(menu.getAllByRole("button", { name: "Inconnu" })).toHaveLength(1);
+    expect(menu.getAllByRole("button").filter((button) => button.querySelector('img[src*="Type_Inconnu"]'))).toHaveLength(1);
+    expect(menu.queryByRole("button", { name: /Divin|Stellaire/ })).not.toBeInTheDocument();
+
+    // That entry stands for all of them.
+    fireEvent.click(container.querySelector(".type-filter-all")!);
+    expect(listedNames(container)).toEqual([]);
+    fireEvent.click(menu.getByRole("button", { name: "Inconnu" }));
+    expect(listedNames(container)).toEqual(["Terapagos", "Méga-Terapagos", "Terapagos Gigamax"]);
+    search("Silvallié");
+    expect(listedNames(container)).toEqual(["Silvallié primordial", "Méga-Silvallié"]);
+  });
+
+  it("uses the charged, flying or defending artworks as attacking artworks", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    const attack = () => within(container.querySelector<HTMLElement>(".artwork-toggles")!).getByRole("button", { name: "Version attaquante" });
+    search("Tropius mâle");
+    fireEvent.click(screen.getByRole("button", { name: /^Tropius mâle ·/ }));
+    const main = sheetImage(container);
+    // No other button for it: the flying artwork is the attacking one.
+    expect(screen.queryByRole("button", { name: "Autre illustration" })).not.toBeInTheDocument();
+    fireEvent.click(attack());
+    expect(sheetImage(container)).toContain("1_-bmw_BO1GKiUAKcfFHaKIY0o-e-eTU5");
+    expect(attack()).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Illustration : volant")).toBeInTheDocument();
+    fireEvent.click(attack());
+    expect(sheetImage(container)).toBe(main);
+    expect(attack()).toHaveAttribute("aria-pressed", "false");
+
+    // With an attacking artwork already, the button goes through both before the usual artwork.
+    search("Altaria orageux");
+    fireEvent.click(screen.getByRole("button", { name: /^Altaria orageux ·/ }));
+    const usual = sheetImage(container);
+    fireEvent.click(attack());
+    expect(sheetImage(container)).toContain("10C504j3NvLLkfsTrH9beQVZHdKodp0eC");
+    fireEvent.click(attack());
+    expect(screen.getByText("Illustration : chargé")).toBeInTheDocument();
+    expect(attack()).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(attack());
+    expect(sheetImage(container)).toBe(usual);
+
+    // "Percé" is after an attack received: it stays an other artwork.
+    search("Bekaglaçon");
+    fireEvent.click(screen.getByRole("button", { name: /^Bekaglaçon ·/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Autre illustration" }));
+    expect(sheetImage(container)).toContain("1bQucLd57dDL0GEbDrcV0VZFqGh-eNPpM");
+    expect(screen.getByText("Illustration : percé")).toBeInTheDocument();
+  });
+
+  it("lists the Pokémon that Métamorph can look like, and ignores the letter of Bouquetagne", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    search("Métamorph");
+    fireEvent.click(screen.getByRole("button", { name: /^Métamorph ·/ }));
+    const list = screen.getByRole("combobox", { name: "Autre illustration" });
+    const options = within(list).getAllByRole("option").map((option) => option.textContent ?? "");
+    expect(options).toHaveLength(91);
+    // The file of the second "Luxray" of the Drive folder was renamed: it is Carchacrok.
+    expect(options.filter((name) => name === "Luxray")).toHaveLength(1);
+    expect(options).toContain("Carchacrok");
+    // The attacking artworks are not appearances of their own.
+    expect(options.some((name) => /attaquant/.test(name))).toBe(false);
+    const main = sheetImage(container);
+    const attack = () => screen.queryByRole("button", { name: "Version attaquante" });
+    // Métamorph itself has no attacking artwork: the button only comes with an appearance that has one.
+    expect(attack()).not.toBeInTheDocument();
+
+    fireEvent.change(list, { target: { value: "t047" } });
+    expect(sheetImage(container)).toContain("1XhhttP5P2jnpGG97qHfJqp2v75S2rpRB");
+    expect(attack()).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(attack()!);
+    expect(sheetImage(container)).toContain("1vQW5GxFPdsNiGcmL4sydzz5wHy_BBi3G");
+    expect(screen.getByText("Illustration : Parasect attaquant")).toBeInTheDocument();
+    expect(attack()).toHaveAttribute("aria-pressed", "true");
+    // The list still names the appearance, and a second click comes back to it, not to Métamorph.
+    expect(list).toHaveValue("t047");
+    fireEvent.click(attack()!);
+    expect(sheetImage(container)).toContain("1XhhttP5P2jnpGG97qHfJqp2v75S2rpRB");
+    expect(screen.getByText("Illustration : Parasect")).toBeInTheDocument();
+    expect(attack()).toHaveAttribute("aria-pressed", "false");
+
+    // Florizarre has none: no button while Métamorph looks like it.
+    fireEvent.change(list, { target: { value: "t003" } });
+    expect(attack()).not.toBeInTheDocument();
+    expect(sheetImage(container)).toContain("1nbDiIYlS6-V9YEONE5K9Rcg1-DXOWnJJ");
+    expect(screen.getByText("Illustration : Florizarre")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Version chromatique" }));
+    expect(sheetImage(container)).toContain("1IqMOAC27yp-UHIdS1jKZ2C2JuTn3bneU");
+    fireEvent.click(screen.getByRole("button", { name: "Version chromatique" }));
+    fireEvent.change(list, { target: { value: "base" } });
+    expect(sheetImage(container)).toBe(main);
+
+    search("Bouquetagne");
+    fireEvent.click(screen.getByRole("button", { name: /^Bouquetagne/ }));
+    expect(screen.queryByRole("button", { name: "Autre illustration" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Autre illustration" })).not.toBeInTheDocument();
   });
 
   it("returns to the tables when requested", () => {

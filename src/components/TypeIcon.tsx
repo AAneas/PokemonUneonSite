@@ -23,6 +23,42 @@ const TYPE_ICON_URLS: Record<string, string> = {
 
 const UNKNOWN_TYPE_ICON = TYPE_ICON_URLS.Inconnu;
 
+/** Background colour of the picture of each type, for the frames of the rows and of the sheet. */
+const TYPE_COLORS: Record<string, string> = {
+  Normal: "#9fa19f",
+  Combat: "#ff8000",
+  Vol: "#81b9ef",
+  Poison: "#9141cb",
+  Sol: "#915121",
+  Roche: "#afa981",
+  Insecte: "#91a119",
+  Spectre: "#704170",
+  Acier: "#60a1b8",
+  Feu: "#e62829",
+  Eau: "#2980ef",
+  Plante: "#3fa129",
+  Électrique: "#fac000",
+  Psy: "#ef4179",
+  Glace: "#3fd8ff",
+  Dragon: "#5060e1",
+  Ténèbres: "#50413f",
+  Fée: "#ef70ef",
+  Divin: "#68998c",
+  Inconnu: "#68998c",
+};
+
+export function getTypeColor(type: string): string {
+  return TYPE_COLORS[type] ?? TYPE_COLORS.Inconnu;
+}
+
+/**
+ * The type that stands for `type` in the filter: the types drawn with the picture of the unknown type
+ * (Divin, Stellaire…) share one entry, "Inconnu".
+ */
+export function getTypeGroup(type: string): string {
+  return TYPE_ICON_URLS[type] && TYPE_ICON_URLS[type] !== UNKNOWN_TYPE_ICON ? type : "Inconnu";
+}
+
 export function getTypeLabel(type: string, isMaster: boolean): string {
   return type === "Divin" && !isMaster ? "Inconnu" : type;
 }

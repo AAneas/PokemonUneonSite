@@ -63,6 +63,9 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: "./src/testSetup.ts",
+    // The Pokédex renders more than a thousand rows in jsdom: one of its tests takes seconds, and twice as long on a
+    // busy machine. The default of five seconds made them fail there without any of their checks failing.
+    testTimeout: 20_000,
     // Playwright specs run with `npm run test:e2e`, not vitest.
     exclude: [...configDefaults.exclude, "**/*.spec.ts"],
   },

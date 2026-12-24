@@ -1,4 +1,4 @@
-import type { AppUser, Table, TableMembership } from "../types";
+import type { AppUser, Table, TableMembership, UserSettings } from "../types";
 
 export interface GameAdapter {
   signIn(pseudonyme: string, password: string): Promise<AppUser>;
@@ -11,4 +11,7 @@ export interface GameAdapter {
   createTable(ownerId: string, name: string): Promise<Table>;
   joinTable(userId: string, inviteCode: string): Promise<Table>;
   subscribe(callback: () => void): () => void;
+  /** The settings and captured Pokémon of a user; null when nothing was saved yet. */
+  loadUserSettings(userId: string): Promise<UserSettings | null>;
+  saveUserSettings(userId: string, settings: UserSettings): Promise<void>;
 }

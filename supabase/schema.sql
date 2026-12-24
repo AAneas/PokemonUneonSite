@@ -64,3 +64,24 @@ create policy "Members can read memberships"
 create policy "Users can create their own membership"
   on public.table_memberships for insert to authenticated
   with check (auth.uid() = user_id);
+
+-- Réglages de chaque utilisateur : couleur du site, thème, mode spoiler et Pokémon capturés.
+-- À exécuter une fois dans l'éditeur SQL de Supabase ; sans cette table, le site garde ces réglages
+-- dans le navigateur seulement.
+create table if not exists public.user_settings (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.user_settings enable row level security;
+
+create policy "Users can read their own settings"
+  on public.user_settings for select to authenticated using (auth.uid() = user_id);
+
+create policy "Users can insert their own settings"
+  on public.user_settings for insert to authenticated with check (auth.uid() = user_id);
+
+create policy "Users can update their own settings"
+  on public.user_settings for update to authenticated using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);

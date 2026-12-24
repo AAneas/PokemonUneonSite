@@ -1,49 +1,94 @@
 import { useSyncExternalStore } from "react";
+import { buildPalette, DEFAULT_SITE_COLOR, isSiteColor, type Theme } from "./palette";
 
-export type Theme = "light" | "dark";
+export type { Theme } from "./palette";
 
 /** Also read by `index.html` and `public/peche-minijeu.html`, which are not part of the React application. */
-const STORAGE_KEY = "pokemon-uneon:theme";
+const THEME_KEY = "pokemon-uneon:theme";
+const COLOR_KEY = "pokemon-uneon:color";
+/** The colours in use, ready for `index.html` to set before the first paint. */
+const PALETTE_KEY = "pokemon-uneon:palette";
 const listeners = new Set<() => void>();
 
-function storedTheme(): Theme {
+function stored(key: string): string | null {
   try {
-    return localStorage.getItem(STORAGE_KEY) === "dark" ? "dark" : "light";
+    return localStorage.getItem(key);
   } catch {
-    return "light";
+    return null;
   }
+}
+
+function store(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Private browsing: the choice still applies, until the page is closed.
+  }
+}
+
+function storedTheme(): Theme {
+  return stored(THEME_KEY) === "dark" ? "dark" : "light";
+}
+
+function storedColor(): string {
+  const color = stored(COLOR_KEY);
+  return isSiteColor(color) ? color : DEFAULT_SITE_COLOR;
 }
 
 let theme = storedTheme();
+let color = storedColor();
 
-/** The class sits on the root element, so that every page of the site follows the theme. */
-function apply(next: Theme): void {
-  theme = next;
-  document.documentElement.classList.toggle("theme-dark", next === "dark");
+/** Classes and colours sit on the root element, so that every page of the site follows them. */
+function apply(nextTheme: Theme, nextColor: string): void {
+  theme = nextTheme;
+  color = nextColor;
+  const root = document.documentElement;
+  const palette = buildPalette(color, theme);
+  root.classList.toggle("theme-dark", theme === "dark");
+  root.classList.toggle("surfaces-dark", palette.dark);
+  for (const [name, value] of Object.entries(palette.variables)) root.style.setProperty(name, value);
+  store(PALETTE_KEY, JSON.stringify(palette));
   listeners.forEach((listener) => listener());
 }
 
-apply(theme);
-// The theme chosen in another tab, or on the fishing page, applies here too.
+apply(theme, color);
+// The theme or colour chosen in another tab, or on the fishing page, applies here too.
 window.addEventListener("storage", (event) => {
-  if (event.key === STORAGE_KEY || event.key === null) apply(storedTheme());
+  if (event.key === THEME_KEY || event.key === COLOR_KEY || event.key === null) apply(storedTheme(), storedColor());
 });
 
 export function setTheme(next: Theme): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, next);
-  } catch {
-    // Private browsing: the theme still applies, until the page is closed.
-  }
-  apply(next);
+  store(THEME_KEY, next);
+  apply(next, color);
 }
 
-function subscribe(listener: () => void): () => void {
+/** `next` is a "#rrggbb" colour or RAINBOW (see src/palette.ts); anything else gives the default colour. */
+export function setSiteColor(next: string): void {
+  const valid = isSiteColor(next) ? next.toLowerCase() : DEFAULT_SITE_COLOR;
+  store(COLOR_KEY, valid);
+  apply(theme, valid);
+}
+
+export function currentTheme(): Theme {
+  return theme;
+}
+
+export function currentSiteColor(): string {
+  return color;
+}
+
+/** Calls `listener` each time the theme or the colour of the site changes. */
+export function subscribeAppearance(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
 /** The theme of the whole site, kept from one visit to the next. */
 export function useTheme(): Theme {
-  return useSyncExternalStore(subscribe, () => theme);
+  return useSyncExternalStore(subscribeAppearance, currentTheme);
+}
+
+/** The colour of the whole site, kept from one visit to the next. */
+export function useSiteColor(): string {
+  return useSyncExternalStore(subscribeAppearance, currentSiteColor);
 }

@@ -1,17 +1,29 @@
 import { FormEvent, lazy, Suspense, useEffect, useState } from "react";
 import { LocalAdapter } from "./data/localAdapter";
 import { SupabaseAdapter } from "./data/supabaseAdapter";
-import { ThemeToggle } from "./components/ThemeToggle";
+import { SiteControls } from "./components/SiteControls";
 import type { GameAdapter } from "./data/gameAdapter";
+import { log, useLogsOpen, withLogging } from "./logger";
+import LogsScreen from "./LogsScreen";
 import type { Table, TableMembership } from "./types";
+import { endUserSession, startUserSession } from "./userData";
 
 const PokedexScreen = lazy(() => import("./PokedexScreen"));
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-const adapter: GameAdapter = supabaseUrl && supabaseKey
-  ? new SupabaseAdapter(supabaseUrl, supabaseKey)
-  : new LocalAdapter();
+// Each of these calls is written in the journal, with its failure if any (never its parameters: passwords).
+const adapter: GameAdapter = withLogging<GameAdapter>(
+  supabaseUrl && supabaseKey ? new SupabaseAdapter(supabaseUrl, supabaseKey) : new LocalAdapter(),
+  {
+    signIn: "Connexion",
+    signUp: "Création du compte",
+    signOut: "Déconnexion",
+    changePassword: "Changement de mot de passe",
+    createTable: "Création d'une table",
+    joinTable: "Arrivée dans une table",
+  },
+);
 
 function AuthScreen({ onConnected }: { onConnected: () => void }) {
   const [pseudonyme, setPseudonyme] = useState("");
@@ -57,7 +69,7 @@ function AuthScreen({ onConnected }: { onConnected: () => void }) {
 
   return (
     <main className="auth-page">
-      <ThemeToggle className="secondary theme-toggle-corner" />
+      <div className="corner-controls"><SiteControls className="secondary" /></div>
       <section className="auth-card" aria-labelledby="auth-title">
         <img className="auth-mark" src="https://drive.google.com/thumbnail?id=1xcDd6hYDELBio1vXQ87slOP8QMU5EAhv&sz=w200" alt="Logo Pokémon Uneon" />
         <p className="eyebrow">Jeu de rôle</p>
@@ -129,7 +141,11 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
     adapter.currentUser().then(async (currentUser) => {
       if (!active) return;
       setUser(currentUser);
-      if (currentUser) await refresh(currentUser);
+      if (currentUser) {
+        // The colour, theme and captured Pokémon of this account.
+        void startUserSession(adapter, currentUser.id);
+        await refresh(currentUser);
+      }
     });
     return adapter.subscribe(() => { refresh().catch(() => undefined); });
   }, []);
@@ -168,6 +184,7 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
 
   async function signOut() {
     await adapter.signOut();
+    endUserSession();
     onSignOut();
   }
 
@@ -201,7 +218,11 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
   if (showPokedex) {
     return (
       <Suspense fallback={<main className="loading">Chargement du Pokédex…</main>}>
-        <PokedexScreen onBack={() => setShowPokedex(false)} isMaster={memberships.some((membership) => membership.role === "mj")} />
+        {/* The memberships hold every member of the user's tables: only their own role counts. */}
+        <PokedexScreen
+          onBack={() => setShowPokedex(false)}
+          isMaster={memberships.some((membership) => membership.userId === user.id && membership.role === "mj")}
+        />
       </Suspense>
     );
   }
@@ -216,7 +237,7 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
         <div className="profile">
           <span className="avatar" aria-hidden="true">{user.displayName.slice(0, 1).toUpperCase()}</span>
           <strong>{user.displayName}</strong>
-          <ThemeToggle />
+          <SiteControls />
           <button type="button" onClick={() => setShowPokedex(true)}>Pokédex</button>
           <a className="profile-link" href={`${import.meta.env.BASE_URL}peche-minijeu.html`}>Pêche</a>
           <button type="button" onClick={() => setPasswordOpen((open) => !open)}>Modifier le mot de passe</button>
@@ -246,7 +267,8 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
           ) : (
             <div className="table-list">
               {tables.map((table) => {
-                const membership = memberships.find((item) => item.tableId === table.id);
+                // The memberships of every member of the table are listed: the role shown is the one of the user.
+                const membership = memberships.find((item) => item.tableId === table.id && item.userId === user.id);
                 const tableMembers = memberships.filter((item) => item.tableId === table.id);
                 const masters = tableMembers.filter((item) => item.role === "mj").map((item) => item.displayName ?? "Joueur inconnu");
                 const players = tableMembers.filter((item) => item.role === "joueur").map((item) => item.displayName ?? "Joueur inconnu");
@@ -334,12 +356,26 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
 
 export default function App() {
   const [connected, setConnected] = useState<boolean | null>(null);
+  const logsOpen = useLogsOpen();
 
   useEffect(() => {
     adapter.currentUser().then((user) => setConnected(Boolean(user)));
   }, []);
+  useEffect(() => {
+    if (connected !== null) log("info", connected ? "Écran : mes tables" : "Écran : connexion");
+  }, [connected]);
 
-  if (connected === null) return <main className="loading">Chargement…</main>;
-  if (!connected) return <AuthScreen onConnected={() => setConnected(true)} />;
-  return <TableScreen onSignOut={() => setConnected(false)} />;
+  return (
+    <>
+      {logsOpen && <LogsScreen />}
+      {/* The page under the journal stays as it was: it is only hidden. */}
+      <div style={{ display: logsOpen ? "none" : "contents" }}>
+        {connected === null
+          ? <main className="loading">Chargement…</main>
+          : connected
+            ? <TableScreen onSignOut={() => setConnected(false)} />
+            : <AuthScreen onConnected={() => setConnected(true)} />}
+      </div>
+    </>
+  );
 }

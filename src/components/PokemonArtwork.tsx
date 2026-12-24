@@ -3,7 +3,18 @@ import type { PokemonEntry } from "../types/pokemon";
 import { hasOpaqueCorners } from "./imageTransparency";
 import { canWatchVisibility, whenNearby } from "./lazyVisibility";
 
-export type ArtworkVariant = "normal" | "shiny" | "alternate" | "shinyAlternate";
+/**
+ * Which artwork of a Pokémon: the main one, the attacking one ("alternate"), or one of `images.variants`
+ * named by its key ("pose:f"), each in usual or shiny colours.
+ */
+export type ArtworkVariant = "normal" | "shiny" | "alternate" | "shinyAlternate" | `pose:${string}` | `shinyPose:${string}`;
+
+/** `pose` is "base", "a" (attacking) or the key of one of `images.variants`. */
+export function artworkVariant(pose: string, shiny: boolean): ArtworkVariant {
+  if (pose === "base") return shiny ? "shiny" : "normal";
+  if (pose === "a") return shiny ? "shinyAlternate" : "alternate";
+  return shiny ? `shinyPose:${pose}` : `pose:${pose}`;
+}
 
 function extractDriveFileId(url: string | null): string | null {
   if (!url) return null;
@@ -40,12 +51,18 @@ function artworkSources(pokemon: PokemonEntry, variant: ArtworkVariant): { local
   const { images } = pokemon;
   const isProd = import.meta.env.PROD;
 
+  const pose = /^(pose|shinyPose):(.*)$/.exec(variant);
+  if (pose) {
+    const found = images.variants?.find(({ key }) => key === pose[2]);
+    return { local: null, drive: (pose[1] === "shinyPose" ? found?.shinyDrive : found?.drive) ?? null };
+  }
+
   const sourceByVariant = {
     normal: { local: images.localFile, drive: images.drive },
     shiny: { local: images.shinyLocalFile, drive: images.shinyDrive },
     alternate: { local: images.alternateLocalFile, drive: images.alternateDrive },
     shinyAlternate: { local: images.shinyAlternateLocalFile, drive: images.shinyAlternateDrive },
-  }[variant];
+  }[variant as "normal" | "shiny" | "alternate" | "shinyAlternate"];
 
   // Always prefer drive URLs when available; only use local in dev as last resort
   const local = isProd ? null : getLocalUrl(sourceByVariant.local);

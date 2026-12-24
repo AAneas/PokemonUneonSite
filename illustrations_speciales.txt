@@ -1,0 +1,269 @@
+ILLUSTRATIONS SPÉCIALES DU POKÉDEX (colonnes C et D de l'onglet « 📕Pokédex »)
+Relevé du 24/12/2026 dans le Google Sheets. Significations confirmées le 24/12/2026 (voir « RÈGLES CONFIRMÉES »).
+
+Rappel des lettres déjà connues : * = chromatique, a = attaquant, m = mâle, f = femelle.
+Colonne D = couleur classique ; colonne C = couleur chromatique.
+
+RÈGLES CONFIRMÉES (appliquées par scripts/import_pokedex.py et par la fiche du Pokédex)
+  - Les sens relevés plus bas d'après les noms de fichiers sont corrects, sauf précisions ci-dessous.
+  - Bouquetagne : le « e » de sa ligne ne compte pas (ignoré).
+  - Ogerpon ténèbres : « v » = sans masque.
+  - Métamorph : « t » = transformé, quand il prend l'apparence d'un autre Pokémon. Les apparences sont les fichiers
+    « 132+<numéro>.<k>-Métamorph-<nom> … » du dossier Google Drive des illustrations (90 apparences au 24/12/2026),
+    proposées dans une liste déroulante de la fiche. Elles ne sont pas dans le classeur : passer la liste du dossier
+    au script avec --drive-listing.
+    Un fichier « … Métamorph-<nom> attaquant … » est la version attaquante de cette apparence, pas une apparence de
+    plus : le bouton « A » n'est proposé que pendant qu'une apparence qui en a une est affichée (Parasect,
+    Méga-Ectoplasma et Rayquaza au 24/12/2026). Métamorph lui-même n'a pas de version attaquante.
+  - Comptent comme « attaquant » (bouton « A » de la fiche, à la suite de l'illustration « a » s'il y en a une) :
+    chargé, volant, scanner, nageant, totem, défense, pêche, et le « v » de Superdofin.
+  - « percé » (Bekaglaçon) et « brisé » (Méga-Bekaglaçon) : après avoir subi une attaque. Restent sous le bouton « Autre ».
+  - Les autres illustrations (brillant, sans masque, électrifié, se reposant, info, fiche, apparences, bleu, jaune,
+    déguisé, chromatiques partiels des fusions…) restent sous le bouton « Autre », avec leur nom sous l'image.
+  - Méga et Gigamax : si l'un a une illustration particulière et pas l'autre, elle sert pour les deux
+    (aucun cas dans le classeur au 24/12/2026 : les formes concernées n'ont d'illustration ni pour l'un ni pour l'autre).
+
+
+Format : ligne du classeur | code | nom | lettre (colonne) -> nom du fichier Drive
+
+Ligne 155 | 78 | Galopa | colonne D : « ab » | colonne C : « *ab »
+    nom (illustration principale) -> 078.0-Galopa (plante).png
+    b (classique) -> 078.1-Galopa brillant (plante).png
+    b (chromatique) -> 078.4-Galopa brillant (plante) - shiny.png
+    Signification : 
+
+Ligne 156 | 78+1 | Décolla | colonne D : « b » | colonne C : « *b »
+    nom (illustration principale) -> 078.6-Décolla (plante.vol).png
+    b (classique) -> 078.6-Décolla brillant (plante.vol).png
+    b (chromatique) -> 078.7-Décolla (plante.vol) - shiny.png
+    Signification : 
+
+Ligne 157 | 78S | Trépa | colonne D : « mua » | colonne C : « *mua »
+    nom (illustration principale) -> 078.12-Trépa femelle (spectre.feu).png
+    u (classique) -> 078.14-Trépa sans masque (spectre.feu).png
+    u (chromatique) -> 078.15-Trépa sans masque (spectre.feu) - shiny.png
+    Signification : 
+
+Ligne 205 | G94 | Ectoplasma Gigamax | colonne D : « e » | colonne C : « *e »
+    nom (illustration principale) -> 094.6-Ectoplasma gelé Gigamax (spectre.glace).png
+    e (classique) -> 094.10-Ectoplasma Gigamax électrifié (spectre.électrique).png
+    e (chromatique) -> 094.11-Ectoplasma Gigamax électrifié (spectre.électrique) - shiny.png
+    Signification : 
+
+Ligne 306 | 132 | Métamorph | colonne D : « t » | colonne C : « * »
+    nom (illustration principale) -> 132.0-Métamorph (poison).png
+    t (classique) -> (nom de fichier non lu)
+    Signification : 
+
+Ligne 320 | 470 | Phyllali | colonne D : « r » | colonne C : « *r »
+    nom (illustration principale) -> 136.8-Phyllali (plante.feu).png
+    r (classique) -> 136.9-Phyllali se reposant (plante.feu).png
+    r (chromatique) -> 136.10-Phyllali se reposant (plante.feu) - shiny.png
+    Signification : 
+
+Ligne 561 | 271 | Lombre | colonne D : « fa12 » | colonne C : « *af12 »
+    nom (illustration principale) -> 271.1-Lombre mâle (spectre.plante).png
+    1 (classique) -> 271.2-Lombre mâle (spectre.plante) - Apparance 1.png
+    2 (classique) -> 271.2-Lombre mâle (spectre.plante) - Apparance 2.png
+    1 (chromatique) -> 271.5-Lombre mâle (spectre.plante) - Apparance 1 - shiny.png
+    2 (chromatique) -> 271.5-Lombre mâle (spectre.plante) - Apparance 2 - shiny.png
+    Signification : 
+
+Ligne 686 | 334E | Altaria orageux | colonne D : « a » | colonne C : « *ca »
+    nom (illustration principale) -> 334.2-Altaria orageux (dragon.électrique).png
+    c (chromatique) -> 334.3-Altaria orageux chargé (dragon.électrique) - shiny.png
+    Signification : 
+
+Ligne 734 | 357m | Tropius mâle | colonne D : « v » | colonne C : « *v »
+    nom (illustration principale) -> 357.4-Tropius mâle (plante.dragon).png
+    v (classique) -> 357.4-Tropius mâle volant (plante.dragon).png
+    v (chromatique) -> 357.5-Tropius mâle volant (plante.dragon) - shiny.png
+    Signification : 
+
+Ligne 1029 | 550 | Bargantua | colonne D : « b » | colonne C : « *b »
+    nom (illustration principale) -> 550.0-Bargantua rouge (eau.ténèbres).png
+    b (classique) -> 550.0-Bargantua bleu (eau.ténèbres).png
+    b (chromatique) -> 550.1-Bargantua bleu (eau.ténèbres) - shiny.png
+    Signification : 
+
+Ligne 1161 | 640 | Viridium | colonne D : « s » | colonne C : « *s »
+    nom (illustration principale) -> 640.0-Viridium (acier).png
+    s (classique) -> 640.0-Viridium scanner (acier).png
+    s (chromatique) -> 640.1-Viridium scanner (acier) - shiny.png
+    Signification : 
+
+Ligne 1177 | 649 | Genesect | colonne D : « v » | colonne C : « *v »
+    nom (illustration principale) -> 649.0-Genesect 2.0 (acier.électrique).png
+    v (classique) -> 649.0-Genesect 2.0 volant (acier.électrique).png
+    v (chromatique) -> 649.8-Genesect 2.0 volant (acier.électrique) - shiny.png
+    Signification : 
+
+Ligne 1276 | 706E | Muplodocus de Sinnoh | colonne D : « a » | colonne C : « *aF »
+    nom (illustration principale) -> 706.4-Muplodocus de Sinnoh (feu.roche).png
+    F (chromatique) -> 706.6-Muplodocus de Sinnoh (feu.roche) - all shiny.png
+    Signification : 
+
+Ligne 1328 | 729 | Otarlette | colonne D : « n » | colonne C : « *n »
+    nom (illustration principale) -> 729.0-Otarlette (eau.spectre).png
+    n (classique) -> 729.1-Otarlette nageant (eau.spectre).png
+    n (chromatique) -> 729.2-Otarlette nageant (eau.spectre) - shiny.png
+    Signification : 
+
+Ligne 1392 | 773 | Silvallié primordial | colonne D : « r » | colonne C : « *r »
+    nom (illustration principale) -> 773.0-Silvallié (divin).png
+    r (classique) -> 773.1-Silvallié info (divin).png
+    r (chromatique) -> 773.2-Silvallié info (divin) - shiny.png
+    Signification : 
+
+Ligne 1412 | 783 | Écaïd | colonne D : « r » | colonne C : « *r »
+    nom (illustration principale) -> 783.0-Écaïd (dragon.glace).png
+    r (classique) -> 783.2-Écaïd fiche (dragon.glace).png
+    r (chromatique) -> 783.3-Écaïd fiche (dragon.glace) - shiny.png
+    Signification : 
+
+Ligne 1418 | M788 | Méga-Tokopisco | colonne D : « t » | colonne C : « *t »
+    nom (illustration principale) -> 788.2-Méga-Tokopisco (glace).png
+    t (classique) -> 788.4-Méga-Tokopisco totem (glace).png
+    t (chromatique) -> 788.5-Méga-Tokopisco totem (glace) - shiny.png
+    Signification : 
+
+Ligne 1477 | 832+1 | Bouquetagne | colonne D : « e » | colonne C : « * »
+    nom (illustration principale) -> 832.2-Bouquetagne (plante).png
+    e (classique) -> (nom de fichier non lu)
+    Signification : 
+
+Ligne 1488 | 841 | Pomdrapi | colonne D : « dm » | colonne C : « *da »
+    nom (illustration principale) -> 841.2-Pomdrapi femelle (dragon.spectre).png
+    d (classique) -> 841.0-Pomdrapi défense (dragon.spectre).png
+    d (chromatique) -> 841.1-Pomdrapi défense (dragon.spectre) - shiny.png
+    Signification : 
+
+Ligne 1503 | 849 | Salarsen | colonne D : « j » | colonne C : « *j »
+    nom (illustration principale) -> 849.0-Salarsen bleu (eau.électrique).png
+    j (classique) -> 849.4-Salarsen jaune (eau.électrique).png
+    j (chromatique) -> 849.5-Salarsen jaune (eau.électrique) - shiny.png
+    Signification : 
+
+Ligne 1504 | M849 | Méga-Salarsen | colonne D : « j » | colonne C : « *j »
+    nom (illustration principale) -> 849.2-Salarsen bleu Gigamax (eau.électrique).png
+    j (classique) -> 849.6-Salarsen jaune Gigamax (eau.électrique).png
+    j (chromatique) -> 849.7-Salarsen jaune Gigamax (eau.électrique) - shiny.png
+    Signification : 
+
+Ligne 1534 | 875 | Bekaglaçon | colonne D : « ap » | colonne C : « *ap »
+    nom (illustration principale) -> 875.0-Bekaglaçon (eau).png
+    p (classique) -> 875.1-Bekaglaçon percé (eau).png
+    p (chromatique) -> 875.2-Bekaglaçon percé (eau) - shiny.png
+    Signification : 
+
+Ligne 1535 | M875 | Méga-Bekaglaçon | colonne D : « b » | colonne C : « *b »
+    nom (illustration principale) -> 875.2-Méga-Bekaglaçon (glace.dragon).png
+    b (classique) -> 875.3-Méga-Bekaglaçon brisé (glace.dragon).png
+    b (chromatique) -> 875.4-Méga-Bekaglaçon brisé (glace.dragon) - shiny.png
+    Signification : 
+
+Ligne 1558 | G888/889 | Zacian/Zamazenta Gigamax | colonne D : « (vide) » | colonne C : « EB »
+    nom (illustration principale) -> 888.2-Zacian Gigamax (combat.fée).png
+    E (chromatique) -> 888.3-Zacian Gigamax (combat.fée) - shiny.png
+    B (chromatique) -> 889.2-Zamazenta Gigamax (combat.fée) - shiny.png
+    Signification : 
+
+Ligne 1593 | 920H | Gambex héros | colonne D : « da » | colonne C : « *da »
+    nom (illustration principale) -> 920.0-Gambex évolution de jour (insecte.combat).png
+    d (classique) -> 920.2-Gambex évolution de jour déguisé (insecte.combat).png
+    d (chromatique) -> 920.3-Gambex évolution de jour déguisé (insecte.combat) - shiny.png
+    Signification : 
+
+Ligne 1634 | 935+1&697 | Dominatyrex | colonne D : « (vide) » | colonne C : « CR* »
+    nom (illustration principale) -> 936.4+697.01-Dominatyrex (feu.dragon).png
+    C (chromatique) -> 936.5+697.01-Dominatyrex (feu.dragon) - Charbambin shiny.png
+    R (chromatique) -> 936.4+697.02-Dominatyrex (feu.dragon) - Rexilius shiny.png
+    Signification : 
+
+Ligne 1635 | 935+1&078 | Cavalypse | colonne D : « (vide) » | colonne C : « CT* »
+    nom (illustration principale) -> 937.5+078.12-Cavalypse (spectre.acier).png
+    C (chromatique) -> 937.6+078.12-Cavalypse (spectre.acier) - Charbambin shiny.png
+    T (chromatique) -> 937.5+078.13-Cavalypse (spectre.acier) - Trépa shiny.png
+    Signification : 
+
+Ligne 1636 | 935+1&282 | Volkyrie | colonne D : « (vide) » | colonne C : « CG* »
+    nom (illustration principale) -> 936.6+282.6-Volkyrie (feu.acier).png
+    C (chromatique) -> 936.7+282.6-Volkyrie (feu.acier) - Charbambin shiny.png
+    G (chromatique) -> 936.6+282.7-Volkyrie (feu.acier) - Gardevoir shiny.png
+    Signification : 
+
+Ligne 1644 | 935+1&615 | Valcryo | colonne D : « (vide) » | colonne C : « CH* »
+    nom (illustration principale) -> 937.18+615.0-Valcryo (glace.feu).png
+    C (chromatique) -> 937.19+615.0-Valcryo (glace.feu) - Charbambin shiny.png
+    H (chromatique) -> 937.18+615.1-Valcryo (glace.feu) - Hexagel shiny.png
+    Signification : 
+
+Ligne 1683 | 964 | Superdofin | colonne D : « v » | colonne C : « *v »
+    nom (illustration principale) -> 964.0-Superdofin (eau.ténèbres).png
+    v (classique) -> 964.2-Superdofin attaquant (eau.ténèbres).png
+    v (chromatique) -> 964.3-Superdofin attaquant (eau.ténèbres) - shiny.png
+    Signification : 
+
+Ligne 1757 | 1017 | Ogerpon ténèbres | colonne D : « v » | colonne C : « * »
+    nom (illustration principale) -> 1017.1-Ogerpon ténèbres (plante.ténèbres).png
+    v (classique) -> 1017.0-Ogerpon (plante.ténèbres).png
+    Signification : 
+
+Ligne 1775 | 1025 | Pêchaminus | colonne D : « p » | colonne C : « *p »
+    nom (illustration principale) -> 1025.0-Pêchaminus (plante).png
+    p (classique) -> 1025.2-Pêchaminus pêche (plante).png
+    p (chromatique) -> 1025.3-Pêchaminus pêche (plante) - shiny.png
+    Signification : 
+
+Total : 32 Pokémon.
+
+LETTRES RENCONTRÉES ET LEUR SENS D'APRÈS LES NOMS DE FICHIERS (confirmé, avec les précisions du haut du fichier)
+  1 : apparence 1 (Lombre)  [Lombre]
+  2 : apparence 2 (Lombre)  [Lombre]
+  B : Zamazenta chromatique (bouclier ?)  [Zacian/Zamazenta Gigamax]
+  b : brillant (Galopa, Décolla), bleu (Bargantua), brisé (Méga-Bekaglaçon)  [Bargantua, Décolla, Galopa, Méga-Bekaglaçon]
+  C : Charbambin chromatique seul (fusions)  [Cavalypse, Dominatyrex, Valcryo, Volkyrie]
+  c : chargé (Altaria orageux)  [Altaria orageux]
+  d : défense (Pomdrapi), déguisé (Gambex héros)  [Gambex héros, Pomdrapi]
+  E : Zacian chromatique (épée ?)  [Zacian/Zamazenta Gigamax]
+  e : électrifié (Ectoplasma Gigamax) ; Bouquetagne : ?  [Bouquetagne, Ectoplasma Gigamax]
+  F : « all shiny » (Muplodocus de Sinnoh)  [Muplodocus de Sinnoh]
+  G : Gardevoir chromatique seul  [Volkyrie]
+  H : Hexagel chromatique seul  [Valcryo]
+  j : jaune (Salarsen, Méga-Salarsen)  [Méga-Salarsen, Salarsen]
+  n : nageant (Otarlette)  [Otarlette]
+  p : percé (Bekaglaçon), pêche (Pêchaminus)  [Bekaglaçon, Pêchaminus]
+  R : Rexilius chromatique seul  [Dominatyrex]
+  r : se reposant (Phyllali), info (Silvallié), fiche (Écaïd)  [Phyllali, Silvallié primordial, Écaïd]
+  s : scanner (Viridium)  [Viridium]
+  T : Trépa chromatique seul  [Cavalypse]
+  t : totem (Méga-Tokopisco) ; Métamorph : ?  [Méga-Tokopisco, Métamorph]
+  u : sans masque (Trépa)  [Trépa]
+  v : volant (Tropius mâle, Genesect) ; Superdofin : fichier « attaquant » ; Ogerpon ténèbres : fichier sans masque ?  [Genesect, Ogerpon ténèbres, Superdofin, Tropius mâle]
+
+ANOMALIES VUES AU PASSAGE (classeur)
+  - Corrigé dans le classeur le 24/12/2026 : « * » de Tropius mâle, de Méga-Harpaon et de Déflaisan Gigamax
+    (Déflaisan Gigamax a depuis son illustration chromatique dans le Pokédex du site).
+  - Corrigé dans le dossier Drive le 24/12/2026 : les deux fichiers « 132+445 » de Métamorph portaient le nom de Luxray ;
+    ils sont renommés Carchacrok (Luxray reste « 132+405 »).
+  - Packdeux (ligne 1785) : colonne C « *m » et colonne D « *f », chacune avec un seul lien (versions chromatiques mâle et femelle).
+  - Méga-Salarsen (ligne 1504) : les fichiers s'appellent « Salarsen … Gigamax ».
+
+COLONNE O (illustrations d'origine) : lettres autres que n, *, m, f, a
+  « a c » : Méga-Camérupt (ligne 663)
+  « a f a s » : Muplodocus de Sinnoh (ligne 1276)
+  « b a a » : Machoc (ligne 136), Machopeur (ligne 137), Mackogneur (ligne 138)
+  « f m u a » : Trépa (ligne 157)
+  « m 1 2 f » : Lombre (ligne 561)
+  « n a d a » : Gambex héros (ligne 1593)
+  « n b a » : Galopa (ligne 155)
+  « n e » : Ectoplasma Gigamax (ligne 205)
+  « n n m * h » : Verpom (ligne 1487)
+  « n n p » : Évoli de jour (ligne 307)
+  « n n v * » : Tropius mâle (ligne 734)
+  « n r » : Silvallié primordial (ligne 1392)
+  « n r * » : Phyllali (ligne 320)
+  « n s » : Forgerette de jour (ligne 1669), Forgella de nuit (ligne 1671), Forgelina de jour (ligne 1673)
+  « o a c » : Altaria orageux (ligne 686)
+  « s f » : Élekid (ligne 284), Élektek (ligne 285), Élekable (ligne 286)
+  « x i » : Spectrum glacé (ligne 197)
