@@ -215,6 +215,7 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
           <span className="avatar" aria-hidden="true">{user.displayName.slice(0, 1).toUpperCase()}</span>
           <strong>{user.displayName}</strong>
           <button type="button" onClick={() => setShowPokedex(true)}>Pokédex</button>
+          <a className="profile-link" href={`${import.meta.env.BASE_URL}peche-minijeu.html`}>Pêche</a>
           <button type="button" onClick={() => setPasswordOpen((open) => !open)}>Modifier le mot de passe</button>
           <button type="button" onClick={signOut}>Déconnexion</button>
         </div>

@@ -6,7 +6,6 @@ import { getTypeLabel, TypeIcon } from "./components/TypeIcon";
 import type { PokemonEntry } from "./types/pokemon";
 
 const pokedex = pokemonData as PokemonEntry[];
-const PAGE_SIZE = 40;
 const STAT_LABELS = ["PV", "Attaque", "Défense", "Att. spéciale", "Déf. spéciale", "Vitesse"];
 const MASTER_ONLY_HABITAT = /Ville que l'on crée\s*:\s*Hameau De Lait|Échange avec Crystal|Repère Team des Teams\s*:\s*Repère φ2 \(Phi-deux\)|Colonnes Lances?/i;
 const ENCOUNTER_METHODS = ["Hautes Herbes", "Visible", "De jour", "De nuit", "Dans l'eau"];
@@ -370,6 +369,13 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
     ),
     [categoryPokemon, masterView],
   );
+  const habitatPokemon = useMemo(
+    () => categoryPokemon.filter((pokemon) =>
+      (typeFilter === "all" || pokemon.types.includes(typeFilter))
+      && visibleHabitatEntries(pokemon, masterView).some((habitat) => habitat.zone === selectedHabitat),
+    ),
+    [categoryPokemon, typeFilter, masterView, selectedHabitat],
+  );
 
   const habitatSearchResults = useMemo(() => {
     const search = normalize(habitatQuery.trim());
@@ -389,10 +395,6 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
       habitats: habitatMatches };
   }, [habitatPokemon, habitatQuery, typeFilter, masterView, allHabitats, categoryPokemon]);
 
-  const habitatPokemon = categoryPokemon.filter((pokemon) =>
-    (typeFilter === "all" || pokemon.types.includes(typeFilter))
-    && visibleHabitatEntries(pokemon, masterView).some((habitat) => habitat.zone === selectedHabitat),
-  );
   const visibleItems = view === "habitats" && habitatQuery.trim()
     ? habitatSearchResults.pokemon
     : view === "habitats"
@@ -401,39 +403,41 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
 
   function changeCategory(value: Category) {
     setCategory(value);
-    setPage(0);
     setSelected(null);
   }
 
   function changeSearch(value: string) {
     setQuery(value);
-    setPage(0);
     setSelected(null);
   }
 
   function changeHabitatSearch(value: string) {
     setHabitatQuery(value);
-    // Reset selected habitat if it no longer matches
     const search = normalize(value.trim());
-    const matches = HABITAT_ZONE_ORDER.filter((zone) =>
-      zone === "Bourg Saint Fines-Herbes" || categoryPokemon.some((pokemon) => visibleHabitatEntries(pokemon, masterView).some((habitat) => habitat.zone === zone)),
-    ).filter((zone) => !search || normalize(zone).includes(search));
-    if (!matches.includes(selectedHabitat)) {
-      setSelectedHabitat(matches[0] ?? "");
+    // Keep the selected habitat while the search matches one of its Pokémon
+    const matchesSelectedHabitatPokemon = search !== "" && habitatPokemon.some((pokemon) =>
+      [pokemon.nameFr, pokemon.nameEn ?? "", pokemon.id, pokemon.sourceId]
+        .some((field) => normalize(field).includes(search)),
+    );
+    if (!matchesSelectedHabitatPokemon) {
+      // Reset selected habitat if it no longer matches
+      const matches = HABITAT_ZONE_ORDER.filter((zone) =>
+        zone === "Bourg Saint Fines-Herbes" || categoryPokemon.some((pokemon) => visibleHabitatEntries(pokemon, masterView).some((habitat) => habitat.zone === zone)),
+      ).filter((zone) => !search || normalize(zone).includes(search));
+      if (!matches.includes(selectedHabitat)) {
+        setSelectedHabitat(matches[0] ?? "");
+      }
     }
-    setPage(0);
     setSelected(null);
   }
 
   function changeView(value: View) {
     setView(value);
-    setPage(0);
     setSelected(null);
   }
 
   function changeType(value: string) {
     setTypeFilter(value);
-    setPage(0);
     setSelected(null);
   }
 
@@ -442,7 +446,6 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
     setMasterView(nextMasterView);
     if (!nextMasterView && category === "sinnoh") {
       setCategory("uneon");
-      setPage(0);
       setSelected(null);
     }
   }

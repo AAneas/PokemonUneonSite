@@ -2,6 +2,15 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import PokedexScreen from "./PokedexScreen";
 
+// The full Pokédex list renders well over a thousand buttons: page-wide
+// getByRole("button") queries are very slow in jsdom, so scope them.
+const tabs = () => within(screen.getByRole("navigation", { name: "Listes du Pokédex" }));
+const habitatList = () => within(screen.getByRole("region", { name: "Liste des habitats" }));
+const habitatPanel = () => within(screen.getByRole("region", { name: "Pokémon de l’habitat sélectionné" }));
+const selectHabitat = (name: string) => fireEvent.click(habitatList().getByRole("button", { name: new RegExp(name) }));
+// Match the French name only: some English names (Ho-Oh) are identical.
+const habitatPokemonRow = (name: string) => habitatPanel().queryByText(name, { selector: "strong" })?.closest("button") ?? null;
+
 describe("PokedexScreen", () => {
   it("searches Pokémon names and keeps habitat lookup in its own tab", () => {
     render(<PokedexScreen onBack={vi.fn()} />);
@@ -15,27 +24,41 @@ describe("PokedexScreen", () => {
     expect(screen.queryByText(/Échange avec Crystal/)).not.toBeInTheDocument();
     expect(screen.queryByText("Aucune")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Par habitat" }));
+    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
     expect(screen.getByRole("heading", { name: "Par habitat" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Choisir un habitat" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: /🏔️ Pente Nue/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^🏔️ Pente Nue \d+ Pokémon$/ })).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Rechercher un Pokémon ou un habitat" })).toBeInTheDocument();
+    expect(habitatList().getByRole("button", { name: /^🏔️ Pente Nue \d+ Pokémon$/ })).toBeInTheDocument();
+  });
+
+  it("searches Pokémon inside the selected habitat before filtering habitats", () => {
+    render(<PokedexScreen onBack={vi.fn()} />);
+    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
+    selectHabitat("Plaine Conscience");
+
+    const search = screen.getByRole("searchbox", { name: "Rechercher un Pokémon ou un habitat" });
+    fireEvent.change(search, { target: { value: "Roucool" } });
+    expect(screen.getByRole("heading", { name: "Plaine Conscience" })).toBeInTheDocument();
+    expect(habitatPokemonRow("Roucool")).toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: "Forêt" } });
+    expect(screen.getByRole("heading", { name: "Forêt Alizé" })).toBeInTheDocument();
+    expect(habitatList().getAllByRole("button").map((button) => button.textContent ?? ""))
+      .toEqual([expect.stringContaining("Forêt Alizé")]);
   });
 
   it("shows the Sinnoh subset and official-data notice only to a master", () => {
     const playerView = render(<PokedexScreen onBack={vi.fn()} />);
-    expect(screen.queryByRole("button", { name: /^Sinnoh/ })).not.toBeInTheDocument();
+    expect(tabs().queryByRole("button", { name: /^Sinnoh/ })).not.toBeInTheDocument();
     playerView.unmount();
 
     render(<PokedexScreen onBack={vi.fn()} isMaster />);
-    fireEvent.click(screen.getByRole("button", { name: /^Sinnoh/ }));
+    fireEvent.click(tabs().getByRole("button", { name: /^Sinnoh/ }));
     expect(screen.getByText("38 Pokémon")).toBeInTheDocument();
     expect(screen.queryByText("Carmadura de Sinnoh")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Pokémon officiels" }));
+    fireEvent.click(tabs().getByRole("button", { name: "Pokémon officiels" }));
     expect(screen.getByText(/ne figurent pas dans le classeur importé/)).toBeInTheDocument();
 
-    const navigation = within(screen.getByRole("navigation", { name: "Listes du Pokédex" }));
-    const labels = navigation.getAllByRole("button").map((button) => button.textContent ?? "");
+    const labels = tabs().getAllByRole("button").map((button) => button.textContent ?? "");
     expect(labels.findIndex((label) => label.startsWith("Pokémon officiels")))
       .toBeLessThan(labels.findIndex((label) => label.startsWith("Pokémon personnalisés")));
   });
@@ -49,14 +72,15 @@ describe("PokedexScreen", () => {
     expect(screen.getByText("Coin Plante-au-feu")).toBeInTheDocument();
     expect(screen.queryByText(/Route 1|Ville arène/)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Par habitat" }));
-    const options = screen.getAllByRole("option").map((option) => option.textContent ?? "");
-    expect(options.some((option) => /Route 1|Ville arène/.test(option))).toBe(false);
+    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
+    const habitats = habitatList().getAllByRole("button").map((button) => button.textContent ?? "");
+    expect(habitats.length).toBeGreaterThan(0);
+    expect(habitats.some((habitat) => /Route 1|Ville arène/.test(habitat))).toBe(false);
   });
 
   it("uses type logos in the filter and makes Mega Carmadura a custom Psy/Ghost form", () => {
     render(<PokedexScreen onBack={vi.fn()} isMaster />);
-    fireEvent.click(screen.getByRole("button", { name: /^Pokémon personnalisés/ }));
+    fireEvent.click(tabs().getByRole("button", { name: /^Pokémon personnalisés/ }));
     fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un Pokémon" }), { target: { value: "Méga-Carmadura" } });
     fireEvent.click(screen.getByRole("button", { name: /Méga-Carmadura/ }));
 
@@ -71,13 +95,10 @@ describe("PokedexScreen", () => {
 
   it("groups habitats by area and displays encounter methods", () => {
     render(<PokedexScreen onBack={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Par habitat" }));
+    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
+    selectHabitat("Coin Plante-au-feu");
 
-    const habitatSelect = screen.getByRole("combobox", { name: "Choisir un habitat" });
-    fireEvent.change(habitatSelect, { target: { value: "Coin Plante-au-feu" } });
-
-    const habitatPanel = screen.getByRole("region", { name: "Pokémon de l’habitat sélectionné" });
-    const germignon = within(habitatPanel).getByRole("button", { name: /Germignon/ });
+    const germignon = habitatPokemonRow("Germignon");
     expect(germignon).toHaveTextContent("Hautes Herbes");
     expect(germignon).toHaveTextContent("Visible");
     expect(germignon).toHaveTextContent("De jour");
@@ -95,20 +116,18 @@ describe("PokedexScreen", () => {
 
   it("hides Casino and post-game encounters from players but shows them to masters", () => {
     render(<PokedexScreen onBack={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Par habitat" }));
+    fireEvent.click(tabs().getByRole("button", { name: "Par habitat" }));
 
-    const habitatSelect = screen.getByRole("combobox", { name: "Choisir un habitat" });
-    const habitatPanel = screen.getByRole("region", { name: "Pokémon de l’habitat sélectionné" });
-    fireEvent.change(habitatSelect, { target: { value: "Métropole Igone" } });
-    expect(within(habitatPanel).queryByRole("button", { name: /Salamèche/ })).not.toBeInTheDocument();
+    selectHabitat("Métropole Igone");
+    expect(habitatPokemonRow("Salamèche")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Passer en vue Meneur" }));
-    expect(within(habitatPanel).getByRole("button", { name: /Salamèche/ })).toHaveTextContent("Casino");
-    fireEvent.change(habitatSelect, { target: { value: "Plaine Conscience" } });
-    expect(within(habitatPanel).getByRole("button", { name: /Ho-Oh/ })).toHaveTextContent("Après la fin du jeu");
+    fireEvent.click(screen.getByLabelText("Passer en vue Meneur"));
+    expect(habitatPokemonRow("Salamèche")).toHaveTextContent("Casino");
+    selectHabitat("Plaine Conscience");
+    expect(habitatPokemonRow("Ho-Oh")).toHaveTextContent("Après la fin du jeu");
 
-    fireEvent.click(screen.getByRole("button", { name: "Passer en vue Joueur" }));
-    expect(within(habitatPanel).queryByRole("button", { name: /Ho-Oh/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Passer en vue Joueur"));
+    expect(habitatPokemonRow("Ho-Oh")).not.toBeInTheDocument();
   });
 
   it("scales the longest stat bar to Cadavroc's maximum of 320", () => {
@@ -143,23 +162,25 @@ describe("PokedexScreen", () => {
 
   it("toggles the role preview and page theme", () => {
     const { container } = render(<PokedexScreen onBack={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Passer en vue Meneur" }));
-    expect(screen.getByRole("button", { name: /^Sinnoh/ })).toBeInTheDocument();
+    // Each toggle re-renders the visible list: use the small custom list to keep it fast.
+    fireEvent.click(tabs().getByRole("button", { name: /^Pokémon personnalisés/ }));
+    fireEvent.click(screen.getByLabelText("Passer en vue Meneur"));
+    expect(tabs().getByRole("button", { name: /^Sinnoh/ })).toBeInTheDocument();
 
-    const themeButton = screen.getByRole("button", { name: "Passer au thème sombre" });
+    const themeButton = screen.getByLabelText("Passer au thème sombre");
     expect(themeButton).toHaveTextContent("🔅");
     fireEvent.click(themeButton);
     expect(container.querySelector(".pokedex-page")).toHaveClass("theme-dark");
-    expect(screen.getByRole("button", { name: "Passer au thème clair" })).toHaveTextContent("🌛");
+    expect(screen.getByLabelText("Passer au thème clair")).toHaveTextContent("🌛");
 
-    fireEvent.click(screen.getByRole("button", { name: "Passer en vue Joueur" }));
-    expect(screen.queryByRole("button", { name: /^Sinnoh/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Passer en vue Joueur"));
+    expect(tabs().queryByRole("button", { name: /^Sinnoh/ })).not.toBeInTheDocument();
   });
 
   it("returns to the tables when requested", () => {
     const onBack = vi.fn();
     render(<PokedexScreen onBack={onBack} />);
-    fireEvent.click(screen.getByRole("button", { name: "Retour aux tables" }));
+    fireEvent.click(screen.getByText("Retour aux tables"));
     expect(onBack).toHaveBeenCalledOnce();
   });
 });
