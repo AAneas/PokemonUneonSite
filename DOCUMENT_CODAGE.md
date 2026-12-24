@@ -651,3 +651,86 @@ Avant toute implementation, je dois valider:
 7. Quelle priorité entre synchronisation temps réel et fonctionnement hors ligne?
 8. Quelle est la première fonction à coder après validation du document?
 9. Les règles des noms-valises et de génération automatiques sont-elles suffisamment définies pour une version initiale ou faut-il les concevoir après les Pokédex?
+
+
+
+
+// ne pas prendre en compte la suite :
+ajouter un bouton "📋" entre la saisie du code de la salle et le bouton rejoindre pour que le joueur puisse coller le code
+Pour le joueur, la touche W doit faire la même chose que Z et la flèche du haut, et A la même que Q et la flèche de gauche (sans que ce soit indiqué)
+remplacer "Démarrer la pêche" et "Arrêter la pêche" par des bouton play et stop en forme de triangle et carré
+enlever "un Pokémon" de "un Pokémon toutes les 15 s" pour avoir "toutes les 15 s" (pour toutes les durées)
+pour le meneur, avoir tous les boutons et sliders sur deux lignes, pas trois
+augmenter la taille en hauteur de la zone de jeu (section eau)
+
+
+
+
+
+
+
+
+
+la recherche de Pokémon (via "Rechercher un Pokémon ou un habitat") doit tout de même être parmi les Pokémon de l'habitat sélectionné
+fais en sorte que, quel que soit l'onglet, les listes aient la taille maximum entre la taille de la fiche Pokémon et la taille de la fenêtre (en hauteur) avec un scroll jusqu'au bout (pas par page comme jusqu'à présent) pour les listes avec un chargement d'image qui se fait lorsque l'image est visible ou non loin de la zone visible
+
+Pkmn -> Pk -> P -> sans nom -> sans précision
+
+enlever "Pokémon Uneon" de tout en haut
+
+Vue joueur : enlever "Grande ville :" avant "Métropole Igone"
+
+mettre un slider pour choisir la taille des vignette d'illustrations de Pokémon dans les listes
+
+mette séparateur " · " entre nom FR, nom ENG et identifiant, mais utiliser séparateur ", " entre conditions de l'habitat (jour, nuit, eau)
+
+Rendre visible les habitats "Colonnes Lance", "Échanges Crystal", "Repère φ2", "Casino" et "Hameau de Lait" aux meneurs (uniquement) dans la table de gauche de l'onglet "Par habitat", selon les données de l'onglet 📕Pokédex de Unean_Pokemon.xlsx
+
+Mettre lillustration à droite des premières informations de la fiche du Pokémon, et les boutons (chromatique et attaquant) sous l'illustration 
+
+lors des sélections de types pour filtre, on peut en sélectionner plusieurs, il faut cliquer dessus pour les sélectionner et désélectionner, "Tous les types" devient "Tous" lorsqu'ils ne sont pas tous sélectionnés, et "Aucun" lorsqu'ils le sont
+
+pour les cadres de fiche et ligne de Pokémon, lui donner la couleur du type selon la couleur du fond de l'image correspondant au type, bicolore si double-type : coin haut gauche pour le premier type, dégradé jusqu'au coin bas droite pour le deuxième type
+
+ajouter un bouton "mode spoiler : [cachés]/[affichés]" : si "cachés", ne pas voir les images dans la ligne (mais les garder affichés ans la fiche), ne pas afficher les Méga- et Gigamax
+
+mettre un logo https://drive.google.com/file/d/1F5_yMjzVd9wQc7L0bdTqoHwOYXL_E57X à gauche du nom français du Pokémon qui sera grisé par défaut, mais une fois cliqué par l'utilisateur, sera de la bonne couleur, puis sera sauvegardé comme tel, cela comptera comme "Pokémon capturé" et il pourra filtrer la liste des Pokémon par Pokémon capturé
+
+mettre un bouton permettant de choisir la couleur du site parmi cette palette : rouge pâle (défaut), rouge vif, rouge bordeaux, rose bonbon, rose fuchsia vif, violet, mauve, bleu foncé, cyan, vert, jaune, orange, marron, blanc, noir, gris, arc-en-ciel, et un bouton de personnalisation qui ouvre un sélecteur de teinte RVB complet
+une fois choisi la couleur et le thème sombre/clair sont sauvegardés pour cet utilisateur
+
+ajouter un écran de logs listant toute action et message d'erreur pour savoir ce qui crash et mène à un bug
+
+si l'utilisateur n'a aucune table où il est meneur, le mettre en vue Joueur dans le Pokédex et lui cacher le bouton "Vue Meneur/Joueur"
+
+ajouter bouton ♂️/♀️ pour les Pokémon ayant une illustration mâle/femelle (souvent noté m et f dans l'onglet 📕Pokédex de Unean_Pokemon.xlsx, colonne D pour la couleur classique et colonne C pour la couleur chromatique, donc la colonne E contient le sexe inverse à m mâle ou f femelle s'il est présent ; c'est aussi noté dans le nom du fichier d'illustration google drive) permettant de passer d'une illustration à l'autre (même règle de chromatique que pour l'illustration "attaquant") comme par exemple pour U1 Bulbizarre
+
+dans la fiche du Pokémon, cliquer sur le nom du Pokémon mène dans un nouvel onglet à son illustration d'origine, qui est stockée dans la colonne O de l'onglet 📕Pokédex de Unean_Pokemon.xlsx, selon celle affichée (n = normal ; * = chromatique ; m = mâle ; f = femelle ; a = attaquant)
+
+dans la recherche de Pokémon, lorsqu'on écrit un 0 au début d'un code, par exemple 011, ça affiche aussi les codes qui commencent par ce qui suit le 0, afin d'afficher 11 et 111 mais pas 211, U311, etc
+
+si tu as un doute sur quoi que ce soit, demande-moi sous forme de formulaire
+
+(talents Malosse)
+enlever " ?" des URL de talents
+(pokémon attaquants chromatiques)
+mieux interprêter les "De jour/nuit/ Dans l'eau :" car reste de la liste et à mettre après le nom du lieu (de jour/nuit)
+
+Fusionner onglets "Par habitat" en ajoutant "Uneon" en zone qui englobe la région, idem Sinnoh, officiels, personnalisés
+
+(parfois "Par habitat" ne fonctionne pas bien quand on revient sur l'onglet)
+
+pour les habitats de Latios et Latias, remplacer "Partout sauf Repère des Teams et Fondation Æther (unique)" par "Parcourt Uneon"
+
+
+
+
+
+
+
+
+ensuite :
+Récupérer les informations des Pokémon officiels https://www.pokepedia.fr/Liste_des_Pok%C3%A9mon_dans_l%27ordre_du_Pok%C3%A9dex_National en commençant par Élekid, Lapyro, Caninos, Zorua, Flamiaou, Brindibou, Mimiqui, Bulbizarre, Héricendre, Chartor et leur lignées évolutives (uniquement celles demandées dans le document a_coder.pdf : de "ID (Vrai N°), identifiant du Pokémon" sans ajouter U devant l'identifiant" à "Les autres données à importer des Pokémon en s’inspirant des officiels via internet sont Taille (à convertir en centimètres), Masse (nommée Poids sur certains sites, mais utiliser le mot “Masse” dans le projet, à convertir en grammes) (ne pas stocker les variations de Taille et Masse), Groupes d'Œuf, Ratio Sexe, Taux de capture, un booléen “Légendaire” qui est vrai si le Pokémon est Légendaire ou Fabuleux ou Ultra-chimère ; puis ajouter une donnée “Direction” booléenne indiquant si l’illustration est tournée vers la droite qu'un meneur pourra cliquer pour inverser le sens ce qui le sauvegardera immédiatement en base de données, et ajouter une donnée Emoji à récupérer dans Protagonistes.xlsx et l’onglet 🎰Casino de Unean_Pokemon.xlsx puis compléter en interprétant par ce qu’est censé représenter le Pokémon pour compléter ceux qui n’ont pas déjà d’emoji associé") ; cliquer sur leur nom dans leur fiche mène à leur page Poképedia, par exemple pour Flamiaou officiel 0725 : https://www.pokepedia.fr/Flamiaou
+Utiliser ces informations pour compléter les informations des Pokémon autres que "officiels" : Ajouter au MJ les informations groupe d'oeuf, légendaire, etc
+
+mettre (capturés, battus, vus,) possédés, etc
