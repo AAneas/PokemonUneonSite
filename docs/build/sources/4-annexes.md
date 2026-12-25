@@ -732,6 +732,10 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | PNJ « Auto » en combat | Le site propose une capacité, et le meneur la valide d'un clic. |
 | Modifications simultanées | En cas de conflit entre un meneur et un joueur sur la même donnée, la version du meneur est gardée ; l'autre personne voit la valeur retenue. Hypothèse : entre deux personnes de même rôle, la dernière modification est gardée. |
 | Deux Balls sur le même sauvage au même tour | Le site signale le conflit au meneur, qui décide qui le capture. |
+| Supprimer mon compte | Dès la Brique 1, avec confirmation : supprime le compte, ses personnages et ses réglages. Hypothèse : ses messages (journal, propositions, commentaires) restent, signés « Compte supprimé ». |
+| Comptes inactifs | Jamais supprimés automatiquement. |
+| Export de ses données | En un clic, depuis ses réglages : personnages, Pokémon et réglages, en JSON ou en `.xlsx` au choix. L'export de table du meneur propose les mêmes deux formats. |
+| Table dont le créateur supprime son compte | Elle rejoint une liste de parties sans meneur, d'où un autre meneur peut la reprendre. |
 | Documentation | Commitée et poussée après chaque questionnaire, sans redemander. |
 | Dépôt et publication | Aucun dépôt distant enregistré, volontairement : on pousse par l'adresse directe `https://github.com/AAneas/PokemonUneonSite`, après avoir vérifié l'avance rapide. Un push sur `master` publie le site (5a7c5f0 poussé le 25/12/2026). |
 | Pokédex : illustrations | Réimporté : illustrations de l'Arcanin mâle Gigamax retrouvées, Compagnol de nuit chromatique et Méga-Créhelf chromatique corrigés ; 4 fichiers d'Ursaking de jour et de Méga-Ursaking de jour sans « .png » sur le Drive, à renommer. |
@@ -906,7 +910,7 @@ Un texte court, en petits caractères, est affiché en bas de la page de connexi
 - Un joueur de moins de 15 ans doit avoir l'accord d'un parent pour créer un compte (règle française).
 - Chacun peut demander la consultation, la correction ou la suppression de ses données, par la « Boîte à propositions » ou auprès d'un meneur, qui transmet à l'administrateur.
 
-**À décider plus tard** : bouton « Supprimer mon compte » et export de ses données en un clic ; suppression automatique des comptes inactifs (proposition : après 2 ans, avec un avertissement au meneur).
+**Décidé le 25/12/2026 (questionnaire 19)** : bouton « Supprimer mon compte », avec confirmation, dès la Brique 1 ; export de ses données en un clic, en JSON ou en `.xlsx` au choix, comme l'export de table du meneur ; aucune suppression automatique des comptes inactifs.
 
 <a id="m2-droits"></a>
 ## M.2 — Droits par rôle (pour le développement)
