@@ -603,8 +603,12 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Capture Styler : joueurs | Au début, seuls le lanceur et le meneur jouent, les autres regardent ; rejoindre la partie se débloque ensuite. |
 | Pêche : calcul | Chaque pêcheur calcule sa partie ; le serveur tire à l'avance les Pokémon et objets qui passent. |
 | Pêche : réglages | Leurre de poids 2 ; taux chromatique du site ; après la prise et le combat, retour à la zone de jeu ; pêcheurs illimités par point d'eau, chacun avec un hameçon de sa couleur (celle du site et du trait du Capstick) ; les lignes des autres pêcheurs sont transparentes, comme des fantômes, mais interagissent avec le reste. |
+| Capture Styler : réussite | Contrôle temporaire du Pokémon ; si le joueur décide ensuite de l'affronter, il garde le bonus de capture du Capstick. |
+| Capture Styler : difficulté | Proposée selon le Pokémon (niveau, rareté ; légendaire = boss), modifiable par le meneur avant de lancer. |
+| Pêche : difficulté | Valeurs par défaut selon la zone (difficulté 5, 1 Pokémon, 1 min), modifiables par le meneur. |
+| Pêche : éléments gardés | Boss (18 attaques selon le type, d'office à l'Épave Enture), objets au fond, limite de 7,4 appuis par seconde, et loupe-Pokédex qui affiche la fiche du Pokémon même s'il n'a jamais été rencontré. |
 
-**Restent ouverts** : ce que rapporte la réussite du Capture Styler (bonus de capture proposé : +5, +10…), la difficulté et le nombre de Pokémon de la pêche, la loupe-Pokédex et le boss de la pêche, et les questions des rapports qui ne figurent pas ci-dessus.
+Les autres questions des rapports de `docs/lectures/` sont secondaires ; leur réponse par défaut s'applique tant que tu ne la changes pas.
 
 <a id="annexe-j"></a>
 # Annexe J — Schéma des données
