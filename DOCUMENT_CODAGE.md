@@ -2768,7 +2768,10 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Objets tenus | Pour commencer, seuls les objets des colonnes A à I de l'onglet 🎁Objets du tableur sont codés. |
 | Multiplicateur « Bonus » | Gardé pour le meneur comme correction manuelle, en plus des effets automatiques. |
 | Ordre de la suite (questionnaire 28) | Après la slice 1 (capture) : le Smartphone. |
-| Smartphone : ordre des applications | Pokédex, mémo, dés, contacts, horloge, « contact » (lu comme l'application Contact Centre Ranger, à confirmer), scanner, carte, réseaux sociaux et appareil photo, puis PC et Centre Ranger. |
+| Smartphone : ordre des applications | Pokédex, mémo, dés, contacts, horloge, scanner, carte, réseaux sociaux et appareil photo, puis PC et Centre Ranger (avec l'application Contact Centre Ranger). |
+| Smartphone : mémo | Strictement privé : ni les autres joueurs ni le meneur ne le lisent. |
+| Smartphone : nouveaux contacts | Le meneur peut donner le contact d'un PNJ, et le joueur peut le demander (le meneur accepte ou refuse). |
+| Smartphone : horloge | Heure et jour du jeu de la table, avec la saison. |
 | Smartphone : Internet | Seulement des tutoriels générés par le site ; les informations de ville et d'actualité sont données par le meneur à l'oral, sans fonctionnalité dédiée. |
 | Smartphone : affichage | Fenêtre à droite par défaut ; un bouton la change en fenêtre flottante déplaçable. |
 | Première partie d'essai avec des joueurs | Dès que la fiche, la capture et le combat sont faits ; le reste se joue à l'oral. |
