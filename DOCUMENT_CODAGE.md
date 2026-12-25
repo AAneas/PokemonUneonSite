@@ -2270,10 +2270,10 @@ Les liens ci-dessous sont bien inscrits dans `a_coder.pdf`. Leur ouverture a ét
 
 ## D.1 Points restant à confirmer avant l'import définitif
 
-- Valider les neuf groupes d'identifiants dupliqués et la règle de préfixage U/S pour les lignes Uneon et Sinnoh.
-- Stellaire : tranché, c'est un vrai type, le 20e (annexe I.6, « Type Stellaire »). Reste à qualifier les cellules de type contenant plusieurs types ou une note explicative.
+- Identifiants dupliqués : corrigés dans le tableur ; le Pokédex réimporté (1 788 entrées) n'a plus aucun numéro en double (vérifié le 25/12/2026).
+- Stellaire : tranché, c'est un vrai type, le 20e (annexe I.6, « Type Stellaire »). Plus aucune cellule de type contenant plusieurs types ou une note dans le Pokédex réimporté (vérifié le 25/12/2026).
 - Compléter ou documenter les 16 BST absents et les deux BST atypiques (Motisma Glitch et Superdofin).
-- Réconcilier le compteur de monotypes : 317 lignes sans type secondaire observées contre 323 annoncées dans le résumé de la feuille.
+- Compteur de monotypes : écart ignoré, le compteur du résumé du tableur n'est pas fiable (décision de l'utilisateur, questionnaire 34).
 - Confirmer les cas d'évolution conditionnelle non réductibles à un niveau ou un objet, ainsi que les variations saisonnières/jour-nuit (question 5).
 - Fournir les documents Tutoriel, Mécaniques/Règles, Scenario, Pokemon_idees et le prototype HTML si leur contenu doit être intégré au cahier avant validation finale (fait : voir D.2).
 
@@ -2776,6 +2776,9 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Smartphone : affichage | Fenêtre à droite par défaut ; un bouton la change en fenêtre flottante déplaçable. |
 | Smartphone : réseaux sociaux | Les publications des PNJ (podcast, camarades, propositions de combat ou d'échange) sont écrites par le meneur ; le site lui en propose des générées, qu'il publie, modifie ou écarte. |
 | Smartphone : apparitions massives | Chaque jour de jeu, le site tire au sort une espèce et une zone ; le meneur valide ou change avant la notification. |
+| Emploi du temps : prochaine partie | Le meneur choisit un créneau commun : la date est annoncée à la table et ajoutée à l'export `.ics`. |
+| Carte de la région : positions | Toute la table voit les logos de ses personnages ; les PNJ ne s'affichent que si l'on coche une case. |
+| Appareil photo : V1 | Une fiche de photo seulement (lieu, Pokémon cadrés, critères du barème), sans image ; une image du terrain sera étudiée plus tard. |
 | Première partie d'essai avec des joueurs | Dès que la fiche, la capture et le combat sont faits ; le reste se joue à l'oral. |
 | Base Uneon : état (25/12/2026, soir) | Migration 0005 collée par l'utilisateur, sans sauvegarde préalable (base presque vide). Migration 0006 vérifiée par Claude : pas encore appliquée (`current_account` répond, `list_masterless_tables` est introuvable). Une sauvegarde sera faite avant de la coller. |
 | Brique 1 : état (25/12/2026) | Codée par la session de code, non commitée : migration `0006_pseudonymes_mots_de_passe_et_sessions.sql` (non appliquée), adaptateur par fonctions (`src/data/rpc.ts`, `SupabaseAdapter` et `LocalAdapter` aux mêmes méthodes), écrans de compte (`src/AccountScreens.tsx`), export JSON et `.xlsx` sans bibliothèque (`src/exportData.ts`, `src/xlsx.ts`). Contrôles annoncés : 407 tests et 2 en attente (Stellaire), 24 tests des migrations sur PGlite, build et budgets bons (89,7 Ko à l'entrée). Essai de bout en bout avec trois comptes dans un navigateur automatisé, contre une base en mémoire, jamais la vraie. Commit et push attendent l'accord de l'utilisateur. |
