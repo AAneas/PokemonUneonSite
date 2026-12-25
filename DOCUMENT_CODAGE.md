@@ -2722,6 +2722,10 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Surnom | Proposé à la capture, prérempli avec le seul nom de l'espèce (sans précision comme « de mer » ou « de jour ») ; modifiable ensuite depuis la fiche du Pokémon. Un surnom resté égal au nom de l'espèce suit l'évolution. |
 | Animation de capture | Comme dans les jeux : la Ball tombe et tremble de 1 à 3 fois selon la marge du jet, puis se ferme ou s'ouvre. |
 | Création d'un personnage : blocage | Chaque nouveau personnage bloque l'accès au reste tant que sa fiche n'est pas complète, y compris quand le joueur en a déjà d'autres. |
+| Jour de jeu | Le meneur l'avance ; le site le propose seulement, sans s'imposer (comme pour l'horloge, voir « Déroulement et horloge »). Centre Ranger, statuts, œufs et baies suivent ce jour. |
+| Plusieurs personnages : partage | Rien n'est partagé entre les personnages d'un même joueur (PC, sac, PtdR) ; tout joueur peut échanger Pokémon et objets avec tout joueur de sa table. |
+| Évolution : déclenchement | Le meneur la déclenche ; le site la suggère sans s'imposer (lumière du Capstick). |
+| Montée de niveau (bouton) | Le joueur et le meneur y ont droit ; le journal garde la trace de chaque montée. |
 | Documentation | Commitée et poussée après chaque questionnaire, sans redemander. |
 | Dépôt et publication | Aucun dépôt distant enregistré, volontairement : on pousse par l'adresse directe `https://github.com/AAneas/PokemonUneonSite`, après avoir vérifié l'avance rapide. Un push sur `master` publie le site (5a7c5f0 poussé le 25/12/2026). |
 | Pokédex : illustrations | Réimporté : illustrations de l'Arcanin mâle Gigamax retrouvées, Compagnol de nuit chromatique et Méga-Créhelf chromatique corrigés ; 4 fichiers d'Ursaking de jour et de Méga-Ursaking de jour sans « .png » sur le Drive, à renommer. |
