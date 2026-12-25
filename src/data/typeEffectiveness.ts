@@ -46,6 +46,32 @@ const EFFECTS: Record<string, AttackEffect> = {
   Fée: { superEffective: ["Combat", "Dragon", "Ténèbres"], resisted: ["Feu", "Poison", "Acier"] },
 };
 
+/**
+ * The nineteenth type of the project. It is not in the eighteen above: the Pokédex names it "Inconnu" to players.
+ * Workbook, 💥Combats, N1:P157: it hits each of the eighteen types twice as hard and takes half from each.
+ */
+export const DIVINE_TYPE = "Divin";
+
+/**
+ * What an attack of a type does to a Pokémon of one type: 0, 0.5, 1 or 2 (workbook, 💥Combats, N1:P157).
+ * A type the table does not hold ("Stellaire", a type left empty) gives and takes 1.
+ */
+export function typeMultiplier(attackingType: string, defendingType: string): number {
+  if (attackingType === DIVINE_TYPE) return defendingType in EFFECTS ? 2 : 1;
+  const effect = EFFECTS[attackingType];
+  if (!effect) return 1;
+  if (defendingType === DIVINE_TYPE) return 0.5;
+  if (effect.ineffective?.includes(defendingType)) return 0;
+  if (effect.superEffective?.includes(defendingType)) return 2;
+  if (effect.resisted?.includes(defendingType)) return 0.5;
+  return 1;
+}
+
+/** The same against every type of a Pokémon: 0, 0.25, 0.5, 1, 2 or 4 with two types. */
+export function typeMultiplierAgainst(attackingType: string, defendingTypes: readonly string[]): number {
+  return defendingTypes.reduce((result, defendingType) => result * typeMultiplier(attackingType, defendingType), 1);
+}
+
 export interface TypeMatchup {
   type: string;
   multiplier: number;

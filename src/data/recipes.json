@@ -1,0 +1,181 @@
+[
+ {
+  "result": "Potion",
+  "options": [
+   [
+    {"item": "Baie Oran", "quantity": 1}
+   ]
+  ]
+ },
+ {
+  "result": "Super Potion",
+  "options": [
+   [
+    {"item": "Baie Oran", "quantity": 1},
+    {"item": "Baie Citrus", "quantity": 1}
+   ],
+   [
+    {"item": "Potion", "quantity": 1},
+    {"item": "Baie Citrus", "quantity": 1}
+   ]
+  ]
+ },
+ {
+  "result": "Hyper Potion",
+  "options": [
+   [
+    {"item": "Super Potion", "quantity": 4}
+   ]
+  ]
+ },
+ {
+  "result": "Guérison",
+  "options": [
+   [
+    {"item": "Hyper Potion", "quantity": 3}
+   ]
+  ]
+ },
+ {
+  "result": "Rappel",
+  "options": [
+   [
+    {"item": "Guérison", "quantity": 1}
+   ]
+  ]
+ },
+ {
+  "result": "Rappel Max",
+  "options": [
+   [
+    {"item": "Rappel", "quantity": 2}
+   ]
+  ]
+ },
+ {
+  "result": "Repousse",
+  "options": [
+   [
+    {"item": "Engrais", "quantity": 1}
+   ]
+  ]
+ },
+ {
+  "result": "Miel",
+  "options": [
+   [
+    {"item": "Baie Nanab", "quantity": 1}
+   ]
+  ],
+  "note": "Recette indisponible dans l'atelier du Regroupement Chantier"
+ },
+ {
+  "result": "Poké Ball",
+  "options": [
+   [
+    {"item": "Baie Fraive", "quantity": 1}
+   ],
+   [
+    {"item": "Baie Ceriz", "quantity": 1}
+   ]
+  ]
+ },
+ {
+  "result": "Super Ball",
+  "options": [
+   [
+    {"item": "Baie Citrus", "quantity": 1}
+   ],
+   [
+    {"item": "Super Potion", "quantity": 1}
+   ],
+   [
+    {"item": "Épice bonus", "quantity": 1}
+   ]
+  ]
+ },
+ {
+  "result": "Hyper Ball",
+  "options": [
+   [
+    {"item": "Baie Prine", "quantity": 1}
+   ],
+   [
+    {"item": "Hyper Potion", "quantity": 1}
+   ],
+   [
+    {"item": "Rappel", "quantity": 1}
+   ],
+   [
+    {"item": "Super Bonbon", "quantity": 1}
+   ]
+  ]
+ },
+ {
+  "result": "Faiblo Ball",
+  "options": [
+   [
+    {"item": "Baie Nanab", "quantity": 1}
+   ],
+   [
+    {"item": "Repousse", "quantity": 1}
+   ],
+   [
+    {"item": "Petit Champignon", "quantity": 1}
+   ]
+  ]
+ },
+ {
+  "result": "Soin Ball",
+  "options": [
+   [
+    {"item": "Baie Oran", "quantity": 1}
+   ],
+   [
+    {"item": "Potion", "quantity": 1}
+   ],
+   [
+    {"item": "Miel", "quantity": 1}
+   ]
+  ]
+ },
+ {
+  "result": "Filet Ball",
+  "options": [
+   [
+    {"item": "Engrais", "quantity": 1}
+   ],
+   [
+    {"item": "Leurre", "quantity": 1}
+   ]
+  ]
+ },
+ {
+  "result": "Chrono Ball",
+  "options": [
+   [
+    {"item": "Lait Meumeu", "quantity": 1}
+   ]
+  ]
+ },
+ {
+  "result": "Rapide Ball",
+  "options": [
+   [
+    {"item": "Guérison", "quantity": 1}
+   ],
+   [
+    {"item": "Rappel Max", "quantity": 1}
+   ]
+  ]
+ },
+ {
+  "result": "Leurre d'un type",
+  "options": [
+   [
+    {"item": "Badge du type correspondant", "quantity": 1}
+   ]
+  ],
+  "note": "le temps d'une partie de pêche ; cela ne consomme pas le badge mais il ne pourra pas être utilisé lors de ce combat pour Téracristallisation"
+ }
+]

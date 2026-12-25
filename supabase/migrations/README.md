@@ -7,3 +7,4 @@ Chaque changement de la base est un fichier numéroté ici, appliqué dans l'ord
 - `0001_schema_initial.sql` est la base telle qu'elle était le 25/12/2026 ; une base qui existe déjà l'a ; il ne se rejoue pas (à n'appliquer qu'à une base vide).
 - `../schema.sql` reste la base complète, pour installer une base neuve en une fois : tout ajout ici y est aussi recopié.
 - Avant chaque migration, faire une sauvegarde (`supabase db dump`), à ne jamais mettre dans ce dépôt public.
+- `0005_connexion_par_pseudonyme.sql` remplace Supabase Auth par des comptes tenus dans la base (pseudonyme, mot de passe haché, sessions) et ferme tout accès direct aux tables : le site ne passe plus que par des fonctions qui reçoivent le jeton de session. `../schema.sql` n'est pas encore refait : d'ici là, une base neuve s'installe en appliquant 0001 à 0005 dans l'ordre.

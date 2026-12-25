@@ -1,0 +1,80 @@
+"""Lit les onglets « Drops V1 », « Drops R1 »… du classeur : l'objet qu'un Pokémon sauvage lâche quand il est battu
+ou capturé, tiré au dé parmi la liste de sa zone. Écrit src/data/drops.json.
+
+    python -I -X utf8 scripts/import_drops.py --workbook <export.xlsx>
+
+Le classeur n'est jamais modifié. Pour chaque zone : la taille du dé (cellule D1), puis une ligne par objet avec la
+plage du dé (colonnes A et B), l'emoji (C) et le nom français (D). Le reste rappelle l'onglet 🎁Objets.
+"""
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+from openpyxl import load_workbook
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+FIRST_ROW = 5
+
+
+def whole(value):
+    return int(value) if isinstance(value, (int, float)) and float(value).is_integer() else None
+
+
+def read_zone(sheet):
+    rows = list(sheet.iter_rows(values_only=True))
+    die = whole((list(rows[0]) + [None] * 4)[3])
+    entries, problems, expected = [], [], 1
+    for number, row in enumerate(rows[FIRST_ROW - 1:], FIRST_ROW):
+        cells = (list(row) + [None] * 4)[:4]
+        if not cells[3]:
+            continue
+        low, high = whole(cells[0]), whole(cells[1])
+        if low is None or high is None or high < low:
+            problems.append(f"ligne {number} : plage illisible pour « {cells[3]} »")
+            continue
+        if low != expected:
+            problems.append(f"ligne {number} : la plage commence à {low}, {expected} attendu")
+        expected = high + 1
+        entries.append({"min": low, "max": high, "emoji": (cells[2] or "").strip(), "item": str(cells[3]).strip()})
+    if die is None:
+        problems.append("taille du dé absente (cellule D1)")
+    elif entries and entries[-1]["max"] != die:
+        problems.append(f"le dé va jusqu'à {die}, la dernière plage s'arrête à {entries[-1]['max']}")
+    return {"die": die, "entries": entries}, problems
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--workbook", type=Path, default=PROJECT_ROOT / "Unean_Pokemon.xlsx")
+    parser.add_argument("--output", type=Path, default=PROJECT_ROOT / "src" / "data" / "drops.json")
+    args = parser.parse_args()
+
+    book = load_workbook(args.workbook, read_only=True, data_only=True)
+    zones, failed = {}, False
+    for sheet in book.worksheets:
+        match = re.fullmatch(r"Drops ([A-Z]+\d*)", sheet.title.strip())
+        if not match:
+            continue
+        zone, problems = read_zone(sheet)
+        zones[match[1]] = zone
+        print(f"{match[1]:4} dé de {zone['die']}, {len(zone['entries'])} objets")
+        for problem in problems:
+            failed = True
+            print(f"  ! {problem}")
+    lines = ["{"]
+    for index, (identifier, zone) in enumerate(zones.items()):
+        lines.append(f' {json.dumps(identifier)}: {{"die": {json.dumps(zone["die"])}, "entries": [')
+        lines += [f"  {json.dumps(entry, ensure_ascii=False)}{',' if position < len(zone['entries']) - 1 else ''}"
+                  for position, entry in enumerate(zone["entries"])]
+        lines.append(f" ]}}{',' if index < len(zones) - 1 else ''}")
+    lines.append("}")
+    args.output.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"{args.output} : {len(zones)} zones.")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

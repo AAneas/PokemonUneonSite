@@ -1,0 +1,364 @@
+[
+ {
+  "item": "Baie Nanab",
+  "pokemon": [
+   {"name": "Limonde de Uneon", "ids": ["U618"]}
+  ]
+ },
+ {
+  "item": "Baie Ceriz",
+  "pokemon": [
+   {"name": "Croquine de Uneon", "ids": ["U761"]},
+   {"name": "Ceribou", "ids": ["0420"]},
+   {"name": "Ceribou de Uneon", "ids": ["U420"]},
+   {"name": "Ceriflor", "ids": ["0421"]},
+   {"name": "Ceriflor de Uneon", "ids": ["U421"]},
+   {"name": "Verpom", "ids": ["0840"]}
+  ]
+ },
+ {
+  "item": "Baies sauf Prine ou Citrus",
+  "pokemon": [
+   {"name": "Sapereau de Uneon", "ids": ["U659"]},
+   {"name": "Rongourmand", "ids": ["0819"]}
+  ]
+ },
+ {
+  "item": "Baies",
+  "pokemon": [
+   {"name": "Sapereau de Uneon", "ids": ["U659"], "condition": "sauf Baie Prine et Baie Citrus"},
+   {"name": "Excavarenne de Uneon", "ids": ["U660"]}
+  ]
+ },
+ {
+  "item": "Petit champignon",
+  "pokemon": [
+   {"name": "Trompignon", "ids": ["0590"]},
+   {"name": "Spododo", "ids": ["0755"]},
+   {"name": "Terracool", "ids": ["0948"]},
+   {"name": "Trompignon de Uneon", "ids": ["U590"]},
+   {"name": "Spododo de Uneon", "ids": ["U755"]},
+   {"name": "Balignon", "ids": ["0285"]},
+   {"name": "Balignon de Uneon", "ids": ["U285"]},
+   {"name": "Parasect", "ids": ["0047"]}
+  ]
+ },
+ {
+  "item": "Grand champignon",
+  "pokemon": [
+   {"name": "Gaulet", "ids": ["0591"]},
+   {"name": "Lampignon", "ids": ["0756"]},
+   {"name": "Fongus-Furie", "ids": ["0986"]},
+   {"name": "Terracruel", "ids": ["0949"]},
+   {"name": "Gaulet de Uneon", "ids": ["U591"]},
+   {"name": "Lampignon de Uneon", "ids": ["U756"]},
+   {"name": "Fongus-Furie de Uneon", "ids": ["U986"]},
+   {"name": "Parasect", "ids": ["0047"]}
+  ]
+ },
+ {
+  "item": "Perle",
+  "pokemon": [
+   {"name": "Crabicoque", "ids": ["0557"]},
+   {"name": "Coquiperle", "ids": ["0366"]},
+   {"name": "Coquiperle de Uneon", "ids": ["U366"]},
+   {"name": "Kokiyas", "ids": ["0090"]},
+   {"name": "Kokiyas de Uneon", "ids": ["U90M"]},
+   {"name": "Guérilande de Uneon", "ids": ["U764"]}
+  ]
+ },
+ {
+  "item": "Grande Perle",
+  "pokemon": [
+   {"name": "Crabaraque", "ids": ["0558"]},
+   {"name": "Crustabri", "ids": ["0091"]},
+   {"name": "Crustabri de Uneon", "ids": ["U91"]},
+   {"name": "Spoink", "ids": ["0325"]}
+  ]
+ },
+ {
+  "item": "Poké Ball ou autre selon coloris correspondant si chromatique",
+  "pokemon": [
+   {"name": "Trompignon", "ids": ["0590"]},
+   {"name": "Gaulet", "ids": ["0591"]},
+   {"name": "Trompignon de Uneon", "ids": ["U590"]},
+   {"name": "Gaulet de Uneon", "ids": ["U591"]},
+   {"name": "Limonde de Galar", "ids": ["0618Ga"]},
+   {"name": "Voltorbe", "ids": ["0100"]},
+   {"name": "Électrode", "ids": ["0101"]},
+   {"name": "Voltorbe de Hisui", "ids": ["0100H"]},
+   {"name": "Électrode de Uneon", "ids": ["U101m"]}
+  ]
+ },
+ {
+  "item": "Potion",
+  "pokemon": [
+   {"name": "Rémoraid de Uneon", "ids": ["U223"]},
+   {"name": "Miamiasme", "ids": ["0568"]},
+   {"name": "Miamiasme de Uneon", "ids": ["U568"]}
+  ]
+ },
+ {
+  "item": "Poussière d'Étoile",
+  "pokemon": [
+   {"name": "Mélo de Uneon", "ids": ["U173"]},
+   {"name": "Stari", "ids": ["0120"]},
+   {"name": "Stari de Uneon", "ids": ["U120"]},
+   {"name": "Teddiursa de Uneon", "ids": ["U216", "U216N"]},
+   {"name": "Amagara de Uneon", "ids": ["U698"]}
+  ]
+ },
+ {
+  "item": "Rappel Max ou Morceau d'Étoile",
+  "pokemon": [
+   {"name": "Staross", "ids": ["0121"]},
+   {"name": "Staross de Uneon", "ids": ["U121"]},
+   {"name": "Dragmara de Uneon", "ids": ["U699"]}
+  ]
+ },
+ {
+  "item": "Épice bonus",
+  "pokemon": [
+   {"name": "Pimito", "ids": ["0951"]},
+   {"name": "Scovilain", "ids": ["0952"]},
+   {"name": "Ceribou de Uneon", "ids": ["U420"]},
+   {"name": "Germignon de Uneon", "ids": ["U152"]}
+  ]
+ },
+ {
+  "item": "Miel",
+  "pokemon": [
+   {"name": "Apitrini", "ids": ["0415"]},
+   {"name": "Apitrini de Uneon", "ids": ["U415"]}
+  ]
+ },
+ {
+  "item": "Super Bonbon ou Bonbon [de zone]",
+  "pokemon": [
+   {"name": "Mordudor de Uneon", "ids": ["U999", "U999N"]}
+  ]
+ },
+ {
+  "item": "Pépite",
+  "pokemon": [
+   {"name": "Mordudor", "ids": ["0999"]},
+   {"name": "Léboulérou", "ids": ["0953"], "condition": "chromatique"},
+   {"name": "Tic de Uneon", "ids": ["U599"], "condition": "non chromatique"}
+  ]
+ },
+ {
+  "item": "Maxi Pépite",
+  "pokemon": [
+   {"name": "Gromago", "ids": ["1000"]},
+   {"name": "Clic de Uneon", "ids": ["U600"], "condition": "non chromatique"},
+   {"name": "Tutafeh", "ids": ["0562"]}
+  ]
+ },
+ {
+  "item": "Morceau de Comète",
+  "pokemon": [
+   {"name": "Météno", "ids": ["0774"]},
+   {"name": "Météno de Uneon", "ids": ["U774"]},
+   {"name": "Comèterreur", "ids": ["U774+1"]}
+  ]
+ },
+ {
+  "item": "Grand Os",
+  "pokemon": [
+   {"name": "Carapuce de Uneon", "ids": ["U7"]},
+   {"name": "Mimigal de Uneon", "ids": ["U167"]},
+   {"name": "Caratroc de Uneon", "ids": ["U213"]},
+   {"name": "Embrylex de Uneon", "ids": ["U246"]},
+   {"name": "Medhyèna mâle de Uneon", "ids": ["U261"], "condition": "mâle"},
+   {"name": "Grahyèna mâle de Uneon", "ids": ["U262"], "condition": "mâle"},
+   {"name": "Carvanha de Uneon", "ids": ["U318"]},
+   {"name": "Osselait", "ids": ["0104"]},
+   {"name": "Ossatueur", "ids": ["0105"]},
+   {"name": "Barpaud de Uneon", "ids": ["U349M"]},
+   {"name": "Vostourno de Uneon", "ids": ["U629"]},
+   {"name": "Vostourno", "ids": ["0629"]},
+   {"name": "Dodoala de Uneon", "ids": ["U775"]},
+   {"name": "Mimiqui de Uneon", "ids": ["U778"]},
+   {"name": "Attaqui", "ids": ["U778+1"]},
+   {"name": "Chochodile de Uneon", "ids": ["U909"]},
+   {"name": "Ossatueur d'Alola", "ids": ["0105A"]},
+   {"name": "Skelénox", "ids": ["0355"]}
+  ]
+ },
+ {
+  "item": "Sachet Senteur",
+  "pokemon": [
+   {"name": "Mimitoss", "ids": ["0048"]},
+   {"name": "Smogo", "ids": ["0109"]},
+   {"name": "Fluvetin", "ids": ["0682"]},
+   {"name": "Sucroquin", "ids": ["0684"]}
+  ]
+ },
+ {
+  "item": "Bloc de Tourbe",
+  "pokemon": [
+   {"name": "Azurill mâle de Uneon", "ids": ["U298m"]},
+   {"name": "Marill mâle de Uneon", "ids": ["U183m"]},
+   {"name": "Taupiqueur", "ids": ["0050"]},
+   {"name": "Taupiqueur d'Alola", "ids": ["0050A"]},
+   {"name": "Axoloto de Paldea", "ids": ["0194P"]},
+   {"name": "Hippopotas", "ids": ["0449"]},
+   {"name": "Bacabouh", "ids": ["0769"]},
+   {"name": "Trépassable", "ids": ["0770"]}
+  ]
+ },
+ {
+  "item": "Pierre Eau",
+  "pokemon": [
+   {"name": "Ptitard", "ids": ["0060"]},
+   {"name": "Ptitard de Uneon", "ids": ["U60"]}
+  ]
+ },
+ {
+  "item": "Roche Royale",
+  "pokemon": [
+   {"name": "Flagadoss de mer de Uneon", "ids": ["U80M"]}
+  ]
+ },
+ {
+  "item": "Peau Métal",
+  "pokemon": [
+   {"name": "Voltorbe de Uneon", "ids": ["U100m"]},
+   {"name": "Électrode de Uneon", "ids": ["U101m"]},
+   {"name": "Qwilfish de Uneon", "ids": ["U211"]},
+   {"name": "Grainipiot mâle de Uneon", "ids": ["U273m"]},
+   {"name": "Chuchmur de Uneon", "ids": ["U293"]},
+   {"name": "Hippopotas mâle de Uneon", "ids": ["U449m"]},
+   {"name": "Hexagel de Uneon", "ids": ["U615"]},
+   {"name": "Sepiatop de rivière de Uneon", "ids": ["U686R"]},
+   {"name": "Rozbouton de Uneon", "ids": ["U406"]},
+   {"name": "Archéomire", "ids": ["0436"]},
+   {"name": "Tic", "ids": ["0599"]},
+   {"name": "Escargaume", "ids": ["0616"]}
+  ]
+ },
+ {
+  "item": "Pierre Ovale",
+  "pokemon": [
+   {"name": "Armulys de Uneon", "ids": ["U266"]},
+   {"name": "Rondoudou", "ids": ["0039"]},
+   {"name": "Morphéo", "ids": ["0351"]},
+   {"name": "Togedemaru", "ids": ["0777"]}
+  ]
+ },
+ {
+  "item": "Pierre Glace",
+  "pokemon": [
+   {"name": "Bulbizarre de Uneon", "ids": ["U1"]},
+   {"name": "Doduo de Uneon", "ids": ["U84"]},
+   {"name": "Fouinette de Uneon", "ids": ["U161"]},
+   {"name": "Volcaropod de Uneon", "ids": ["U219"], "condition": "sous la grêle"},
+   {"name": "Bamdaim", "ids": ["U234-1"]},
+   {"name": "Embrylex de Sinnoh", "ids": ["S246"]},
+   {"name": "Ymphect de Sinnoh", "ids": ["S247"]},
+   {"name": "Gloupti de Uneon", "ids": ["U316"], "condition": "gelé"},
+   {"name": "Kraknoix de Uneon", "ids": ["U328"]},
+   {"name": "Tortipouss de Uneon", "ids": ["U387"]},
+   {"name": "Cheniti de Uneon", "ids": ["U412"]},
+   {"name": "Pachirisu de Uneon", "ids": ["U417"]},
+   {"name": "Hexagel", "ids": ["0615"]},
+   {"name": "Strassie de Uneon", "ids": ["U703"], "condition": "pas chromatique"},
+   {"name": "Mucuscule de Uneon", "ids": ["U704"]},
+   {"name": "Brindibou de Uneon", "ids": ["U722"]},
+   {"name": "Bacabouh de Uneon", "ids": ["U769S"]},
+   {"name": "Crèmy de Uneon", "ids": ["U868"]},
+   {"name": "Frissonille", "ids": ["0872"]},
+   {"name": "Frissonille de Uneon", "ids": ["U872"], "condition": "pas chromatique"},
+   {"name": "Selutin mâle de Uneon", "ids": ["U932m"]},
+   {"name": "Sabelette d'Alola", "ids": ["0027A"]},
+   {"name": "Sablaireau d'Alola", "ids": ["0028A"]},
+   {"name": "Darumarond de Galar", "ids": ["0554Ga"]},
+   {"name": "Sorbébé", "ids": ["0582"]},
+   {"name": "Grelaçon", "ids": ["0712"]}
+  ]
+ },
+ {
+  "item": "Pierre Nuit",
+  "pokemon": [
+   {"name": "Fantominus", "ids": ["0092"]},
+   {"name": "Fantominus de Uneon", "ids": ["U92"]},
+   {"name": "Cosmog", "ids": ["0789"]},
+   {"name": "Cosmog de Uneon", "ids": ["U789"]}
+  ]
+ },
+ {
+  "item": "Pierre Foudre",
+  "pokemon": [
+   {"name": "Têtampoule", "ids": ["0938"]},
+   {"name": "Têtampoule de Uneon", "ids": ["U938"]}
+  ]
+ },
+ {
+  "item": "Pierre Lune",
+  "pokemon": [
+   {"name": "Séléroc", "ids": ["0337"]},
+   {"name": "Séléroc de Uneon", "ids": ["U337"]},
+   {"name": "Munna de Uneon", "ids": ["U517"]}
+  ]
+ },
+ {
+  "item": "Pierre Feu",
+  "pokemon": [
+   {"name": "Solaroc", "ids": ["0338"]},
+   {"name": "Solaroc de Uneon", "ids": ["U338"]},
+   {"name": "Étourmi de Uneon", "ids": ["U396"]},
+   {"name": "Strassie de Uneon", "ids": ["U703"], "condition": "chromatique"},
+   {"name": "Mucuscule de Sinnoh", "ids": ["S704"]},
+   {"name": "Tournegrin femelle de Uneon", "ids": ["U191f"]},
+   {"name": "Darumarond", "ids": ["0554"]}
+  ]
+ },
+ {
+  "item": "Pierre Plante",
+  "pokemon": [
+   {"name": "Chétiflor", "ids": ["0069"]},
+   {"name": "Boustiflor", "ids": ["0070"]},
+   {"name": "Marcacrin de Uneon", "ids": ["U220"]},
+   {"name": "Gloupti de Uneon", "ids": ["U316"]},
+   {"name": "Sancoki Sud de Uneon", "ids": ["U422S"]},
+   {"name": "Tritonde de Uneon", "ids": ["U535"]},
+   {"name": "Mystherbe", "ids": ["0043"]},
+   {"name": "Mystherbe de Uneon", "ids": ["U43"]},
+   {"name": "Pitrouille de Uneon", "ids": ["U710"]},
+   {"name": "Guérilande", "ids": ["0764"]},
+   {"name": "Tournegrin", "ids": ["0191"]},
+   {"name": "Nénupiot", "ids": ["0270"]},
+   {"name": "Nénupiot de Uneon", "ids": ["U270"]},
+   {"name": "Rozbouton", "ids": ["0406"]},
+   {"name": "Cheniti cape Plante", "ids": ["0412"], "condition": "cape Plante"},
+   {"name": "Cheniselle cape Plante", "ids": ["0413"], "condition": "cape Plante"},
+   {"name": "Larveyette", "ids": ["0540"]},
+   {"name": "Couverdure", "ids": ["0541"]},
+   {"name": "Chlorobule", "ids": ["0548"]},
+   {"name": "Flabébé", "ids": ["0669"]},
+   {"name": "Floette", "ids": ["0670"]},
+   {"name": "Olivini", "ids": ["0928"]}
+  ]
+ },
+ {
+  "item": "Pierre [évolutive]",
+  "pokemon": [
+   {"name": "Sabelette de Uneon", "ids": ["U27"]},
+   {"name": "Racaillou de Uneon", "ids": ["U74"]},
+   {"name": "Racaillou d'Alola", "ids": ["0074A"]},
+   {"name": "Nodulithe", "ids": ["0524"]},
+   {"name": "Nodulithe de Uneon", "ids": ["U524"]},
+   {"name": "Rototaupe de Uneon", "ids": ["U529"]},
+   {"name": "Minotaupe de Uneon", "ids": ["U530"]},
+   {"name": "Darumarond de Uneon", "ids": ["U554"]},
+   {"name": "Charbi", "ids": ["0837"]},
+   {"name": "Charbi de Uneon", "ids": ["U837"]},
+   {"name": "Wagomine", "ids": ["0838"]},
+   {"name": "Wagomine de Uneon", "ids": ["U838"]},
+   {"name": "Dinolugon", "ids": ["U884-1"]},
+   {"name": "Ténéfix", "ids": ["0302"]},
+   {"name": "Strassie", "ids": ["0703"]},
+   {"name": "Selutin", "ids": ["0932"]}
+  ]
+ }
+]

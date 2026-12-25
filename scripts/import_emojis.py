@@ -883,12 +883,12 @@ INTERPRETES = {
     "1029": "🐶",  # Caloulou : loulou de Poméranie
     "1032": "🦎",  # Ogéko : gecko
     "S935+1&615": "❄️",  # Valcryo : glace
-    "S936F-dragardian": "🐲",  # Dragardien : dragon gardien
-    "S936F-dragardian-dragardiengigamax": "🐲",  # Dragardien Gigamax : comme Dragardien
-    "S936F-dragardian-megadragardien": "🐲",  # Méga-Dragardien : comme Dragardien
-    "S936F-ragnardent": "🌋",  # Ragnardent : bouclier brûlant
-    "S936F-ragnardent-megaragnardent": "🌋",  # Méga-Ragnardent : comme Ragnardent
-    "S936F-ragnardent-ragnardentgigamax": "🌋",  # Ragnardent Gigamax : comme Ragnardent
+    "S936D": "🐲",  # Dragardien : dragon gardien
+    "S936D-dragardiengigamax": "🐲",  # Dragardien Gigamax : comme Dragardien
+    "S936D-megadragardien": "🐲",  # Méga-Dragardien : comme Dragardien
+    "S936F": "🌋",  # Ragnardent : bouclier brûlant
+    "S936F-megaragnardent": "🌋",  # Méga-Ragnardent : comme Ragnardent
+    "S936F-ragnardentgigamax": "🌋",  # Ragnardent Gigamax : comme Ragnardent
     "S937E": "⚡",  # Voltecteur : casque électrique
     "S937E-megavoltecteur": "⚡",  # Méga-Voltecteur : comme Voltecteur
     "S937E-voltecteurgigamax": "⚡",  # Voltecteur Gigamax : comme Voltecteur
@@ -1044,7 +1044,7 @@ INTERPRETES = {
     "U967+1": "🏍️",  # Accélézard : lézard-moto
     "U97+1": "💭",  # Âmetrompeur : baku, mangeur de rêves
     "U973+1": "🦩",  # Flamenrouge : flamant rose
-    "U976-1": "🪚",  # Poissonneuse : poisson-tronçonneuse
+    "U976+1": "🪚",  # Poissonneuse : poisson-tronçonneuse
     "U97N": "🕸️",  # Âmetrappeur : attrape-rêves
     "U981F": "🦄",  # Nirikirin : qilin, licorne d'Asie
     "U981T": "🦒",  # Kirinirik : girafe (kirin)

@@ -1,0 +1,17 @@
+[
+ {"badge": "Piment", "types": ["Plante", "Eau", "Feu"]},
+ {"badge": "Fossile", "types": ["Roche"]},
+ {"badge": "Mineur", "types": ["Acier"]},
+ {"badge": "Boue", "types": ["Sol"]},
+ {"badge": "Poing", "types": ["Combat"]},
+ {"badge": "Draconique", "types": ["Vol"]},
+ {"badge": "Valkyrie", "types": ["Vol"]},
+ {"badge": "Pixie", "types": ["Fée"]},
+ {"badge": "Kunai", "types": ["Poison"]},
+ {"badge": "Cinéma", "types": ["Ténèbres"]},
+ {"badge": "Papillon", "types": ["Insecte"]},
+ {"badge": "Diadème", "types": ["Glace"]},
+ {"badge": "Microphone", "types": ["Électrique"]},
+ {"badge": "Masque", "types": ["Spectre", "Normal"]},
+ {"badge": "Pensées", "types": ["Psy"]}
+]

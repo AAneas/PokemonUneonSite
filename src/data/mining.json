@@ -1,0 +1,15 @@
+{
+ "roll": "d100",
+ "tiers": [
+  {"from": 1, "to": 1, "kind": "Pokémon", "items": ["Porygon", "Porygon2"], "note": "marqués * dans le PDF"},
+  {"from": 9, "to": 10, "kind": "Objet pour faire évoluer Charbambin", "items": ["Lance électrique", "Armure enflammée", "Casque kabuto", "Shuriken sombres"]},
+  {"from": 11, "to": 20, "kind": "Fossile", "items": ["Dôme", "Nautile", "Vieil Ambre", "Racine", "Griffe", "Crâne", "Armure", "Plume", "Plaque", "Mâchoire", "Nageoire", "Oiseau", "Aileron", "Poisson", "Dragon"], "note": "Revitalisé au laboratoire du musée en une demi-journée : Pokémon de Uneon à la Mine de Rien, officiel dans une mine de Sinnoh ; petite chance d'être mal ressuscité ; Tyranocif de Uneon peut y être ressuscité."},
+  {"from": 21, "to": 50, "kind": "Pierre évolutive", "items": ["Bloc de Tourbe", "Pierre Ovale", "Pierre Foudre", "Sachet Senteur", "Protecteur", "Joyau Psy", "Joyau Insecte", "Roche Royale", "Écaille Draco", "Pierre Aube", "Pierre Feu", "Pierre Eau", "Pierre Plante", "Pierre Éclat", "Pierre Glace", "Peau Métal", "Pierre Lune", "Pierre Nuit"]},
+  {"from": 51, "to": 60, "kind": "Trésor", "items": ["Morceau de Comète"]},
+  {"from": 61, "to": 70, "kind": "Trésor", "items": ["Maxi Pépite"]},
+  {"from": 71, "to": 80, "kind": "Trésor", "items": ["Pépite"]},
+  {"from": 81, "to": 90, "kind": "Trésor", "items": ["Morceau d'Étoile"]},
+  {"from": 91, "to": 100, "kind": "Trésor", "items": ["Os Rare"]}
+ ],
+ "lost": "Poussière d'Étoile"
+}

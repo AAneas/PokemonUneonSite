@@ -13,6 +13,7 @@ import type { Table, TableMembership } from "./types";
 import { endUserSession, startUserSession } from "./userData";
 
 const PokedexScreen = lazy(() => import("./PokedexScreen"));
+const CombatScreen = lazy(() => import("./CombatScreen"));
 const SuggestionsScreen = lazy(() => import("./SuggestionsScreen"));
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -153,7 +154,7 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
   // The table whose phobias are shown to its game master, if any.
   const [phobiasOf, setPhobiasOf] = useState<string | null>(null);
   // The page shown instead of the tables, if any.
-  const [page, setPage] = useState<"tables" | "pokedex">("tables");
+  const [page, setPage] = useState<"tables" | "pokedex" | "combat">("tables");
   // The "Boîte à propositions" opens over whatever page is shown.
   const suggestionsOpen = useSuggestionsOpen();
   // Once signed in, the site may send proposals for the user (another phobia to create).
@@ -336,6 +337,18 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
     );
   }
 
+  // The fight to try the rules: game masters only, as it shows the statistics of every Pokémon.
+  if (page === "combat" && isMaster) {
+    return (
+      <>
+        <Suspense fallback={<main className="loading">Chargement du combat…</main>}>
+          <CombatScreen onBack={() => setPage("tables")} />
+        </Suspense>
+        {suggestionsWindow}
+      </>
+    );
+  }
+
   return (
     <>
     <main className="dashboard">
@@ -350,6 +363,7 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
           {/* Emoji buttons: their name is in the tooltip, and read out by screen readers. */}
           <SiteControls journal={false} />
           <button type="button" aria-label="Pokédex" title="Pokédex" onClick={() => setPage("pokedex")}>📕</button>
+          {isMaster && <button type="button" aria-label="Combat (essai)" title="Combat (essai des règles, meneurs)" onClick={() => setPage("combat")}>⚔️</button>}
           <a className="profile-link" aria-label="Pêche" title="Pêche" href={`${import.meta.env.BASE_URL}peche-minijeu.html`}>🎣</a>
           {capstickOpen && <a className="profile-link" aria-label="Capstick" title="Capstick" href={`${import.meta.env.BASE_URL}capture-styler-autonome.html`}>🌀</a>}
           <JournalButton />

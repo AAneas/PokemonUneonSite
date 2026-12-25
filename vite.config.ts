@@ -68,5 +68,7 @@ export default defineConfig({
     testTimeout: 20_000,
     // Playwright specs run with `npm run test:e2e`, not vitest.
     exclude: [...configDefaults.exclude, "**/*.spec.ts"],
+    // The tests run on the local adapter, whatever the .env of the machine says: never on the real database.
+    env: { VITE_SUPABASE_URL: "", VITE_SUPABASE_ANON_KEY: "" },
   },
 });

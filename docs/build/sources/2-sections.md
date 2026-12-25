@@ -527,7 +527,7 @@ Utiliser un `localeKey` technique, jamais du texte français comme clé.
 **Création (écran bloquant tant que la fiche n'est pas complète)**
 
 - Le joueur choisit d'abord le groupe qu'il veut rejoindre, ou « En recherche de partie » (région Uneon uniquement, question 12).
-- Premier Pokémon : choisi dans le Pokédex du Smartphone parmi la liste de départ de `a_coder.pdf` (environ 400 formes, avec leurs types Uneon) ; un d1000 unique décide s'il est chromatique (777).
+- Premier Pokémon : choisi dans le Pokédex du Smartphone parmi la liste de départ du document « Scénario » (`src/data/starters.json`, avec leurs types Uneon) ; un d1000 unique décide s'il est chromatique (777).
 - Région du Pokémon (Uneon, Classique, Alola, Galar, Paldea, Hisui), surnom facultatif (sinon le nom de l'espèce, qui suit l'évolution), sexe.
 - Dresseur : nom, âge, taille, genre (facultatif, « indéterminé » par défaut), histoire et rencontre avec son Pokémon (facultatif), en indiquant sur la carte la zone de Uneon où ce Pokémon vit pour le groupe, ou sinon qu'il vient d'une région étrangère.
 - Illustration facultative : lien, copier-coller, fichier local, ou choix parmi les personnages du dossier « pouvant être pris par les protagonistes ».

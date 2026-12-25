@@ -823,7 +823,7 @@ describe("PokedexScreen", () => {
     render(<PokedexScreen onBack={vi.fn()} isMaster />);
     fireEvent.click(header().getByLabelText("Passer en vue Joueur"));
     // Latios and Latias roam the Hameau de Lait too.
-    const masterZones = { "Échanges Crystal": 1161, "Repère φ2": 635, Casino: 144, "Hameau de Lait": 912 };
+    const masterZones = { "Échanges Crystal": 1164, "Repère φ2": 635, Casino: 144, "Hameau de Lait": 912 };
     for (const zone of Object.keys(masterZones)) {
       expect(habitatList().queryByRole("button", { name: new RegExp(zone) })).not.toBeInTheDocument();
     }
@@ -1487,16 +1487,19 @@ describe("PokedexScreen", () => {
     expect(localStorage.getItem("pokemon-uneon:guest-settings")).toContain('"statsView":"radar"');
     fireEvent.click(within(container.querySelector<HTMLElement>(".pokemon-stats")!).getByRole("button", { name: "Afficher les statistiques en barres" }));
     expect(container.querySelector(".stats-radar")).toBeNull();
-  });
+    // Each change redraws the whole page: about fifteen seconds in jsdom, more on a busy machine.
+  }, 60_000);
 
   it("shows the artwork of the sheet large in the middle of the page, until Escape", () => {
-    render(<PokedexScreen onBack={vi.fn()} />);
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: /^Bulbizarre/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Agrandir l’illustration de Bulbizarre" }));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    // Looked for by their attributes: a search by role in the whole page, with its 1 400 rows, takes seconds each time.
+    fireEvent.click(container.querySelector<HTMLElement>('[aria-label="Agrandir l’illustration de Bulbizarre"]')!);
+    expect(container.querySelector('[role="dialog"]')).toHaveAttribute("aria-label", "Illustration de Bulbizarre");
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    // Opening and closing redraw the whole page twice: more than ten seconds in jsdom, twice that on a busy machine.
+  }, 60_000);
 
   it("shows, for exactly ten forms, the nine that are not drawn under the artwork", async () => {
     const { container } = render(<PokedexScreen onBack={vi.fn()} />);

@@ -29,7 +29,13 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # Supabase : avec ces deux secrets (Settings → Secrets and variables → Actions), le site publié enregistre
+      # dans Supabase ; sans eux, il continue d'enregistrer dans le navigateur. Ne les ajouter qu'une fois les
+      # migrations de supabase/migrations appliquées au projet.
       - run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
       # Budgets de poids (DOCUMENT_CODAGE.md, annexe M.5) : la publication s’arrête s’il en dépasse un.
       - run: npm run budget
       # Les pages HTML autonomes posées à la racine (Styler_index.html…)
