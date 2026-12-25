@@ -2806,6 +2806,10 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Plongée : trésors | Une série de trésors par jour de jeu et par joueur. |
 | Forêt Donjon Mystère : à plusieurs | Toute la table joue ensemble dans le même donjon, chaque joueur avec son Pokémon de plus haut niveau. |
 | Combat final : protagoniste | La table choisit le personnage qui mène Arceus ; les autres prêtent leurs Pokémon. |
+| Enquête : écriture | L'enquête du Scénario est préremplie ; le meneur peut la modifier ou en créer d'autres avec un éditeur. |
+| Film : après la projection | Gardé, revisionnable par la table et publiable sur le réseau social du jeu (PtdR). |
+| Tower Defense : à plusieurs | Coopératif : même carte et mêmes vagues ; chacun pose ses Pokémon et a sa propre réputation spectrale. |
+| Théâtre : scènes | Le site propose des scènes, avec une entrée libre au-dessus pour écrire la sienne. |
 | Première partie d'essai avec des joueurs | Dès que la fiche, la capture et le combat sont faits ; le reste se joue à l'oral. |
 | Base Uneon : état (25/12/2026, soir) | Migration 0005 collée par l'utilisateur, sans sauvegarde préalable (base presque vide). Migration 0006 vérifiée par Claude : pas encore appliquée (`current_account` répond, `list_masterless_tables` est introuvable). Une sauvegarde sera faite avant de la coller. |
 | Brique 1 : état (25/12/2026) | Codée par la session de code, non commitée : migration `0006_pseudonymes_mots_de_passe_et_sessions.sql` (non appliquée), adaptateur par fonctions (`src/data/rpc.ts`, `SupabaseAdapter` et `LocalAdapter` aux mêmes méthodes), écrans de compte (`src/AccountScreens.tsx`), export JSON et `.xlsx` sans bibliothèque (`src/exportData.ts`, `src/xlsx.ts`). Contrôles annoncés : 407 tests et 2 en attente (Stellaire), 24 tests des migrations sur PGlite, build et budgets bons (89,7 Ko à l'entrée). Essai de bout en bout avec trois comptes dans un navigateur automatisé, contre une base en mémoire, jamais la vraie. Commit et push attendent l'accord de l'utilisateur. |
