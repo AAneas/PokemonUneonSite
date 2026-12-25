@@ -2479,6 +2479,9 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| CT par Pokémon : source (questionnaire 61, 26/12) | Pour l'instant : le tableur https://docs.google.com/spreadsheets/d/1WL6CYZ-YaI2hnWD1RlunryJNahtgzs0Qiy3zv5S_UUY ; ensuite, un éditeur de moveset dans le site. |
+| Cartes de zone : moment du brouillon (questionnaire 61) | Avec le slice 1, seulement la ou les zones du slice 1. |
+| Essai de restauration : moment (questionnaire 61) | Après la mise en ligne de la fiche, avant d'inviter des joueurs. |
 | Import des capacités, questionnaire 60 (26/12) | H1 validée (évolutions et formes en colonne A apprennent le bloc). H4 validée (Triplattaque niveau 61 pour le Motisma de base). H5 validée (lecture des marques). H6 modifiée : les capacités d'évolution s'affichent avec les autres ; les capacités CT ne s'affichent pas avec les capacités du Pokémon, elles servent seulement à savoir s'il peut l'apprendre. Règle par défaut : un Pokémon qui peut apprendre une capacité peut aussi l'apprendre par CT ; la liste des CT propre à chaque Pokémon viendra plus tard. |
 | Précision | Jet de d100 : touche si le résultat est inférieur ou égal à la précision (× 1,1 avec une Loupe). |
 | Critique | Second jet, sur un d20 : 20 = critique (19 ou 20 avec une Griffe Rasoir), dégâts × 1,5. Le jet d'effet est un troisième jet. |
