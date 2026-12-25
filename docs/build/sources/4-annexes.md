@@ -717,6 +717,10 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Plusieurs personnages : partage | Rien n'est partagé entre les personnages d'un même joueur (PC, sac, PtdR) ; tout joueur peut échanger Pokémon et objets avec tout joueur de sa table. |
 | Évolution : déclenchement | Le meneur la déclenche ; le site la suggère sans s'imposer (lumière du Capstick). |
 | Montée de niveau (bouton) | Le joueur et le meneur y ont droit ; le journal garde la trace de chaque montée. |
+| Talent d'un Pokémon sauvage | Fixé par le meneur ; à défaut, tiré au hasard parmi les talents de l'espèce. |
+| Pokémon capturé : état | Il garde ses PV et son statut ; son objet tenu va dans le sac du dresseur. |
+| Suppression d'un personnage | Le joueur peut supprimer l'un de ses personnages, après confirmation ; c'est définitif, et ses Pokémon et objets disparaissent. |
+| Personnage actif | Le joueur peut changer de personnage actif à tout moment, sauf pendant un combat ou un mini-jeu. |
 | Documentation | Commitée et poussée après chaque questionnaire, sans redemander. |
 | Dépôt et publication | Aucun dépôt distant enregistré, volontairement : on pousse par l'adresse directe `https://github.com/AAneas/PokemonUneonSite`, après avoir vérifié l'avance rapide. Un push sur `master` publie le site (5a7c5f0 poussé le 25/12/2026). |
 | Pokédex : illustrations | Réimporté : illustrations de l'Arcanin mâle Gigamax retrouvées, Compagnol de nuit chromatique et Méga-Créhelf chromatique corrigés ; 4 fichiers d'Ursaking de jour et de Méga-Ursaking de jour sans « .png » sur le Drive, à renommer. |
