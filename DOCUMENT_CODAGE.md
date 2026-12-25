@@ -2767,6 +2767,9 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Talents | Tous codés, un par un. |
 | Objets tenus | Pour commencer, seuls les objets des colonnes A à I de l'onglet 🎁Objets du tableur sont codés. |
 | Multiplicateur « Bonus » | Gardé pour le meneur comme correction manuelle, en plus des effets automatiques. |
+| Ordre de la suite (questionnaire 28) | Après la slice 1 (capture) : le Smartphone. |
+| Première partie d'essai avec des joueurs | Dès que la fiche, la capture et le combat sont faits ; le reste se joue à l'oral. |
+| Base Uneon : état (25/12/2026, soir) | Migration 0005 collée par l'utilisateur, sans sauvegarde préalable (base presque vide). Migration 0006 vérifiée par Claude : pas encore appliquée (`current_account` répond, `list_masterless_tables` est introuvable). Une sauvegarde sera faite avant de la coller. |
 | Documentation | Commitée et poussée après chaque questionnaire, sans redemander. |
 | Dépôt et publication | Aucun dépôt distant enregistré, volontairement : on pousse par l'adresse directe `https://github.com/AAneas/PokemonUneonSite`, après avoir vérifié l'avance rapide. Un push sur `master` publie le site (5a7c5f0 poussé le 25/12/2026). |
 | Pokédex : illustrations | Réimporté : illustrations de l'Arcanin mâle Gigamax retrouvées, Compagnol de nuit chromatique et Méga-Créhelf chromatique corrigés ; 4 fichiers d'Ursaking de jour et de Méga-Ursaking de jour sans « .png » sur le Drive, à renommer. |
