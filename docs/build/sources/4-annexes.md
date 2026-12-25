@@ -1,0 +1,709 @@
+
+# Annexe A — Intégration des deux classeurs fournis
+
+Version de travail du 3 décembre 2026. Cette annexe complète le cahier existant à partir des copies effectivement jointes : `Unean_Pokemon.xlsx` et `Protagonistes(1).xlsx`. Elle ne remplace pas les documents de règles, le tutoriel ou le scénario qui restent cités dans `a_coder.pdf`.
+
+Contrôle des pièces : 31 onglets dans `Unean_Pokemon.xlsx` ; 40 onglets dans `Protagonistes(1).xlsx` ; 22 images déjà présentes dans le document Word initial, conservées dans cette version.
+
+## A.1 Inventaire du classeur Unean_Pokemon.xlsx
+
+| Onglet / groupe | Dimensions | Contenu constaté | Traitement recommandé |
+|---|---|---|---|
+| 📕Pokédex | 1781 × 15 | Référentiel des espèces/formes, types, talents, évolutions, milieux, habitats, BST et hyperliens d'illustration. | V1 : seul onglet à importer au départ. |
+| 🎁Objets | 132 × 18 | Objets, prix, effets, lieux d'obtention et ingrédients. Le PDF limite les champs métier aux colonnes A à G. | Passage suivant ; parser les recettes. |
+| 📊Stats | 7103 × 26 | Formule de statistiques par niveau et blocs de capacités apprenables/talents. | Après le Pokédex ; convertir en règles et learnsets. |
+| ❗Rencontres | 25 × 21 | Correspondance zones, sections, conditions de rencontre, niveaux et drops. | Après zones et référentiel Pokémon. |
+| 💥Combats | 157 × 16 | Calculs de dégâts/capture et matrice d'interaction des types. | Ne pas importer les formules brutes ; réimplémenter et tester (annexe A.6). |
+| 🌱Plantation | 24 × 5 | Journal des plantations par zone, baie, engrais et jour de jeu. | Activité ultérieure ; état partagé entre les groupes. |
+| 🎰Casino | 161 × 9 | Objets et Pokémon proposés au Casino, avec prix et effets. | Après validation de la monnaie du Casino (S42). |
+| Répartition Pokémon | 597 × 15 | Répartition et tirages calculés à partir des tables de zones. | Feuille de calcul dérivée ; ne pas importer telle quelle. |
+| Onglets de zones, Drops et Magasins | plusieurs onglets | Bourg Saint Fines-Herbes, Plaine Conscience, Coin Plante-au-feu, Forêt Alizé, Regroupement Chantier, Mine de rien, Métropole Igone, Cité Les Viseurs, Commune Hiver, ainsi que les onglets Drops/Magasin associés. | Importer plus tard comme données relationnelles par zone. |
+
+## A.2 Mapping du Pokédex
+
+La feuille 📕Pokédex contient 1754 lignes de données, des lignes 22 à 1781. Les 21 premières lignes sont des éléments indicatifs et statistiques, non des Pokémon à importer. Les colonnes B et O sont également indiquées comme non métier dans `a_coder.pdf`.
+
+| Colonne | Donnée | Règle d'import |
+|---|---|---|
+| A | Vrai N° / ID | Conserver l'identifiant source ; produire un identifiant technique stable et unique après qualification de la région/forme (S10). |
+| C | Illustration chromatique | Conserver l'hyperlien et le type de variante ; ne pas stocker le binaire dans PostgreSQL. |
+| D | Illustrations supplémentaires | Variantes attaquant, mâle/femelle ou autres ; stocker comme variantes d'asset. |
+| E–F | Nom français / anglais | Noms localisés ; les autres langues prévues sont à enrichir ultérieurement (S11). |
+| G–H | Type 1 / Type 2 | Valeurs du projet faisant autorité ; types possibles listés dans `a_coder.pdf`, dont Divin. |
+| I | Talent | Gérer le talent par défaut et le talent Starter lorsqu'il est mentionné. |
+| J | Évolution | Séparer niveau et objet évolutif ; conserver les cas spéciaux à qualifier (question 5). |
+| K | Milieu | Capacités de déplacement (nage, vol, vol difficile, etc.) en attributs explicites. |
+| L | Info | Description de Pokédex. |
+| M | Habitat | Indice d'habitat ; la relation détaillée de rencontre provient des onglets Rencontres/zones. |
+| N | BST | Six valeurs dans l'ordre PV, Attaque, Défense, Attaque spéciale, Défense spéciale, Vitesse. |
+
+Le modèle cible doit distinguer espèce, forme et individu possédé. Une forme de jour/nuit, saisonnière, régionale, Méga ou Gigamax ne doit pas être fusionnée dans l'espèce de base si elle possède un type, un BST, une illustration ou une évolution différente.
+
+Le PDF demande d'ajouter les préfixes U pour les Pokémon d'Uneon et S pour ceux de Sinnoh. Cette règle doit être appliquée après classification de la ligne ; le champ A brut ne suffit pas toujours à distinguer les variantes. Garder `source_id` et `canonical_id` séparés.
+
+## A.3 Types, statistiques et capacités
+
+La liste projet mentionnée dans `a_coder.pdf` comprend Acier, Combat, Dragon, Eau, Électrique, Fée, Feu, Glace, Insecte, Normal, Plante, Poison, Psy, Roche, Sol, Spectre, Ténèbres, Vol et Divin. Employer « Électrique » dans le projet ; ne pas remplacer les types personnalisés par les types officiels.
+
+Dans 📊Stats, les lignes 1 à 9 décrivent le calcul V1 des statistiques depuis les BST. La feuille illustre les formules suivantes (avec arrondi inférieur/FLOOR) :
+
+```text
+PV = floor((floor(2 × BST_PV × niveau / 100) + niveau + 10) × 1,23)
+Autre statistique = floor((floor(2 × BST × niveau / 100) + 5) × 1,27)
+```
+
+Ces coefficients et cette formule sont ceux du classeur du projet, pas une formule Pokémon officielle. Le PDF demande de conserver ce calcul en V1 et de reporter EV/IV à plus tard. Exemple vérifié : Gourmelet, BST 50/50/45/30/40/39, niveau 5 → 24/12/11/10/11/10.
+
+À partir de la ligne d'en-tête de 📊Stats, les données de capacités comprennent le Pokémon/talent auquel le bloc s'applique, le niveau d'apprentissage, le nom français, le type, la catégorie, la puissance, la précision et l'effet. Le PDF indique : si une capacité n'a pas de catégorie explicite, la traiter comme Statut ; si le type ou l'effet d'une capacité varie dans plusieurs lignes, retenir la dernière ligne pour cette capacité ; une capacité multi-coups doit gérer ses jets et effets coup par coup.
+
+Les colonnes d'aide/calcul de la feuille ne doivent pas être importées comme données de référence (voir l'avis en A.7). Les capacités réapprenables hors combat et les CT doivent être représentées séparément des quatre emplacements de capacités actives d'un Pokémon.
+
+## A.4 Objets, recettes, rencontres, drops et zones
+
+- 🎁Objets : importer les colonnes A à G seulement. A = emoji/illustration, B = nom français, C = nom anglais, D = prix en PtdR, E = effet, F = lieu d'obtention, G = ingrédients. Dans les recettes, « | » signifie OU, « + » signifie ET ; les quantités indiquent le nombre d'exemplaires.
+- Prix (tmp) : le PDF présente la formule indicative 400 + puissance × (puissance − 30), avec ajustement selon l'effet positif ou négatif. Ne pas figer ce calcul de prix sans validation (S28).
+<!--docx replace="• 🌱Plantation : A = zone"-->
+- 🌱Plantation : A = zone, B = baie (sans le préfixe « Baie »), C = engrais, D = jour de plantation (« J » + numéro de jour). Les plants sont partagés entre les groupes. Le PDF précise un maximum de trois baies par arbre, sauf Sitrus et Prine (deux), et demande de simuler les durées (S19).
+<!--/docx-->
+- ❗Rencontres : normaliser les plages de dé, l'ID du Pokémon, le niveau, la zone, la section/milieu et les conditions (visible, hautes herbes, eau, jour/nuit/saison). Les lignes de combats de dresseurs doivent être distinguées des rencontres sauvages.
+- Drops [IDZone] : convertir les plages de dé en tables de butin liées à une zone et à un événement de fin de combat.
+- Magasins [IDZone] : distinguer les lieux interactifs des objets vendus. Le séparateur de bloc est le marqueur M blanc en colonne A ; ne pas créer une table de base de données pour chaque panneau ou lieu décoratif.
+- 🎰Casino : les prix d'objets/Pokémon sont à simuler. Le document source laisse ouverte l'utilisation d'une monnaie séparée « jetons » ; aucune vente n'est prévue au Casino.
+- 💥Combats : les données décrivent niveau, statistique d'attaque, puissance, type, nombre de coups, bonus, météo, défense, double type et critique. La capture dépend du jet, des PV restants, de la Ball, du Capstick, du statut, du niveau et d'un bonus éventuel. Les Pokémon Légendaires/Fabuleux ne sont pas capturables avant l'amélioration finale du Capstick.
+
+## A.5 Contrôles de qualité détectés dans Unean_Pokemon.xlsx
+
+| Contrôle | Résultat observé | Action avant import |
+|---|---|---|
+| Lignes Pokémon | 1754 fiches (noms FR et EN renseignés dans toutes les lignes analysées). | Préserver chaque ligne ; vérifier formes et identifiants. |
+| Monotypes / multitypes | 317 lignes sans type secondaire et 1437 avec type secondaire ; le résumé de la feuille affiche 323 monotypes et 1 437 multitypes. | Écart de 6 entre le résumé et les lignes ; recalculer le compteur. |
+| IDs dupliqués | 9 groupes : 66, 67, 68, 463, M359F, M359T, 405, 937S, 936F | Résoudre les collisions sans écraser les formes ; conserver l'ID source. |
+| BST manquants | 16 lignes. | Compléter ou marquer explicitement comme non calculable. |
+| BST atypiques | 2 valeurs non conformes à six nombres séparés par des points-virgules. | Cas identifiés : Motisma Glitch (texte descriptif) et Superdofin (deux séquences de BST séparées par « / »). |
+| Valeurs de type hors liste | Psy/Glace/Feu/Électrique (2) ; (mêmes types mais avec les attaques et STAB de l'autre de la paire aussi) (2) ; Stellaire (3) | Confirmer si Stellaire et les valeurs composées/notes sont des types voulus ou des commentaires. |
+| Hyperliens d'illustration | 1 754 liens principaux en colonne E ; 1 752 en C ; 194 en D. | Tester les liens et conserver la variante/source ; prévoir un rapport de liens cassés. |
+| Formules et erreurs exportées | 0 cellule-formule ; 1 763 #N/A et 3 #REF! dans les valeurs calculées du fichier exporté. | Ne pas importer les erreurs ni dépendre des formules Google Sheets ; réécrire les règles en code et tester. |
+
+Les neuf groupes d'IDs dupliqués repérés sont 66, 67, 68, 463, M359F, M359T, 405, 937S et 936F. Plusieurs semblent correspondre à des variantes Sinnoh, Méga ou Gigamax, mais leur résolution doit suivre la règle d'identification du projet et non une déduction automatique.
+
+Les valeurs hors liste et les BST atypiques sont des anomalies à examiner, pas des corrections à effectuer silencieusement. L'import doit produire un rapport ligne par ligne et permettre une validation humaine.
+
+<!--docx before="Annexe B — Intégration du classeur Protagonistes(1).xlsx"-->
+## A.6 Formules de l'onglet 💥Combats (relues le 24/12/2026)
+
+**Dégâts** (cellule K2, recopiée sur les lignes 2 à 9) :
+
+```text
+Dégâts  = arrondi(1,29 × ⌊(⌊⌊(Nv × 0,4 + 2) × Atq × Puiss / Déf⌋ / 50⌋ + 2) × Bonus × mult1 × mult2⌋ × Météo)
+Critique = arrondi(Dégâts × 1,5)
+Météo   = 1,5 : Feu sous Zénith, Eau sous Pluie, Glace sous Grêle, Sol sous Tempête de sable
+          0,5 : Eau sous Zénith, Feu sous Pluie, Plante sous Grêle, Vol sous Tempête de sable
+          1   : sinon (Rien)
+mult1, mult2 = multiplicateurs de la table des types (N1:P157) contre chaque type de la cible
+```
+
+Les 8 exemples du tableur, qui serviront de tests (une seule frappe par ligne) :
+
+| Ligne | Nv | Atq | Puiss. | Type de la capacité | Bonus | Météo | Déf. | Types de la cible | Dégâts | Critique |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2 | 15 | 30 | 50 | Eau | 1 | Zénith | 24 | Plante / Feu | 8 | 12 |
+| 3 | 18 | 30 | 50 | Vol | 1,1 | Rien | 35 | Glace | 12 | 18 |
+| 4 | 24 | 27 | 60 | Ténèbres | 1,5 | Rien | 41 | Acier / Sol | 21 | 32 |
+| 5 | 11 | 20 | 55 | Feu | 0,8 | Rien | 13 | Vol / Fée | 12 | 18 |
+| 6 | 10 | 24 | 50 | Roche | 1,2 | Rien | 16 | Feu / Plante | 34 | 51 |
+| 7 | 12 | 20 | 40 | Eau | 1 | Rien | 17 | Poison / Ténèbres | 10 | 15 |
+| 8 | 11 | 20 | 40 | Eau | 1 | Rien | 17 | Feu / Fée | 21 | 32 |
+| 9 | 10 | 17 | 40 | Normal | 1 | Rien | 21 | Ténèbres / Poison | 6 | 9 |
+
+Vérification à la main de la ligne 2 : (15 × 0,4 + 2) × 30 × 50 / 24 = 500 ; 500 / 50 = 10 ; 10 + 2 = 12 ; × 0,5 (Eau contre Plante) × 2 (Eau contre Feu) = 12 ; × 0,5 (Eau sous Zénith) = 6 ; × 1,29 = 7,74, arrondi à 8 ; critique : 12.
+
+**Capture** (cellule A17, lignes 17 à 38 ; le d100 est en C15) :
+
+```text
+Résultat = ⌊d100 + Ball + arrondi((PV max − PV) / 2,7) + Statut + Capstick + (100 − Nv) / 3⌋ + Bonus
+Ball    : Super +10, Hyper +20, Master +100, Rapide +25, Filet +25, Chrono +30 (retenu : +5 par tour, plafonné à +30),
+          Faiblo +10 si Nv ≤ 20, +10 de plus si Nv ≤ 10, +10 de plus si Nv ≤ 5
+Statut  : Endormi +15 ; Paralysé, Gelé +10 ; Empoisonné, Brûlé, Confus, Amoureux +5
+Capture réussie si Résultat ≥ 90 (Mecaniques.docx)
+```
+
+Exemples du tableur avec un d100 de 51 :
+
+| Ligne | PV / PV max | Ball | Statut | Nv | Bonus | Résultat | Avec le seuil de 90 |
+|---|---|---|---|---|---|---|---|
+| 17 | 5 / 35 | Poké Ball | Rien | 10 | +10 (titre) | 102 | Capturé |
+| 18 | 7 / 51 | Poké Ball | Rien | 18 | — | 94 | Capturé |
+| 19 | 100 / 100 | Poké Ball | Rien | 15 | +18 (titre) | 97 | Capturé |
+| 21 | 2 / 61 | Poké Ball | Rien | 15 | — | 101 | Capturé |
+| 22 | 19 / 38 | Poké Ball | Paralysé | 8 | — | 98 | Capturé |
+| 23 | 1 / 18 | Poké Ball | Rien | 3 | — | 89 | Échec |
+| 24 | 8 / 44 | Poké Ball | Brûlé | 14 | +9 | 106 | Capturé |
+
+## A.7 Colonnes « indicatives » de l'onglet 📊Stats : avis demandé par `a_coder.pdf`
+
+`a_coder.pdf` demande de signaler les colonnes B, C et K et suivantes qui paraîtraient utiles. Avis après examen (en-tête en ligne 10) :
+
+| Colonnes | Contenu observé | Avis |
+|---|---|---|
+| B | Notes ponctuelles : précisions de talent, « evonuit pyro ment noct », « Mothracite »… | Ne pas importer. Les notes utiles deviennent des remarques du rapport d'import. |
+| C | Qualificatifs de forme : U (109), f (29), m (27), 1m (20), nuit (19), jour (14), ? (9), S (8), « <-- » (5), défaut (4) | **Pertinente pendant l'import** : elle indique à quelle forme (Uneon, femelle, mâle, nuit, jour, Sinnoh…) rattacher un bloc de capacités. Elle n'est pas stockée telle quelle ; les « ? » sont signalés. |
+| K à M | En-têtes « Tous les talents » / « Toutes les attaques », conditions « si pas Tête de Roc » / « sauf avec Tête de Roc », listes de comparaison à partir de la ligne 3119 | **Pertinente** : les conditions liées à un talent deviennent un champ « condition » de la capacité ; les listes complètes servent de contrôle (aucune capacité ni aucun talent inconnu). |
+| N, U à Z | Vides | Rien à faire. |
+| O à T | Une seule ligne déplacée (ligne 2891, Étreinte) | À corriger dans le tableur, ou à rattacher au bon bloc pendant l'import. |
+
+**Réponses (24/12/2026)** : colonnes B et K à M, tu seras interrogé case par case pendant l'import ; colonne C, utilisée à l'import ; colonnes O à T, la ligne « Étreinte » est ignorée.
+<!--/docx-->
+
+# Annexe B — Intégration du classeur Protagonistes(1).xlsx
+
+Le classeur comprend 40 onglets. Il regroupe des données de lieux, le PC commun, un modèle de fiche vierge, des exemples, des fiches de personnages et plusieurs variantes de Smartphone. Il s'agit d'un modèle de travail orienté tableur, pas d'un schéma relationnel directement réutilisable.
+
+## B.1 Onglets et rôles observés
+
+| Onglet | Dimensions | Rôle |
+|---|---|---|
+| 🏙️Ville | 719 × 7 | Liste de lieux, objets, magasins, interactions et données de ville. |
+| 🪧Lieu | 63 × 26 | Vue de lieu/zone, lieux intéressants, cartes, rencontres et magasins. |
+| 💻PC | 1994 × 37 | Registre consolidé des Pokémon de chaque dresseur, y compris les PNJ. |
+| 📄Vide | 191 × 37 | Modèle de fiche de personnage à dupliquer. |
+| 🧒 Exemple | 188 × 16 | Fiche d'exemple : personnage, inventaire, Pokémon, capacités et calculs. |
+| Onglets Smartphone | 6 onglets | Contacts, Pokédex, habitat, PC/Centre Ranger, cartes et vues adaptées aux groupes. |
+| Fiches individuelles | Onglets nommés par personnage | Données de personnage et blocs d'équipe ; les blocs observés se répètent par emplacement. |
+
+## B.2 Données du PC et des Pokémon possédés
+
+La feuille 💻PC présente les noms de dresseurs en ligne 1 (à partir de la colonne E) et organise les informations de Pokémon par blocs. Le PDF donne le mapping de référence suivant :
+
+- A2 : numéro de ligne source du Pokémon dans le Pokédex ; A3 : emoji ; B3 : surnom ; C3 : espèce ; D3 : sexe ; E3 : dresseur propriétaire.
+- C4 : niveau ; D4 : chromaticité ; B5/C5 : double type ; C6 : talent ; D6 : description du talent.
+- C7:I11 : faiblesses, résistances et immunités calculées depuis les deux types. Deux faiblesses x2 donnent x4 ; deux résistances x0,5 donnent x0,25 ; faiblesse et résistance s'annulent ; l'immunité x0 prévaut.
+- B12:B17 : statistiques au niveau courant dans l'ordre PV, Attaque, Défense, Attaque spéciale, Défense spéciale, Vitesse ; D12:D17 contient les BST de référence.
+- F11/H11 : illustrations principales et secondaires ; les hyperliens sont référencés en E12/E13 selon la chromaticité.
+
+Dans l'application, ces champs doivent devenir une instance `owned_pokemon` liée à un dresseur et à une campagne. Les types et caractéristiques doivent être stockés ou résolus à partir de la forme réellement possédée ; ne pas les recalculer depuis le nom officiel de l'espèce.
+
+## B.3 Fiches de personnages et blocs d'équipe
+
+Les fiches individuelles combinent identité du dresseur (âge, titre et effet, badges, PtdR, résumé), inventaire (Balls, soins, baies, trésors, leurres, canne à pêche, CT, objets tenus et pierres évolutives), Pokémon d'équipe et calculs de combat.
+
+Sur les fiches 🔌Kylian, 🐇Purple et 🦖Yellow, les blocs Pokémon commencent aux lignes 11, 40, 69, 98, 127 et 156 : six emplacements de 29 lignes. Chaque bloc regroupe l'identité de l'individu, niveau, types, statut, talent, faiblesses/résistances, objet tenu, PV/statistiques, quatre capacités et des zones de calcul d'attaques faites/reçues.
+
+Le modèle cible doit séparer les éléments actuellement juxtaposés dans la fiche : `character`, `campaign_membership`, `owned_pokemon`, `team_slots`, `inventory_items`, `held_items`, `move_slots`, `badges`, `reputation_ledger`, `status_conditions` et `combat_log`. Les calculs affichés dans les fiches ne doivent pas être stockés comme vérité métier.
+
+## B.4 Fixtures de validation tirées des fiches
+
+Les exemples suivants servent de tests de non-régression et illustrent les types personnalisés réellement écrits dans le classeur. Ils ne doivent pas être corrigés selon les types officiels des espèces.
+
+| Fiche | Pokémon / niveau | Type(s) du classeur | Talent et capacités représentatives |
+|---|---|---|---|
+| Kylian | Prime — Élekid, niv. 21 | Électrique | Statik ; Poing Éclair, Cage Éclair, Bluff, Onde de Choc. |
+| Kylian | Mustébouée ?, niv. 16 | Eau / Glace | Glissade ; Aqua-Jet, Éclats Glace. |
+| Purple | CR7 — Lapyro, niv. 21 | Feu | Libéro ; Charge, Double Pied, Nitrocharge, Bluff. |
+| Purple | Ptitard ?, niv. 8 | Eau / Vol | Cuvette ; Pistolet à O, Charge, Tornade, Siphon. |
+| Purple | Dragon céleste — Magicarpe de rivière mâle, niv. 10 | Dragon / Eau | Agitation ; Trempette, Groz'Yeux, Grimace, Arrogance. |
+| Yellow | Menos — Embrylex, niv. 21 | Spectre / Roche | Tête de roc ; Tranche-Nuit, Charge Os, Abattage, Griffe Ombre. |
+| Yellow | Petit Boss — Mordudor, niv. 20 | Fée | Bons bonbons ; Halloween, Un bonbon ou un sort, Protection, Mur Lumière. |
+| Yellow | Électrochaise — Élecsprint, niv. 26 | Feu / Spectre | Corps Ardent ; Calcination, Cortège Funèbre, Zénith, Onde Folie. |
+| Yellow | Le GOAT — Magicarpe de mer, niv. 20 | Spectre / Eau | Phobique ; Danse Pluie, Arrogance, Entrave, Étonnement. |
+
+## B.5 Smartphone, lieux et interaction
+
+- Les onglets Smartphone montrent des contacts, les Pokémon déposés au Centre Ranger/PC, une fiche Pokédex (nom, illustration, types, talent, évolution, faiblesses/résistances, habitat) et une liste des Pokémon présents dans la zone.
+- Le Smartphone doit être une interface de consultation de services métier, pas une copie de formules IMPORTRANGE. Les contacts, notes privées, carte, horloge, appareil photo, scanner et notifications doivent avoir des permissions et des données distinctes.
+- 🏙️Ville et 🪧Lieu sont des sources de contenu pour les lieux, magasins, objets, panneaux, hautes herbes, points d'eau, jardins, écoles et interactions. Les zones de carte du site doivent être modélisées séparément des textes descriptifs de la feuille.
+
+## B.6 Formules et qualité d'export du classeur Protagonistes
+
+Dans la copie Excel reçue, 9847 cellules contiennent une formule. Les fiches s'appuient largement sur des fonctions Google Sheets et des IMPORTRANGE ; les fonctions exportées ne constituent pas une logique portable pour le site. Les valeurs en cache contiennent 277 erreurs : #N/A : 5, #DIV/0! : 135, #REF! : 127, #VALUE! : 10.
+
+Conséquence : les classeurs servent de source fonctionnelle et de jeux d'essai, mais les formules doivent être traduites en fonctions métier testables. Ne jamais importer #REF!, #DIV/0!, #VALUE! ou #N/A comme des valeurs de jeu. Les résultats calculés dans l'application doivent être validés par comparaison avec des exemples manuels et les valeurs non erronées du classeur.
+
+# Annexe C — Pipeline d'import et tests associés
+
+- Conserver une copie source immuable des deux fichiers, avec date, nom exact, empreinte de fichier et numéro de lot d'import.
+- Importer d'abord le Pokédex uniquement, conformément à la décision déjà enregistrée dans le document. Les autres feuilles restent des sources de spécification pour les slices ultérieures.
+- Créer une zone de staging : parser les lignes, conserver les numéros de ligne source, signaler les erreurs et produire un rapport avant toute publication.
+- Normaliser les identifiants sans perdre `source_id` ; résoudre les doublons, les formes Sinnoh/Méga/Gigamax et les préfixes U/S avant de rendre l'ID unique.
+- Conserver les types projet tels quels ; toute valeur inconnue ou composée est mise en quarantaine pour validation, jamais remplacée par un type officiel.
+- Valider les BST : exactement six valeurs numériques, sauf règle de forme documentée ; signaler les valeurs absentes et spéciales.
+- Stocker les hyperliens d'images comme références d'assets et tester l'accessibilité ; les images ne sont pas intégrées dans PostgreSQL.
+- Créer les tests de référence à partir des exemples de fiches : types, talent, niveau, PV, statistiques, quatre capacités, objet tenu, chromaticité et calculs de dégâts.
+- Vérifier l'idempotence : importer deux fois le même lot ne doit ni dupliquer les Pokémon, ni ajouter deux fois des objets, ni modifier la progression d'une campagne.
+- Publier uniquement après validation du rapport et comparaison des volumes.
+
+## C.1 Tests concrets à ajouter
+
+| Test | Résultat attendu |
+|---|---|
+| Pokédex : 1 754 lignes sources | Les 1 754 lignes sont conservées en staging ; aucun ID dupliqué n'est écrasé. |
+| Types personnalisés | Les types Kylian/Purple/Yellow restent exactement ceux des fiches, même s'ils diffèrent des données officielles. |
+| BST | Les six valeurs sont parsées dans le bon ordre ; les 16 absences et deux valeurs atypiques remontent dans le rapport. |
+| Formes et identifiants | Les 9 groupes d'IDs dupliqués sont signalés et résolus explicitement avant contrainte d'unicité. |
+| Capacités | Type, catégorie, puissance, précision, effet et méthode d'apprentissage sont conservés ; quatre emplacements actifs maximum par individu. |
+| PC | Le propriétaire et le dresseur sont conservés lors d'un transfert équipe/PC ; aucune duplication d'instance. |
+| Formules exportées | Aucune cellule d'erreur Excel n'est importée comme valeur métier. |
+| Images | L'illustration principale et les variantes chromatiques/secondaires sont résolues par ID et variante, jamais par supposition sur le nom de fichier. |
+
+# Annexe D — Documents cités dans a_coder.pdf mais non récupérés
+
+Les liens ci-dessous sont bien inscrits dans `a_coder.pdf`. Leur ouverture a été tentée le 3 décembre, mais le contenu Google Docs/Drive n'a pas pu être lu par les outils disponibles. Cela ne permet pas de conclure que les fichiers sont privés. La mise à jour du 24/12/2026 (D.2) change cette situation.
+
+| Ressource citée | URL indiquée dans a_coder.pdf | Statut au 3 décembre |
+|---|---|---|
+| Tutoriel.pdf | https://docs.google.com/document/d/1Tx4EjIKxfxnS2dPDTIKdX9cyHpmBGebr4CKAK0RU6CU/edit?tab=t.0#heading=h.4udc4lml184x | Lien repéré ; contenu non accessible. |
+| Règles.docx / Mécaniques.docx | https://docs.google.com/document/d/1WNscGSZ0t6ZVjLVkY6P-ranL1FAoPzZlK4f_RbR-LyU/edit?tab=t.0 | Lien repéré ; contenu non accessible. Le PDF emploie les deux noms pour la même URL. |
+| Scenario.docx | https://docs.google.com/document/d/1sG2yvAO5hxjzq71JKTn6kENDOKqWSx8ra-4nwjEi-UY/edit?tab=t.0 | Lien repéré ; contenu non accessible. |
+| Pokemon_idees.txt | https://docs.google.com/document/d/1BhUxJS_-ZsHsgC0qdXo0S4athCuOyyjs1FNgXR_bRww/edit?tab=t.0 | Lien repéré ; contenu non accessible. |
+| capture-styler-autonome.html | Aucune URL directe exploitable repérée dans le PDF. | Prototype local cité mais non joint. |
+
+## D.1 Points restant à confirmer avant l'import définitif
+
+- Valider les neuf groupes d'identifiants dupliqués et la règle de préfixage U/S pour les lignes Uneon et Sinnoh.
+- Confirmer si Stellaire est un type de jeu supplémentaire ou une valeur résiduelle ; qualifier les cellules de type contenant plusieurs types ou une note explicative.
+- Compléter ou documenter les 16 BST absents et les deux BST atypiques (Motisma Glitch et Superdofin).
+- Réconcilier le compteur de monotypes : 317 lignes sans type secondaire observées contre 323 annoncées dans le résumé de la feuille.
+- Confirmer les cas d'évolution conditionnelle non réductibles à un niveau ou un objet, ainsi que les variations saisonnières/jour-nuit (question 5).
+- Fournir les documents Tutoriel, Mécaniques/Règles, Scenario, Pokemon_idees et le prototype HTML si leur contenu doit être intégré au cahier avant validation finale (fait : voir D.2).
+
+<!--docx before="Annexe E — Sources et limites de cette mise à jour"-->
+## D.2 Mise à jour du 24/12/2026
+
+Tous les documents cités sont maintenant dans le dépôt : `Tutoriel.pdf`, `Mecaniques.docx` (le même document que « Règles.docx »), `Scenario.docx`, `Pokemon_idees.txt`, `capture-styler-autonome.html`, `Protagonistes.xlsx` et `Unean_Pokemon.xlsx`.
+
+- Utilisés dans cette mise à jour : `a_coder.pdf` en entier, les onglets 💥Combats et 📊Stats de `Unean_Pokemon.xlsx`, et les passages de `Mecaniques.docx` qui précisent ce que décrit `a_coder.pdf` : attaque, altérations d'état, capture, pêche, camping, échanges, concours, centres, arènes, Téracristallisation, Méga-évolution, apparitions massives et classes de dresseur.
+- Pas encore intégrés : `Tutoriel.pdf`, `Scenario.docx` et `Pokemon_idees.txt`. Ils le seront dans les slices qui en dépendent (fiches, scénario, niveaux des zones), avec validation préalable (question 6).
+<!--/docx-->
+
+# Annexe E — Sources et limites de cette mise à jour
+
+Sources effectivement relues le 3 décembre : `a_coder.pdf` (notamment pages 2 à 7 pour le modèle du Pokédex, objets, statistiques, rencontres et combats ; pages 10 à 13 pour Protagonistes, PC, fiches et interactions), `Unean_Pokemon.xlsx` et `Protagonistes(1).xlsx`.
+
+Cette mise à jour complète le document de consignes ; elle ne modifie aucun classeur source, ne lance aucun import en production et ne valide pas les règles qui nécessitent les documents distants manquants.
+
+Les volumes, erreurs et anomalies chiffrés sont ceux observés dans les copies .xlsx jointes le 03/12/2026. Ils peuvent différer de l'état actuel des Google Sheets d'origine.
+
+<!--docx after="Les volumes, erreurs et anomalies chiffrés"-->
+**Complément du 24/12/2026** : relecture complète de `a_coder.pdf` (texte extrait page par page), des onglets 💥Combats et 📊Stats et des passages de `Mecaniques.docx` cités en D.2. Les exemples de dégâts et de capture ont été recalculés à la main (annexe A.6). Les contradictions trouvées sont posées dans les [nouvelles questions de clarification](#nouvelles-questions). Aucun code, aucun classeur et aucune base de données n'a été modifié.
+
+# Annexe F — Couverture de a_coder.pdf
+
+Chaque passage de `a_coder.pdf` et l'endroit du document où il est traité.
+
+| Passage de `a_coder.pdf` | Traité dans |
+|---|---|
+| Consignes de rédaction : ordre et tests, de la brique aux détails, slices verticales, modularité, suggestions à valider, résumé avec liens, images de référence, questions | §1 à §3 bis, suggestions dans leur contexte, [résumé](#resume-suggestions), images de référence, [nouvelles questions](#nouvelles-questions) |
+| Connexion, pseudonyme auto-complété, mot de passe chiffré | Brique 1, §11, S22 |
+| Groupes (« tables ») et données partagées | Brique 1, §11, S1 (explication des sauvegardes) |
+| Phobies | §13, S23 |
+| Langues FR-FR, EN et FR-CA | §12 |
+| Affichage personnalisable et réinitialisation | §10 |
+| Terrain « carte de la zone », zone de combat, Smartphone à droite | §8, §10, S18 |
+| « Proposez des améliorations » anonyme | §13, S24 |
+| Images : source principale, source secondaire, bascule par session | §18, S5, S31 |
+| 📕Pokédex (colonnes A à N, données à compléter) | §4, §5, A.2, S10, S11 |
+| 🎁Objets et Prix (tmp) | §17, S28 |
+| 🌱Plantation | §8, slice 8, S19 |
+| 📊Stats | §16, A.3, A.7, S27 |
+| ❗Rencontres, onglets de zones, Drops, Magasins | §7, §17, slices 5 et 6, S17 |
+| 💥Combats | Slices 1 et 2, A.6 |
+| 🎰Casino | Slice 21, S42 |
+| 🪧Lieu (carte, magasin, rencontres, baies, football, atelier, échanges) | §8, slices 5, 10 et 16 |
+| 💻PC | §15, slice 4, B.2 |
+| Fiches de personnages et écran de création | §14, S25 |
+| Équipe active, objets tenus, statuts, K.O. | §6, §15 |
+| Capacités apprenables et CT | §16, S27 |
+| Smartphone (scanner, contacts, Pokédex, applications) | §5, §9, S20, S21 |
+| Pokédex « à l'échelle » et scan de zone | §5, S13 |
+| Emploi du temps | §20, S34 |
+| Scénario (prologues, enfants et adultes) | Slice 12, question 6 |
+| Cartes avec sprites, CS, surf, ellipse | §8, S15, S18 |
+| Combats et combats multi | §6, S14, S15, S16 |
+| Réputation et journal des achats | §17, S30 |
+| Jardinage | §8, S19 |
+| Pêche | Slice 7, S35 |
+| Troc de baies | Slice 14 |
+| Camping et cuisine | Slice 9, S36 |
+| Capstick | Slices 3 et 13 |
+| Centre Ranger, reproduction, éclosion | §15, slice 19, S26 |
+| Bricolage | §17 |
+| Minage et fossiles | Slice 15, S39 |
+| Téracristallisation et Méga-évolution | §16, slice 18 |
+| Braquage | Slice 23, S44 |
+| Concours | Slice 11, S38 |
+| Quiz | Slice 20, S41 |
+| Casino et arcades | Slice 21, S42 |
+| Tour de combat | Slice 22, S43 |
+| Échanges | Slice 10, S37 |
+| Apparitions massives | §7, slice 17 |
+| Course-poursuite en train | Slice 24 |
+| Chaleur du désert | Slice 25 |
+| Team des Teams, emprunts, Métamorph de Uneon | Slice 26 |
+| Pokéathlon | Slices 11 et 16, S40 |
+| Poké-tactiques | Slice 38, S51 |
+| Hameau de lait | Slice 27, S45 |
+| Plongée et Bateau fantôme | Slice 28 |
+| Vol retour et combats aériens | Slice 29 |
+| Festival de lanternes | Slice 30, S46 |
+| Ranch | Slice 13 |
+| Temple des Zarbi, Monde Distorsion, combat final | Slice 31 |
+| Dynamax/Gigamax | Slice 38 |
+| Forêt Donjon Mystère | Slice 32, S47 |
+| Enquête, film, Mechas | Slice 33, S48 |
+| Tower Defense | Slice 34, S44 |
+| Théâtre | Slice 35 |
+| Gestion d'arène, Nuzlocke | Slice 36 |
+| YouTube | §19, S33 |
+| Collection et jeu de cartes | Slice 37, S49, S50 |
+
+<a id="annexe-g"></a>
+# Annexe G — Listes de données à extraire de a_coder.pdf
+
+`a_coder.pdf` contient de longues listes qui deviendront des fichiers de données, relus une fois, puis seuls à faire foi.
+
+| Liste | Fichier prévu | Utilisée par |
+|---|---|---|
+| Pokémon de départ (environ 400 formes, avec leurs types de Uneon) | `src/data/starters.json` | §14 |
+| Zones et identifiants (V1 à V10, R1 à R9, D1 à D3, S, MD) | `src/data/zones.json` | §7 |
+| Objets au sol qui sont des Pokémon | `src/data/ground-items.json` | §7 |
+| Recettes de l'atelier | `src/data/recipes.json` | §17 |
+| Raretés du minage | `src/data/mining.json` | Slice 15 |
+| Badges et types de Téracristallisation | `src/data/tera-badges.json` | Slice 18 |
+| Pokémon empruntables par rang de la Team des Teams | `src/data/team-loans.json` | Slice 26 |
+| Zones thématiques du Hameau de lait | `src/data/hameau-zones.json` | Slice 27 |
+| Trésors du Bateau fantôme | `src/data/ghost-ship.json` | Slice 28 |
+| Titres de dresseur (`Mecaniques.docx`) | `src/data/titles.json` | §14, slice 12 |
+| Concurrents, juges et récompenses des concours | `src/data/contests.json` | Slice 11 |
+
+<a id="s52-listes-donnees"></a>
+#### S52 — Extraction des listes
+
+**Suggestion** : extraire ces listes une fois par script depuis le texte du PDF et relier chaque nom à un identifiant du Pokédex. Les noms introuvables (par exemple « Rongoumard », « Parasecf », « Héricendre mâale ») sont listés pour que tu les corriges. Après ta relecture, les fichiers JSON font foi et le PDF n'est plus relu. **Réponse (25/12/2026) : Validée** avec tes corrections : « Rongourmand », « Parasect », « Héricendre mâle ».
+
+<a id="annexe-h"></a>
+# Annexe H — Évolutions particulières (colonne J du Pokédex)
+
+Tableau validé le 24/12/2026 (réponse à la [question 5](#nouvelles-questions)). Le recomptage donne 45 lignes hors du format « NvX, objet » : 10 n'ont qu'une évolution possible, 21 ont plusieurs évolutions avec seulement un niveau et des objets, 14 ont une condition spéciale.
+
+**Règles générales**
+
+- L'évolution ne se fait jamais seule : quand une condition est remplie, le bouton « Faire évoluer » apparaît et c'est le joueur qui décide.
+- Un objet mène à la forme qui porte son type : Pierre Feu → Feu, Pierre Eau → Eau, Pierre Plante → Plante, Pierre Foudre → Électrique, Pierre Glace → Glace, Joyau Psy → Psy, Joyau Insecte → Insecte, Sachet Senteur → Poison, Écaille Draco → Dragon, Pierre Lune → Ténèbres, Pierre Nuit → Spectre, Pierre Éclat → Fée, Pierre Aube → Vol, Pierre Ovale → Normal, Protecteur → Combat, Peau Métal → Acier, Roche Royale → Roche, Bloc de Tourbe → Sol.
+- Quand les formes d'arrivée sont sexuées, un mâle n'évolue jamais en forme femelle ni une femelle en forme mâle, même avec le bon objet : l'objet ne fonctionne alors que sur le bon sexe.
+- La colonne L du Pokédex précise parfois l'objet ou le sexe (Rafflésia, Joliflor, Vénévieux, Truffâme) : l'import la lit et la signale quand elle contredit cette annexe.
+- Quand la règle dépend des capacités (Abo, Insécateur) : si le Pokémon connaît une capacité d'un seul des deux types, ce type décide ; sinon (aucune ou les deux), le tirage est aléatoire et fait par le serveur. Quand les natures existeront, elles remplaceront cette règle pour Abo.
+- « Jour » et « nuit » suivent l'horloge de la table.
+
+## H.1 — Une seule évolution possible
+
+Le niveau ou n'importe lequel des objets suffit : Carabaffe → Tortank · Mélo → Mélofée · Mélofée → Mélodelfe · Mystherbe → Ortide · Miaouss mâle → Persian mâle · Miaouss femelle → Persian femelle · Pomdepik → Foretress · Kirlia Yin → Gardevoir Yin · Kirlia Yang → Gardevoir Yang · Colimucus de Sinnoh → Muplodocus de Sinnoh.
+
+## H.2 — Plusieurs évolutions, niveau et objets
+
+| Pokémon | Colonne J | Règle retenue |
+|---|---|---|
+| Roucool | Nv18, Aube, Foudre, Feu, Glace | Nv18 ou Pierre Aube → Roucoups ; Pierre Foudre → Rouclair ; Pierre Feu → Roucuisson ; Pierre Glace → Rouglacial. |
+| Abo | Nv22, Pierre Eau ou Pierre Feu | Pierre Eau → Arbok noble ; Pierre Feu → Arbok aventurier. Au Nv22 : selon ses capacités Eau ou Feu, sinon aléatoire (plus tard : selon la nature). |
+| Ortide | Pierre Eau, Pierre Plante | Pierre Eau → Rafflésia ; Pierre Plante → Joliflor (colonne L). Ou Nv40 : mâle → Rafflésia, femelle → Joliflor. |
+| Têtarte | Nv36, Pierre Eau, Pierre Éclat | Nv36 ou Pierre Eau → Tartard ; Pierre Éclat → Tarpaud. |
+| Kidgourou | Nv14, Pierre Ovale, Pierre Nuit | Pierre Ovale → Kangourex mâle ; Pierre Nuit → Kangourex femelle ; au Nv14, selon le sexe. |
+| Insécateur | Nv36, Écaille Draco, Roche Royale | Écaille Draco → Cizayox ; Roche Royale → Hachécateur. Au Nv36 : selon ses capacités Dragon ou Roche, sinon aléatoire. |
+| Évoli de jour et de nuit | 8 objets | Eau → Aquali, Foudre → Voltali, Feu → Pyroli, Joyau Psy → Mentali, Sachet Senteur → Noctali, Plante → Phyllali, Glace → Givrali, Éclat → Nymphali. Le jour et la nuit ne changent rien. |
+| Togepi | Nv22, Pierre Éclat, Écaille Draco | Femelle → Togetic femelle (Nv22 ou Pierre Éclat) ; mâle → Togetic mâle (Nv22 ou Écaille Draco). |
+| Girafarig | Nv32, Pierre Éclat, Pierre Lune | Pierre Éclat → Nirikirin ; Pierre Lune → Kirinirik. Au Nv32 : de jour → Nirikirin, de nuit → Kirinirik. |
+| Petiplant | Nv22, Pierre Eau ou Écaille Draco | Femelle → Tropius femelle (Nv22 ou Pierre Eau) ; mâle → Tropius mâle (Nv22 ou Écaille Draco). |
+| Stalgamin | Nv40, Pierre Lune, Pierre Éclat | Mâle → Oniglali (Nv40 ou Pierre Lune) ; femelle → Momartik (Nv40 ou Pierre Éclat). |
+| Coquiperle | Nv26, Roche Royale, Pierre Plante | Roche Royale → Serpang ; Pierre Plante → Rosabyss. Au Nv26 : mâle → Serpang, femelle → Rosabyss. |
+| Cheniti | Nv20, Pierre Glace, Joyau Insecte | Femelle → Cheniselle (Nv20 ou Pierre Glace) ; mâle → Papilord (Nv20 ou Joyau Insecte). |
+| Apitrini | Nv20, Joyau Insecte, Pierre Feu | Joyau Insecte → Apireine ; Pierre Feu → Apisoldat ; au Nv20, femelle → Apireine, mâle → Apisoldat. |
+| Moufouette | Nv34, Sachet Senteur ou Protecteur | Femelle → Moufflair femelle (Nv34 ou Sachet Senteur) ; mâle → Moufflair mâle (Nv34 ou Protecteur). |
+| Lampignon | Nv40, Pierre Plante, Sachet Senteur | Mâle → Vénévieux (Nv40 ou Pierre Plante) ; femelle → Truffâme (Nv40 ou Sachet Senteur) (colonne L). |
+| Tritox | Nv33, Pierre Eau, Pierre Feu | Femelle → Malamandre femelle (Nv33 ou Pierre Eau) ; mâle → Malamandre mâle (Nv33 ou Pierre Feu). |
+| Gourmelet | Nv20, Pierre Aube, Bloc de Tourbe | Femelle → Fragroin femelle (Nv20 ou Pierre Aube) ; mâle → Fragroin mâle (Nv20 ou Bloc de Tourbe). |
+| Lilliterelle | Nv26, Protecteur, Pierre Lune | Protecteur → Gambex héros ; Pierre Lune → Gambex ninja. Au Nv26 : de jour → héros, de nuit → ninja. |
+| Piétacé de mer | Nv32, Pierre Lune ou Pierre Feu | Mâle → Balbalèze de mer mâle (Nv32 ou Pierre Lune) ; femelle → Balbalèze de mer femelle (Nv32 ou Pierre Feu). |
+
+## H.3 — Conditions spéciales
+
+| Pokémon | Colonne J | Règle retenue |
+|---|---|---|
+| Pichu | Nv22 ou K.O. par attaque super efficace, Pierre Foudre ou Pierre Nuit | Nv22 ou Pierre Foudre → Pikachu ; K.O. par une attaque super efficace ou Pierre Nuit → Pikachu fantôme. |
+| Pikachu fantôme | Robotisé, Peau Métal | Robotisation (événement déclenché par le meneur, lié aux Mechas, slice 33) ou Peau Métal → Raichu robot. |
+| Ponyta | Nv28, Pierre Plante, K.O. par attaque Feu | Nv28 ou Pierre Plante → Galopa ; K.O. par une attaque Feu → Maudipa. |
+| Ramoloss | Kokiyas de rivière ou de mer, à la queue ou à la tête, ou pierres | Rivière à la queue ou Pierre Eau → Flagadoss de rivière ; mer à la queue ou Pierre Nuit → Flagadoss de mer ; rivière à la tête ou Pierre Éclat → Roigada de rivière ; mer à la tête ou Pierre Lune → Roigada de mer. L'accroche du Kokiyas sera précisée avec les Pokémon assistants du mini-jeu de pêche ([S35](#s35-peche)). |
+| Voltorbe femelle | Autodestruction Nv30, Pierre Nuit | Lancer Autodestruction au niveau 30 ou plus, ou Pierre Nuit → Électrode femelle. |
+| Osselait | Nv28, Peau Métal, ou K.O. dans le Cimetière Rance, Pierre Nuit | Nv28 ou Peau Métal → Ossatueur ; K.O. au Cimetière Rance ou Pierre Nuit → Ossatué. |
+| Rhinocorne | Nv38, Roche Royale, Peau Métal, OHKO | Nv38 ou Roche Royale → Rhinoféros ; Peau Métal → Rhinoféros de métal ; K.O. en un seul coup → devient Rhinocorne brisé. |
+| Type:0 | Colonnes Lances ou robotisation, Peau Métal | Être aux Colonnes Lances → Silvallié primordial ; robotisation ou Peau Métal → Silvallié robot. |
+| Verpom | Pitrouille ou Écaille Draco ; Cacnea ou Pierre Nuit ; ou les deux | Pas de montée de niveau : avoir le Pokémon dans l'équipe suffit pour faire apparaître « Faire évoluer ». Pitrouille ou Écaille Draco → Pomdrapi ; Cacnea ou Pierre Nuit → Dratatin ; les deux → Pomdramour. |
+| Wushours | Rouleau du Feu ou Rouleau du Dragon | Rouleau du Feu → Shifours style Griffe du Tigre ; Rouleau du Dragon → Shifours style Poing du Dragon. Les rouleaux sont des récompenses du Pokéathlon. |
+| Charbambin | Nv50 au Cimetière Rance, 4 objets, ou fusion | Nv50 au Cimetière Rance → Fauchevalier ; Armure enflammée → Feuvalier ; Lance électrique → Chevaliectre ; Casque kabuto → Étinsecte ; Shuriken sombres → Shinobscur ; Nv50 en fusionnant avec Trépa → Cavalypse, avec Rexilius → Dominatyrex, avec Gardevoir → Volkyrie (à ajouter à la colonne J). |
+| Charbambin de Sinnoh | 4 objets anciens, ou fusion avec Hexagel | Gants glacés anciens → Carmadura de Sinnoh ; Bottes glacées anciennes → Malvalame de Sinnoh ; Cape glacée ancienne → Avalance ; Bouclier brûlant ancien → Ragnardent ; Nv50 en fusionnant avec Hexagel → Valcryo. Heaume glacé ancien → Dragardien ; Aile glacée ancienne → Voltecteur (objets à ajouter au tableur). |
+| Mordudor de jour | Nv80 ou 1 bonbon de chaque lieu | → Gromago. Un bonbon se gagne dans chaque zone visitée (liste des zones des onglets du classeur). |
+| Mordudor de nuit | Nv80 ou 1 bonbon de chaque lieu | → Gromago, comme Mordudor de jour. |
+
+**Données et tests**
+
+- Ces règles vont dans `src/data/specialEvolutions.json` (une entrée par ligne : condition, objet, sexe, moment de la journée, capacité, lieu, forme d'arrivée), lu par le module d'évolution ; les lignes au format simple restent lues depuis la colonne J.
+- Un Togepi mâle avec une Pierre Éclat ne voit pas « Faire évoluer ».
+- Un Abo qui ne connaît qu'une capacité Feu devient Arbok aventurier au Nv22 ; avec des capacités Eau et Feu, le résultat vient du tirage serveur.
+- Un Girafarig au Nv32 devient Nirikirin de jour et Kirinirik de nuit, selon l'horloge de la table.
+- Un Verpom avec Pitrouille et Cacnea dans l'équipe peut devenir Pomdramour sans monter de niveau.
+- Un Voltorbe femelle de niveau 45 qui lance Autodestruction peut évoluer.
+
+<a id="annexe-i"></a>
+# Annexe I — Documents du dépôt lus le 25/12/2026
+
+Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenario.docx`, `Pokemon_idees.txt`, `Tutoriel.pdf`, `Protagonistes.xlsx` et les deux prototypes `capture-styler-autonome.html` et `public/peche-minijeu.html`. Chacune a été lue en entier et comparée à ce document. Les rapports complets, avec citations et numéros de ligne, sont dans `docs/lectures/` ; cette annexe en garde les décisions, les ajouts au plan et les points encore ouverts.
+
+**Décisions prises le 25/12/2026 à partir de ces lectures**
+
+| Sujet | Décision |
+|---|---|
+| Précision | Jet de d100 : touche si le résultat est inférieur ou égal à la précision (× 1,1 avec une Loupe). |
+| Critique | Second jet, sur un d20 : 20 = critique (proposition : 18 à 20 avec une Griffe Rasoir), dégâts × 1,5. Le jet d'effet est un troisième jet. |
+| STAB | × 1,25 automatique par type commun entre la capacité et le lanceur, en plus du Bonus. |
+| Brûlure | Attaque × 0,75 pour les capacités physiques et spéciales ; dégâts de statut arrondis à l'inférieur, minimum 1 PV. |
+| Badges | Un badge par champion (deux champions par ville, jusqu'à 16 badges). La Ligue demande 8 badges. |
+| Obéissance | Compte les arènes dont le dresseur a au moins un badge : sans badge, niveau 11 ; 1re arène, 22 ; 2e arène, 33 ; etc. ; les 8 arènes, obéissance totale. |
+| Orthographe | « Mont Struosité » et « Baie Sitrus ». L'import remplace « Mont Strueux » et « Baie Citrus ». |
+| Types et statistiques | Pour les Pokémon officiels, les statistiques de base officielles (Poképédia, Bulbapedia) font foi ; les Pokémon du PC prennent ces valeurs et le rapport d'import liste les écarts. Le Pikachu de Red n'est qu'un exemple visuel du tableur : il n'est pas importé. |
+| Faiblesses et résistances | Affichées dans le Pokédex seulement, dans un premier temps. |
+| Centre Ranger | Par table, avec 20 % de chances d'œuf par jour de jeu et par table ; en le visitant, les joueurs aperçoivent dans une autre zone, sans agir, les Pokémon des autres tables. |
+| Pêche | Comme le prototype (S35) ; l'Épave Enture ne contient que des boss. |
+| Minage | V1 comme le scénario (PV et dés), V2 en grille (S39). |
+| Tour de combat | Règles spéciales de `Pokemon_idees.txt` en variantes ; niveaux non modifiés au début (S43). |
+
+<a id="annexe-i1"></a>
+## I.1 — Scenario.docx
+
+**Contenu** : notes au meneur, deux prologues (Cité Les Viseurs, niveaux 2 à 5 ; Commune Hiver et Mont Struosité, niveau 1), puis la campagne de Bourg Saint Fines-Herbes à la Métropole Igone, environ 60 titres de dresseur et la fin de partie (Combat des Légendes, Hoopa, Groudon et Kyogre). Le document est inachevé (Cité Les Viseurs, équipe d'Athéna, quiz, Tour de combat, casino, football « à faire »).
+
+**Ajouts proposés au plan**
+
+- **Profil de scénario par table** (prologue 1, prologue 2, campagne) : niveau de départ, plafond de niveau facultatif (5 dans le prologue 1), niveau forcé des sauvages, « non évolués seulement », Poké Balls fournies, capture permise ou non, heure de départ. Le plafond « aucun » du 24/12/2026 reste la règle hors profil.
+- **Ordre des zones et lieux** : `zones.json` reçoit `ordreScenario`, `prérequis` et `lieux[]` (centre, boutique, arène, mini-jeu, quête, hautes herbes, rivière, sol meuble, **terrier**, nouvel élément de zone : coquilles d'œuf et une Baie Nanab, une fois).
+- **Pokémon visibles** : un peu plus forts que ceux des hautes herbes ; en ville, ils n'attaquent pas.
+- **27 événements scriptés** (E1 à E27 du rapport) transformés en **drapeaux de table** et en **notes de scène** réservées au meneur (`texte à dire` / `texte secret`), par exemple : scène d'ouverture dont les adversaires dépendent du nombre de joueurs, objets de mission à remettre à un PNJ, Pokémon **prêtés** par un PNJ ou **déposés** chez lui, PNJ dont les Pokémon commencent avec des PV partiels, horde de 5 sauvages selon le jour ou la nuit, combat de raid, œuf unique par table.
+- **Drapeaux** : `capstick_obtenu` (bloque évolution, appel à l'aide et capture des légendaires), `forêt_dégagée`, `bracelet_téracristal`, `loupblanc_vase_volé`, `hoopa_déchaîné`, `portails_hoopa`, `foulard_team_skull` (entrée de la section Rocket du casino), etc.
+- **Champions** : deux champions au choix par arène ; Téracristallisation d'un Pokémon du champion ; dès la 2e arène, pas de badge en cas de défaite ; le meneur peut donner un badge hors arène ; équipe du champion selon le nombre de badges du challenger (à 2 badges, Dwayne passe au niveau 38, le niveau de la 3e arène).
+- **Kit de départ ou de rattrapage** (objets + 500 PtdR) appliqué par le meneur à un personnage.
+- **Récompenses uniques** par lieu, par joueur ou par table.
+- **Météo de départ de combat** tirée selon une table de probabilités propre à la zone.
+- **Branches de rivalité** (Luther : solitaire ou rédemption ; Rose : dresseuse ou artiste) suivies par table.
+- **Évolutions à ajouter à l'annexe H** : Briochien par amitié (CT Retour), Terracool par Peau Métal, Tapatoès qui gagne un type au contact d'une pierre au lieu d'évoluer.
+- **Résumé de séance à copier** (texte avec les emojis de badges), pour Discord.
+
+**Écarts relevés** : les points cardinaux de la Plaine Conscience se contredisent d'un panneau à l'autre ; plusieurs noms de PNJ varient (Joëlle, Noëlle, Joëllie ; Robert, Roger ; Crys, Crystal) ; trois blocs de statistiques ne suivent pas la formule (Zigzaton « enfants », Sabelette, Blizzi) ; les statistiques du scénario sont dans l'ordre PV / Atq / Atq Spé / Déf / Déf Spé / Vit, différent de `pokedex.json`.
+
+**Questions ouvertes** : 22 (rapport `docs/lectures/scenario.md`, partie 4), dont les textes de scène dans le site, les 6 arènes non décrites, la consigne secrète d'un meneur à un joueur, les noms par défaut modifiables (Professeur Cerise, M. Framboisier).
+
+<a id="annexe-i2"></a>
+## I.2 — Pokemon_idees.txt
+
+**Contenu** : plan du jeu zone par zone, règles anciennes, scénario ville par ville avec les équipes des champions (« équipe » d'arène et « vraie équipe »), rivaux, Ligue, Mechas, Métamorph, idées de modes, tables de rencontre par zone et index « Pokémon → lieux ».
+
+**Niveaux pour le niveau conseillé (S15)**
+
+| Arène | Ville | Champions (Uneon ou visiteur) | Types | Niveau d'équipe |
+|---|---|---|---|---|
+| 1 | Coin Plante-au-feu (V2) | Solal (faux champion : la rivale) | Eau, Feu, Plante | ~11 |
+| 2 | Regroupement Chantier (V3) | Dwayne ou Charles | Roche ; Acier | 22 |
+| 3 | Côte Eau (V5) | Limus ou Bastien | Sol ; Combat | ~38 |
+| 4 | Val Sahérienne (V6) | Roy/Drago ou Éole/Carolina | Dragon ; Vol | ~49 |
+| 5 | Bourgade Âge-Lointain (V7) | Marie-Line ou Jeannine | Fée ; Poison | 57 |
+| 6 | Cité Les Viseurs (V8) | Wayne ou Violette | Ténèbres ; Insecte | ~66 |
+| 7 | Commune Hiver (V9) | Polaris ou Inezia | Glace ; Électrique | ~73 |
+| 8 | Hameau Diable (V10) | Adèle + Arthéon, ou Lévy et Tatia (duo) | Spectre + Normal ; Psy | 77 |
+
+Zones : V1 5, R1 8 puis 13, V2 10, R2 18, V3 22, R3 26, V4 30, R4 34, D1 45, V5 38, R5 45, D2 60, V6 49, R6 53, V7 57, R7 60, V8 64, R8 68, V9 71, D3 85, R9 74, V10 77, Colonnes Lances 80, Monde distorsion 90 (avec un point d'interrogation dans le fichier). Le fichier ne donne qu'un niveau par équipe, jamais par Pokémon.
+
+**Ajouts proposés au plan** : `bosses.json` (champions, rivaux, Athéna, Loupblanc, Sherman, boss de zone), `zone-levels.json` (niveau et météo constante par zone : Zénith à la Ligne Ifuge, Pluie à la Côte Eau, Tempête de sable au Désert aux ions, Grêle au Mont Struosité), `capstick-upgrades.json` (améliorations du Capstick aux Centres Ranger R2, R5, R6 et R8), tables de rencontre **par saison** (printemps-été, automne-hiver), rencontres soumises à un drapeau (Mewtwo, Mew, Genesect, Type:0, Jirachi), Fondation Æther comme zone, mode **raid**, Pokémon **obscurs** (snatching, purification), titres de dresseur **par type dominant** (Exorciste, Karatéka, Marin, Scout…), récompenses de complétion du Pokédex, accès au repaire du casino par objet (fausse moustache, foulard Team Skull).
+
+**Écarts relevés** : statuts et formule de capture dans une version plus ancienne que `Mecaniques.docx` (le document de codage garde la version tableur) ; capture automatique « si le Pokémon veut rejoindre l'équipe » ; relance de rencontre demandée par les joueurs, contraire à S17 ; hésitation entre Roy et Drago, Éole et Carolina.
+
+**Questions ouvertes** : 16 (rapport `docs/lectures/pokemon_idees.md`, partie 5), dont l'usage de la « vraie équipe », le niveau de chaque Pokémon d'un boss, les niveaux des rivaux, l'ordre des améliorations du Capstick.
+
+<a id="annexe-i3"></a>
+## I.3 — Tutoriel.pdf
+
+**Contenu** : mode d'emploi du tableur « Fiche de personnage » pour les joueurs (fiche, Smartphone, Ville, PC). La partie « meneurs » est vide. Aucune formule n'y figure.
+
+**Ajouts proposés au plan** : dé à N faces avec **1000 par défaut** et les alias « s », « sh », « shiny », « * », « chroma », « ch », « chr », « chromatique » ; capacités **masquées** que le meneur dévoile (non envoyées au navigateur) ; précision par défaut de 90 pour une capacité adverse inconnue ; capacité à deux types (Flying Press) ; capacité du même type que le Pokémon surlignée ; invite d'apprentissage à la montée de niveau ; un Pokémon à 0 PV perd son statut ; deux vues du Pokédex (Pokémon d'une zone choisie par le meneur, répartition par type) ; champs calculés en lecture seule et grisés ; **tutoriel intégré** au site (visite guidée à la première connexion, aide par écran).
+
+**Questions ouvertes** : 13 (rapport `docs/lectures/tutoriel.md`, partie 5), dont le mode de calcul manuel (le joueur saisit la défense de la cible), le choix du sexe par le joueur ou le meneur, le bouton « monter toute l'équipe » réservé au meneur.
+
+<a id="annexe-i4"></a>
+## I.4 — Protagonistes.xlsx
+
+**Contenu** : 40 onglets, 5 tables (« On essaye », « Conseil des 4 », « one-shot », « Team Racket », « S.W.A.G. »), chacune avec son Smartphone collectif, 29 fiches de joueurs et de PNJ, 💻PC, 📄Vide, 🧒 Exemple, 🏙️Ville et 🪧Lieu.
+
+**Corrections de l'annexe B**
+
+- B.2 : le numéro de ligne du Pokédex en `A(r-1)` du PC est **périmé** (11 Pokémon sur 117 ont la valeur de repli 21, les autres sont décalés de 1 à 8 lignes). L'import retrouve la forme par le nom d'espèce, jamais par ce numéro.
+- B.1 : 🏙️Ville n'affiche qu'une zone à la fois (seul le Regroupement Chantier est en cache) ; 🪧Lieu est une visionneuse à 6 modes (carte, magasin, rencontres, baies, football, atelier) sur 26 zones.
+- B.3 : Dwayne a une disposition à part (blocs dès la ligne 2) ; l'inventaire contient aussi bonbons par zone, Pokémon battus, Repousse et Miel, Engrais, Épice bonus, Lait Meumeu, leurres par type, objets uniques.
+- B.6 : le chiffre de 9 847 formules n'est pas reproductible (13 446 balises de formule comptées).
+
+**Ajouts proposés au plan** : titres absents (Statik, Fou, Maudit, Touriste, Richard, Fidèle, Maître Pokémon) et titres au féminin ; effets de baies renforcés pour le titre Cuisinier ; **objets tenus** avec leurs effets (Restes 1/16 des PV max en fin de tour, Loupe précision × 1,1, Griffe Rasoir critique élargi, Grelot Coque 1/8 des dégâts infligés, minimum 1) ; répartition du nombre de coups des capacités multiples (d20 : 19-20 cinq coups, 17-18 quatre, 9-16 trois, 1-8 deux) ; types de précision (toujours, selon la météo, dégressive comme Abri) ; zones V11 (Hameau de lait), V12 (Repère φ2) et Casino ; PtdR de départ proposés à 2 000 (double pour le titre Richard) ; âge en texte libre.
+
+**Questions ouvertes** : 16 (rapport `docs/lectures/protagonistes.md`, partie 5) ; les questions 3, 4, 5, 8, 10 et 11 sont tranchées ci-dessus.
+
+<a id="annexe-i5"></a>
+## I.5 — Prototypes Capture Styler et pêche
+
+**Capture Styler** (`capture-styler-autonome.html`, identique à `Styler_index.html`) : le joueur trace un trait et le referme autour du Pokémon ; une boucle compte si son aire fait au moins 3 000 px² et contient la cible. Le trait est coupé s'il touche la cible, un obstacle ou une attaque (−1 énergie). Par défaut : 5 boucles cumulées, 10 d'énergie. Le meneur règle 9 modes de déplacement, 7 fonds, les attaques automatiques, un mode boss et un mode multijoueur (boucle commune). Réseau PeerJS, un seul meneur, aucune validation des boucles, reprise par `localStorage`. Il n'y a ni laser ni lampe torche : la décision de S7 est cohérente. **Écarts à reprendre** : types, chromatique et capacité à voler lus dans le nom du fichier image au lieu du Pokédex (colonne K) ; pas de lien avec la rencontre ni avec la formule de capture.
+
+**Pêche** (`public/peche-minijeu.html`) : le meneur héberge et calcule la simulation (fil de 44 points, pas de 1/60 s) et diffuse l'écran à environ 30 Hz ; les joueurs tirent à l'opposé du Pokémon (7,4 appuis par seconde au plus, bonus d'alternance plafonné à +6 %) ; un Pokémon tiré jusqu'aux algues est perdu ; le leurre pèse 4, attire jusqu'à 280 px et réduit la poussée de 45 % ; un bouton Boss ajoute un combat avec 18 attaques selon le type. Le prototype s'arrête à chaque prise et ne garde rien d'une partie à l'autre.
+
+**Questions ouvertes** : 10 pour le Capture Styler et 14 pour la pêche (rapport `docs/lectures/prototypes.md`, parties A6 et B6), dont PeerJS ou Supabase Realtime, le bonus de capture donné par le Capstick, qui calcule la pêche (le pêcheur ou le meneur), le poids du leurre (4 ou 2), la reprise automatique après une prise. Les questions B6.1 et B6.2 sont tranchées par la réponse à S35.
+
+<a id="annexe-j"></a>
+# Annexe J — Schéma des données
+
+Tables PostgreSQL (Supabase) déduites des décisions des 24 et 25/12/2026. Les tables `profiles`, `tables`, `table_memberships`, `user_settings` et `pokemon_artwork_directions` existent déjà dans `supabase/schema.sql`. La sécurité par ligne (RLS) est active partout : un joueur ne lit que ses données et celles de ses tables, le serveur n'envoie jamais un champ caché (S9, S14).
+
+## J.1 — Cinq niveaux de données
+
+| Niveau | Rattaché à | Contenu |
+|---|---|---|
+| Référence | Personne (import) | Pokédex, capacités, objets, zones, rencontres, évolutions (annexe H), titres, boss. Fichiers de `src/data/` et tables en lecture seule. |
+| Compte | Un joueur | Profil, préférences, phobies, personnages avec leur équipe, leur sac, leurs PtdR et leurs Pokémon. |
+| Table | Une table | Membres, position et heure de chaque personnage, Hameau, apparitions massives, Centre Ranger, drapeaux, journal, points de restauration. |
+| Meneur | Un meneur | Contenu créé (cartes, rencontres, PNJ), partagé par défaut entre ses tables avec une case par table. |
+| Monde | Toutes les tables | Arbres à baies, signalements, suggestions d'amélioration. |
+
+## J.2 — Tables
+
+| Table | Clé et liens | Champs principaux | Remarques |
+|---|---|---|---|
+| `profiles` | `id` = utilisateur Supabase | `pseudonyme` unique, `display_name`, `role` (joueur, administrateur) | Connexion sans e-mail : Supabase Auth reçoit une adresse technique dérivée du pseudo, jamais montrée. |
+| `user_settings` | `user_id` | `data` (langue, coque du Smartphone, couleurs, police, volume) | Existe. |
+| `user_phobias` | `user_id`, `phobia_id` | — | Visibles du joueur et, en récapitulatif, des meneurs de ses tables. |
+| `password_resets` | `id`, `user_id`, `created_by` (meneur) | `code_hash`, `expires_at`, `used_at` | Créé par une fonction serveur, seulement pour un joueur d'une table du meneur. |
+| `tables` | `id`, `owner_id` | `name`, `invite_code`, `scenario_profile`, `clock` (jour et heure de jeu), `settings` | Existe ; ajouter profil, horloge et réglages. |
+| `table_memberships` | `table_id`, `user_id` | `role` (mj, joueur) | Existe. |
+| `characters` | `id`, `user_id` | `name`, `age_text`, `gender`, `title_id`, `ptdr_start`, `draft` (brouillon S25), `story` | Un joueur peut en avoir plusieurs. |
+| `table_characters` | `table_id`, `character_id` | `zone_id`, `place_id`, `joined_at` | Position par table ; l'heure est celle de la table. |
+| `pokemon` | `id`, `character_id` | `form_id` (colonne A), `nickname`, `gender`, `level`, `hp`, `status`, `held_item_id`, `shiny`, `moves[4]`, `hidden_moves[]`, `box` (équipe, PC, Centre Ranger, prêté, déposé), `friendship` | Équipe de 6 au plus. BST officiels pour les Pokémon officiels. |
+| `inventory_items` | `character_id`, `item_id` | `quantity` | Catégories de l'inventaire du classeur. |
+| `ptdr_ledger` | `id`, `character_id`, `table_id` | `amount`, `reason`, `author_id`, `created_at` | Registre en ajout seulement (S30) ; solde = somme. |
+| `badges` | `character_id`, `champion_id` | `table_id`, `obtained_at`, `given_by_mj` | Un badge par champion ; l'obéissance compte les arènes. |
+| `table_flags` | `table_id`, `flag_id` | `value`, `set_at` | Drapeaux de scénario (annexe I.1). |
+| `table_events` | `id`, `table_id`, `seq` | `type`, `payload`, `author_id`, `undone_by` | Journal d'événements (S16) : annulation pas à pas, journal de partie, films. |
+| `restore_points` | `id`, `table_id` | `label`, `seq`, `created_by` | Revient à un `seq` du journal ; ne touche que les données de la table. |
+| `encounters` | `id`, `table_id` | `zone_id`, `pokemon` (forme, niveau, PV, auto), `state` | Tirage serveur (S17) ; case « Auto » par Pokémon non possédé. |
+| `mass_outbreaks` | `table_id`, `day` | `zone_id`, `form_id` | Par table. |
+| `hamlet` | `table_id` | `buildings`, `investments` | Hameau de lait par table (S45). |
+| `ranger_center` | `table_id`, `pokemon_id` | `since_day`, `daily_cost` | Par table ; vue en lecture des autres tables. |
+| `berry_plots` | `id` | `zone_id`, `berry`, `fertilizer`, `planted_day`, `state` | Commun à toutes les tables. |
+| `mj_content` | `id`, `owner_id` | `kind` (carte, rencontre, PNJ), `data`, `shared_with_all` | Contenu du meneur. |
+| `mj_content_tables` | `content_id`, `table_id` | `enabled` | Case par table. |
+| `reports` | `id`, `author_id` | `target`, `reason`, `status` | Traités par un administrateur. |
+| `improvement_ideas` | `id` (sans auteur) | `text`, `category`, `status`, `public_answer` | Anonymes (S24). |
+
+## J.3 — Règles transverses
+
+- Une modification passe par le journal `table_events` quand elle a lieu pendant une partie ; les écritures directes du meneur y sont aussi enregistrées (`type = edit`), ce qui rend l'annulation possible.
+- Un meneur n'agit que sur les événements de ses tables, même pour un personnage commun à plusieurs tables.
+- Les tirages (rencontre, chromatique, précision, critique, effet, drop) sont faits par une fonction serveur ; seuls les résultats sont stockés et envoyés.
+- L'export `.xlsx` et la sauvegarde de table lisent ces tables ; l'export vérifie le rôle de meneur côté serveur.
+
+<a id="annexe-k"></a>
+# Annexe K — Glossaire
+
+| Terme | Définition |
+|---|---|
+| Meneur (MJ) | Personne qui arbitre une table : horloge, rencontres, PNJ, corrections. |
+| Table | Groupe de joueurs avec un meneur, sa carte, son horloge et son journal. Un joueur peut être à plusieurs tables. |
+| Personnage | Dresseur d'un joueur. Il appartient au compte et peut jouer à plusieurs tables (équipe, sac et PtdR communs ; position et heure par table). |
+| PNJ | Personnage non joueur, joué par le meneur ou automatiquement (« Auto »). |
+| PtdR | Points de réputation : seule monnaie du jeu ; peut devenir négative. |
+| Slice (tranche verticale) | Fonctionnalité codée de bout en bout (données, logique, écran, tests) avant de passer à la suivante. |
+| Étage | Groupe de slices de la feuille de route (§3 bis), de 0 (socle) à 5. |
+| Forme | Ligne du Pokédex : espèce, variante régionale, Méga, Gigamax, sexe, jour ou nuit… Identifiée par la colonne A. |
+| Uneon | Région du jeu ; « de Uneon » désigne une forme propre à la région, avec ses propres types. |
+| BST | Somme des statistiques de base d'un Pokémon. |
+| STAB | Bonus de même type : × 1,25 par type commun entre la capacité et le lanceur. |
+| Bonus | Multiplicateur saisi dans la formule de dégâts (talents, objets, Épice bonus…). |
+| Chromatique (shiny) | Variante de couleur rare : 777 au d1000 (1000 aussi avec le Charme Chroma). |
+| Capstick (Capture Styler) | Outil de Ranger : mini-jeu de boucles autour d'un Pokémon, qui aide à la capture et à d'autres actions. |
+| Centre Ranger | Pension par table : missions, montée de niveau, œufs. |
+| Apparition massive | Pokémon qui apparaît en grand nombre dans une zone pendant un jour de jeu, par table. |
+| Hameau de lait | Ville construite par les joueurs d'une table avec leurs PtdR. |
+| Ellipse | Passage de temps entre deux lieux pendant lequel les Pokémon montent de niveau. |
+| Niveau conseillé | Niveau proposé par le site, calé sur le prochain boss (S15). |
+| Visible | Pokémon sauvage visible sur la carte, un peu plus fort que ceux des hautes herbes. |
+| Drop | Objet laissé par un Pokémon battu ou capturé. |
+| Téracristallisation | Changement de type d'un Pokémon en combat, donné par les badges. |
+| Badge | Récompense d'un champion d'arène ; deux champions par ville. |
+| Titre (classe de dresseur) | Spécialisation du personnage, avec un bonus ; un seul à la fois. |
+| Drapeau | Fait de scénario enregistré par table (exemple : `capstick_obtenu`). |
+| Note de scène | Texte du scénario réservé au meneur, avec une partie à dire aux joueurs. |
+| Journal de partie | Liste des résultats visibles par la table ; il ne montre jamais les valeurs des dés. |
+| Point de restauration | Repère du journal auquel le meneur peut revenir. |
+| Profil de scénario | Réglages d'une table pour un prologue ou la campagne (niveau de départ, plafond, Poké Balls fournies…). |
+| Phobie | Catégorie de design qu'un joueur ne veut pas voir ; les Pokémon concernés sont remplacés par une silhouette neutre. |
+| Suggestion (S1 à S52) | Proposition de ce document, avec son état dans le [résumé](#resume-suggestions). |
+
+<a id="resume-suggestions"></a>
+# Résumé des suggestions et de leur état
+
+Toutes les suggestions ont reçu une réponse (S1 à S9 et S15, S17, S23, S31, S40 le 24/12/2026 ; les autres le 25/12/2026). Chaque lien mène à la suggestion détaillée dans son contexte.
+
+| N° | Suggestion | Contexte | État |
+|---|---|---|---|
+| [S1](#s1-architecture) | Architecture statique + services gérés | Suggestions détaillées | Au choix : Supabase (PostgreSQL) retenu ; sauvegarde séparée compte / table |
+| [S2](#s2-donnees) | Modèle de données par table | Suggestions détaillées | Au choix |
+| [S3](#s3-langues) | Clés de traduction | Suggestions détaillées | Validée |
+| [S4](#s4-modules) | Modules isolés | Suggestions détaillées | Au choix |
+| [S5](#s5-images) | Images locales et Drive | Suggestions détaillées | Remplacée : Drive seulement |
+| [S6](#s6-table) | Slice « table » en premier | Suggestions détaillées | Au choix |
+| [S7](#s7-capstick) | Réutiliser Capture Styler | Suggestions détaillées | Modifiée : sans laser ni lampe torche |
+| [S8](#s8-import) | Import en deux passes | Suggestions détaillées | Validée |
+| [S9](#s9-securite) | Sécurité par défaut | Suggestions détaillées | Validée |
+| [S10](#s10-identifiants) | Identifiant canonique des formes | §4 | Modifiée : colonne A |
+| [S11](#s11-pokeapi) | Données officielles depuis PokéAPI | §4 | Validée |
+| [S12](#s12-noms-valises) | Générateur de noms-valises | §5 | Validée |
+| [S13](#s13-reperes-taille) | Repères de taille | §5 | Validée |
+| [S14](#s14-visibilite) | Visibilité progressive des informations | §6 | Validée |
+| [S15](#s15-niveau-conseille) | Niveau conseillé après une victoire ou une ellipse | §6 | Complétée par tes réponses |
+| [S16](#s16-moteur-combat) | Moteur de combat à événements | §6 | Validée |
+| [S17](#s17-tirages) | Tirages centralisés | §7 | Modifiée : dés cachés à tous |
+| [S18](#s18-cartes-zone) | Cartes de zone dessinées en tuiles | §8 | Validée |
+| [S19](#s19-baies) | Durées de pousse des baies | §8 | Modifiée : durées doublées |
+| [S20](#s20-apps-smartphone) | Applications du Smartphone en modules | §9 | Validée |
+| [S21](#s21-photos) | Barème des photos | §9 | Modifiée : barème modifiable |
+| [S22](#s22-autocompletion) | Auto-complétion sans fuite | §11 | Validée |
+| [S23](#s23-phobies) | Remplacement des Pokémon phobiques | §13 | Modifiée par ta réponse |
+| [S24](#s24-moderation) | Suivi des suggestions d'amélioration | §13 | Validée |
+| [S25](#s25-creation-personnage) | Création en brouillon et liste de départ en données | §14 | Validée |
+| [S26](#s26-centre-ranger) | Progression au Centre Ranger | §15 | Modifiée |
+| [S27](#s27-movepool) | Génération du movepool d'un Pokémon créé | §16 | Validée |
+| [S28](#s28-prix-ct) | Prix des CT | §17 | Modifiée : prix du tableur d'abord |
+| [S29](#s29-revente) | Revente des trésors | §17 | Modifiée : prix du tableur d'abord |
+| [S30](#s30-journal-ptdr) | Journal des PtdR | §17 | Validée |
+| [S31](#s31-source-images) | Source principale accessible depuis le site | §18 | Remplacée : Drive seulement |
+| [S32](#s32-recoloration) | Recoloration des chromatiques (après la V1) | §18 | Modifiée : palette ou image Drive |
+| [S33](#s33-youtube) | Lecteur YouTube | §19 | Validée |
+| [S34](#s34-emploi-du-temps) | Créneaux communs | §20 | Validée |
+| [S35](#s35-peche) | Moteur de pêche | Slice 7 | Modifiée : comme le prototype |
+| [S36](#s36-cuisine) | Mini-jeu de cuisine | Slice 9 | Validée |
+| [S37](#s37-echanges) | Équivalences des échanges avec Crystal | Slice 10 | Modifiée : paliers 2/4/6/8 |
+| [S38](#s38-concours) | Notation des concours | Slice 11 | Modifiée : juges seulement |
+| [S39](#s39-minage) | Mécanique du minage | Slice 15 | Modifiée : V1 scénario, V2 grille |
+| [S40](#s40-football) | Football au tour par tour simultané | Slice 16 | Validée : tour par tour |
+| [S41](#s41-quiz) | Questions de quiz générées depuis les données | Slice 20 | Validée |
+| [S42](#s42-casino) | Jetons et jeux du Casino | Slice 21 | Modifiée : sans conversion en V1 |
+| [S43](#s43-tour-combat) | Format de la Tour de combat | Slice 22 | Modifiée : règles du fichier, niveaux inchangés |
+| [S44](#s44-moteur-action) | Moteur commun des mini-jeux d'action | Slice 23 | Validée |
+| [S45](#s45-hameau) | Règles d'investissement du Hameau de lait | Slice 27 | Validée |
+| [S46](#s46-lanternes) | Idées pour enrichir les lanternes | Slice 30 | Validée, plus courants d'air |
+| [S47](#s47-donjon) | Donjon au tour par tour | Slice 32 | Validée |
+| [S48](#s48-enquete) | Enquête et film | Slice 33 | Validée |
+| [S49](#s49-cartes-donnees) | Données des cartes dès la V1 | Slice 37 | Validée |
+| [S50](#s50-jeu-cartes) | Proposition de jeu de cartes | Slice 37 | Validée (après la V1) |
+| [S51](#s51-poke-tactiques) | Poké-tactiques | Slice 38 | Validée, après la V1 |
+| [S52](#s52-listes-donnees) | Extraction des listes de données | Annexe G | Validée |
+
+Le tableau des évolutions particulières est en [annexe H](#annexe-h) ; les documents lus le 25/12/2026 en [annexe I](#annexe-i), le schéma des données en [annexe J](#annexe-j) et le glossaire en [annexe K](#annexe-k). Les 15 [nouvelles questions de clarification](#nouvelles-questions) ont reçu tes réponses le 24/12/2026, tout comme le [questionnaire complet](#questionnaire-complet).
+<!--/docx-->
