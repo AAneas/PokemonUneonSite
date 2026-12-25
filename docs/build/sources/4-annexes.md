@@ -460,7 +460,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 | Sujet | Décision |
 |---|---|
 | Précision | Jet de d100 : touche si le résultat est inférieur ou égal à la précision (× 1,1 avec une Loupe). |
-| Critique | Second jet, sur un d20 : 20 = critique (proposition : 18 à 20 avec une Griffe Rasoir), dégâts × 1,5. Le jet d'effet est un troisième jet. |
+| Critique | Second jet, sur un d20 : 20 = critique (19 ou 20 avec une Griffe Rasoir), dégâts × 1,5. Le jet d'effet est un troisième jet. |
 | STAB | × 1,25 automatique par type commun entre la capacité et le lanceur, en plus du Bonus. |
 | Brûlure | Attaque × 0,75 pour les capacités physiques et spéciales ; dégâts de statut arrondis à l'inférieur, minimum 1 PV. |
 | Badges | Un badge par champion (deux champions par ville, jusqu'à 16 badges). La Ligue demande 8 badges. |
@@ -608,6 +608,33 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Pêche : difficulté | Valeurs par défaut selon la zone (difficulté 5, 1 Pokémon, 1 min), modifiables par le meneur. |
 | Pêche : éléments gardés | Boss (18 attaques selon le type, d'office à l'Épave Enture), objets au fond, limite de 7,4 appuis par seconde, et loupe-Pokédex qui affiche la fiche du Pokémon même s'il n'a jamais été rencontré. |
 
+## I.7 — Réponses du 25/12/2026 (suite)
+
+| Sujet | Décision |
+|---|---|
+| Griffe Rasoir | Critique sur 19 ou 20 au d20. |
+| Sapereau, Excavarenne | Sans Baie Nanab ou en cas de refus, le Pokémon refuse et fuit ; un autre Sapereau ou Excavarenne a de nouveau tout son stock. |
+| Œufs du Centre Ranger | Le meneur choisit l'espèce parmi tous les parents compatibles ; le groupe décide à quel joueur de la table l'œuf revient. |
+| Soif au Désert aux ions | Le meneur décide de l'effet d'une jauge pleine. |
+| Phobies | Illustration floutée, défloutable et refloutable au clic, choix gardé en mémoire. |
+| Type Stellaire | 20e type (Terapagos et ses formes). Il reçoit ×1 de tout, sauf ×1,5 d'un Pokémon téracristallisé ; il inflige ×1 à tout, sauf ×2 aux Pokémon téracristallisés. Dans le filtre par type, il est rangé sous « Inconnu » ; dans la liste et la fiche, il s'affiche avec le logo Stellaire. |
+| Motisma Glitch | BST minimum 50/50/88/95/77/80 (total 440) ; au début de chaque combat, 80 points de plus sont répartis au hasard, 120 au plus par statistique. |
+| Superdofin | L'écart avec le jeu officiel (+5 Attaque, −5 Vitesse dans les deux formes) est voulu et gardé. |
+| BST manquants | Propositions notées en [I.8](#i8-bst) ; tu mets à jour le tableur. |
+
+<a id="i8-bst"></a>
+## I.8 — Propositions de BST manquants (en attente du tableur)
+
+Propositions du 25/12/2026, à reprendre dans le tableur (onglet 📕Pokédex). Ordre : PV/Attaque/Défense/Attaque Spéciale/Défense Spéciale/Vitesse.
+
+| Pokémon | Proposition |
+|---|---|
+| Oizarbi (U201+1) | Zarbi + 134 : 68/102/68/102/68/62 (total 470). |
+| Fusions : Groudon-, Rayquaza-, Giratina- (deux formes), Arceus-Éthernatos ; Arceus- et Méga-Arceus-Necrozma ; Zygarde avec Dracaufeu, Xerneas, Yveltal, Xerneas + Yveltal, Mewtwo | Pour chaque statistique, la plus haute des composantes. Exemple : Groudon-Éthernatos 140/150/140/145/95/130. |
+| Broussatif (U1026), Caloulou (U1029), Ogéko (U1032) | Profil de starter de premier stade, total ≈ 310 (par exemple 45/49/49/65/65/45), à varier selon leur rôle. |
+| Méga-Fauchevalier, Méga-Ragnardent, Méga-Avalance, Méga-Dragardien, Méga-Voltecteur | BST de la forme de base + 100, surtout en Attaque ou Attaque Spéciale et en Vitesse. |
+| Fauchevalier, Ragnardent, Avalance, Dragardien, Voltecteur Gigamax | Mêmes BST que la forme de base. |
+
 Les autres questions des rapports de `docs/lectures/` sont secondaires ; leur réponse par défaut s'applique tant que tu ne la changes pas.
 
 <a id="annexe-j"></a>
@@ -631,7 +658,7 @@ Tables PostgreSQL (Supabase) déduites des décisions des 24 et 25/12/2026. Les 
 |---|---|---|---|
 | `profiles` | `id` = utilisateur Supabase | `pseudonyme` unique, `display_name`, `role` (joueur, administrateur) | Connexion sans e-mail : Supabase Auth reçoit une adresse technique dérivée du pseudo, jamais montrée. |
 | `user_settings` | `user_id` | `data` (langue, coque du Smartphone, couleurs, police, volume) | Existe. |
-| `user_phobias` | `user_id`, `phobia_id` (clé de l'[annexe L](#annexe-l)) | — | Visibles du joueur et, en récapitulatif, des meneurs de ses tables. |
+| `user_phobias` | `user_id`, `phobia_id` (clé de l'[annexe L](#annexe-l)) | `revealed_forms[]` (formes défloutées au clic) | Visibles du joueur et, en récapitulatif, des meneurs de ses tables. |
 | `password_resets` | `id`, `user_id`, `created_by` (meneur) | `code_hash`, `expires_at`, `used_at` | Créé par une fonction serveur, seulement pour un joueur d'une table du meneur. |
 | `tables` | `id`, `owner_id` | `name`, `invite_code`, `scenario_profile`, `clock` (jour et heure de jeu), `settings` | Existe ; ajouter profil, horloge et réglages. |
 | `table_memberships` | `table_id`, `user_id` | `role` (mj, joueur) | Existe. |
@@ -695,7 +722,7 @@ Tables PostgreSQL (Supabase) déduites des décisions des 24 et 25/12/2026. Les 
 | Journal de partie | Liste des résultats visibles par la table ; il ne montre jamais les valeurs des dés. |
 | Point de restauration | Repère du journal auquel le meneur peut revenir. |
 | Profil de scénario | Réglages d'une table pour un prologue ou la campagne (niveau de départ, plafond, Poké Balls fournies…). |
-| Phobie | Catégorie de design qu'un joueur ne veut pas voir ; les Pokémon concernés sont remplacés par une silhouette neutre. |
+| Phobie | Catégorie de design qu'un joueur ne veut pas voir ; les illustrations des Pokémon concernés sont floutées, et le joueur peut les déflouter ou les reflouter au clic (choix gardé). |
 | Suggestion (S1 à S52) | Proposition de ce document, avec son état dans le [résumé](#resume-suggestions). |
 
 <a id="annexe-l"></a>

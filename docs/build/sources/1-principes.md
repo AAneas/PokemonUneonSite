@@ -102,7 +102,7 @@ Le site final doit fournir :
 - Une personnalisation utilisateur réversible de toute la mise en page.
 - Un déploiement compatible GitHub Pages.
 <!--docx after="Un déploiement compatible GitHub Pages."-->
-- Un filtre de phobies par utilisateur (bestioles, clowns, faucheuse, squelettes, etc.) qui masque les Pokémon concernés.
+- Un filtre de phobies par utilisateur (bestioles, clowns, faucheuse, squelettes, etc.) qui floute les illustrations des Pokémon concernés.
 - Une section anonyme « Proposez des améliorations ».
 - Une fiche de personnage complète (création guidée, équipe de 6, sac, badges, PtdR, CT) et un Smartphone individuel par personnage.
 - Une carte de zone animée (sprites, météo, cycle jour/nuit, Pokémon suiveur) servant de terrain de jeu, la zone de combat dessous et le Smartphone à droite, dans un style qui mêle jeux vidéo Pokémon et site web.
@@ -303,7 +303,7 @@ Résultat = arrondi inférieur de [d100 + bonus de Ball + arrondi((PV max − PV
 **Règle de référence (onglet 💥Combats et `Mecaniques.docx`, détail en annexe A.6)**
 
 - Précision (décision du 25/12/2026) : jet de d100 ; l'attaque touche si le résultat est inférieur ou égal à la précision de la capacité (× 1,1 avec une Loupe), sinon elle rate et fait 0. Une précision « - » touche toujours, même après une baisse de précision ou une hausse d'esquive.
-- Coup critique : second jet, sur un d20 ; 20 = critique (proposition : 18 à 20 avec une Griffe Rasoir), dégâts × 1,5. Le jet d'effet secondaire est un troisième jet, à part.
+- Coup critique : second jet, sur un d20 ; 20 = critique (19 ou 20 avec une Griffe Rasoir, réponse du 25/12/2026), dégâts × 1,5. Le jet d'effet secondaire est un troisième jet, à part.
 - Dégâts = arrondi(1,29 × ⌊(⌊⌊(niveau × 0,4 + 2) × Attaque × Puissance / Défense⌋ / 50⌋ + 2) × Bonus × multiplicateur du type 1 × multiplicateur du type 2⌋ × Météo).
 - STAB (décision du 25/12/2026, comme les fiches du classeur) : × 1,25 automatique pour chaque type commun entre la capacité et le lanceur ; il s'applique en plus du Bonus.
 - Bonus : multiplicateur saisi qui remplace pour l'instant objets tenus, talents, Épice bonus et modifications de statistiques.

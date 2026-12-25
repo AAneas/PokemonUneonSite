@@ -124,7 +124,7 @@ Règle de partage : les arbres à baies sont communs à tous les groupes, car il
 - Une espèce peut avoir plusieurs formes sans modifier son identifiant technique.
 - Un nom absent en anglais n'efface pas le nom français.
 - Un filtre Sinnoh ne change pas les formes officielles choisies.
-- Les illustrations phobiques ne sont pas envoyées selon les préférences utilisateur.
+- Les illustrations phobiques sont envoyées floutées selon les préférences utilisateur ; la version nette n'est envoyée que si le joueur la défloute.
 
 <!--docx before="6. Combat"-->
 **Compléments demandés par `a_coder.pdf`**
@@ -500,18 +500,20 @@ Utiliser un `localeKey` technique, jamais du texte français comme clé.
 - Signalement d'un contenu ou d'un joueur, traité par un administrateur.
 - Les phobies ne sont visibles que du joueur et, en récapitulatif par table, de son meneur.
 - Préférences : langue, apparence du Smartphone, couleurs, taille de police, disposition, volume, phobies.
-- Phobies : l'utilisateur coche des catégories parmi les 21 de l'[annexe L](#annexe-l) (araignées, insectes, clowns, faucheuse, squelettes, etc.) ; les Pokémon dont le design y fait référence ne lui sont plus montrés (Pokédex, rencontres, combats, cartes). Les associations sont dans `src/data/phobias.json` et dans le champ `phobias` du Pokédex.
+- Phobies : l'utilisateur coche des catégories parmi les 21 de l'[annexe L](#annexe-l) (araignées, insectes, clowns, faucheuse, squelettes, etc.) ; les Pokémon dont le design y fait référence ont leur illustration floutée partout (Pokédex, rencontres, combats, cartes). Un clic défloute ou refloute l'illustration, et ce choix est gardé en mémoire par Pokémon dans ses préférences (réponse du 25/12/2026). Les associations sont dans `src/data/phobias.json` et dans le champ `phobias` du Pokédex.
 - Section anonyme « Proposez des améliorations » : texte libre, catégorie facultative, sans lien avec le compte ; le meneur ou l'administrateur les lit et change leur statut.
 
 **Tests**
 
-- Un Pokémon tagué « squelette » n'est jamais envoyé au navigateur d'un joueur qui a coché cette phobie (vérifié sur le réseau, pas seulement à l'affichage).
+- Pour un joueur qui a coché « squelettes », l'illustration nette d'un Pokémon tagué « squelettes » n'est pas envoyée au navigateur tant qu'il ne l'a pas défloutée (vérifié sur le réseau, pas seulement à l'affichage) ; après un clic, le choix est retrouvé à la reconnexion.
 - Une suggestion d'amélioration enregistrée ne contient ni identifiant d'utilisateur ni adresse IP.
 
 <a id="s23-phobies"></a>
 #### S23 — Remplacement des Pokémon phobiques
 
 **Suggestion** : à la place de l'illustration, une silhouette neutre (Poké Ball grisée) avec le nom et les types, pour que le combat reste jouable. Les tags sont stockés par forme ; je propose une première liste de tags à valider plutôt que de tout taguer à la main (question 10).
+
+**Réponse (25/12/2026)** : illustration floutée, que le joueur peut déflouter ou reflouter au clic, choix gardé en mémoire.
 
 **Réponse (24/12/2026)** : chaque joueur note ses phobies ; elles s'appliquent à toutes les tables où il joue, et le meneur voit un récapitulatif par table. Les associations Pokémon ↔ phobies te seront proposées à partir de mots-clés trouvés sur Internet pour chaque Pokémon, puis validées par toi.
 

@@ -233,8 +233,8 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - Quand le Pokémon qui apparaît est Sapereau ou Excavarenne, même dans les hautes herbes, le combat ne se lance pas tout de suite : le Pokémon propose d'échanger un objet contre une Baie Nanab (« Nabab » dans `a_coder.pdf`).
-- Les deux ont des Baies Oran, Fraive et Ceriz et des Petits Champignons ; seul Excavarenne a aussi 1 Baie Sitrus, 1 Baie Prine, 1 Double Extra, 1 Esquive Extra et 1 Épice bonus. Un objet échangé n'est plus disponible « pour le moment » (proposition : réapprovisionné au jour de jeu suivant).
-- Proposition : refuser, ou ne pas avoir de Baie Nanab, lance le combat normal.
+- Les deux ont des Baies Oran, Fraive et Ceriz et des Petits Champignons ; seul Excavarenne a aussi 1 Baie Sitrus, 1 Baie Prine, 1 Double Extra, 1 Esquive Extra et 1 Épice bonus. Un objet échangé n'est plus disponible chez ce Pokémon ; un autre Sapereau ou Excavarenne rencontré a de nouveau tout son stock (réponse du 25/12/2026).
+- Si le joueur refuse ou n'a pas de Baie Nanab, le Pokémon refuse et fuit : pas de combat (réponse du 25/12/2026).
 
 **Tests**
 
@@ -319,7 +319,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail** (détail en §15 et S26)
 
 - Missions automatiques des Pokémon déposés ; missions des protagonistes avec les Pokémon d'autres Rangers (la plupart des Rangers ont peu de Pokémon, puisqu'ils les capstickent).
-- Œufs selon les groupes d'œufs, entre Pokémon des joueurs de la table (le Centre Ranger fonctionne par table depuis le 25/12/2026) ; jamais pour les Légendaires. Proposition : l'œuf contient l'espèce de base de la mère et revient au dresseur de la mère. La durée d'éclosion peut être ajustée par le meneur.
+- Œufs selon les groupes d'œufs, entre Pokémon des joueurs de la table (le Centre Ranger fonctionne par table depuis le 25/12/2026) ; jamais pour les Légendaires. Le meneur choisit l'espèce de l'œuf parmi tous les parents compatibles, et le groupe décide à quel joueur de la table il revient (réponse du 25/12/2026). La durée d'éclosion peut être ajustée par le meneur.
 
 **Tests**
 
@@ -414,7 +414,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Au Désert aux ions, une jauge de soif se gère avec les capacités Eau et les cactus rencontrés.
 - Emprunter un Lokhlass mâle de Uneon ralentit la jauge, mais il suit une route fixe entre la Métropole Igone et la Côte Eau ; pour aller au détour Volcan Fer, il faut le quitter (il attend).
-- Proposition : une jauge pleine fait perdre des PV à l'équipe à chaque déplacement, jusqu'au prochain point d'eau.
+- Une jauge pleine n'a pas d'effet automatique : le meneur décide de la conséquence (réponse du 25/12/2026).
 
 **Tests**
 
@@ -823,7 +823,7 @@ Ajouter une vérification côté serveur de l'état du meneur, des achats et des
 - Tests de changement de langue et de restauration de la disposition.
 <!--docx after="Tests de changement de langue"-->
 - Simulations à graine fixe pour les réglages à équilibrer (baies, Centre Ranger, Crystal, Casino, cartes, prix des CT) : un script par réglage, résultat versionné.
-- Tests de non-fuite : vérifier les réponses réseau, et pas seulement l'affichage, pour les données cachées (PV adverses, statistiques, mémos) et les Pokémon phobiques.
+- Tests de non-fuite : vérifier les réponses réseau, et pas seulement l'affichage, pour les données cachées (PV adverses, statistiques, mémos) et les illustrations nettes des Pokémon phobiques.
 - Tests de chaque mini-jeu sans affichage, grâce à la simulation séparée du dessin (S44).
 <!--/docx-->
 
@@ -841,7 +841,7 @@ Chaque slice verticale doit passer son lot de tests avant la suivante. Un bug co
 - Les fonctionnalités restent décomposables par dossier/module.
 <!--docx after="Les fonctionnalités restent décomposables par dossier/module."-->
 - Chaque mini-jeu des étages 3 et 4 passe ses tests et renvoie un `MiniGameResult`.
-- Aucune donnée cachée et aucun Pokémon phobique n'est envoyé au navigateur d'un joueur qui n'y a pas droit.
+- Aucune donnée cachée et aucune illustration phobique nette (non défloutée) n'est envoyée au navigateur d'un joueur qui n'y a pas droit.
 - Les listes de données de `a_coder.pdf` (annexe G) sont dans `src/data/` et ont été relues.
 - Chaque suggestion S1 à S52 est validée, refusée ou modifiée, et ce document est à jour.
 <!--/docx-->
