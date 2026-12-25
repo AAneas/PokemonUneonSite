@@ -957,10 +957,10 @@ function PokemonDetails({
       )}
       <div className="artwork-toggles">
         {/* As the appearances of Métamorph: the other forms of an official Pokémon, each with its own data. */}
-        {/* Few forms: their pictures; many (Zarbi, Prismillon): a list. */}
-        {entry.forms && entry.forms.length > 0 && formOptions(entry).length < 10 && (
+        {/* Few forms: their pictures (exactly ten: the nine not shown); many (Zarbi, Prismillon): a list. */}
+        {entry.forms && entry.forms.length > 0 && formOptions(entry).length <= 10 && (
           <div className="form-thumbnails" role="group" aria-label="Forme">
-            {formOptions(entry).map(({ index, name }) => (
+            {formOptions(entry).filter(({ index }) => formOptions(entry).length < 10 || index !== formIndex).map(({ index, name }) => (
               <button
                 key={index}
                 type="button"
@@ -974,7 +974,7 @@ function PokemonDetails({
             ))}
           </div>
         )}
-        {entry.forms && entry.forms.length > 0 && formOptions(entry).length >= 10 && (
+        {entry.forms && entry.forms.length > 0 && formOptions(entry).length > 10 && (
           <select
             className="artwork-select form-select"
             aria-label="Forme"

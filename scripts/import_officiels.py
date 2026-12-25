@@ -1113,12 +1113,18 @@ def add_forms(entries, wiki, boxes, pages):
             if shown and shown.group(2) != main_name and own:
                 main_artwork = own[0][2]
                 chosen_files.append(main_artwork)
-        built.append((entry, forms, main_name, main_artwork))
+        # Its shiny picture too: "Sprite 0201 F chromatique HOME.png" for Zarbi, whose page shows the A.
+        main_shiny = f"Sprite {entry['national']:04d} {main_name} chromatique HOME.png" if main_name else None
+        if main_shiny:
+            chosen_files.append(main_shiny)
+        built.append((entry, forms, main_name, main_artwork, main_shiny))
 
     files = wiki.files(chosen_files)
-    for entry, forms, main_name, main_artwork in built:
+    for entry, forms, main_name, main_artwork, main_shiny in built:
         if main_artwork and files.get(main_artwork):
             entry["artwork"] = files[main_artwork]
+        if main_shiny and files.get(main_shiny):
+            entry["shinyArtwork"] = files[main_shiny]
         for form in forms:
             artwork, shiny = form.pop("_files")
             form["artwork"] = files.get(artwork)

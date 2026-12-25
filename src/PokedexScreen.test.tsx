@@ -1497,4 +1497,20 @@ describe("PokedexScreen", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  it("shows, for exactly ten forms, the nine that are not drawn under the artwork", async () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    await openOfficials();
+    openSheet("Couafarel");
+    const sheet = within(container.querySelector<HTMLElement>(".pokedex-detail")!);
+    const buttons = () => within(sheet.getByRole("group", { name: "Forme" })).getAllByRole("button");
+    expect(buttons()).toHaveLength(9);
+    const labels = () => buttons().map((button) => button.getAttribute("aria-label"));
+    const before = labels();
+    expect(before).not.toContain("Forme Sauvage");
+    fireEvent.click(buttons()[0]);
+    expect(labels()).toHaveLength(9);
+    expect(labels()).not.toContain(before[0]);
+    expect(labels()).toContain("Forme Sauvage");
+  });
 });

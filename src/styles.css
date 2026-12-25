@@ -620,3 +620,18 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 .stats-radar-grid { fill: none; stroke: currentColor; stroke-opacity: 0.25; }
 .stats-radar-value { fill: var(--accent, #3b82f6); fill-opacity: 0.35; stroke: var(--accent, #3b82f6); stroke-width: 2; }
 .stats-radar text { font-size: 10px; fill: currentColor; }
+
+/* Boîte à propositions : fond assombri et flou, panneaux légèrement transparents, liste compacte à pastilles. */
+.suggestions-overlay { background: rgba(10, 10, 20, .55); backdrop-filter: blur(4px); }
+.suggestions-dialog { width: min(820px, 100%); }
+.suggestions-dialog .panel, .suggestions-dialog-header { background: color-mix(in srgb, var(--panel) 90%, transparent); }
+.suggestions-dialog .suggestion-hint { display: none; }
+.suggestions-dialog .suggestion { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center; padding: 8px 12px; border-width: 0; border-radius: 10px; background: color-mix(in srgb, var(--field) 85%, transparent); }
+.suggestions-dialog .suggestion-meta { display: contents; }
+.suggestions-dialog .suggestion-status { grid-row: 1; grid-column: 1; padding: 2px 10px; border-radius: 999px; font-size: 12px; background: #fff3cd; color: #664d03; }
+.suggestions-dialog .suggestion-accepted .suggestion-status { background: #d1e7dd; color: #0f5132; }
+.suggestions-dialog .suggestion-refused .suggestion-status { background: #f8d7da; color: #842029; }
+.suggestions-dialog .suggestion-text { grid-row: 1; grid-column: 2; margin: 0; font-weight: 600; }
+.suggestions-dialog .suggestion time { grid-row: 2; grid-column: 2; font-size: 11px; }
+.suggestions-dialog .suggestion-reactions { grid-row: 1; grid-column: 3; }
+.suggestions-dialog .suggestion > :not(.suggestion-meta):not(.suggestion-text) { grid-column: 1 / -1; }
