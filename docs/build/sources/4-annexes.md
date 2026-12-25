@@ -781,6 +781,10 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Vol entre joueurs | Le voleur choisit l'objet, le meneur valide ; la victime est avertie. |
 | Quêtes secondaires | Celles du Scénario sont préremplies ; le meneur peut en créer d'autres. Le site suit leur état et leur récompense. |
 | PNJ qui rejoint l'équipe | Par défaut, joué par un joueur sans fiche de personnage ; un meneur peut le prendre et le passer en PNJ Auto. |
+| Minage : fréquence | Une fois par jour de jeu et par personnage. |
+| Fossile : « mal ressuscité » | Tirage caché au retrait du Pokémon, pas au dépôt. |
+| Concours : note des juges | Calculée par le site (costume et performance) ; le meneur peut la changer avant de valider. |
+| Concours : costume en V1 | Accessoires de la base posés en calques sur l'illustration ; dessin libre et import d'image plus tard. |
 | Première partie d'essai avec des joueurs | Dès que la fiche, la capture et le combat sont faits ; le reste se joue à l'oral. |
 | Base Uneon : état (25/12/2026, soir) | Migration 0005 collée par l'utilisateur, sans sauvegarde préalable (base presque vide). Migration 0006 vérifiée par Claude : pas encore appliquée (`current_account` répond, `list_masterless_tables` est introuvable). Une sauvegarde sera faite avant de la coller. |
 | Brique 1 : état (25/12/2026) | Codée par la session de code, non commitée : migration `0006_pseudonymes_mots_de_passe_et_sessions.sql` (non appliquée), adaptateur par fonctions (`src/data/rpc.ts`, `SupabaseAdapter` et `LocalAdapter` aux mêmes méthodes), écrans de compte (`src/AccountScreens.tsx`), export JSON et `.xlsx` sans bibliothèque (`src/exportData.ts`, `src/xlsx.ts`). Contrôles annoncés : 407 tests et 2 en attente (Stellaire), 24 tests des migrations sur PGlite, build et budgets bons (89,7 Ko à l'entrée). Essai de bout en bout avec trois comptes dans un navigateur automatisé, contre une base en mémoire, jamais la vraie. Commit et push attendent l'accord de l'utilisateur. |
