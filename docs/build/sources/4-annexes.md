@@ -748,6 +748,10 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Fantominus, Spectrum, Ectoplasma : formes | Automatique : quand il reçoit une attaque Feu, Glace ou Électrique, il prend la forme enflammée, glacée ou électrifiée (types et statistiques de cette forme), Méga et Gigamax compris. Il change de nouveau s'il reçoit une attaque d'un autre de ces types, et redevient normal (Spectre/Psy) à la fin du combat, et a fortiori au soin (lecture de la réponse « les trois propositions »). |
 | Brique 1 : recette | Claude teste d'abord (tests automatiques et essai dans un navigateur automatisé avec les comptes d'essai), puis l'utilisateur teste en local avec la vraie base ; le push n'a lieu qu'après son accord. |
 | Brique 1 : comptes d'essai | Deux nouveaux comptes avec la connexion par pseudonyme, « Claude meneur » et « Claude joueur » ; leurs mots de passe sont gardés hors du dépôt. |
+| Méga-évolution : durée | Jusqu'à la fin du combat (elle s'arrête aussi si le Pokémon est K.O.). |
+| Méga-évolution : condition | Le Bracelet Téra-Méga suffit : tout Pokémon qui a une Méga dans le Pokédex peut Méga-évoluer, sans Méga-Gemme. |
+| Méga en paire (Méga-Carmadura et Méga-Malvalame) | Chaque Méga de la paire peut utiliser les capacités de l'autre, et a le STAB sur les types de l'autre. |
+| Tapatoès et Pygargne : type de pierre | Le type gagné (Plante, Feu ou Eau) dure tant que le Pokémon tient la pierre comme objet. |
 | Documentation | Commitée et poussée après chaque questionnaire, sans redemander. |
 | Dépôt et publication | Aucun dépôt distant enregistré, volontairement : on pousse par l'adresse directe `https://github.com/AAneas/PokemonUneonSite`, après avoir vérifié l'avance rapide. Un push sur `master` publie le site (5a7c5f0 poussé le 25/12/2026). |
 | Pokédex : illustrations | Réimporté : illustrations de l'Arcanin mâle Gigamax retrouvées, Compagnol de nuit chromatique et Méga-Créhelf chromatique corrigés ; 4 fichiers d'Ursaking de jour et de Méga-Ursaking de jour sans « .png » sur le Drive, à renommer. |
