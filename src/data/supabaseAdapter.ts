@@ -15,10 +15,22 @@ import { RpcError, SESSION_REQUIRED, TEMPORARY_PASSWORD, type Rpc } from "./rpc"
  */
 export const SESSION_TOKEN_KEY = "pokemon-uneon:session-token";
 /**
+ * Each tab keeps its own account (decision of the author, 26/12/2026): its token is kept in the storage of the tab,
+ * which a duplicated tab copies. The one of the browser (SESSION_TOKEN_KEY) is only where a new tab starts from: the
+ * account of the tab used last.
+ */
+export const TAB_TOKEN_KEY = "pokemon-uneon:tab-session-token";
+/** Set in a tab whose user signed out: it stays signed out, even when loaded again, until they sign in. */
+export const TAB_SIGNED_OUT_KEY = "pokemon-uneon:tab-signed-out";
+/**
  * How often the tables and the proposals are read again while the tab is shown: the database sends no news by
  * itself (DOCUMENT_CODAGE.md, annexe I.7). A fight or a game shared by several players will ask for 3 seconds.
  */
 export const REFRESH_PERIOD = 10_000;
+/** The channel on which the tabs of the browser ask one another whether a session is still used. */
+export const SESSION_CHANNEL = "pokemon-uneon:sessions";
+/** How long a tab that signs out waits for another tab to say it still uses the session. */
+export const SESSION_QUESTION_DELAY = 200;
 
 /** What the functions of the database return (supabase/migrations/0005 and 0006). */
 type ProfileRow = { id: string; pseudonyme: string; displayName: string };
@@ -67,6 +79,40 @@ function browserStorage(): TokenStorage | null {
   }
 }
 
+function tabStorageOfBrowser(): TokenStorage | null {
+  try {
+    return typeof sessionStorage === "undefined" ? null : sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** A storage that lasts as long as the page: the one of a tab, for a test that brings its own « browser ». */
+function memoryStorage(): TokenStorage {
+  const values = new Map<string, string>();
+  return { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => { values.set(key, value); }, removeItem: (key) => { values.delete(key); } };
+}
+
+/** The messages between the tabs of one browser: `BroadcastChannel`, or another one for the tests. */
+export type TabChannel = {
+  postMessage(message: unknown): void;
+  addEventListener(type: "message", listener: (event: MessageEvent) => void): void;
+};
+
+type SessionMessage = { kind: "who-uses"; token: string; question: string } | { kind: "in-use"; question: string };
+
+function browserChannel(): TabChannel | null {
+  try {
+    if (typeof BroadcastChannel === "undefined") return null;
+    const channel = new BroadcastChannel(SESSION_CHANNEL);
+    // Outside a browser (the tests), the channel must not keep the process running.
+    (channel as unknown as { unref?: () => void }).unref?.();
+    return channel;
+  } catch {
+    return null;
+  }
+}
+
 /** A hidden tab reads nothing: it reads again as soon as it is shown. */
 function isShown(): boolean {
   return typeof document === "undefined" || document.visibilityState !== "hidden";
@@ -80,6 +126,7 @@ function isShown(): boolean {
 export class SupabaseAdapter implements GameAdapter {
   private readonly period: number;
   private readonly storage: TokenStorage | null;
+  private readonly tabStorage: TokenStorage | null;
   private token: string | null;
   /** The account of the session, as last read. */
   private user: AppUser | null = null;
@@ -92,28 +139,56 @@ export class SupabaseAdapter implements GameAdapter {
    * browser kept may be older than what another device saved, and would replace it.
    */
   private settingsRead = true;
+  private readonly channel: TabChannel | null;
+  /** The questions this tab asked the others, and what to do when one of them answers. */
+  private readonly questions = new Map<string, () => void>();
 
-  constructor(private readonly rpc: Rpc, options: { period?: number; storage?: TokenStorage } = {}) {
+  constructor(
+    private readonly rpc: Rpc,
+    options: { period?: number; storage?: TokenStorage; tabStorage?: TokenStorage; channel?: TabChannel | null } = {},
+  ) {
     this.period = options.period ?? REFRESH_PERIOD;
+    this.channel = options.channel !== undefined ? options.channel : options.storage ? null : browserChannel();
+    this.channel?.addEventListener("message", this.onMessage);
     this.storage = options.storage ?? browserStorage();
-    this.token = this.readToken();
+    this.tabStorage = options.tabStorage ?? (options.storage ? memoryStorage() : tabStorageOfBrowser());
+    // The account of this tab; for a new tab, the one of the tab used last, unless this tab was signed out.
+    this.token = this.read(this.tabStorage, TAB_TOKEN_KEY)
+      ?? (this.read(this.tabStorage, TAB_SIGNED_OUT_KEY) ? null : this.read(this.storage, SESSION_TOKEN_KEY));
+    if (this.token) this.write(this.tabStorage, TAB_TOKEN_KEY, this.token);
   }
 
-  private readToken(): string | null {
+  private read(storage: TokenStorage | null, key: string): string | null {
     try {
-      return this.storage?.getItem(SESSION_TOKEN_KEY) ?? null;
+      return storage?.getItem(key) ?? null;
     } catch {
       return null;
     }
   }
 
-  private writeToken(token: string | null): void {
+  private write(storage: TokenStorage | null, key: string, value: string | null): void {
     try {
-      if (token) this.storage?.setItem(SESSION_TOKEN_KEY, token);
-      else this.storage?.removeItem(SESSION_TOKEN_KEY);
+      if (value) storage?.setItem(key, value);
+      else storage?.removeItem(key);
     } catch {
       // Private browsing: the session lasts until the page is closed.
     }
+  }
+
+  /** Keeps the token for this tab and, as the one a new tab starts from, for the browser. */
+  private writeToken(token: string | null, signedOut = false): void {
+    const shared = this.read(this.storage, SESSION_TOKEN_KEY);
+    if (token) {
+      this.write(this.tabStorage, TAB_TOKEN_KEY, token);
+      this.write(this.tabStorage, TAB_SIGNED_OUT_KEY, null);
+      this.write(this.storage, SESSION_TOKEN_KEY, token);
+      return;
+    }
+    const own = this.read(this.tabStorage, TAB_TOKEN_KEY);
+    this.write(this.tabStorage, TAB_TOKEN_KEY, null);
+    if (signedOut) this.write(this.tabStorage, TAB_SIGNED_OUT_KEY, "1");
+    // A new tab does not start from a session that is over; that of another tab stays.
+    if (shared && shared === own) this.write(this.storage, SESSION_TOKEN_KEY, null);
   }
 
   // ---------------------------------------------------------------------------------------------------------
@@ -144,12 +219,12 @@ export class SupabaseAdapter implements GameAdapter {
     return this.user;
   }
 
-  /** Forgets the session in this browser; `tell` when the page did not ask for it. */
-  private forget(tell: boolean): void {
+  /** Forgets the session in this tab; `tell` when the page did not ask for it; `signedOut` when the user did. */
+  private forget(tell: boolean, signedOut = false): void {
     this.token = null;
     this.user = null;
     this.settingsRead = true;
-    this.writeToken(null);
+    this.writeToken(null, signedOut);
     if (tell) this.tellSession();
   }
 
@@ -167,10 +242,41 @@ export class SupabaseAdapter implements GameAdapter {
 
   async signOut(): Promise<void> {
     const token = this.token;
-    this.forget(false);
+    this.forget(false, true);
+    // A tab opened from this one, or a copy of it, keeps the session: it is closed with the last tab that uses it.
+    if (!token || (await this.usedElsewhere(token))) return;
     // Without a network the session stays open in the database, but this browser no longer has its token.
-    if (token) await this.rpc("sign_out", { p_token: token }).catch(() => undefined);
+    await this.rpc("sign_out", { p_token: token }).catch(() => undefined);
   }
+
+  /** Asks the other tabs of the browser whether one of them still uses the session. */
+  private usedElsewhere(token: string): Promise<boolean> {
+    const channel = this.channel;
+    if (!channel) return Promise.resolve(false);
+    const question = `${Date.now()}-${Math.random()}`;
+    return new Promise((resolve) => {
+      const end = (used: boolean) => {
+        if (!this.questions.delete(question)) return;
+        clearTimeout(timer);
+        resolve(used);
+      };
+      const timer = setTimeout(() => end(false), SESSION_QUESTION_DELAY);
+      this.questions.set(question, () => end(true));
+      try {
+        channel.postMessage({ kind: "who-uses", token, question } satisfies SessionMessage);
+      } catch {
+        end(false);
+      }
+    });
+  }
+
+  private readonly onMessage = (event: MessageEvent): void => {
+    const message = event.data as SessionMessage | null;
+    if (message?.kind === "who-uses" && message.token === this.token) {
+      this.channel?.postMessage({ kind: "in-use", question: message.question } satisfies SessionMessage);
+    }
+    if (message?.kind === "in-use") this.questions.get(message.question)?.();
+  };
 
   async currentUser(): Promise<AppUser | null> {
     const token = this.token;
@@ -404,19 +510,17 @@ export class SupabaseAdapter implements GameAdapter {
   };
 
   private readonly onVisibility = (): void => {
+    this.onFocus();
     this.schedule();
     this.readAgain();
   };
 
-  /** Another tab of this browser signed in or out: this one follows, as they share the token. */
-  private readonly onStorage = (event: StorageEvent): void => {
-    if (event.key !== SESSION_TOKEN_KEY && event.key !== null) return;
-    const token = this.readToken();
-    if (token === this.token) return;
-    this.token = token;
-    this.user = null;
-    this.settingsRead = true;
-    this.tellSession();
+  /**
+   * The tab used last is the one a new tab starts from: a link opened in a new tab gets the account of this one.
+   * Another tab that signs in or out changes nothing here: each tab keeps its own account.
+   */
+  private readonly onFocus = (): void => {
+    if (this.token && isShown()) this.write(this.storage, SESSION_TOKEN_KEY, this.token);
   };
 
   private schedule(): void {
@@ -434,7 +538,7 @@ export class SupabaseAdapter implements GameAdapter {
     if (typeof window !== "undefined" && wanted !== this.listening) {
       this.listening = wanted;
       const change = wanted ? "addEventListener" : "removeEventListener";
-      window[change]("storage", this.onStorage as EventListener);
+      window[change]("focus", this.onFocus);
       window[change]("online", this.readAgain);
       document[change]("visibilitychange", this.onVisibility);
     }

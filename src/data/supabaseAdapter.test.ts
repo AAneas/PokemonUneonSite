@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocalAdapter, readLocalArtworkDirections, readLocalUserSettings, writeLocalUserSettings } from "./localAdapter";
 import { RpcError, SESSION_REQUIRED, TEMPORARY_PASSWORD, UNREACHABLE, type Rpc } from "./rpc";
-import { REFRESH_PERIOD, SESSION_TOKEN_KEY, SupabaseAdapter } from "./supabaseAdapter";
+import { REFRESH_PERIOD, SESSION_TOKEN_KEY, SupabaseAdapter, TAB_TOKEN_KEY, type TabChannel, type TokenStorage } from "./supabaseAdapter";
 
 // What the adapter does around the calls: the token, the end of a session, when to read again, the copies kept by
 // the browser. What the functions of the database answer is checked on a real one by `npm run test:db`.
@@ -36,17 +36,48 @@ function stored(): string {
   }).join("\n");
 }
 
-/** What another tab of the same browser does to the storage, and the news of it that this tab receives. */
-function otherTab(change: () => void, key: string | null = SESSION_TOKEN_KEY): void {
-  change();
-  window.dispatchEvent(new StorageEvent("storage", { key }));
+/** A storage of its own: that of a browser, or of one of its tabs. */
+function memory(): TokenStorage {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => {
+      values.set(key, value);
+    },
+    removeItem: (key) => {
+      values.delete(key);
+    },
+  };
+}
+
+/** The channel between the tabs of one browser: each message reaches every other tab. */
+function tabs(): () => TabChannel {
+  const all: Array<Array<(event: MessageEvent) => void>> = [];
+  return () => {
+    const listeners: Array<(event: MessageEvent) => void> = [];
+    all.push(listeners);
+    return {
+      postMessage: (message) => {
+        for (const others of all) {
+          if (others !== listeners) queueMicrotask(() => others.forEach((listener) => listener({ data: message } as MessageEvent)));
+        }
+      },
+      addEventListener: (_type, listener) => {
+        listeners.push(listener);
+      },
+    };
+  };
 }
 
 describe("the adapter of the site for the database", () => {
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
+    // Each test brings its own tabs: those that other tests left must not answer.
+    vi.stubGlobal("BroadcastChannel", undefined);
   });
   afterEach(() => {
+    vi.unstubAllGlobals();
     vi.useRealTimers();
     Reflect.deleteProperty(document, "visibilityState");
   });
@@ -127,7 +158,7 @@ describe("the adapter of the site for the database", () => {
     });
     const site = new SupabaseAdapter(base.rpc);
     const told = vi.fn();
-    site.subscribeSession(told);
+    const stop = site.subscribeSession(told);
     await site.signIn("Sacha", "");
     const late = site.listTables();
     await site.signOut();
@@ -137,6 +168,7 @@ describe("the adapter of the site for the database", () => {
     await expect(late).rejects.toMatchObject({ code: SESSION_REQUIRED });
     expect(localStorage.getItem(SESSION_TOKEN_KEY)).toBe("token-2");
     expect(told).not.toHaveBeenCalled();
+    stop();
   });
 
   it("signs out of this browser even when the server cannot be reached", async () => {
@@ -300,33 +332,87 @@ describe("the adapter of the site for the database", () => {
     expect(tables).toHaveBeenCalledTimes(3);
   });
 
-  it("follows another tab of the browser that signs out or in", async () => {
-    const base = database({ sign_in: opened, list_tables: noTables });
-    const site = new SupabaseAdapter(base.rpc);
+  it("keeps the account of each tab, whatever another tab of the browser does", async () => {
+    const tokens = ["token-1", "token-2"];
+    const base = database({ sign_in: () => ({ token: tokens.shift(), ...account() }), sign_out: () => null, list_tables: noTables });
+    const browser = memory();
+    const channel = tabs();
+    const first = new SupabaseAdapter(base.rpc, { storage: browser, tabStorage: memory(), channel: channel() });
     const told = vi.fn();
-    site.subscribeSession(told);
-    await site.signIn("Sacha", "");
+    const stop = first.subscribeSession(told);
+    await first.signIn("Sacha", "");
 
-    // Something else changed in the storage: not the session.
-    otherTab(() => localStorage.setItem("capture-styler.tables", "[]"), "capture-styler.tables");
-    otherTab(() => localStorage.removeItem("capture-styler.tables"), null);
+    // A new tab starts from the account of the tab used last.
+    const secondTab = memory();
+    const second = new SupabaseAdapter(base.rpc, { storage: browser, tabStorage: secondTab, channel: channel() });
+    await second.listTables();
+    expect(base.last()).toEqual({ name: "list_tables", parameters: { p_token: "token-1" } });
+
+    // It signs out, then in with another account: the first tab keeps its own, and is told nothing. The session
+    // stays open in the database, since the first tab still uses it.
+    await second.signOut();
+    expect(base.names()).not.toContain("sign_out");
+    await second.signIn("Ondine", "");
+    expect(browser.getItem(SESSION_TOKEN_KEY)).toBe("token-2");
+    window.dispatchEvent(new StorageEvent("storage", { key: SESSION_TOKEN_KEY }));
     expect(told).not.toHaveBeenCalled();
+    await first.listTables();
+    expect(base.last()).toEqual({ name: "list_tables", parameters: { p_token: "token-1" } });
 
-    otherTab(() => localStorage.removeItem(SESSION_TOKEN_KEY));
-    expect(told).toHaveBeenCalledTimes(1);
-    expect(await site.currentUser()).toBeNull();
-    await expect(site.listTables()).rejects.toMatchObject({ code: SESSION_REQUIRED });
+    // Back on the first tab: a link opened from it in a new tab gets its account.
+    window.dispatchEvent(new Event("focus"));
+    expect(browser.getItem(SESSION_TOKEN_KEY)).toBe("token-1");
+
+    // Loaded again (or duplicated with its storage), a tab keeps its account.
+    expect(secondTab.getItem(TAB_TOKEN_KEY)).toBe("token-2");
+    await new SupabaseAdapter(base.rpc, { storage: browser, tabStorage: secondTab, channel: null }).listTables();
+    expect(base.last()).toEqual({ name: "list_tables", parameters: { p_token: "token-2" } });
+
+    // Signing out forgets the account a new tab starts from only when it is the one of this tab.
+    browser.setItem(SESSION_TOKEN_KEY, "token-2");
+    await first.signOut();
+    expect(browser.getItem(SESSION_TOKEN_KEY)).toBe("token-2");
+    await second.signOut();
+    expect(browser.getItem(SESSION_TOKEN_KEY)).toBeNull();
+    stop();
+  });
+
+  it("closes a session in the database only with the last tab of the browser that uses it", async () => {
+    const base = database({ sign_in: opened, sign_out: () => null, list_tables: noTables });
+    const browser = memory();
+    const channel = tabs();
+    const first = new SupabaseAdapter(base.rpc, { storage: browser, tabStorage: memory(), channel: channel() });
+    await first.signIn("Sacha", "");
+    // A tab opened from it, and a copy of that one (with the storage of its tab).
+    const opened2 = memory();
+    const second = new SupabaseAdapter(base.rpc, { storage: browser, tabStorage: opened2, channel: channel() });
+    const copy = memory();
+    copy.setItem(TAB_TOKEN_KEY, opened2.getItem(TAB_TOKEN_KEY) as string);
+    const third = new SupabaseAdapter(base.rpc, { storage: browser, tabStorage: copy, channel: channel() });
+
+    await first.signOut();
+    await second.signOut();
     expect(base.names()).toEqual(["sign_in"]);
+    await third.listTables();
+    expect(base.last()).toEqual({ name: "list_tables", parameters: { p_token: "token-1" } });
+    // The last one closes it.
+    await third.signOut();
+    expect(base.last()).toEqual({ name: "sign_out", parameters: { p_token: "token-1" } });
+  });
 
-    otherTab(() => localStorage.setItem(SESSION_TOKEN_KEY, "token-9"));
-    expect(told).toHaveBeenCalledTimes(2);
-    await site.listTables();
-    expect(base.last()).toEqual({ name: "list_tables", parameters: { p_token: "token-9" } });
-
-    // The whole storage emptied (the news then names no key): signed out as well.
-    otherTab(() => localStorage.clear(), null);
-    expect(told).toHaveBeenCalledTimes(3);
-    expect(await site.currentUser()).toBeNull();
+  it("leaves a tab signed out when it is loaded again, even though another tab is signed in", async () => {
+    const base = database({ sign_in: opened, sign_out: () => null, current_account: () => account() });
+    const browser = memory();
+    const tab = memory();
+    const site = new SupabaseAdapter(base.rpc, { storage: browser, tabStorage: tab });
+    await site.signIn("Sacha", "");
+    await site.signOut();
+    browser.setItem(SESSION_TOKEN_KEY, "token-9");
+    expect(await new SupabaseAdapter(base.rpc, { storage: browser, tabStorage: tab }).currentUser()).toBeNull();
+    // A new tab still starts from it.
+    expect(await new SupabaseAdapter(base.rpc, { storage: browser, tabStorage: memory() }).currentUser())
+      .toMatchObject({ pseudonyme: "Sacha" });
+    expect(base.last()).toEqual({ name: "current_account", parameters: { p_token: "token-9" } });
   });
 
   it("takes the settings of the account, and keeps a copy for when the server cannot be reached", async () => {

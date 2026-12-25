@@ -1188,10 +1188,14 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
   const masterView = isMaster && (masterChoice ?? true);
   const { spoilers, captured } = useUserData();
   // Until the user chooses: hidden for players, shown for game masters.
-  const spoilerMode: SpoilerMode = spoilers ?? (isMaster ? "shown" : "hidden");
+  const chosenSpoilers: SpoilerMode = spoilers ?? (isMaster ? "shown" : "hidden");
+  // « Affichés » is for the game masters: a player chooses between « cachés » and « vignettes », and one who had
+  // chosen « affichés » keeps the artworks of the lists (decision relayed by Doc, questionnaire 54, 26/12/2026).
+  const spoilerModes = isMaster ? SPOILER_MODES : SPOILER_MODES.filter(({ mode }) => mode !== "shown");
+  const spoilerMode: SpoilerMode = !isMaster && chosenSpoilers === "shown" ? "thumbnails" : chosenSpoilers;
   // "Vignettes" keeps back what "cachés" does, but the artworks of the lists.
   const spoilersHidden = spoilerMode !== "shown";
-  const spoilerChoice = SPOILER_MODES.find(({ mode }) => mode === spoilerMode)!;
+  const spoilerChoice = spoilerModes.find(({ mode }) => mode === spoilerMode)!;
   const [listArtSize, setListArtSize] = useState(storedListArtSize);
   const [chosenCategory, setCategory] = useState<Category>("uneon");
   // The tab of Sinnoh is for the game master, and waits for the spoiler mode: Uneon stands in for it meanwhile.
@@ -1447,15 +1451,18 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
               <span aria-hidden="true">{masterView ? "🎲" : "🧑"} </span>Vue {masterView ? "Meneur" : "Joueur"}
             </button>
           )}
-          {/* Cachés, then vignettes, then affichés, then cachés again. */}
+          {/* Cachés, then vignettes, then (for a game master) affichés, then cachés again. */}
+          {/* A player switches the artworks of the lists on or off; greyed out when hidden (decision relayed by Doc). */}
           <button
-            className="secondary"
+            className={isMaster || spoilerMode !== "hidden" ? "secondary" : "secondary spoiler-off"}
             type="button"
             aria-label={`Mode spoiler : ${spoilerChoice.label}`}
-            title={`Mode spoiler : ${spoilerChoice.label}. ${spoilerChoice.title}`}
-            onClick={() => setSpoilers(SPOILER_MODES[(SPOILER_MODES.indexOf(spoilerChoice) + 1) % SPOILER_MODES.length].mode)}
+            aria-pressed={isMaster ? undefined : spoilerMode !== "hidden"}
+            title={isMaster ? `Mode spoiler : ${spoilerChoice.label}. ${spoilerChoice.title}`
+              : spoilerMode === "hidden" ? "Vignettes cachées" : "Vignettes visibles"}
+            onClick={() => setSpoilers(spoilerModes[(spoilerModes.indexOf(spoilerChoice) + 1) % spoilerModes.length].mode)}
           >
-            <span aria-hidden="true">🫣 : {spoilerChoice.label}</span>
+            <span aria-hidden="true">{isMaster ? `🫣 : ${spoilerChoice.label}` : "🖼️"}</span>
           </button>
           <SiteControls className="secondary" suggestions />
           <button className="secondary" type="button" aria-label="Retour aux tables" title="Retour aux tables" onClick={onBack}>↩️</button>

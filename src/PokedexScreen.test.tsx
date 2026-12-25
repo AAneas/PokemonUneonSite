@@ -389,14 +389,14 @@ describe("PokedexScreen", () => {
     expect(searchBox()).toHaveAttribute("placeholder", "Nom français, anglais ou numéro");
     // Identifiers, official numbers too, are for the game master.
     expect(container.querySelector(".pokedex-list-panel .pokemon-list-name")?.textContent).toBe("Bulbizarre · Bulbasaur");
-    // Regional forms are listed with their species; Mega and Gigantamax ones wait for the spoiler mode.
+    // Regional forms are listed with their species; Mega and Gigantamax ones are not for a player, even with "vignettes".
     expect(habitatPokemonRow("Caninos de Hisui")).toBeInTheDocument();
     expect(habitatPokemonRow("Méga-Florizarre")).not.toBeInTheDocument();
-    // "Vignettes", then "affichés".
     fireEvent.click(spoilerButton());
-    fireEvent.click(spoilerButton());
-    expect(habitatPokemonRow("Méga-Florizarre")).toBeInTheDocument();
-    expect(resultCount()).toHaveTextContent(new RegExp(`^${officials.length} Pokémon$`));
+    expect(spoilerButton()).toHaveAccessibleName("Mode spoiler : vignettes");
+    expect(habitatPokemonRow("Méga-Florizarre")).not.toBeInTheDocument();
+    const withoutForms = officials.filter((pokemon) => !/^Méga-/i.test(pokemon.nameFr) && !/\bGigamax\b/i.test(pokemon.nameFr));
+    expect(resultCount()).toHaveTextContent(new RegExp(`^${withoutForms.length} Pokémon$`));
 
     search("0725");
     expect(listedNames(container)).toEqual(["Flamiaou"]);
@@ -467,12 +467,12 @@ describe("PokedexScreen", () => {
     expect(sheetImage(container)).toBe("https://www.pokepedia.fr/images/thumb/8/8e/Flamiaou-SL.png/500px-Flamiaou-SL.png");
     fireEvent.click(sheet.getByRole("button", { name: "Version chromatique" }));
     expect(sheetImage(container)).toBe("https://www.pokepedia.fr/images/8/86/Sprite_0725_chromatique_HOME.png");
+  });
 
-    // A Gigantamax form has no known mass, and the games only tell the least it is tall.
-    fireEvent.click(spoilerButton());
-    fireEvent.click(spoilerButton());
+  it("tells of a Gigantamax form, for a game master, no mass and the least it is tall", async () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    await openOfficials();
     openSheet("Pyrobut Gigamax");
-    expect(container.querySelector(".pokedex-detail .eyebrow")).toHaveTextContent(/^Pokémon officiel · \S+ ·$/);
     expect(speciesFacts(container)).toMatchObject({ Taille: "plus de 27 m", "Groupes d’œuf": "Terrestre, Humanoïde" });
     expect(speciesFacts(container)).not.toHaveProperty("Masse");
   });
@@ -674,8 +674,7 @@ describe("PokedexScreen", () => {
   });
 
   it("omits an empty habitat section", () => {
-    setSpoilers("shown");
-    render(<PokedexScreen onBack={vi.fn()} />);
+    render(<PokedexScreen onBack={vi.fn()} isMaster />);
     fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un Pokémon" }), { target: { value: "Méga-Florizarre" } });
     fireEvent.click(screen.getByRole("button", { name: /^Méga-Florizarre/ }));
 
@@ -964,8 +963,11 @@ describe("PokedexScreen", () => {
     // Hidden for a player until they choose.
     const button = spoilerButton;
     expect(button()).toHaveAccessibleName("Mode spoiler : cachés");
-    expect(button()).toHaveTextContent(/^🫣 : cachés$/);
-    expect(button()).toHaveAttribute("title", expect.stringMatching(/^Mode spoiler : cachés/));
+    // A player has a button of two states: greyed out while the artworks of the lists are hidden.
+    expect(button()).toHaveTextContent(/^🖼️$/);
+    expect(button()).toHaveAttribute("title", "Vignettes cachées");
+    expect(button()).toHaveAttribute("aria-pressed", "false");
+    expect(button()).toHaveClass("spoiler-off");
     expect(first.container.querySelector(".list-art-size")).not.toBeInTheDocument();
     search("Charizard");
     expect(listedNames(first.container)).toContain("Dracaufeu");
@@ -979,17 +981,31 @@ describe("PokedexScreen", () => {
     // "Vignettes": the artworks of the lists, still without the Mega and Gigantamax forms.
     fireEvent.click(button());
     expect(button()).toHaveAccessibleName("Mode spoiler : vignettes");
-    expect(button()).toHaveTextContent(/^🫣 : vignettes$/);
+    expect(button()).toHaveAttribute("title", "Vignettes visibles");
+    expect(button()).toHaveAttribute("aria-pressed", "true");
+    expect(button()).not.toHaveClass("spoiler-off");
     expect(screen.getByRole("slider", { name: "Taille des vignettes" })).toBeInTheDocument();
     expect(first.container.querySelector(".pokemon-list img.pokemon-list-art")).toBeInTheDocument();
     expect(listedNames(first.container).some((name) => /Méga-|Gigamax/.test(name ?? ""))).toBe(false);
 
+    // A player has no "affichés": back to "cachés".
+    fireEvent.click(button());
+    expect(button()).toHaveAccessibleName("Mode spoiler : cachés");
+    expect(listedNames(first.container).some((name) => /Méga-|Gigamax/.test(name ?? ""))).toBe(false);
+
+    // The choice is kept, and replaces the default of a game master (shown).
+    first.unmount();
+    const second = render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    expect(button()).toHaveAccessibleName("Mode spoiler : cachés");
+    // "Affichés", for a game master: the Mega and Gigantamax forms too.
+    fireEvent.click(button());
     fireEvent.click(button());
     expect(button()).toHaveAccessibleName("Mode spoiler : affichés");
-    expect(screen.getByRole("slider", { name: "Taille des vignettes" })).toBeInTheDocument();
-    expect(listedNames(first.container)).toContain("Dracaufeu Gigamax");
-    expect(listedNames(first.container).some((name) => /^Méga-Dracaufeu/.test(name ?? ""))).toBe(true);
-    expect(first.container.querySelector(".pokemon-list img.pokemon-list-art")).toBeInTheDocument();
+    expect(button()).toHaveTextContent(/^🫣 : affichés$/);
+    search("Charizard");
+    expect(listedNames(second.container)).toContain("Dracaufeu Gigamax");
+    expect(listedNames(second.container).some((name) => /^Méga-Dracaufeu/.test(name ?? ""))).toBe(true);
+    expect(second.container.querySelector(".pokemon-list img.pokemon-list-art")).toBeInTheDocument();
 
     // Hiding again closes the sheet of a form that is no longer listed.
     fireEvent.click(screen.getByRole("button", { name: /^Dracaufeu Gigamax ·/ }));
@@ -997,11 +1013,18 @@ describe("PokedexScreen", () => {
     fireEvent.click(button());
     expect(screen.queryByRole("heading", { name: "Dracaufeu Gigamax" })).not.toBeInTheDocument();
     expect(screen.getByText("Sélectionne un Pokémon pour consulter sa fiche.")).toBeInTheDocument();
+  });
 
-    // The choice is kept, and replaces the default of a game master (shown).
+  it("shows \"vignettes\" to a player who had chosen \"affichés\", and \"affichés\" again to a game master", () => {
+    setSpoilers("shown");
+    const first = render(<PokedexScreen onBack={vi.fn()} />);
+    expect(spoilerButton()).toHaveAccessibleName("Mode spoiler : vignettes");
+    search("Charizard");
+    expect(listedNames(first.container).some((name) => /Méga-|Gigamax/.test(name ?? ""))).toBe(false);
+    expect(first.container.querySelector(".pokemon-list img.pokemon-list-art")).toBeInTheDocument();
     first.unmount();
     render(<PokedexScreen onBack={vi.fn()} isMaster />);
-    expect(button()).toHaveAccessibleName("Mode spoiler : cachés");
+    expect(spoilerButton()).toHaveAccessibleName("Mode spoiler : affichés");
   });
 
   it("shows spoilers to a game master until they choose otherwise, and the tab of Sinnoh with them", () => {
@@ -1070,10 +1093,10 @@ describe("PokedexScreen", () => {
   });
 
   it("keeps the captures and the spoiler mode of each account", async () => {
-    const store = fakeStore({ sacha: { captured: ["U1"], spoilers: "shown" } });
+    const store = fakeStore({ sacha: { captured: ["U1"], spoilers: "thumbnails" } });
     await startUserSession(store, "sacha");
     const first = render(<PokedexScreen onBack={vi.fn()} />);
-    expect(spoilerButton()).toHaveAccessibleName("Mode spoiler : affichés");
+    expect(spoilerButton()).toHaveAccessibleName("Mode spoiler : vignettes");
     search("Charmander");
     fireEvent.click(screen.getByRole("button", { name: "Capturé : Salamèche" }));
     expect(new Set(store.saved.sacha.captured)).toEqual(new Set(["U1", "U4"]));
@@ -1363,8 +1386,8 @@ describe("PokedexScreen", () => {
   });
 
   it("lists the types without a picture of their own once, as Inconnu", () => {
-    setSpoilers("shown");
-    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    // The Mega forms of the list are for a game master (spoilers shown).
+    const { container } = render(<PokedexScreen onBack={vi.fn()} isMaster />);
     search("Terapagos");
     fireEvent.click(container.querySelector(".type-filter-trigger")!);
     const menu = within(container.querySelector<HTMLElement>(".type-filter-menu")!);

@@ -747,3 +747,6 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
   .combat-versus { text-align: center; }
   .combat-stats { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* The artworks of the lists hidden, for a player: only the emoji fades, in its colours; the button stays as the others. */
+.spoiler-off > span { opacity: 0.45; }
