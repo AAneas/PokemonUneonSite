@@ -717,7 +717,7 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Plusieurs personnages : partage | Rien n'est partagé entre les personnages d'un même joueur (PC, sac, PtdR) ; tout joueur peut échanger Pokémon et objets avec tout joueur de sa table. |
 | Évolution : déclenchement | Le meneur la déclenche ; le site la suggère sans s'imposer (lumière du Capstick). |
 | Montée de niveau (bouton) | Le joueur et le meneur y ont droit ; le journal garde la trace de chaque montée. |
-| Talent d'un Pokémon sauvage | Fixé par le meneur ; à défaut, tiré au hasard parmi les talents de l'espèce. |
+| Talent d'un Pokémon sauvage | Fixé par le meneur ; à défaut, tiré au hasard (confirmé) parmi les talents de l'espèce. |
 | Pokémon capturé : état | Il garde ses PV et son statut ; son objet tenu va dans le sac du dresseur. |
 | Suppression d'un personnage | Le joueur choisit, après confirmation : retirer le personnage d'une seule table (il reste dans les autres), ou le supprimer partout. La suppression est définitive : ses Pokémon et objets disparaissent. |
 | Personnage actif | Le joueur peut changer de personnage actif à tout moment, sauf pendant un combat ou un mini-jeu. |
@@ -728,14 +728,14 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Fiche d'un personnage commun à plusieurs tables | Tout meneur de l'une de ses tables peut la modifier ; chaque modification est notée dans le journal avec sa table d'origine. Les retours à un point de restauration ne touchent toujours que les données de la table. |
 | Points de restauration : création | Automatique, pour les actions importantes : avant chaque combat et après chaque capture (réussie ou ratée) ; avant chaque évolution ; achats, ventes, échanges entre joueurs et kit de départ ; création, retrait ou suppression d'un personnage, dépôt au PC ou au Centre Ranger, changement de zone. Pas pour l'avance du temps (jour ou heure). |
 | Points de restauration : conservation et retour | Les 50 derniers par table ; les plus anciens sont effacés. Tout meneur de la table peut revenir à un point, après confirmation ; le retour est noté dans le journal. Pas de point créé à la main : seulement les points automatiques. |
-| Illustration de personnage (fichier local) | Gardée dans Supabase Storage : exception à la règle « images sur Google Drive », limitée aux illustrations de personnage. Hypothèse : réduite à une taille raisonnable avant l'envoi (offre gratuite : 1 Go). |
+| Illustration de personnage (fichier local) | Gardée dans Supabase Storage : exception à la règle « images sur Google Drive », limitée aux illustrations de personnage. Réduite à une taille raisonnable avant l'envoi (offre gratuite : 1 Go). |
 | PNJ « Auto » en combat | Le site propose une capacité, et le meneur la valide d'un clic. |
-| Modifications simultanées | En cas de conflit entre un meneur et un joueur sur la même donnée, la version du meneur est gardée ; l'autre personne voit la valeur retenue. Hypothèse : entre deux personnes de même rôle, la dernière modification est gardée. |
+| Modifications simultanées | En cas de conflit entre un meneur et un joueur sur la même donnée, la version du meneur est gardée ; l'autre personne voit la valeur retenue. Entre deux personnes de même rôle, la dernière modification est gardée. |
 | Deux Balls sur le même sauvage au même tour | Le site signale le conflit au meneur, qui décide qui le capture. |
-| Supprimer mon compte | Dès la Brique 1, avec confirmation : supprime le compte, ses personnages et ses réglages. Hypothèse : ses messages (journal, propositions, commentaires) restent, signés « Compte supprimé ». |
+| Supprimer mon compte | Dès la Brique 1, avec confirmation : supprime le compte, ses personnages et ses réglages. Ses messages (journal, propositions, commentaires) restent, signés « Compte supprimé ». |
 | Comptes inactifs | Jamais supprimés automatiquement. |
 | Export de ses données | En un clic, depuis ses réglages : personnages, Pokémon et réglages, en JSON ou en `.xlsx` au choix. L'export de table du meneur propose les mêmes deux formats. |
-| Table dont le créateur supprime son compte | Elle rejoint une liste de parties sans meneur, d'où un autre meneur peut la reprendre. |
+| Table dont le créateur supprime son compte | Elle rejoint la liste des « parties sans meneur », visible de tout meneur du site (utilisateur meneur d'au moins une table), qui peut la reprendre et en devient le créateur. En attendant, ses joueurs restent membres ; la table est figée, car on ne joue pas sans meneur. |
 | Documentation | Commitée et poussée après chaque questionnaire, sans redemander. |
 | Dépôt et publication | Aucun dépôt distant enregistré, volontairement : on pousse par l'adresse directe `https://github.com/AAneas/PokemonUneonSite`, après avoir vérifié l'avance rapide. Un push sur `master` publie le site (5a7c5f0 poussé le 25/12/2026). |
 | Pokédex : illustrations | Réimporté : illustrations de l'Arcanin mâle Gigamax retrouvées, Compagnol de nuit chromatique et Méga-Créhelf chromatique corrigés ; 4 fichiers d'Ursaking de jour et de Méga-Ursaking de jour sans « .png » sur le Drive, à renommer. |
