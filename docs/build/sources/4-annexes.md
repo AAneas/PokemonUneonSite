@@ -621,19 +621,21 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Motisma Glitch | BST minimum 50/50/88/95/77/80 (total 440) ; au début de chaque combat, 80 points de plus sont répartis au hasard, 120 au plus par statistique. |
 | Superdofin | L'écart avec le jeu officiel (+5 Attaque, −5 Vitesse dans les deux formes) est voulu et gardé. |
 | BST manquants | Propositions notées en [I.8](#i8-bst) ; tu mets à jour le tableur. |
-| Accès au Capstick | Bouton « Capstick » dans le menu de « Mes tables », vers le mini-jeu `public/capture-styler-autonome.html`. Tout meneur le voit ; un joueur le voit s'il appartient à une table dont un meneur a coché « 🌀 » (infobulle « Capstick obtenu »). Seul le bouton est masqué : la page elle-même reste ouverte à qui connaît son adresse. |
-| Case 🌀 | Cochable par tout meneur de la table ; les joueurs ne la voient pas. |
+| Accès au Capstick | Bouton « Capstick » dans le menu de « Mes tables », vers le mini-jeu `public/capture-styler-autonome.html`. Tout meneur le voit ; un joueur le voit s'il appartient à une table dont un meneur a activé « 🌀 » (infobulle « Capstick obtenu »). Seul le bouton est masqué : la page elle-même reste ouverte à qui connaît son adresse. |
+| Bouton 🌀 | Bouton à deux états (gris tant qu'il n'est pas activé), réservé aux meneurs de la table ; les joueurs ne le voient pas. |
 | Promotion en meneur | Un meneur clique sur un joueur de sa table pour le faire passer meneur ; il garde toutes les fonctionnalités de joueur. |
 | Retour en joueur | Un meneur clique sur le pseudo d'un autre meneur de la table pour le faire repasser joueur ; jamais le créateur de la table. |
 | Phobies de la table | Bouton dans la ligne de la table, visible des meneurs de la table seulement, et seulement si au moins un membre a coché une phobie. Il liste les catégories présentes, sans dire qui les a cochées. |
 | Gestion des membres | Retirer un joueur (meneur de la table, jamais le créateur), quitter une table (le joueur, sauf le créateur), renommer (tout meneur), supprimer (créateur seulement), nouveau code d'invitation (meneur ; l'ancien ne marche plus). Retirer, quitter et supprimer demandent une confirmation. |
+| Changements de la session « Code » (25/12/2026) | Mode spoiler à trois états (cachés, vignettes, affichés ; les deux premiers cachent aussi l'onglet Sinnoh) ; journal avec le pseudonyme de l'auteur de chaque action ; « Boîte à propositions » devenue une fenêtre (📥) avec filtres, commentaires anonymes, réactions 👍/👎 et suppression par un meneur d'une proposition refusée (migration 0003) ; boutons en emoji avec infobulle (📕 🎣 📥 🔐 ⏻ ↩️ 🫣) ; générations dans « Par habitat » des Pokémon officiels ; chaîne d'évolution cliquable (`src/data/evolutions.json`). |
+| Tables : fait le 25/12/2026 | Dans la ligne de chaque table : 🫣 phobies de la table (meneurs, s'il y en a), 🌀, ✏️ renommer, 🔄 nouveau code, 🗑️ supprimer (créateur) ou 🚪 quitter ; clic sur un meneur pour le faire repasser joueur, sur un joueur pour le faire passer meneur, ✕ pour le retirer. Migration `0004_gestion_des_tables.sql`. |
 | Ordre des travaux | Après la session « Code » : tables d'abord (retour en joueur, mention, phobies de la table, gestion des membres), puis l'écran Capstick, puis le Pokédex. |
 | Doublon S936F | Dragardien devient S936D dans le tableur ; Ragnardent garde S936F. |
 | Motisma Glitch | Le tableur reçoit 50;50;88;95;77;80 ; le site ajoute lui-même les 80 points aléatoires (120 au plus par statistique). |
 | Pokémon sans BST | La fiche affiche « BST à compléter », sans statistiques ; le meneur voit la proposition de l'annexe I.8. |
 | Tags de phobies | Un meneur ajoute ou retire un tag depuis la fiche d'un Pokémon ; l'ajout vaut pour tout le monde, comme le sens des illustrations. |
 | Capstick : écran du site | Le prototype devient un écran du site, comme le Pokédex, à la place de la page autonome. Une partie par table : un joueur voit ses tables cochées 🌀, un meneur toutes ses tables ; avec une seule table, elle est choisie sans rien demander ; sans table, « Aucune table avec le Capstick » et un retour à « Mes tables ». Rôle donné par la table, sans choix. Nom = pseudonyme du compte ; couleur = couleur du site. En jeu, le joueur peut changer la couleur de son fil. Réseau : Supabase Realtime, une salle par table, à la place de PeerJS (en local : entre onglets du même navigateur). |
-| Phobies dans le Pokédex | Appliquées dès maintenant : bouton 🙈 à côté de 🎨 avec les cases des 21 phobies, illustrations floutées partout où le site les montre, défloutables et refloutables au clic ou au clavier. Les cases cochées et les illustrations défloutées sont gardées dans les réglages du compte (`user_settings.data`, champs `phobias` et `revealed`) en attendant la table `user_phobias`. Les Pokémon officiels prennent les phobies de leur espèce (`species` dans `src/data/phobias.json`). |
+| Phobies dans le Pokédex | Appliquées dès maintenant : bouton 🫣 à côté de 🎨 avec les cases des 21 phobies et une recherche ; « Ajouter » crée une phobie « Autre : … » propre au joueur (`customPhobias`), qui ne floute rien, illustrations floutées partout où le site les montre, défloutables et refloutables au clic ou au clavier. Les cases cochées et les illustrations défloutées sont gardées dans les réglages du compte (`user_settings.data`, champs `phobias` et `revealed`) en attendant la table `user_phobias`. Les Pokémon officiels prennent les phobies de leur espèce (`species` dans `src/data/phobias.json`). |
 | Mécaniques « plus tard » | Amitié, Pokémon obscurs, statistiques de dresseur, natures/EV/IV, jeu de cartes, pot de fleurs, consommation du tour par un objet : restent pour plus tard. |
 | Compteur de monotypes | Écart 317/323 ignoré. |
 | Durées des baies | Valeurs actuelles gardées (doublées par S19). |
@@ -761,7 +763,7 @@ Liste validée le 25/12/2026 (réponse à [S23](#s23-phobies)). 802 entrées du 
 | `poupees` | Poupées, marionnettes, masques | Polichombr, Branette, Mimiqui, Balbuto, Magearna, Ogerpon, Ténéfix… | 25 |
 | `fantomes` | Fantômes | type Spectre officiel ou type Spectre de la forme Uneon, plus Chevaliectre et Malvalame | 332 |
 | `yeux` | Yeux isolés ou multiples | Zarbi, Téraclope, Lewsor, Cryptéro, Zéroïd, Yanma… | 18 |
-| `trypophobie` | Trous et alvéoles groupés (trypophobie) | Caratroc, Apireine, Corayon, Prédastérie, Wattapik | 9 |
+| `trypophobie` | Trous et alvéoles groupés | Caratroc, Apireine, Corayon, Prédastérie, Wattapik | 9 |
 | `visqueux` | Visqueux, gluants, informes | Tadmorv, Gloupti, Mucuscule, Nucléos, Métamorph, Miamiasme, Limagma… | 41 |
 | `tentacules` | Tentacules, poulpes, méduses | Tentacool, Octillery, Sepiatroce, Krakos, Zéroïd, Saquedeneu… | 27 |
 | `requins` | Requins et poissons à crocs | Carvanha, Sharpedo, Carchacrok, Hastacuda, Bargantua, Paragruel… | 25 |
@@ -816,8 +818,14 @@ Ce tableau sert à écrire les règles d'accès de la base et leurs tests ; il n
 | Créer une table | — | Oui (il en devient meneur) | Oui | Oui | RLS : `owner_id` = soi |
 | Rejoindre une table par son code | — | Oui, comme joueur | — | — | **À corriger**, voir plus bas |
 | Voir une table et ses membres | — | Ses tables | Ses tables | Toutes | RLS |
-| Renommer une table, cocher « 🌀 Capstick obtenu » | — | Non | Oui | Oui | RLS : rôle `mj` dans la table |
+| Renommer une table, activer « 🌀 Capstick obtenu » | — | Non | Oui | Oui | RLS : rôle `mj` dans la table |
 | Faire passer un joueur meneur | — | Non | Oui (le joueur garde ses fonctionnalités de joueur) | Oui | Fonction serveur |
+| Faire repasser un meneur joueur | — | Non | Oui, sauf le créateur de la table | Oui | Fonction serveur (0004) |
+| Retirer un membre | — | Non | Oui, sauf le créateur, après confirmation | Oui | Fonction serveur (0004) |
+| Quitter une table | — | Oui, après confirmation | Oui, sauf le créateur | — | Fonction serveur (0004) |
+| Supprimer une table | — | Non | Le créateur seulement, après confirmation | Oui | RLS (0004) |
+| Nouveau code d'invitation | — | Non | Oui (l'ancien ne marche plus) | Oui | Fonction serveur (0004) |
+| Voir les phobies de la table | — | Non | Oui, sans savoir qui les a cochées | — | Fonction serveur (0004) |
 | Voir le bouton Capstick | — | Si une de ses tables a 🌀 | Oui | Oui | Interface seulement (choix du 25/12/2026) |
 | Voir le bouton Konami | — | Non | Oui | Oui | Interface seulement |
 | Réglages, phobies, captures | — | Les siens | Les siens ; récapitulatif des phobies de sa table | Les siens | RLS : `user_id` = soi |
@@ -830,7 +838,7 @@ Ce tableau sert à écrire les règles d'accès de la base et leurs tests ; il n
 | Exporter une table en `.xlsx` | — | Non | Oui | Oui | Fonction serveur |
 | Traiter un signalement | — | Non | Non | Oui | RLS : rôle `administrateur` |
 
-**Faille relevée dans `supabase/schema.sql`** : la règle « Users can create their own membership » vérifiait seulement que l'utilisateur s'inscrivait lui-même, pas son rôle. Un utilisateur qui connaissait l'identifiant d'une table pouvait donc s'y inscrire directement comme meneur, sans le code d'invitation. **Corrigée par la migration `0002_capstick_et_meneurs.sql`** (25/12/2026) : rejoindre une table passe par la fonction serveur `join_table`, qui vérifie le code et impose le rôle `joueur` ; l'insertion directe n'est permise qu'au créateur de la table, comme meneur ; la promotion en meneur passe par la fonction serveur `promote_to_master`. Tant que la migration n'est pas appliquée, le site rejoint une table comme avant, et la case 🌀 et la promotion affichent « La base doit d'abord être mise à jour ».
+**Faille relevée dans `supabase/schema.sql`** : la règle « Users can create their own membership » vérifiait seulement que l'utilisateur s'inscrivait lui-même, pas son rôle. Un utilisateur qui connaissait l'identifiant d'une table pouvait donc s'y inscrire directement comme meneur, sans le code d'invitation. **Corrigée par la migration `0002_capstick_et_meneurs.sql`** (25/12/2026) : rejoindre une table passe par la fonction serveur `join_table`, qui vérifie le code et impose le rôle `joueur` ; l'insertion directe n'est permise qu'au créateur de la table, comme meneur ; la promotion en meneur passe par la fonction serveur `promote_to_master`. Tant que la migration n'est pas appliquée, le site rejoint une table comme avant, et le bouton 🌀 et la promotion affichent « La base doit d'abord être mise à jour ».
 
 <a id="m3-base"></a>
 ## M.3 — Évolution, sauvegarde et limites de la base
