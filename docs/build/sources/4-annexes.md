@@ -704,7 +704,7 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Réglages gardés dans le navigateur | À la première connexion avec le nouveau compte, ils sont copiés dans le compte s'il n'en a pas encore (couleur, thème, phobies, captures…). |
 | Ordre de la suite (questionnaire 9) | Brique 1, fiche de personnage, puis la slice 1 (capture). |
 | Fiche de personnage : modifications | Après la création, le joueur modifie son apparence et ses textes ; le meneur peut tout modifier, chiffres compris. |
-| Nombre de personnages | Plusieurs personnages par joueur et par table ; le joueur choisit celui qui est actif à chaque partie. |
+| Nombre de personnages | Un joueur peut avoir plusieurs personnages, y compris dans une même table ; il choisit celui qui est actif à chaque partie. Chaque personnage peut être inscrit dans une ou plusieurs tables, avec ses propres équipe, sac et PtdR, communs à toutes ses tables (règle du 24/12/2026, confirmée). |
 | Capture : lancer | C'est le joueur qui choisit la Ball et la lance ; le meneur voit le résultat. |
 | Capture : équipe pleine | Règle du document : au-delà de 6 Pokémon, la Ball reste fermée tant qu'elle n'est pas numérisée vers le PC ou le Centre Ranger avec le Capstick. |
 | Dés : affichage | Les jets faits par les règles (capture, précision, dégâts…) restent internes : personne ne les voit, ni joueur ni meneur ; on ne voit que leurs conséquences. Exception : les boutons de dés de la fiche de personnage (dé à N faces, d100, d1000) sont gardés et leurs résultats sont visibles ; une animation de lancer de dé viendra en V2. |
@@ -719,12 +719,13 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Montée de niveau (bouton) | Le joueur et le meneur y ont droit ; le journal garde la trace de chaque montée. |
 | Talent d'un Pokémon sauvage | Fixé par le meneur ; à défaut, tiré au hasard parmi les talents de l'espèce. |
 | Pokémon capturé : état | Il garde ses PV et son statut ; son objet tenu va dans le sac du dresseur. |
-| Suppression d'un personnage | Le joueur peut supprimer l'un de ses personnages, après confirmation ; c'est définitif, et ses Pokémon et objets disparaissent. |
+| Suppression d'un personnage | Le joueur choisit, après confirmation : retirer le personnage d'une seule table (il reste dans les autres), ou le supprimer partout. La suppression est définitive : ses Pokémon et objets disparaissent. |
 | Personnage actif | Le joueur peut changer de personnage actif à tout moment, sauf pendant un combat ou un mini-jeu. |
 | PtdR après un combat | Le site propose un montant de gain (victoire) ou de perte (défaite) ; le meneur le valide ou le modifie. |
 | Équipe entièrement K.O. | Le site signale la défaite ; le meneur choisit la suite (sauvetage, retour au Centre, scène…). |
 | Sac | Aucune limite de quantité. |
-| Jouer sans meneur | Non en V1 : sans meneur connecté, pas de capture, de combat ni d'achat ; la fiche, le Pokédex et le Smartphone restent consultables. À redéterminer après la V1. |
+| Jouer sans meneur | Non en V1 : sans meneur connecté, pas de capture, de combat ni d'achat ; la fiche, le Pokédex et le Smartphone restent consultables. Un meneur compte comme connecté s'il a été actif sur le site depuis moins d'une heure. À redéterminer après la V1. |
+| Fiche d'un personnage commun à plusieurs tables | Tout meneur de l'une de ses tables peut la modifier ; chaque modification est notée dans le journal avec sa table d'origine. Les retours à un point de restauration ne touchent toujours que les données de la table. |
 | Documentation | Commitée et poussée après chaque questionnaire, sans redemander. |
 | Dépôt et publication | Aucun dépôt distant enregistré, volontairement : on pousse par l'adresse directe `https://github.com/AAneas/PokemonUneonSite`, après avoir vérifié l'avance rapide. Un push sur `master` publie le site (5a7c5f0 poussé le 25/12/2026). |
 | Pokédex : illustrations | Réimporté : illustrations de l'Arcanin mâle Gigamax retrouvées, Compagnol de nuit chromatique et Méga-Créhelf chromatique corrigés ; 4 fichiers d'Ursaking de jour et de Méga-Ursaking de jour sans « .png » sur le Drive, à renommer. |
