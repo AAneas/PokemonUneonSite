@@ -2094,7 +2094,7 @@ Les colonnes d'aide/calcul de la feuille ne doivent pas être importées comme d
 | IDs dupliqués | 9 groupes : 66, 67, 68, 463, M359F, M359T, 405, 937S, 936F | Résoudre les collisions sans écraser les formes ; conserver l'ID source. |
 | BST manquants | 16 lignes. | Compléter ou marquer explicitement comme non calculable. |
 | BST atypiques | 2 valeurs non conformes à six nombres séparés par des points-virgules. | Cas identifiés : Motisma Glitch (texte descriptif) et Superdofin (deux séquences de BST séparées par « / »). |
-| Valeurs de type hors liste | Psy/Glace/Feu/Électrique (2) ; (mêmes types mais avec les attaques et STAB de l'autre de la paire aussi) (2) ; Stellaire (3) | Confirmer si Stellaire et les valeurs composées/notes sont des types voulus ou des commentaires. |
+| Valeurs de type hors liste | Psy/Glace/Feu/Électrique (2) ; (mêmes types mais avec les attaques et STAB de l'autre de la paire aussi) (2) ; Stellaire (3) | Stellaire : 20e type, tranché (annexe I.6). Les autres valeurs restent à qualifier. |
 | Hyperliens d'illustration | 1 754 liens principaux en colonne E ; 1 752 en C ; 194 en D. | Tester les liens et conserver la variante/source ; prévoir un rapport de liens cassés. |
 | Formules et erreurs exportées | 0 cellule-formule ; 1 763 #N/A et 3 #REF! dans les valeurs calculées du fichier exporté. | Ne pas importer les erreurs ni dépendre des formules Google Sheets ; réécrire les règles en code et tester. |
 
@@ -2271,7 +2271,7 @@ Les liens ci-dessous sont bien inscrits dans `a_coder.pdf`. Leur ouverture a ét
 ## D.1 Points restant à confirmer avant l'import définitif
 
 - Valider les neuf groupes d'identifiants dupliqués et la règle de préfixage U/S pour les lignes Uneon et Sinnoh.
-- Confirmer si Stellaire est un type de jeu supplémentaire ou une valeur résiduelle ; qualifier les cellules de type contenant plusieurs types ou une note explicative.
+- Stellaire : tranché, c'est un vrai type, le 20e (annexe I.6, « Type Stellaire »). Reste à qualifier les cellules de type contenant plusieurs types ou une note explicative.
 - Compléter ou documenter les 16 BST absents et les deux BST atypiques (Motisma Glitch et Superdofin).
 - Réconcilier le compteur de monotypes : 317 lignes sans type secondaire observées contre 323 annoncées dans le résumé de la feuille.
 - Confirmer les cas d'évolution conditionnelle non réductibles à un niveau ou un objet, ainsi que les variations saisonnières/jour-nuit (question 5).
@@ -2531,7 +2531,7 @@ Zones : V1 5, R1 8 puis 13, V2 10, R2 18, V3 22, R3 26, V4 30, R4 34, D1 45, V5 
 
 **Écarts relevés** : statuts et formule de capture dans une version plus ancienne que `Mecaniques.docx` (le document de codage garde la version tableur) ; capture automatique « si le Pokémon veut rejoindre l'équipe » ; relance de rencontre demandée par les joueurs, contraire à S17 ; hésitation entre Roy et Drago, Éole et Carolina.
 
-**Questions ouvertes** : 16 ; 13 tranchées au 25/12/2026 (I.6 et I.7), restent Q3, Q15 et Q16 (rapport `docs/lectures/pokemon_idees.md`, partie 5), dont l'usage de la « vraie équipe », le niveau de chaque Pokémon d'un boss, les niveaux des rivaux, l'ordre des améliorations du Capstick.
+**Questions ouvertes** : 16, toutes tranchées au 25/12/2026 (I.6 et I.7 ; Q3 par la règle « le champion adapte son équipe au nombre de badges du challenger »).
 
 <a id="annexe-i3"></a>
 ## I.3 — Tutoriel.pdf
@@ -2749,6 +2749,8 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Boss : niveaux | Pokémon au niveau indiqué pour l'équipe, le dernier (« Ace ») à +2 ; la « vraie équipe » autour du niveau 90. Le meneur peut changer le niveau de chaque Pokémon quand il est envoyé. |
 | Roy, Drago, Éole, Carolina | Selon la table, les champions sont Éole et Roy, ou Drago et Carolina : le meneur choisit au moment de les présenter aux joueurs. |
 | Rivaux : niveaux | Niveau du champion de la ville où a lieu le combat (V2 : 11, V3 : 22…) ; Athéna au niveau 90, Loupblanc au niveau 85. |
+| Tables de rencontre de `Pokemon_idees.txt` | Contrôle seulement : le tableur reste la source ; les écarts sont montrés à l'utilisateur. |
+| Listes « Empruntable » | `Pokemon_idees.txt` (lignes 3 098 à 3 103) et `team-loans.json` (`a_coder.pdf`) sont comparées ; chaque écart est soumis à l'utilisateur, qui tranche. |
 | Documentation | Commitée et poussée après chaque questionnaire, sans redemander. |
 | Dépôt et publication | Aucun dépôt distant enregistré, volontairement : on pousse par l'adresse directe `https://github.com/AAneas/PokemonUneonSite`, après avoir vérifié l'avance rapide. Un push sur `master` publie le site (5a7c5f0 poussé le 25/12/2026). |
 | Pokédex : illustrations | Réimporté : illustrations de l'Arcanin mâle Gigamax retrouvées, Compagnol de nuit chromatique et Méga-Créhelf chromatique corrigés ; 4 fichiers d'Ursaking de jour et de Méga-Ursaking de jour sans « .png » sur le Drive, à renommer. |
