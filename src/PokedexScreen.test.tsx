@@ -1505,6 +1505,7 @@ describe("PokedexScreen", () => {
     const sheet = within(container.querySelector<HTMLElement>(".pokedex-detail")!);
     const buttons = () => within(sheet.getByRole("group", { name: "Forme" })).getAllByRole("button");
     expect(buttons()).toHaveLength(9);
+    expect(sheet.getByRole("group", { name: "Forme" })).toHaveClass("form-thumbnails-nine");
     const labels = () => buttons().map((button) => button.getAttribute("aria-label"));
     const before = labels();
     expect(before).not.toContain("Forme Sauvage");

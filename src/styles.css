@@ -299,9 +299,10 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 .pokedex-tabs button.active { border-bottom-color: var(--page-accent); color: var(--page-heading); }
 .pokedex-tabs span { display: inline-block; margin-left: 5px; padding: 2px 7px; border-radius: 999px; background: var(--soft-strong); color: var(--text); font-size: 11px; }
 /* The habitats of the tab, the Pokémon of the habitat chosen, then the sheet of the Pokémon chosen. */
-.pokedex-layout { display: grid; grid-template-columns: minmax(150px, .75fr) minmax(200px, 1.25fr) minmax(280px, .8fr); gap: 18px; }
+/* Ratios measured with Playwright over the views, spoiler modes and artwork sizes: the list first, whose names are cut when it is narrow, then the sheet, then the habitats, whose counts shorten ("12 Pkmn") without being lost. */
+.pokedex-layout { display: grid; grid-template-columns: minmax(150px, 2fr) minmax(200px, 5fr) minmax(280px, 3fr); gap: 18px; }
 /* The list of habitats folded away: a narrow strip keeps its arrow and its title. */
-.pokedex-layout.zones-folded { grid-template-columns: 46px minmax(0, 1.65fr) minmax(280px, .75fr); }
+.pokedex-layout.zones-folded { grid-template-columns: 46px minmax(0, 4fr) minmax(280px, 3fr); }
 .pokedex-filters { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(150px, .4fr) minmax(130px, .3fr) minmax(120px, .3fr); gap: 12px; align-items: end; margin-bottom: 12px; }
 .pokedex-filters label { display: grid; gap: 6px; margin: 0; }
 .pokedex-filters label span { font-size: 12px; }
@@ -364,7 +365,10 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 .pokemon-list-art { width: var(--list-art-size, 40px); height: var(--list-art-size, 40px); object-fit: contain; }
 .pokemon-art-placeholder { display: inline-grid; place-items: center; background: var(--soft-strong); color: var(--muted); border-radius: 8px; font-weight: 800; }
 .pokemon-art-pending { display: inline-block; }
-.pokemon-list-name { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The name wraps on as many lines as the artwork is high before "…" cuts it. */
+.pokemon-list-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--list-name-lines, 1); line-clamp: var(--list-name-lines, 1); min-width: 0; overflow: hidden; line-height: 18px; overflow-wrap: anywhere; }
+/* Without artwork (spoilers hidden) the row is one line high. */
+.pokemon-row.without-art .pokemon-list-name { -webkit-line-clamp: 1; line-clamp: 1; }
 .pokemon-list-name small { color: var(--muted); font-size: 11px; }
 .pokemon-type-tags { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; align-items: center; }
 .pokedex-detail { min-height: 250px; display: flex; flex-direction: column; }
@@ -378,6 +382,7 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 .artwork-zoom .pokemon-artwork, .artwork-zoom .pokemon-art-placeholder { width: min(80vmin, 720px); height: auto; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 10px 30px rgba(0, 0, 0, .45)); }
 /* The forms as small pictures, when there are few of them. */
 .form-thumbnails { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; width: 100%; }
+.form-thumbnails-nine { grid-template-columns: repeat(3, 1fr); }
 .form-thumbnails button { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 4px 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--text); font-size: 10px; line-height: 1.2; cursor: pointer; }
 .form-thumbnails button[aria-pressed="true"] { border-color: var(--accent); background: var(--soft-strong); font-weight: 700; }
 .form-thumbnails .pokemon-artwork, .form-thumbnails .pokemon-art-placeholder { width: 40px; height: 40px; object-fit: contain; }

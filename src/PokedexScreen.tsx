@@ -959,7 +959,7 @@ function PokemonDetails({
         {/* As the appearances of Métamorph: the other forms of an official Pokémon, each with its own data. */}
         {/* Few forms: their pictures (exactly ten: the nine not shown); many (Zarbi, Prismillon): a list. */}
         {entry.forms && entry.forms.length > 0 && formOptions(entry).length <= 10 && (
-          <div className="form-thumbnails" role="group" aria-label="Forme">
+          <div className={`form-thumbnails${formOptions(entry).length === 10 ? " form-thumbnails-nine" : ""}`} role="group" aria-label="Forme">
             {formOptions(entry).filter(({ index }) => formOptions(entry).length < 10 || index !== formIndex).map(({ index, name }) => (
               <button
                 key={index}
@@ -1430,7 +1430,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
     // Once a sheet is open, the lists are as tall as that sheet.
     <main
       className={`pokedex-page ${selected ? "shows-sheet" : "fits-window"}`}
-      style={{ "--list-art-size": `${listArtSize}px` } as CSSProperties}
+      style={{ "--list-art-size": `${listArtSize}px`, "--list-name-lines": Math.max(1, Math.floor(listArtSize / 18)) } as CSSProperties}
     >
       <header className="pokedex-header">
         <h1>Pokédex</h1>
