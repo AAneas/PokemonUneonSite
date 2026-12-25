@@ -2716,10 +2716,12 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Nombre de personnages | Plusieurs personnages par joueur et par table ; le joueur choisit celui qui est actif à chaque partie. |
 | Capture : lancer | C'est le joueur qui choisit la Ball et la lance ; le meneur voit le résultat. |
 | Capture : équipe pleine | Règle du document : au-delà de 6 Pokémon, la Ball reste fermée tant qu'elle n'est pas numérisée vers le PC ou le Centre Ranger avec le Capstick. |
-| Dés : affichage | Personne ne voit les lancers de dé, ni joueur ni meneur : ils restent internes. On ne voit que leurs conséquences, par exemple une animation de capture réussie ou ratée comme dans les jeux. |
+| Dés : affichage | Les jets faits par les règles (capture, précision, dégâts…) restent internes : personne ne les voit, ni joueur ni meneur ; on ne voit que leurs conséquences. Exception : les boutons de dés de la fiche de personnage (dé à N faces, d100, d1000) sont gardés et leurs résultats sont visibles ; une animation de lancer de dé viendra en V2. |
 | Capture ratée | La Ball est perdue, sauf avec le talent « Ramasse Ball » ; ensuite le meneur décide si le sauvage fuit ou si le combat continue. (Réponse déjà donnée par l'utilisateur, absente jusqu'ici de ce document.) |
 | Balls : inventaire | Les Balls sont décomptées de l'inventaire du personnage : impossible de lancer une Ball qu'on n'a pas, et elle est retirée au lancer. |
-| Surnom | Proposé à la capture, prérempli avec le seul nom de l'espèce (sans précision comme « de mer » ou « de jour ») ; modifiable ensuite depuis la fiche du Pokémon. |
+| Surnom | Proposé à la capture, prérempli avec le seul nom de l'espèce (sans précision comme « de mer » ou « de jour ») ; modifiable ensuite depuis la fiche du Pokémon. Un surnom resté égal au nom de l'espèce suit l'évolution. |
+| Animation de capture | Comme dans les jeux : la Ball tombe et tremble de 1 à 3 fois selon la marge du jet, puis se ferme ou s'ouvre. |
+| Création d'un personnage : blocage | Chaque nouveau personnage bloque l'accès au reste tant que sa fiche n'est pas complète, y compris quand le joueur en a déjà d'autres. |
 | Documentation | Commitée et poussée après chaque questionnaire, sans redemander. |
 | Dépôt et publication | Aucun dépôt distant enregistré, volontairement : on pousse par l'adresse directe `https://github.com/AAneas/PokemonUneonSite`, après avoir vérifié l'avance rapide. Un push sur `master` publie le site (5a7c5f0 poussé le 25/12/2026). |
 | Pokédex : illustrations | Réimporté : illustrations de l'Arcanin mâle Gigamax retrouvées, Compagnol de nuit chromatique et Méga-Créhelf chromatique corrigés ; 4 fichiers d'Ursaking de jour et de Méga-Ursaking de jour sans « .png » sur le Drive, à renommer. |
