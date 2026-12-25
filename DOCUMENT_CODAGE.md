@@ -2730,6 +2730,10 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Pokémon capturé : état | Il garde ses PV et son statut ; son objet tenu va dans le sac du dresseur. |
 | Suppression d'un personnage | Le joueur peut supprimer l'un de ses personnages, après confirmation ; c'est définitif, et ses Pokémon et objets disparaissent. |
 | Personnage actif | Le joueur peut changer de personnage actif à tout moment, sauf pendant un combat ou un mini-jeu. |
+| PtdR après un combat | Le site propose un montant de gain (victoire) ou de perte (défaite) ; le meneur le valide ou le modifie. |
+| Équipe entièrement K.O. | Le site signale la défaite ; le meneur choisit la suite (sauvetage, retour au Centre, scène…). |
+| Sac | Aucune limite de quantité. |
+| Jouer sans meneur | Non en V1 : sans meneur connecté, pas de capture, de combat ni d'achat ; la fiche, le Pokédex et le Smartphone restent consultables. À redéterminer après la V1. |
 | Documentation | Commitée et poussée après chaque questionnaire, sans redemander. |
 | Dépôt et publication | Aucun dépôt distant enregistré, volontairement : on pousse par l'adresse directe `https://github.com/AAneas/PokemonUneonSite`, après avoir vérifié l'avance rapide. Un push sur `master` publie le site (5a7c5f0 poussé le 25/12/2026). |
 | Pokédex : illustrations | Réimporté : illustrations de l'Arcanin mâle Gigamax retrouvées, Compagnol de nuit chromatique et Méga-Créhelf chromatique corrigés ; 4 fichiers d'Ursaking de jour et de Méga-Ursaking de jour sans « .png » sur le Drive, à renommer. |
