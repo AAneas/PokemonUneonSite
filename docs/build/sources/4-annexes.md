@@ -703,6 +703,10 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Règles du mot de passe | Aucune contrainte : un mot de passe vide est accepté (le pseudonyme suffit alors pour se connecter). |
 | Réglages gardés dans le navigateur | À la première connexion avec le nouveau compte, ils sont copiés dans le compte s'il n'en a pas encore (couleur, thème, phobies, captures…). |
 | Ordre de la suite (questionnaire 9) | Brique 1, fiche de personnage, puis la slice 1 (capture). |
+| Fiche de personnage : modifications | Après la création, le joueur modifie son apparence et ses textes ; le meneur peut tout modifier, chiffres compris. |
+| Nombre de personnages | Plusieurs personnages par joueur et par table ; le joueur choisit celui qui est actif à chaque partie. |
+| Capture : lancer | C'est le joueur qui choisit la Ball et la lance ; le meneur voit le résultat. |
+| Capture : équipe pleine | Règle du document : au-delà de 6 Pokémon, la Ball reste fermée tant qu'elle n'est pas numérisée vers le PC ou le Centre Ranger avec le Capstick. |
 | Documentation | Commitée et poussée après chaque questionnaire, sans redemander. |
 | Dépôt et publication | Aucun dépôt distant enregistré, volontairement : on pousse par l'adresse directe `https://github.com/AAneas/PokemonUneonSite`, après avoir vérifié l'avance rapide. Un push sur `master` publie le site (5a7c5f0 poussé le 25/12/2026). |
 | Pokédex : illustrations | Réimporté : illustrations de l'Arcanin mâle Gigamax retrouvées, Compagnol de nuit chromatique et Méga-Créhelf chromatique corrigés ; 4 fichiers d'Ursaking de jour et de Méga-Ursaking de jour sans « .png » sur le Drive, à renommer. |
