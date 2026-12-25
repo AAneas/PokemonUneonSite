@@ -9,10 +9,16 @@
 --   2. plus aucun accès direct aux tables : toutes les règles (policies) sont retirées, et le site passe par
 --      les fonctions ci-dessous, qui reçoivent le jeton de session et vérifient les droits ;
 --   3. mot de passe oublié : l'utilisateur le signale, puis un meneur d'une de ses tables lui écrit un mot de
---      passe temporaire, à changer à la connexion suivante.
+--      passe temporaire, à changer à la connexion suivante. La demande vaut une semaine. N'importe qui peut la
+--      faire pour un autre pseudonyme : le compte connecté en est averti (current_account) et peut l'annuler.
 --
 -- Les comptes créés avant ce fichier (Supabase Auth) n'ont pas de mot de passe ici : ils ne peuvent plus se
--- connecter. Les supprimer est à la main du propriétaire de la base (tableau de bord, Authentication → Users).
+-- connecter, et leur pseudonyme reste pris tant que leur ligne de profiles existe. Les supprimer est à la main du
+-- propriétaire de la base (tableau de bord : Authentication → Users, puis la table profiles).
+--
+-- Tout le fichier passe en une seule transaction : en cas d'erreur, rien n'est changé.
+
+begin;
 
 create extension if not exists pgcrypto with schema extensions;
 
@@ -29,7 +35,8 @@ create table if not exists public.account_secrets (
   password_hash text not null,
   -- Vrai après un mot de passe temporaire écrit par un meneur : à changer à la connexion suivante.
   must_change_password boolean not null default false,
-  -- Date du clic sur « Mot de passe oublié » ; null quand rien n'est demandé.
+  -- Date du clic sur « Mot de passe oublié » ; null quand rien n'est demandé. Ne vaut qu'une semaine
+  -- (public.reset_request_valid).
   reset_requested_at timestamptz,
   updated_at timestamptz not null default now()
 );
@@ -89,13 +96,14 @@ drop function if exists public.suggestion_reaction_counts();
 -- ---------------------------------------------------------------------------------------------------------
 -- 3. Fonctions internes (jamais appelées par le site)
 
--- Le compte d'un jeton de session ; erreur quand le jeton est absent, inconnu ou périmé.
-create or replace function public.session_user_id(p_token text)
+-- Le compte d'un jeton de session, même s'il a un mot de passe temporaire à changer ; erreur quand le jeton est
+-- absent, inconnu ou périmé. Seul change_password s'en sert directement.
+create or replace function public.session_owner(p_token text)
 returns uuid
 language plpgsql
 stable
 security definer
-set search_path = public, extensions
+set search_path = public, extensions, pg_temp
 as $$
 declare
   v_user uuid;
@@ -111,12 +119,31 @@ begin
 end;
 $$;
 
+-- Le compte d'un jeton de session, pour toutes les autres fonctions : refusé tant qu'un mot de passe temporaire
+-- n'est pas changé (le site montre l'écran de changement, mais la base ne compte pas sur lui).
+create or replace function public.session_user_id(p_token text)
+returns uuid
+language plpgsql
+stable
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_user uuid := public.session_owner(p_token);
+begin
+  if exists (select 1 from public.account_secrets a where a.user_id = v_user and a.must_change_password) then
+    raise exception 'Changez d''abord votre mot de passe temporaire.';
+  end if;
+  return v_user;
+end;
+$$;
+
 -- Ouvre une session et donne son jeton : 32 octets tirés au hasard, dont la base ne garde que l'empreinte.
 create or replace function public.open_session(p_user uuid)
 returns text
 language plpgsql
 security definer
-set search_path = public, extensions
+set search_path = public, extensions, pg_temp
 as $$
 declare
   v_token text := encode(gen_random_bytes(32), 'hex');
@@ -132,7 +159,7 @@ returns boolean
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
   select exists (
     select 1 from public.table_memberships m
@@ -146,7 +173,7 @@ returns boolean
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
   select exists (select 1 from public.table_memberships m where m.user_id = p_user and m.role = 'mj');
 $$;
@@ -172,7 +199,7 @@ returns jsonb
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
   select jsonb_build_object('id', p.id, 'pseudonyme', p.pseudonyme, 'displayName', p.display_name)
   from public.profiles p where p.id = p_user;
@@ -183,7 +210,7 @@ returns jsonb
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
   select jsonb_build_object('id', t.id, 'name', t.name, 'inviteCode', t.invite_code, 'ownerId', t.owner_id,
     'capstickObtained', t.capstick_obtained, 'createdAt', t.created_at, 'updatedAt', t.updated_at)
@@ -194,7 +221,7 @@ create or replace function public.new_invite_code()
 returns text
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_code text;
@@ -225,6 +252,15 @@ begin
 end;
 $$;
 
+-- Vrai quand une demande de « Mot de passe oublié » date de moins d'une semaine (décision du 25/12/2026).
+create or replace function public.reset_request_valid(p_requested_at timestamptz)
+returns boolean
+language sql
+stable
+as $$
+  select p_requested_at is not null and p_requested_at > now() - interval '7 days';
+$$;
+
 -- ---------------------------------------------------------------------------------------------------------
 -- 4. Comptes
 
@@ -232,7 +268,7 @@ create or replace function public.sign_up(p_pseudonyme text, p_password text)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, extensions
+set search_path = public, extensions, pg_temp
 as $$
 declare
   v_pseudonyme text := btrim(coalesce(p_pseudonyme, ''));
@@ -240,6 +276,9 @@ declare
 begin
   if char_length(v_pseudonyme) < 2 or char_length(v_pseudonyme) > 30 then
     raise exception 'Le pseudonyme doit contenir de 2 à 30 caractères.';
+  end if;
+  if v_pseudonyme ~ '[[:cntrl:]]' then
+    raise exception 'Le pseudonyme contient un caractère invisible.';
   end if;
   perform public.check_password(p_password);
   if exists (select 1 from public.profiles where lower(pseudonyme) = lower(v_pseudonyme)) then
@@ -258,7 +297,7 @@ create or replace function public.sign_in(p_pseudonyme text, p_password text)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, extensions
+set search_path = public, extensions, pg_temp
 as $$
 declare
   v_user uuid;
@@ -268,7 +307,12 @@ begin
   select p.id, s.password_hash, s.must_change_password into v_user, v_hash, v_must_change
   from public.profiles p join public.account_secrets s on s.user_id = p.id
   where lower(p.pseudonyme) = lower(btrim(coalesce(p_pseudonyme, '')));
-  if v_user is null or p_password is null or v_hash <> crypt(p_password, v_hash) then
+  if v_user is null then
+    -- Un hachage pour rien : sans lui, un pseudonyme inconnu répondrait plus vite qu'un mot de passe faux.
+    perform crypt(coalesce(p_password, ''), gen_salt('bf', 10));
+    raise exception 'Pseudonyme ou mot de passe incorrect.';
+  end if;
+  if p_password is null or v_hash <> crypt(p_password, v_hash) then
     raise exception 'Pseudonyme ou mot de passe incorrect.';
   end if;
   -- Qui retrouve son mot de passe n'a plus besoin qu'on le lui change.
@@ -283,20 +327,24 @@ create or replace function public.sign_out(p_token text)
 returns void
 language sql
 security definer
-set search_path = public, extensions
+set search_path = public, extensions, pg_temp
 as $$
   delete from public.sessions where token_hash = digest(coalesce(p_token, ''), 'sha256');
 $$;
 
 -- Le compte de la session, ou null quand elle n'existe plus : sans erreur, pour la reprise de session.
+-- passwordResetRequestedAt : date d'une demande de « Mot de passe oublié » encore valable pour ce compte ; le site
+-- en avertit l'utilisateur connecté, qui peut l'annuler s'il ne l'a pas faite (cancel_password_reset).
 create or replace function public.current_account(p_token text)
 returns jsonb
 language sql
 stable
 security definer
-set search_path = public, extensions
+set search_path = public, extensions, pg_temp
 as $$
-  select jsonb_build_object('user', public.profile_json(s.user_id), 'mustChangePassword', a.must_change_password)
+  select jsonb_build_object('user', public.profile_json(s.user_id), 'mustChangePassword', a.must_change_password,
+    'passwordResetRequestedAt',
+    case when public.reset_request_valid(a.reset_requested_at) then a.reset_requested_at end)
   from public.sessions s join public.account_secrets a on a.user_id = s.user_id
   where s.token_hash = digest(coalesce(p_token, ''), 'sha256') and s.expires_at > now();
 $$;
@@ -306,10 +354,10 @@ create or replace function public.change_password(p_token text, p_current text, 
 returns void
 language plpgsql
 security definer
-set search_path = public, extensions
+set search_path = public, extensions, pg_temp
 as $$
 declare
-  v_user uuid := public.session_user_id(p_token);
+  v_user uuid := public.session_owner(p_token);
   v_hash text;
 begin
   select password_hash into v_hash from public.account_secrets where user_id = v_user;
@@ -330,20 +378,30 @@ create or replace function public.request_password_reset(p_pseudonyme text)
 returns void
 language sql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
   update public.account_secrets a set reset_requested_at = now()
   from public.profiles p
   where p.id = a.user_id and lower(p.pseudonyme) = lower(btrim(coalesce(p_pseudonyme, '')));
 $$;
 
--- Pour un meneur : les membres de ses tables qui ont signalé un mot de passe oublié.
+-- Le compte connecté annule une demande de « Mot de passe oublié » qu'il n'a pas faite (ou plus besoin).
+create or replace function public.cancel_password_reset(p_token text)
+returns void
+language sql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+  update public.account_secrets set reset_requested_at = null where user_id = public.session_user_id(p_token);
+$$;
+
+-- Pour un meneur : les membres de ses tables qui ont signalé un mot de passe oublié depuis moins d'une semaine.
 create or replace function public.list_password_reset_requests(p_token text)
 returns jsonb
 language plpgsql
 stable
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_user uuid := public.session_user_id(p_token);
@@ -352,7 +410,7 @@ begin
     select jsonb_agg(jsonb_build_object('userId', p.id, 'pseudonyme', p.pseudonyme, 'displayName', p.display_name,
       'requestedAt', a.reset_requested_at) order by a.reset_requested_at)
     from public.account_secrets a join public.profiles p on p.id = a.user_id
-    where a.reset_requested_at is not null and a.user_id <> v_user and exists (
+    where public.reset_request_valid(a.reset_requested_at) and a.user_id <> v_user and exists (
       select 1 from public.table_memberships mine
       join public.table_memberships theirs on theirs.table_id = mine.table_id
       where mine.user_id = v_user and mine.role = 'mj' and theirs.user_id = a.user_id)
@@ -366,7 +424,7 @@ create or replace function public.set_temporary_password(p_token text, p_user uu
 returns void
 language plpgsql
 security definer
-set search_path = public, extensions
+set search_path = public, extensions, pg_temp
 as $$
 declare
   v_master uuid := public.session_user_id(p_token);
@@ -378,8 +436,9 @@ begin
   ) then
     raise exception 'Seul un meneur d''une table de ce membre peut lui écrire un mot de passe temporaire.';
   end if;
-  if not exists (select 1 from public.account_secrets where user_id = p_user and reset_requested_at is not null) then
-    raise exception 'Ce membre n''a pas signalé de mot de passe oublié.';
+  if not exists (select 1 from public.account_secrets
+                 where user_id = p_user and public.reset_request_valid(reset_requested_at)) then
+    raise exception 'Ce membre n''a pas signalé de mot de passe oublié (ou sa demande a plus d''une semaine).';
   end if;
   perform public.check_password(p_password);
   update public.account_secrets
@@ -395,7 +454,7 @@ returns jsonb
 language plpgsql
 stable
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_user uuid := public.session_user_id(p_token);
@@ -423,7 +482,7 @@ returns jsonb
 language plpgsql
 stable
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_user uuid := public.session_user_id(p_token);
@@ -460,7 +519,7 @@ create or replace function public.create_table(p_token text, p_name text)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_user uuid := public.session_user_id(p_token);
@@ -478,7 +537,7 @@ create or replace function public.join_table(p_token text, p_invite_code text)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_user uuid := public.session_user_id(p_token);
@@ -498,7 +557,7 @@ create or replace function public.set_capstick_obtained(p_token text, p_table uu
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 begin
   if not public.is_master_of(public.session_user_id(p_token), p_table) then
@@ -512,7 +571,7 @@ create or replace function public.rename_table(p_token text, p_table uuid, p_nam
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 begin
   if not public.is_master_of(public.session_user_id(p_token), p_table) then
@@ -527,7 +586,7 @@ create or replace function public.delete_table(p_token text, p_table uuid)
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 begin
   delete from public.tables where id = p_table and owner_id = public.session_user_id(p_token);
@@ -541,7 +600,7 @@ create or replace function public.promote_to_master(p_token text, p_table uuid, 
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 begin
   if not public.is_master_of(public.session_user_id(p_token), p_table) then
@@ -558,7 +617,7 @@ create or replace function public.demote_to_player(p_token text, p_table uuid, p
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 begin
   if not public.is_master_of(public.session_user_id(p_token), p_table) then
@@ -578,7 +637,7 @@ create or replace function public.remove_member(p_token text, p_table uuid, p_us
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 begin
   if not public.is_master_of(public.session_user_id(p_token), p_table) then
@@ -598,7 +657,7 @@ create or replace function public.leave_table(p_token text, p_table uuid)
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_user uuid := public.session_user_id(p_token);
@@ -617,7 +676,7 @@ create or replace function public.regenerate_invite_code(p_token text, p_table u
 returns text
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_code text;
@@ -639,7 +698,7 @@ returns jsonb
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
   select s.data from public.user_settings s where s.user_id = public.session_user_id(p_token);
 $$;
@@ -648,7 +707,7 @@ create or replace function public.save_user_settings(p_token text, p_data jsonb)
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_user uuid := public.session_user_id(p_token);
@@ -666,7 +725,7 @@ returns jsonb
 language plpgsql
 stable
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 begin
   perform public.session_user_id(p_token);
@@ -680,7 +739,7 @@ create or replace function public.save_artwork_direction(p_token text, p_pokemon
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_user uuid := public.session_user_id(p_token);
@@ -706,7 +765,7 @@ returns jsonb
 language plpgsql
 stable
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_user uuid := public.session_user_id(p_token);
@@ -730,7 +789,7 @@ create or replace function public.add_suggestion(p_token text, p_text text)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_text text := btrim(coalesce(p_text, ''));
@@ -753,7 +812,7 @@ create or replace function public.answer_suggestion(p_token text, p_id uuid, p_s
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_answer text := nullif(btrim(coalesce(p_answer, '')), '');
@@ -778,7 +837,7 @@ create or replace function public.add_suggestion_comment(p_token text, p_id uuid
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_text text := btrim(coalesce(p_text, ''));
@@ -802,7 +861,7 @@ create or replace function public.react_to_suggestion(p_token text, p_id uuid, p
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_user uuid := public.session_user_id(p_token);
@@ -826,7 +885,7 @@ create or replace function public.delete_suggestion(p_token text, p_id uuid)
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 begin
   if not public.is_any_master(public.session_user_id(p_token)) then
@@ -851,6 +910,7 @@ grant execute on function
   public.current_account(text),
   public.change_password(text, text, text),
   public.request_password_reset(text),
+  public.cancel_password_reset(text),
   public.list_password_reset_requests(text),
   public.set_temporary_password(text, uuid, text),
   public.find_pseudonymes(text, text),
@@ -877,5 +937,10 @@ grant execute on function
   public.delete_suggestion(text, uuid)
   to anon, authenticated;
 
--- Supabase donne par défaut l'exécution des nouvelles fonctions de public à anon : plus maintenant.
-alter default privileges in schema public revoke execute on functions from public, anon, authenticated;
+-- Supabase donne par défaut l'exécution des nouvelles fonctions de public à anon et authenticated : plus
+-- maintenant. PostgreSQL, lui, la donne toujours à PUBLIC (cela ne se retire pas schéma par schéma) : chaque
+-- fonction ajoutée plus tard doit donc finir par « revoke all on function … from public, anon, authenticated; »
+-- avant ses propres « grant » (supabase/migrations/README.md).
+alter default privileges in schema public revoke execute on functions from anon, authenticated;
+
+commit;
