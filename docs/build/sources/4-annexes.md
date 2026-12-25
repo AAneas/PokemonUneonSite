@@ -698,7 +698,12 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Comptes d'essai Supabase Auth | Gardés, bien qu'inutiles après la 0005. |
 | Écran de connexion (Brique 1) | Celui qui existe déjà sur le site, avec en plus un texte cliquable « Mot de passe oublié ». |
 | Durée de connexion | Toujours connecté sur un appareil, jusqu'à « Se déconnecter » : reconnexion automatique, probablement par un cookie ou un jeton gardé dans le navigateur. La migration 0005 prévoit des sessions de 30 jours : à prolonger à chaque visite, ou à rendre sans fin. |
-| Changement de pseudonyme | Le joueur peut changer son pseudonyme s'il est libre ; l'ancien redevient disponible. |
+| Changement de pseudonyme | Le joueur peut changer son pseudonyme s'il est libre ; l'ancien redevient disponible. L'historique (journal, propositions, commentaires) affiche partout le pseudonyme actuel. |
+| Règles du pseudonyme | Libre (n'importe quel texte visible, sans caractère invisible, unique sans tenir compte des majuscules). Un meneur peut renommer un joueur de sa table dont le pseudonyme est inapproprié ; le joueur peut de toute façon se renommer à tout moment. |
+| Règles du mot de passe | Aucune contrainte : un mot de passe vide est accepté (le pseudonyme suffit alors pour se connecter). |
+| Réglages gardés dans le navigateur | À la première connexion avec le nouveau compte, ils sont copiés dans le compte s'il n'en a pas encore (couleur, thème, phobies, captures…). |
+| Ordre de la suite (questionnaire 9) | Brique 1, fiche de personnage, puis la slice 1 (capture). |
+| Documentation | Commitée et poussée après chaque questionnaire, sans redemander. |
 | Dépôt et publication | Aucun dépôt distant enregistré, volontairement : on pousse par l'adresse directe `https://github.com/AAneas/PokemonUneonSite`, après avoir vérifié l'avance rapide. Un push sur `master` publie le site (5a7c5f0 poussé le 25/12/2026). |
 | Pokédex : illustrations | Réimporté : illustrations de l'Arcanin mâle Gigamax retrouvées, Compagnol de nuit chromatique et Méga-Créhelf chromatique corrigés ; 4 fichiers d'Ursaking de jour et de Méga-Ursaking de jour sans « .png » sur le Drive, à renommer. |
 | Pokédex : largeur des colonnes | Habitats, liste et fiche en 2 : 5 : 3 ; liste et fiche en 4 : 3 quand les habitats sont repliés. Ratios vérifiés sur 108 combinaisons (vue, mode spoiler, taille de vignette, largeur d'écran). |
