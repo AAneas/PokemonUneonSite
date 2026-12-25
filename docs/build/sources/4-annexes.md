@@ -637,6 +637,12 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Illustrations des personnages | Dossier Google Drive « pouvant être prises par les protagonistes » (`182WVURw29FtjbdCTMUzfSf0gqcqENZ4H`, public), en plus du lien, du copier-coller et du fichier local. |
 | PNJ | Le meneur crée des fiches de PNJ avec le même assistant, dès la fiche de personnage. |
 | Rencontres de la slice 1 | Tirage dans la zone, selon les habitats, l'heure et le lieu. Pour les tests, tant que la position des personnages n'existe pas : la première zone (Bourg Saint Fines-Herbes). |
+| Capstick : Pokémon et réglages | Le meneur choisit le Pokémon dans le Pokédex (zone actuelle par défaut) ; tous les réglages du prototype sont repris (9 déplacements, 7 fonds, attaques, boss, boucles, énergie). |
+| Passage à Supabase | Seul le contenu du Pokédex de chaque navigateur est proposé à l'import à la première connexion (Pokémon marqués capturés, illustrations retournées par un meneur) ; comptes, tables et autres réglages repartent de zéro. |
+| Création : champs obligatoires | Nom du dresseur et Pokémon de départ ; les autres champs sont facultatifs. |
+| Pokémon de départ : forme et chromatique | La forme Uneon et la forme officielle sont proposées, avec leurs illustrations. Le serveur lance le d1000 à la fin de la création (777 = chromatique) ; si le Pokémon est chromatique, le joueur peut refuser la chromaticité. |
+| Niveau de départ | Donné par le profil de scénario de la table (1 en prologue 2, 2 en prologue 1, 5 en campagne). |
+| Personnage à plusieurs tables | Oui : équipe, sac et PtdR communs ; position et heure propres à chaque table. |
 | Ordre des travaux | Après la session « Code » : tables d'abord (retour en joueur, mention, phobies de la table, gestion des membres), puis l'écran Capstick, puis le Pokédex. |
 | Doublon S936F | Dragardien devient S936D dans le tableur ; Ragnardent garde S936F. |
 | Motisma Glitch | Le tableur reçoit 50;50;88;95;77;80 ; le site ajoute lui-même les 80 points aléatoires (120 au plus par statistique). |
