@@ -262,7 +262,7 @@ Les liens ci-dessous sont bien inscrits dans `a_coder.pdf`. Leur ouverture a ét
 - Stellaire : tranché, c'est un vrai type, le 20e (annexe I.6, « Type Stellaire »). Plus aucune cellule de type contenant plusieurs types ou une note dans le Pokédex réimporté (vérifié le 25/12/2026).
 - Compléter ou documenter les 16 BST absents et les deux BST atypiques (Motisma Glitch et Superdofin).
 - Compteur de monotypes : écart ignoré, le compteur du résumé du tableur n'est pas fiable (décision de l'utilisateur, questionnaire 34).
-- Confirmer les cas d'évolution conditionnelle non réductibles à un niveau ou un objet, ainsi que les variations saisonnières/jour-nuit (question 5).
+- Évolutions conditionnelles et variations saisonnières/jour-nuit : tableau validé le 24/12/2026 (annexe H, réponse à la question 5).
 - Fournir les documents Tutoriel, Mécaniques/Règles, Scenario, Pokemon_idees et le prototype HTML si leur contenu doit être intégré au cahier avant validation finale (fait : voir D.2).
 
 <!--docx before="Annexe E — Sources et limites de cette mise à jour"-->
@@ -770,6 +770,10 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Emploi du temps : prochaine partie | Le meneur choisit un créneau commun : la date est annoncée à la table et ajoutée à l'export `.ics`. |
 | Carte de la région : positions | Toute la table voit les logos de ses personnages ; les PNJ ne s'affichent que si l'on coche une case. |
 | Appareil photo : V1 | Une fiche de photo seulement (lieu, Pokémon cadrés, critères du barème), sans image ; une image du terrain sera étudiée plus tard. |
+| Boutique : achats et ventes | Le joueur achète et vend seul, sans accord du meneur (un meneur doit seulement être connecté) ; le meneur peut revenir en arrière. |
+| Boutique : annulation par le joueur | Possible tant qu'il est dans le magasin ; ensuite, seul le meneur peut annuler. |
+| Boutique : stock | Illimité. |
+| Atelier : fabrication | Immédiate, par le joueur, s'il choisit de fabriquer (ingrédients dans le sac, au bon endroit) ; inscrite au journal. |
 | Première partie d'essai avec des joueurs | Dès que la fiche, la capture et le combat sont faits ; le reste se joue à l'oral. |
 | Base Uneon : état (25/12/2026, soir) | Migration 0005 collée par l'utilisateur, sans sauvegarde préalable (base presque vide). Migration 0006 vérifiée par Claude : pas encore appliquée (`current_account` répond, `list_masterless_tables` est introuvable). Une sauvegarde sera faite avant de la coller. |
 | Brique 1 : état (25/12/2026) | Codée par la session de code, non commitée : migration `0006_pseudonymes_mots_de_passe_et_sessions.sql` (non appliquée), adaptateur par fonctions (`src/data/rpc.ts`, `SupabaseAdapter` et `LocalAdapter` aux mêmes méthodes), écrans de compte (`src/AccountScreens.tsx`), export JSON et `.xlsx` sans bibliothèque (`src/exportData.ts`, `src/xlsx.ts`). Contrôles annoncés : 407 tests et 2 en attente (Stellaire), 24 tests des migrations sur PGlite, build et budgets bons (89,7 Ko à l'entrée). Essai de bout en bout avec trois comptes dans un navigateur automatisé, contre une base en mémoire, jamais la vraie. Commit et push attendent l'accord de l'utilisateur. |
