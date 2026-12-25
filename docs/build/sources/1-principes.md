@@ -78,7 +78,7 @@ Ces liens pointent vers le dossier `Pokémon Uneon/` voisin du dépôt. Les 22 i
 - `Scenario.docx` : progression narrative, protagonistes, rivaux, lieux, événements et intégration des mécaniques.
 - `Unean_Pokemon.xlsx` (copie jointe reçue le 03/12/2026) : référentiel Pokémon, objets, capacités, statistiques, rencontres, zones, commerces, drops, plantation et tables de combat. Les onglets ont été examinés ; l'import initial reste limité au Pokédex comme décidé.
 - `Protagonistes(1).xlsx` (copie jointe reçue le 03/12/2026) : fiches de personnages, équipes, PC, Smartphones, lieux et exemples de groupes. Le nom du fichier joint diffère légèrement de celui cité dans `a_coder.pdf`, mais il s'agit de la copie fournie pour ce projet.
-- `capture-styler-autonome.html` : prototype fonctionnel existant du mini-jeu de capture/Capstick ; il fournit la base visuelle et les interactions à extraire.
+- `public/capture-styler-autonome.html` : prototype fonctionnel existant du mini-jeu de capture/Capstick ; il fournit la base visuelle et les interactions à extraire.
 - `Pokemon_idees.txt` : idées générales du fonctionnement complet du jeu, pas entièrement explicitées dans les autres documents.
 - Dossier `Pokémon Uneon/` : environ 7 396 PNG/GIF servant aux Pokémon, personnages, cartes, badges et objets.
 <!--docx after="Dossier Pokémon Uneon/"-->

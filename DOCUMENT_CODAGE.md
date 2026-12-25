@@ -74,7 +74,7 @@ Ces liens pointent vers le dossier `Pokémon Uneon/` voisin du dépôt. Les 22 i
 - `Scenario.docx` : progression narrative, protagonistes, rivaux, lieux, événements et intégration des mécaniques.
 - `Unean_Pokemon.xlsx` (copie jointe reçue le 03/12/2026) : référentiel Pokémon, objets, capacités, statistiques, rencontres, zones, commerces, drops, plantation et tables de combat. Les onglets ont été examinés ; l'import initial reste limité au Pokédex comme décidé.
 - `Protagonistes(1).xlsx` (copie jointe reçue le 03/12/2026) : fiches de personnages, équipes, PC, Smartphones, lieux et exemples de groupes. Le nom du fichier joint diffère légèrement de celui cité dans `a_coder.pdf`, mais il s'agit de la copie fournie pour ce projet.
-- `capture-styler-autonome.html` : prototype fonctionnel existant du mini-jeu de capture/Capstick ; il fournit la base visuelle et les interactions à extraire.
+- `public/capture-styler-autonome.html` : prototype fonctionnel existant du mini-jeu de capture/Capstick ; il fournit la base visuelle et les interactions à extraire.
 - `Pokemon_idees.txt` : idées générales du fonctionnement complet du jeu, pas entièrement explicitées dans les autres documents.
 - Dossier `Pokémon Uneon/` : environ 7 396 PNG/GIF servant aux Pokémon, personnages, cartes, badges et objets.
 - `public/peche-minijeu.html` : prototype existant du mini-jeu de pêche, à reprendre dans la slice 7 (S35).
@@ -2630,6 +2630,13 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Motisma Glitch | BST minimum 50/50/88/95/77/80 (total 440) ; au début de chaque combat, 80 points de plus sont répartis au hasard, 120 au plus par statistique. |
 | Superdofin | L'écart avec le jeu officiel (+5 Attaque, −5 Vitesse dans les deux formes) est voulu et gardé. |
 | BST manquants | Propositions notées en [I.8](#i8-bst) ; tu mets à jour le tableur. |
+| Accès au Capstick | Bouton « Capstick » dans le menu de « Mes tables », vers le mini-jeu `public/capture-styler-autonome.html`. Tout meneur le voit ; un joueur le voit s'il appartient à une table dont un meneur a coché « 🌀 » (infobulle « Capstick obtenu »). Seul le bouton est masqué : la page elle-même reste ouverte à qui connaît son adresse. |
+| Case 🌀 | Cochable par tout meneur de la table ; les joueurs ne la voient pas. |
+| Promotion en meneur | Un meneur clique sur un joueur de sa table pour le faire passer meneur ; il garde toutes les fonctionnalités de joueur. |
+| Phobies dans le Pokédex | Appliquées dès maintenant : cases de phobies dans les préférences, illustrations floutées, défloutables au clic. |
+| Mécaniques « plus tard » | Amitié, Pokémon obscurs, statistiques de dresseur, natures/EV/IV, jeu de cartes, pot de fleurs, consommation du tour par un objet : restent pour plus tard. |
+| Compteur de monotypes | Écart 317/323 ignoré. |
+| Durées des baies | Valeurs actuelles gardées (doublées par S19). |
 
 <a id="i8-bst"></a>
 ## I.8 — Propositions de BST manquants (en attente du tableur)
