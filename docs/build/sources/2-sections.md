@@ -438,7 +438,17 @@ Les éléments peuvent être déplacés et redimensionnés par l'utilisateur. Le
 
 - Une couleur choisie par un joueur n'apparaît pas chez les autres.
 - Passer en combat puis revenir à l'exploration restaure la disposition personnalisée.
+
+**Affichage sur téléphone (maquette D, idée générale validée le 25/12/2026)**
+
+- En haut : le nom de la zone, la météo et l'heure du jeu, puis une barre d'outils (journal, couleurs, phobies, son, boîte à propositions, mon compte…).
+- Hors combat : pas de zone de combat ; la carte de la zone occupe tout l'écran sous la barre d'outils et défile en glissant le doigt.
+- En combat : la carte se réduit à ce qui entoure le personnage du joueur (elle défile toujours au doigt) et la zone de combat s'affiche dessous.
+- Un bouton 📱 rond en bas à droite ouvre le Smartphone par-dessus le terrain ; une fenêtre transparente y laisse voir le terrain dessous, pour scanner. La croix ✕, ou un appui hors du Smartphone, le referme et fait revenir le bouton. Le bouton ne doit cacher aucune action du combat.
+- Le détail des applications du Smartphone dessiné sur la maquette n'est pas validé : voir « Smartphone : ordre des applications » (annexe I.7).
 <!--/docx-->
+
+![Maquette D : affichage sur téléphone hors combat, en combat et Smartphone ouvert](docs/maquettes/telephone-maquette-D.png)
 
 ## 11. Base de données
 

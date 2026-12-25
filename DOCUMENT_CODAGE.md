@@ -771,6 +771,16 @@ Les éléments peuvent être déplacés et redimensionnés par l'utilisateur. Le
 - Une couleur choisie par un joueur n'apparaît pas chez les autres.
 - Passer en combat puis revenir à l'exploration restaure la disposition personnalisée.
 
+**Affichage sur téléphone (maquette D, idée générale validée le 25/12/2026)**
+
+- En haut : le nom de la zone, la météo et l'heure du jeu, puis une barre d'outils (journal, couleurs, phobies, son, boîte à propositions, mon compte…).
+- Hors combat : pas de zone de combat ; la carte de la zone occupe tout l'écran sous la barre d'outils et défile en glissant le doigt.
+- En combat : la carte se réduit à ce qui entoure le personnage du joueur (elle défile toujours au doigt) et la zone de combat s'affiche dessous.
+- Un bouton 📱 rond en bas à droite ouvre le Smartphone par-dessus le terrain ; une fenêtre transparente y laisse voir le terrain dessous, pour scanner. La croix ✕, ou un appui hors du Smartphone, le referme et fait revenir le bouton. Le bouton ne doit cacher aucune action du combat.
+- Le détail des applications du Smartphone dessiné sur la maquette n'est pas validé : voir « Smartphone : ordre des applications » (annexe I.7).
+
+![Maquette D : affichage sur téléphone hors combat, en combat et Smartphone ouvert](docs/maquettes/telephone-maquette-D.png)
+
 ## 11. Base de données
 
 Recommandation : une base PostgreSQL gérée, avec authentification et RLS.
@@ -2737,7 +2747,7 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Effets sonores | Générés par le navigateur (Web Audio API), sans fichier, dans un style rétro qui ressemble plutôt aux sons des jeux Pokémon, sans en copier les enregistrements (décision de l'utilisateur, 25/12/2026). |
 | Disposition personnalisée | Gardée par compte et par taille d'écran : une disposition pour ordinateur, une pour téléphone (questionnaire 52). |
 | Animations et son : réglages | Curseurs pour l'intensité des animations (étoiles des chromatiques comprises) et pour le son ; le réglage « réduire les animations » de l'appareil est respecté d'office. |
-| Affichage sur téléphone | En attente : trois maquettes sommaires montrées à l'utilisateur (A onglets en bas, B panneaux empilés, C Smartphone par-dessus le terrain). |
+| Affichage sur téléphone | Maquette D validée dans son idée générale (25/12/2026), décrite au §10 avec son image (`docs/maquettes/telephone-maquette-D.png`) : barre d'outils en haut, carte seule hors combat, carte réduite au personnage et zone de combat dessous en combat, bouton 📱 en bas à droite qui ouvre le Smartphone par-dessus avec une fenêtre transparente pour scanner. Les maquettes A, B et C sont écartées. |
 | Un compte par onglet | Selon la session de code (codé, non commité) : chaque onglet garde le compte avec lequel il s'est connecté ; un onglet dupliqué garde celui de l'onglet d'origine (jeton dans `sessionStorage`) ; un nouvel onglet prend le compte de l'onglet utilisé en dernier (jeton partagé dans `localStorage`, réécrit au retour du focus) ; un onglet déconnecté le reste au rechargement ; une déconnexion n'efface le jeton partagé que s'il était celui de l'onglet. Une déconnexion ne ferme plus la session des autres onglets (demande de l'utilisateur) : l'onglet demande aux autres (BroadcastChannel « pokemon-uneon:sessions », 200 ms au plus) s'ils l'utilisent encore ; si oui, il oublie seulement son jeton, et le dernier onglet qui se déconnecte ferme la session dans la base. Un onglet fermé sans déconnexion laisse sa session ouverte (365 jours) ; sans BroadcastChannel, la première déconnexion ferme la session. Le mode local garde une session commune. |
 | Méga, Gigamax et Arceus : état du code | Selon la session de code ; commité et poussé dans 66cffc3 : `battleForms` donne pour chaque Méga ou Gigamax une liste de Pokémon d'origine (le premier par défaut, identifiants officiels admis) ; les 24 correspondances validées sont dans `BATTLE_FORM_ORIGINS` (`scripts/import_capacites.py`), les autres trouvées par le nom : les 345 formes ont une origine. « Combat (essai) » propose une liste « Pokémon d'origine » quand il y en a plusieurs. Arceus officiel : illustrations du Drive dans `OWN_ARTWORKS` (`src/data/pokemonData.ts`), celles de Poképédia devenues la forme « Arceus Normal ». Bouton du journal à droite de la boîte à propositions sur toutes les pages (`SiteControls`). 421 tests réussis et 2 en attente. |
 | Écrans de compte : changements de l'utilisateur (25/12/2026) | Écran de connexion : la phrase « Le mot de passe est facultatif… » est retirée ; le lien « Mot de passe oublié » n'apparaît que si le pseudonyme tapé existe. Un seul bouton 🪪 « Mon compte » (🔐 retiré) ouvre une fenêtre devant la page : modifier le mot de passe, modifier le pseudonyme, exporter, supprimer le compte ; fermée par un clic dehors, Échap ou ✕. Panneau « Mots de passe oubliés » en bas de « Mes tables ». En fenêtre étroite, une carte de table passe sur plusieurs lignes. Codé par la session de code, non commité. |
