@@ -759,12 +759,14 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Objets tenus | Pour commencer, seuls les objets des colonnes A à I de l'onglet 🎁Objets du tableur sont codés. |
 | Multiplicateur « Bonus » | Gardé pour le meneur comme correction manuelle, en plus des effets automatiques. |
 | Ordre de la suite (questionnaire 28) | Après la slice 1 (capture) : le Smartphone. |
-| Smartphone : ordre des applications | Pokédex, mémo, dés, contacts, horloge, scanner, carte, réseaux sociaux et appareil photo, puis PC et Centre Ranger (avec l'application Contact Centre Ranger). |
+| Smartphone : ordre des applications | Pokédex, mémo, dés, contacts, horloge, emploi du temps, scanner, carte, réseaux sociaux et appareil photo, puis PC et Centre Ranger (avec l'application Contact Centre Ranger). Pas d'applications Lumière ni Générateur de nombre de 1 à N (questionnaire 33). |
 | Smartphone : mémo | Strictement privé : ni les autres joueurs ni le meneur ne le lisent. |
 | Smartphone : nouveaux contacts | Le meneur peut donner le contact d'un PNJ, et le joueur peut le demander (le meneur accepte ou refuse). |
 | Smartphone : horloge | Heure et jour du jeu de la table, avec la saison. |
 | Smartphone : Internet | Seulement des tutoriels générés par le site ; les informations de ville et d'actualité sont données par le meneur à l'oral, sans fonctionnalité dédiée. |
 | Smartphone : affichage | Fenêtre à droite par défaut ; un bouton la change en fenêtre flottante déplaçable. |
+| Smartphone : réseaux sociaux | Les publications des PNJ (podcast, camarades, propositions de combat ou d'échange) sont écrites par le meneur ; le site lui en propose des générées, qu'il publie, modifie ou écarte. |
+| Smartphone : apparitions massives | Chaque jour de jeu, le site tire au sort une espèce et une zone ; le meneur valide ou change avant la notification. |
 | Première partie d'essai avec des joueurs | Dès que la fiche, la capture et le combat sont faits ; le reste se joue à l'oral. |
 | Base Uneon : état (25/12/2026, soir) | Migration 0005 collée par l'utilisateur, sans sauvegarde préalable (base presque vide). Migration 0006 vérifiée par Claude : pas encore appliquée (`current_account` répond, `list_masterless_tables` est introuvable). Une sauvegarde sera faite avant de la coller. |
 | Brique 1 : état (25/12/2026) | Codée par la session de code, non commitée : migration `0006_pseudonymes_mots_de_passe_et_sessions.sql` (non appliquée), adaptateur par fonctions (`src/data/rpc.ts`, `SupabaseAdapter` et `LocalAdapter` aux mêmes méthodes), écrans de compte (`src/AccountScreens.tsx`), export JSON et `.xlsx` sans bibliothèque (`src/exportData.ts`, `src/xlsx.ts`). Contrôles annoncés : 407 tests et 2 en attente (Stellaire), 24 tests des migrations sur PGlite, build et budgets bons (89,7 Ko à l'entrée). Essai de bout en bout avec trois comptes dans un navigateur automatisé, contre une base en mémoire, jamais la vraie. Commit et push attendent l'accord de l'utilisateur. |
