@@ -2633,10 +2633,15 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Accès au Capstick | Bouton « Capstick » dans le menu de « Mes tables », vers le mini-jeu `public/capture-styler-autonome.html`. Tout meneur le voit ; un joueur le voit s'il appartient à une table dont un meneur a coché « 🌀 » (infobulle « Capstick obtenu »). Seul le bouton est masqué : la page elle-même reste ouverte à qui connaît son adresse. |
 | Case 🌀 | Cochable par tout meneur de la table ; les joueurs ne la voient pas. |
 | Promotion en meneur | Un meneur clique sur un joueur de sa table pour le faire passer meneur ; il garde toutes les fonctionnalités de joueur. |
-| Phobies dans le Pokédex | Appliquées dès maintenant : cases de phobies dans les préférences, illustrations floutées, défloutables au clic. |
+| Retour en joueur | Un meneur clique sur le pseudo d'un autre meneur de la table pour le faire repasser joueur ; jamais le créateur de la table. |
+| Capstick : écran du site | Le prototype devient un écran du site, comme le Pokédex, à la place de la page autonome. Une partie par table : un joueur voit ses tables cochées 🌀, un meneur toutes ses tables ; avec une seule table, elle est choisie sans rien demander ; sans table, « Aucune table avec le Capstick » et un retour à « Mes tables ». Rôle donné par la table, sans choix. Nom = pseudonyme du compte ; couleur = couleur du site. En jeu, le joueur peut changer la couleur de son fil. Réseau : Supabase Realtime, une salle par table, à la place de PeerJS (en local : entre onglets du même navigateur). |
+| Phobies dans le Pokédex | Appliquées dès maintenant : bouton 🙈 à côté de 🎨 avec les cases des 21 phobies, illustrations floutées partout où le site les montre, défloutables et refloutables au clic ou au clavier. Les cases cochées et les illustrations défloutées sont gardées dans les réglages du compte (`user_settings.data`, champs `phobias` et `revealed`) en attendant la table `user_phobias`. Les Pokémon officiels prennent les phobies de leur espèce (`species` dans `src/data/phobias.json`). |
 | Mécaniques « plus tard » | Amitié, Pokémon obscurs, statistiques de dresseur, natures/EV/IV, jeu de cartes, pot de fleurs, consommation du tour par un objet : restent pour plus tard. |
 | Compteur de monotypes | Écart 317/323 ignoré. |
 | Durées des baies | Valeurs actuelles gardées (doublées par S19). |
+| Mentions en bas de page | Droits d'auteur et données personnelles (RGPD) en petit en bas de la page de connexion et de « Mes tables » ([M.1](#m1-mentions)). |
+| Droits par rôle | Tableau réservé au développement, pas affiché aux utilisateurs ([M.2](#m2-droits)). |
+| Base, accessibilité, performances | Migrations, sauvegardes et limites de Supabase ([M.3](#m3-base)), accessibilité ([M.4](#m4-accessibilite)), budgets de performances ([M.5](#m5-performances)). |
 
 <a id="i8-bst"></a>
 ## I.8 — Propositions de BST manquants (en attente du tableur)
@@ -2774,6 +2779,119 @@ Règles :
 - Une forme Uneon, Méga, Gigamax, régionale ou sexuée, une nouvelle évolution ou une fusion hérite des phobies de son espèce de base.
 - Les formes de Charbambin de Sinnoh sont classées selon leur nom : Fauchevalier → faucheuse, Étinsecte → insectes, Chevaliectre et Malvalame → fantômes ; les autres (Ragnardent, Feuvalier, Carmadura, Shinobscur, Avalance, Dragardien, Voltecteur) n'en ont aucune.
 - Si une illustration Uneon ajoute un élément phobique (crâne, œil…), le tag s'ajoute à la main dans `src/data/phobias.json`.
+
+<a id="annexe-m"></a>
+# Annexe M — Mentions, droits, base de données, accessibilité et performances
+
+Ajoutée le 25/12/2026. Elle couvre des sujets qui n'étaient traités nulle part ailleurs : les mentions affichées aux utilisateurs (M.1), un tableau des droits réservé au développement (M.2), l'évolution et la sauvegarde de la base (M.3), l'accessibilité (M.4) et les performances (M.5).
+
+<a id="m1-mentions"></a>
+## M.1 — Mentions en bas de page
+
+Un texte court, en petits caractères, est affiché en bas de la page de connexion et de la page « Mes tables ». Il tient en deux paragraphes et renvoie au besoin vers un texte plus long, dans une fenêtre qui s'ouvre au clic.
+
+**Droits d'auteur et mentions légales**
+
+- Pokémon Uneon est un site de fans, gratuit et non commercial. Il n'est ni affilié à Nintendo, Creatures Inc., GAME FREAK ni The Pokémon Company, ni approuvé par eux.
+- Pokémon et les noms des personnages sont des marques de leurs propriétaires respectifs © Nintendo, Creatures Inc., GAME FREAK, The Pokémon Company.
+- Illustrations : lien d'origine des illustrations des Pokémon d'Uneon accessible depuis leur fiche ; illustrations officielles affichées depuis Poképédia (lien vers la page de chaque Pokémon).
+- Emojis des drapeaux : police Twemoji Country Flags (licence MIT pour le code, CC-BY 4.0 pour les graphismes de Twemoji). La licence est dans `src/assets/TwemojiCountryFlags.LICENSE.md`.
+
+**Données personnelles (RGPD)**
+
+- Données gardées : pseudonyme, mot de passe (chiffré par Supabase, jamais lisible), réglages du site, phobies cochées, personnages, Pokémon et parties. Aucune adresse e-mail.
+- Les phobies ne sont visibles que du joueur et, en récapitulatif, des meneurs de ses tables.
+- Les données sont hébergées par Supabase et ne sont ni vendues ni partagées.
+- Un joueur de moins de 15 ans doit avoir l'accord d'un parent pour créer un compte (règle française).
+- Chacun peut demander la consultation, la correction ou la suppression de ses données, par la « Boîte à propositions » ou auprès d'un meneur, qui transmet à l'administrateur.
+
+**À décider plus tard** : bouton « Supprimer mon compte » et export de ses données en un clic ; suppression automatique des comptes inactifs (proposition : après 2 ans, avec un avertissement au meneur).
+
+<a id="m2-droits"></a>
+## M.2 — Droits par rôle (pour le développement)
+
+Ce tableau sert à écrire les règles d'accès de la base et leurs tests ; il n'est pas affiché aux utilisateurs. « Base » indique ce que Supabase vérifie lui-même (règles d'accès, appelées RLS, ou fonction serveur) ; une action seulement masquée dans l'interface n'est pas protégée.
+
+| Action | Invité | Joueur | Meneur de la table | Administrateur | Vérifié par la base |
+|---|---|---|---|---|---|
+| Créer un compte, se connecter | Oui | — | — | — | Supabase Auth |
+| Créer une table | — | Oui (il en devient meneur) | Oui | Oui | RLS : `owner_id` = soi |
+| Rejoindre une table par son code | — | Oui, comme joueur | — | — | **À corriger**, voir plus bas |
+| Voir une table et ses membres | — | Ses tables | Ses tables | Toutes | RLS |
+| Renommer une table, cocher « 🌀 Capstick obtenu » | — | Non | Oui | Oui | RLS : rôle `mj` dans la table |
+| Faire passer un joueur meneur | — | Non | Oui (le joueur garde ses fonctionnalités de joueur) | Oui | Fonction serveur |
+| Voir le bouton Capstick | — | Si une de ses tables a 🌀 | Oui | Oui | Interface seulement (choix du 25/12/2026) |
+| Voir le bouton Konami | — | Non | Oui | Oui | Interface seulement |
+| Réglages, phobies, captures | — | Les siens | Les siens ; récapitulatif des phobies de sa table | Les siens | RLS : `user_id` = soi |
+| Retourner une illustration du Pokédex | — | Non | Oui | Oui | RLS : `mj` dans au moins une table |
+| Écrire une proposition | — | Oui | Oui | Oui | RLS |
+| Valider ou refuser une proposition | — | Non | Oui | Oui | RLS |
+| Code de réinitialisation de mot de passe | — | Non | Pour les joueurs de ses tables | Oui | Fonction serveur |
+| Voir les PV, statistiques et mémos cachés | — | Non | Oui | — | Fonction serveur ou RLS par colonne |
+| Lancer les dés | — | Par la fonction serveur | Par la fonction serveur | — | Fonction serveur |
+| Exporter une table en `.xlsx` | — | Non | Oui | Oui | Fonction serveur |
+| Traiter un signalement | — | Non | Non | Oui | RLS : rôle `administrateur` |
+
+**Faille relevée dans `supabase/schema.sql`** : la règle « Users can create their own membership » vérifiait seulement que l'utilisateur s'inscrivait lui-même, pas son rôle. Un utilisateur qui connaissait l'identifiant d'une table pouvait donc s'y inscrire directement comme meneur, sans le code d'invitation. **Corrigée par la migration `0002_capstick_et_meneurs.sql`** (25/12/2026) : rejoindre une table passe par la fonction serveur `join_table`, qui vérifie le code et impose le rôle `joueur` ; l'insertion directe n'est permise qu'au créateur de la table, comme meneur ; la promotion en meneur passe par la fonction serveur `promote_to_master`. Tant que la migration n'est pas appliquée, le site rejoint une table comme avant, et la case 🌀 et la promotion affichent « La base doit d'abord être mise à jour ».
+
+<a id="m3-base"></a>
+## M.3 — Évolution, sauvegarde et limites de la base
+
+**Migrations** (en place depuis le 25/12/2026 : `supabase/migrations/`, avec un `README.md`)
+
+- Chaque changement de la base est un fichier numéroté dans `supabase/migrations/` (exemple : `0007_capstick_obtenu.sql`), jamais modifié une fois appliqué.
+- Chaque fichier peut être rejoué sans erreur (`if not exists`, `create or replace`, suppression d'une règle avant de la recréer).
+- `supabase/schema.sql` reste, régénéré à partir des migrations, pour installer une base neuve en une fois.
+- Les migrations sont appliquées dans l'ordre, par l'éditeur SQL de Supabase ou par la commande `supabase db push` ; la table `supabase_migrations.schema_migrations` garde celles déjà appliquées.
+- Le site vérifie au démarrage qu'une colonne ou une table attendue existe ; si elle manque, il affiche « Mise à jour de la base à faire » au meneur au lieu de planter, comme il garde déjà les réglages dans le navigateur quand leur table manque.
+
+**Sauvegardes**
+
+- L'offre gratuite de Supabase ne fournit pas de sauvegarde téléchargeable : une sauvegarde est faite à la main chaque semaine de jeu, et avant chaque migration, avec `supabase db dump`.
+- La sauvegarde contient des données personnelles, dont celles de mineurs : elle n'est jamais mise dans le dépôt, qui est public, ni dans un partage ouvert.
+- Restauration : base neuve, `schema.sql`, puis les données de la sauvegarde. Elle est essayée une fois sur un projet de test pour vérifier que la procédure marche.
+
+**Limites de l'offre gratuite** (relevées le 25/12/2026)
+
+| Limite | Valeur | Conséquence pour le site |
+|---|---|---|
+| Taille de la base | 500 Mo par projet | Le Pokédex reste dans le site, pas dans la base ; les illustrations restent sur Google Drive et Poképédia. |
+| Connexions temps réel simultanées | 200 | Un onglet ouvert = une connexion ; une seule connexion par onglet, partagée par tous les écrans. |
+| Messages temps réel | 100 par seconde | Les mini-jeux envoient au plus 10 mises à jour par seconde et par joueur. |
+| Mise en veille | Après une semaine sans activité de la base | Le site affiche « Serveur en veille, réessayez dans une minute » ; le réveil se fait depuis le tableau de bord Supabase. |
+| Projets actifs | 2 | Un projet pour le site ; le second peut servir aux essais de restauration. |
+
+<a id="m4-accessibilite"></a>
+## M.4 — Accessibilité
+
+Objectif : niveau AA des règles WCAG 2.2 pour les écrans du site ; les mini-jeux font au mieux, avec les adaptations ci-dessous.
+
+- **Couleurs** : la palette tirée de la couleur choisie garde un contraste d'au moins 4,5:1 pour le texte et 3:1 pour les bordures et icônes utiles ; sinon elle s'éclaircit ou s'assombrit automatiquement.
+- **Types et états** : jamais indiqués par la couleur seule ; le nom du type, l'icône ou un symbole accompagnent toujours la couleur (utile aux daltoniens).
+- **Clavier** : toute action se fait au clavier, avec un contour de focus visible ; Échap ferme les menus et fenêtres ; l'ordre de tabulation suit l'ordre de lecture.
+- **Lecteurs d'écran** : boutons-icônes avec un nom (`aria-label`) ; résultats de dés, dégâts et messages du journal annoncés par une zone `aria-live` ; une illustration floutée pour phobie garde le nom du Pokémon comme texte alternatif.
+- **Mouvement** : avec le réglage « animations réduites » du système, les transitions sont coupées et les mini-jeux ralentissent leurs déplacements.
+- **Mini-jeux** : Pêche jouable au clavier (déjà le cas) ; Capstick, qui demande de tracer à la souris ou au doigt, reçoit une aide réglable par le meneur (tolérance de boucle plus grande, cible plus lente).
+- **Affichage** : utilisable de 320 px de large à un grand écran et avec un zoom de 200 % ; taille de police réglable (déjà prévue dans les préférences).
+- **Tests** : vérification automatique avec axe-core dans les tests des écrans, et une vérification manuelle au clavier et avec un lecteur d'écran (NVDA) avant chaque étage de slice.
+
+<a id="m5-performances"></a>
+## M.5 — Performances
+
+Référence : un téléphone milieu de gamme en 4G.
+
+| Mesure | Budget |
+|---|---|
+| JavaScript de la page de connexion (compressé) | 200 Ko au plus |
+| Affichage du contenu principal (LCP) | 2,5 s au plus |
+| Réponse à un clic (INP) | 200 ms au plus |
+| Pokédex Uneon (code et données, compressés) | Chargé seulement à l'ouverture du Pokédex ; 1 Mo au plus |
+| Données des Pokémon officiels | Chargées à la demande, jamais au premier affichage |
+| Illustrations d'une liste | Taille réduite adaptée à l'affichage, chargées à l'approche de l'écran (déjà le cas) |
+
+- Les gros fichiers de données (`pokedex.json`, `officiels.json`, `emojis.json`) ne sont jamais importés par l'écran de connexion ni par « Mes tables ».
+- `npm run budget` (`scripts/check-budget.mjs`) vérifie la taille compressée des fichiers produits par `vite build`, et que ni le Pokédex ni les Pokémon officiels ne sont chargés par la première page ; la publication GitHub Pages s'arrête si un budget est dépassé. Mesure du 25/12/2026 : 82 Ko pour la première page, 354 Ko pour le Pokédex, 252 Ko pour les Pokémon officiels (chargés à la demande).
+- Une mesure Lighthouse (mode mobile) est faite à chaque étage de slice et notée dans le journal des versions.
 
 <a id="resume-suggestions"></a>
 # Résumé des suggestions et de leur état
