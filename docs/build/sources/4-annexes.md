@@ -557,6 +557,55 @@ Zones : V1 5, R1 8 puis 13, V2 10, R2 18, V3 22, R3 26, V4 30, R4 34, D1 45, V5 
 
 **Questions ouvertes** : 10 pour le Capture Styler et 14 pour la pêche (rapport `docs/lectures/prototypes.md`, parties A6 et B6), dont PeerJS ou Supabase Realtime, le bonus de capture donné par le Capstick, qui calcule la pêche (le pêcheur ou le meneur), le poids du leurre (4 ou 2), la reprise automatique après une prise. Les questions B6.1 et B6.2 sont tranchées par la réponse à S35.
 
+<a id="annexe-i6"></a>
+## I.6 — Réponses aux questions ouvertes (25/12/2026)
+
+Ces réponses priment sur les réponses par défaut des rapports de `docs/lectures/`.
+
+| Sujet | Décision |
+|---|---|
+| Textes du scénario | Notes de scène par zone, visibles du seul meneur, avec une partie « à dire aux joueurs », sans logique automatique. |
+| Arènes 3 à 8 | Champions, types et équipes importés de `Pokemon_idees.txt` ; le meneur complète niveaux et récompenses. |
+| Équipes des champions | Équipe d'arène pour le badge, tous ses Pokémon au niveau d'équipe ; « vraie équipe » pour les revanches et la fin, 5 niveaux au-dessus ; le meneur peut tout changer. |
+| Niveaux des rivaux | Niveau du champion de la ville où a lieu le combat ; Athéna 90, Loupblanc 85 ; le meneur ajuste. |
+| Consigne secrète | Pas de note privée du meneur vers un joueur : il passe par un autre moyen. |
+| Plaine Conscience | Coin Plante-au-feu au nord, Forêt Alizé à l'est. |
+| Pokémon prêtés et déposés | États « prêté par un PNJ » (rejoint l'équipe le temps d'un combat) et « déposé chez un PNJ » (sort de l'équipe, revient sur décision du meneur). |
+| Amitié | Plus tard ; en attendant, Briochien évolue sur décision du meneur. |
+| Évolution avant le Capstick | Pas de blocage. |
+| Noms de PNJ | Joëlle, Noëlle et Joëllie, comme Robert et Roger, sont des personnes différentes ; « Crys » est le diminutif de Crystal. |
+| Noms par défaut | Fixes (Professeur Cerise, M. Framboisier…), sauf le héros, nommé par défaut avec le pseudonyme du joueur. |
+| Profil de scénario | Oui, choisi par le meneur à la création de la table et modifiable (niveau de départ, plafond facultatif, sauvages à niveau fixe et non évolués, Poké Balls fournies, heure de départ). |
+| Titres de dresseur | Tous les titres du scénario, de `Pokemon_idees.txt` et du classeur ; un seul à la fois ; formes masculine et féminine ; les titres « ??? » restent désactivés ; effets chiffrés appliqués par le code, les autres par le meneur. |
+| Améliorations du Capstick | Le meneur les débloque ; le site rappelle l'ordre de `Pokemon_idees.txt` (R2, R5, R6, R8, puis +20). |
+| Relance de rencontre | Le joueur peut demander une relance ; le meneur accepte ou refuse. |
+| Capture volontaire | Le meneur peut cocher « veut rejoindre l'équipe » : la capture réussit d'office. |
+| Pokémon obscurs, statistiques de dresseur | Pas en V1, notés pour plus tard. |
+| Style Breath of the Wild | Projet éventuel futur. |
+| Fondation Æther | Laissée de côté pour l'instant. |
+| Saisons | Celles du monde réel en France (printemps-été, automne-hiver pour les rencontres) ; la forme de Larveyette et de ses évolutions en dépend. |
+| Thèmes d'arène, monture de montagne | Rien à coder pour l'instant (indicatif). |
+| Aide | Aide par écran : en tête, une visite guidée, puis les informations propres à chaque élément de l'écran. |
+| Calcul manuel | Gardé en repli : le joueur saisit la défense et les types de la cible quand le meneur n'a pas saisi l'adversaire. |
+| Sexe du Pokémon | Toujours tiré selon le ratio de l'espèce. |
+| Capacités apprenables | Leur affichage est géré par le site (pas de dévoilement par le meneur). |
+| Montée de toute l'équipe | Permise aux joueurs ; le meneur peut la désactiver par joueur. |
+| Précision inconnue | Une capacité adverse dont la précision est inconnue est complétée par le meneur. |
+| PtdR de départ | 2 000 par défaut, doublés avec le titre Richard, modifiables par le meneur ; solde illimité pour les PNJ. |
+| Groupes d'œufs | Officiels pour les Pokémon officiels, groupes du classeur pour les formes de Uneon. |
+| Fiches sans table | Armand, Dwayne, Cerise et Nour deviennent des PNJ du meneur ; Valentin, Bruno, Oscar et Maxime des brouillons ; Beni est ignoré. |
+| Bandeau | Quand une attaque devrait mettre K.O. le porteur, un d10 = 10 le laisse à 1 PV ; sans effet contre les dégâts de statut ou de météo. |
+| Pièce Rune | Tous les gains de PtdR du dresseur × 1,25 tant que le porteur est dans l'équipe. |
+| Illustrations d'objets | Chargées à chaque fois depuis les sites externes du classeur. |
+| Contacts des Smartphones | Importés tels quels pour les tables existantes du classeur. |
+| Réseau des mini-jeux | Supabase Realtime, une salle par table, état sauvegardé en base (plus de PeerJS). |
+| Capture Styler : Pokémon | Le meneur le choisit dans le Pokédex, la zone en cours étant sélectionnée par défaut. |
+| Capture Styler : joueurs | Au début, seuls le lanceur et le meneur jouent, les autres regardent ; rejoindre la partie se débloque ensuite. |
+| Pêche : calcul | Chaque pêcheur calcule sa partie ; le serveur tire à l'avance les Pokémon et objets qui passent. |
+| Pêche : réglages | Leurre de poids 2 ; taux chromatique du site ; après la prise et le combat, retour à la zone de jeu ; pêcheurs illimités par point d'eau, chacun avec un hameçon de sa couleur (celle du site et du trait du Capstick) ; les lignes des autres pêcheurs sont transparentes, comme des fantômes, mais interagissent avec le reste. |
+
+**Restent ouverts** : ce que rapporte la réussite du Capture Styler (bonus de capture proposé : +5, +10…), la difficulté et le nombre de Pokémon de la pêche, la loupe-Pokédex et le boss de la pêche, et les questions des rapports qui ne figurent pas ci-dessus.
+
 <a id="annexe-j"></a>
 # Annexe J — Schéma des données
 
