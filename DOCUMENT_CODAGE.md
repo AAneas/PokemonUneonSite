@@ -119,7 +119,7 @@ Les suggestions et leur état sont résumés en fin de document, chacune avec un
 7. `image-resolver` : source principale locale, source secondaire Drive, bascule de session sans refaire de requête inutile.
 8. `ui/primitives` : boutons, fenêtres, smartphone, cartes, modales, toast, champs, tableaux.
 9. `layout/customization` : fenêtres mobiles/déplaçables, taille de police, palettes et état initial.
-- `dice` : service de tirage unique (d20, d100, d1000, dé à N faces, plages de dé), à graine reproductible, journalisé et visible par le meneur.
+- `dice` : service de tirage unique (d20, d100, d1000, dé à N faces, plages de dé), à graine reproductible, journalisé ; les jets des règles restent cachés à tous, joueur comme meneur, seuls les boutons de dés de la fiche montrent leur résultat (décision du 25/12/2026).
 - `game-clock` : heure du jeu, jour J+n depuis la première session, cycle jour/nuit, saisons, météo de zone (Zénith, Pluie, Grêle, Tempête de sable ou aucune).
 - `i18n-names` : noms des Pokémon, capacités, talents et objets dans 12 langues (français, anglais, allemand, japonais en katakana et en rōmaji du nom déposé, coréen, italien, espagnol, portugais, chinois cantonais, chinois mandarin), avec repli sur le français.
 - `visibility` : ce qu'un joueur a le droit de voir (PV exacts, statistiques, faiblesses, données adverses, mémo privé), selon son rôle et l'expertise de son dresseur.
@@ -2735,6 +2735,10 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Sac | Aucune limite de quantité. |
 | Jouer sans meneur | Non en V1 : sans meneur connecté, pas de capture, de combat ni d'achat ; la fiche, le Pokédex et le Smartphone restent consultables. Un meneur compte comme connecté s'il a été actif sur le site depuis moins d'une heure. À redéterminer après la V1. |
 | Fiche d'un personnage commun à plusieurs tables | Tout meneur de l'une de ses tables peut la modifier ; chaque modification est notée dans le journal avec sa table d'origine. Les retours à un point de restauration ne touchent toujours que les données de la table. |
+| Points de restauration : création | Automatique, pour les actions importantes : avant chaque combat et après chaque capture (réussie ou ratée) ; avant chaque évolution ; achats, ventes, échanges entre joueurs et kit de départ ; création, retrait ou suppression d'un personnage, dépôt au PC ou au Centre Ranger, changement de zone. Pas pour l'avance du temps (jour ou heure). |
+| Points de restauration : conservation | Les 50 derniers par table ; les plus anciens sont effacés. |
+| Illustration de personnage (fichier local) | Gardée dans Supabase Storage : exception à la règle « images sur Google Drive », limitée aux illustrations de personnage. Hypothèse : réduite à une taille raisonnable avant l'envoi (offre gratuite : 1 Go). |
+| PNJ « Auto » en combat | Le site propose une capacité, et le meneur la valide d'un clic. |
 | Documentation | Commitée et poussée après chaque questionnaire, sans redemander. |
 | Dépôt et publication | Aucun dépôt distant enregistré, volontairement : on pousse par l'adresse directe `https://github.com/AAneas/PokemonUneonSite`, après avoir vérifié l'avance rapide. Un push sur `master` publie le site (5a7c5f0 poussé le 25/12/2026). |
 | Pokédex : illustrations | Réimporté : illustrations de l'Arcanin mâle Gigamax retrouvées, Compagnol de nuit chromatique et Méga-Créhelf chromatique corrigés ; 4 fichiers d'Ursaking de jour et de Méga-Ursaking de jour sans « .png » sur le Drive, à renommer. |

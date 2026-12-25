@@ -129,7 +129,7 @@ Les suggestions et leur état sont résumés en fin de document, chacune avec un
 8. `ui/primitives` : boutons, fenêtres, smartphone, cartes, modales, toast, champs, tableaux.
 9. `layout/customization` : fenêtres mobiles/déplaçables, taille de police, palettes et état initial.
 <!--docx after="layout/customization"-->
-- `dice` : service de tirage unique (d20, d100, d1000, dé à N faces, plages de dé), à graine reproductible, journalisé et visible par le meneur.
+- `dice` : service de tirage unique (d20, d100, d1000, dé à N faces, plages de dé), à graine reproductible, journalisé ; les jets des règles restent cachés à tous, joueur comme meneur, seuls les boutons de dés de la fiche montrent leur résultat (décision du 25/12/2026).
 - `game-clock` : heure du jeu, jour J+n depuis la première session, cycle jour/nuit, saisons, météo de zone (Zénith, Pluie, Grêle, Tempête de sable ou aucune).
 - `i18n-names` : noms des Pokémon, capacités, talents et objets dans 12 langues (français, anglais, allemand, japonais en katakana et en rōmaji du nom déposé, coréen, italien, espagnol, portugais, chinois cantonais, chinois mandarin), avec repli sur le français.
 - `visibility` : ce qu'un joueur a le droit de voir (PV exacts, statistiques, faiblesses, données adverses, mémo privé), selon son rôle et l'expertise de son dresseur.
