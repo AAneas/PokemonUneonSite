@@ -40,10 +40,11 @@ export default function LogsScreen() {
         <h1>Journal</h1>
         <div className="pokedex-header-actions">
           <button className="secondary" type="button" aria-pressed={errorsOnly} onClick={() => setErrorsOnly((current) => !current)}>Erreurs seulement</button>
-          <button className="secondary" type="button" onClick={() => { void copy(); }}>Copier</button>
-          <button className="secondary" type="button" onClick={download}>Télécharger</button>
-          <button className="secondary" type="button" onClick={() => { clearLogs(); setMessage("Journal effacé."); }}>Effacer</button>
-          <button className="secondary" type="button" onClick={closeLogs}>Fermer le journal</button>
+          {/* The emoji are a decoration: the buttons are named by their words. */}
+          <button className="secondary" type="button" onClick={() => { void copy(); }}><span aria-hidden="true">📋 </span>Copier</button>
+          <button className="secondary" type="button" onClick={download}><span aria-hidden="true">💾 </span>Télécharger</button>
+          <button className="secondary" type="button" onClick={() => { clearLogs(); setMessage("Journal effacé."); }}><span aria-hidden="true">🗑️ </span>Effacer</button>
+          <button className="secondary" type="button" aria-label="Fermer le journal" title="Fermer le journal" onClick={closeLogs}>↩️</button>
         </div>
       </header>
       <p className="logs-summary" role="status">
@@ -56,7 +57,8 @@ export default function LogsScreen() {
             <li className={`log-entry log-${entry.kind}`} key={`${entry.time}-${shown.length - index}`}>
               <time dateTime={entry.time}>{formatTime(entry.time)}</time>
               <b>{KIND_LABELS[entry.kind] ?? entry.kind}</b>
-              <span>{entry.message}</span>
+              <span className="log-user" title="Qui était connecté">{entry.user ?? "Non connecté"}</span>
+              <span className="log-message">{entry.message}</span>
               {entry.details && <pre>{entry.details}</pre>}
             </li>
           ))}

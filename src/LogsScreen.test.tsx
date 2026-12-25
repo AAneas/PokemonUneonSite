@@ -2,26 +2,29 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import LogsScreen from "./LogsScreen";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { clearLogs, closeLogs, getLogs, log, logError } from "./logger";
+import { clearLogs, closeLogs, getLogs, log, logError, setLogUser } from "./logger";
 
 describe("LogsScreen", () => {
   beforeEach(() => {
     closeLogs();
     clearLogs();
+    setLogUser(null);
   });
 
-  it("lists every action and error, the latest first", () => {
+  it("lists every action and error, the latest first, with who did it", () => {
     log("action", "Clic : « Pokédex »");
+    setLogUser("Sacha");
     logError("Erreur", new Error("fiche illisible"));
     log("info", "Écran : mes tables");
     render(<LogsScreen />);
 
     const entries = within(screen.getByRole("list", { name: "Entrées du journal" })).getAllByRole("listitem");
-    expect(entries.map((entry) => entry.querySelector("span")!.textContent)).toEqual([
+    expect(entries.map((entry) => entry.querySelector(".log-message")!.textContent)).toEqual([
       "Écran : mes tables",
       "Erreur — Error : fiche illisible",
       "Clic : « Pokédex »",
     ]);
+    expect(entries.map((entry) => entry.querySelector(".log-user")!.textContent)).toEqual(["Sacha", "Sacha", "Non connecté"]);
     expect(entries[1]).toHaveClass("log-erreur");
     expect(entries[1].querySelector("pre")).toHaveTextContent("Error: fiche illisible");
     expect(screen.getByRole("status")).toHaveTextContent("3 entrées, dont 1 erreur.");
@@ -41,7 +44,7 @@ describe("LogsScreen", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Copier" }));
     expect(await screen.findByText(/Journal copié\./)).toBeInTheDocument();
-    expect(writeText.mock.calls[0][0]).toContain("[erreur]  Erreur — Error : panne");
+    expect(writeText.mock.calls[0][0]).toContain("[erreur]  (non connecté)  Erreur — Error : panne");
 
     fireEvent.click(screen.getByRole("button", { name: "Effacer" }));
     // Clearing is itself a click, recorded after the journal is emptied… by the next action only.

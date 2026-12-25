@@ -62,7 +62,9 @@ export interface PokemonNames {
 export interface SpeciesData {
   /** The official Pokémon these data are those of. */
   officialId: string;
+  /** Its names in French and English; for an official form ("Méga-Florizarre"), those of its species. */
   officialName: string;
+  officialNameEn: string | null;
   /** Centimetres; null when the official games have no such form (a Mega Evolution of Uneon only). */
   heightCm: number | null;
   /** A Gigantamax Pokémon is at least that tall. */
@@ -76,6 +78,24 @@ export interface SpeciesData {
   /** Legendary or Mythical Pokémon, or Ultra Beast. */
   legendary: boolean;
   names: PokemonNames;
+}
+
+/**
+ * Another form of an official Pokémon, chosen in its sheet: what differs from the main form. A value left out is
+ * that of the main form; a purely cosmetic form (Motif Archipel of Prismillon) only has its name and pictures.
+ */
+export interface PokemonForm {
+  /** As Poképédia names it: "Forme Céleste", "Motif Archipel", "Motisma Chaleur". */
+  name: string;
+  types?: string[];
+  /** The usual talents, written as `PokemonEntry.ability`. */
+  ability?: string | null;
+  hiddenAbility?: string | null;
+  baseStats?: number[] | null;
+  heightCm?: number | null;
+  massG?: number | null;
+  wiki: WikiImage | null;
+  shinyWiki: WikiImage | null;
 }
 
 export interface PokemonEntry {
@@ -119,10 +139,18 @@ export interface PokemonEntry {
   sourceRow: number;
   /** Official Pokémon: its page on Poképédia, where its name leads. */
   page?: string;
+  /**
+   * Keys of the phobias its design calls up (src/data/phobias.ts): copied from src/data/phobias.json by the import
+   * for the workbook, taken from its species for an official Pokémon.
+   */
+  phobias?: string[];
   /** The emoji that stands for the Pokémon (src/data/emojis.json). */
   emoji?: string;
   /** Height, mass, egg groups… of the species in the official games (see src/data/pokemonData.ts). */
   species?: SpeciesData;
+  /** Official Pokémon with other forms: the name of the one described above, and the others. */
+  formName?: string;
+  forms?: PokemonForm[];
   /**
    * True when the main artwork faces right, as first noted (src/data/directions.json); undefined when nobody
    * looked yet. Game masters correct it on the site: see src/artworkDirections.ts.

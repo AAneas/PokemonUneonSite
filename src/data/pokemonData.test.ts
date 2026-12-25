@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import directions from "./directions.json";
 import emojis from "./emojis.json";
 import officialData from "./officiels.json";
-import { buildPokedex, parseSourceId, pokedex, type OfficialPokemon } from "./pokemonData";
+import workbookData from "./pokedex.json";
+import { buildPokedex, parseSourceId, requestOfficials, resetOfficials, usePokedex, workbookPokedex, type OfficialPokemon } from "./pokemonData";
 import type { PokemonEntry } from "../types/pokemon";
 
 const NO_NAMES = { ja: null, jaRomaji: null, de: null, ko: null, it: null, es: null, pt: null, zhYue: null, zhCmn: null };
@@ -184,8 +186,29 @@ describe("buildPokedex", () => {
   });
 });
 
+describe("the official Pokémon, downloaded when asked for", () => {
+  afterEach(() => resetOfficials());
+
+  it("first has the Pokémon of the workbook only, then the official ones too, with the species of the others", async () => {
+    const { result } = renderHook(() => usePokedex());
+    expect(result.current).toEqual({ pokedex: workbookPokedex, officials: "idle" });
+    expect(workbookPokedex.some((pokemon) => pokemon.category === "official")).toBe(false);
+    expect(workbookPokedex.find((pokemon) => pokemon.id === "U725")?.species).toBeUndefined();
+    act(() => requestOfficials());
+    expect(result.current.officials).toBe("loading");
+    await waitFor(() => expect(result.current.officials).toBe("loaded"));
+    expect(result.current.pokedex.filter((pokemon) => pokemon.category === "official")).toHaveLength(officialData.length);
+    expect(result.current.pokedex.find((pokemon) => pokemon.id === "U725")?.species).toMatchObject({ officialId: "0725" });
+    // Asked again, nothing is downloaded twice.
+    const loaded = result.current;
+    act(() => requestOfficials());
+    expect(result.current).toBe(loaded);
+  });
+});
+
 describe("the Pokédex of the site", () => {
   const all = officialData as OfficialPokemon[];
+  const pokedex = buildPokedex(workbookData as PokemonEntry[], all, emojis, directions);
   const ids = new Set(pokedex.map((pokemon) => pokemon.id));
 
   it("never has the same identifier twice, official Pokémon included", () => {
@@ -206,15 +229,62 @@ describe("the Pokédex of the site", () => {
     expect(all.filter((pokemon) => !species.has(pokemon.national)).map((pokemon) => pokemon.id)).toEqual([]);
   });
 
+  it("has every species of the national Pokédex, from Bulbizarre to Pêchaminus, and the three starters revealed since", () => {
+    const species = all.filter((pokemon) => pokemon.form === null).map((pokemon) => pokemon.national);
+    expect(species).toEqual([...Array.from({ length: 1025 }, (_, index) => index + 1), 1026, 1029, 1032]);
+    expect(all.find((pokemon) => pokemon.id === "1025")).toMatchObject({ nameFr: "Pêchaminus", nameEn: "Pecharunt" });
+    expect(all.filter((pokemon) => pokemon.national > 1025).map(({ nameFr, nameEn, types }) => ({ nameFr, nameEn, types }))).toEqual([
+      { nameFr: "Broussatif", nameEn: "Browt", types: ["Plante"] },
+      { nameFr: "Caloulou", nameEn: "Pombon", types: ["Feu"] },
+      { nameFr: "Ogéko", nameEn: "Gecqua", types: ["Eau"] },
+    ]);
+  });
+
+  it("has the forms of the official Pokémon, with what changes in each", () => {
+    const withForms = all.filter((pokemon) => pokemon.forms?.length);
+    expect(withForms.length).toBeGreaterThan(60);
+    for (const pokemon of withForms) {
+      const names = [pokemon.formName, ...pokemon.forms!.map((form) => form.name)];
+      expect(new Set(names).size, pokemon.id).toBe(names.length);
+      for (const form of pokemon.forms!) {
+        expect(form.artwork?.url, `${pokemon.id} ${form.name}`).toMatch(/^https:\/\/www\.pokepedia\.fr\/images\//);
+        if (form.baseStats) expect(form.baseStats, `${pokemon.id} ${form.name}`).toHaveLength(6);
+      }
+    }
+    const forms = (id: string) => all.find((pokemon) => pokemon.id === id)!.forms!;
+    expect(forms("0386").find((form) => form.name === "Forme Attaque")?.baseStats).toEqual([50, 180, 20, 180, 20, 150]);
+    expect(forms("0479").find((form) => form.name === "Motisma Lavage")?.types).toEqual(["Électrique", "Eau"]);
+    expect(forms("0493").find((form) => form.name === "Arceus Feu")?.types).toEqual(["Feu"]);
+    // A form that only looks different keeps the data of the main one.
+    // The main form is drawn under its own name, even when the page shows another one first.
+    expect(all.find((pokemon) => pokemon.id === "0745")).toMatchObject({
+      formName: "Forme Diurne",
+      artwork: { url: "https://www.pokepedia.fr/images/6/63/Lougaroc_%28Forme_Diurne%29-SL.png" },
+    });
+    const archipel = forms("0666").find((form) => form.name === "Motif Archipel");
+    expect(archipel).not.toHaveProperty("types");
+    expect(archipel).not.toHaveProperty("baseStats");
+  });
+
   it("has what the sheet of each official Pokémon shows", () => {
+    // Mega Evolutions revealed lately, whose talent Poképédia does not know yet.
+    const talentNotKnownYet = new Set(["M0491", "M0718", "M0801", "M0807"]);
     for (const pokemon of all) {
       const { id } = pokemon;
+      // Revealed before their game: no statistics, egg group, capture rate nor shiny picture yet.
+      if (pokemon.national > 1025) {
+        expect(pokemon.nameEn, id).toBeTruthy();
+        expect(pokemon.abilities, id).toHaveLength(1);
+        expect(pokemon.heightCm, id).toBeGreaterThan(0);
+        expect(pokemon.artwork?.url, id).toMatch(/^https:\/\/www\.pokepedia\.fr\/images\//);
+        continue;
+      }
       expect(pokemon.nameFr, id).toBeTruthy();
       expect(pokemon.nameEn, id).toBeTruthy();
       expect(pokemon.page, id).toMatch(/^https:\/\/www\.pokepedia\.fr\/\S+$/);
       expect(pokemon.types.length, id).toBeGreaterThanOrEqual(1);
       expect(pokemon.types.length, id).toBeLessThanOrEqual(2);
-      expect(pokemon.abilities.length, id).toBeGreaterThanOrEqual(1);
+      if (!talentNotKnownYet.has(id)) expect(pokemon.abilities.length, id).toBeGreaterThanOrEqual(1);
       expect(pokemon.baseStats, id).toHaveLength(6);
       expect(pokemon.baseStats!.every((stat) => Number.isInteger(stat) && stat > 0 && stat <= 255), id).toBe(true);
       expect(pokemon.heightCm, id).toBeGreaterThan(0);
@@ -258,5 +328,22 @@ describe("the Pokédex of the site", () => {
     expect(entry("UM3").species).toMatchObject({ officialName: "Florizarre", heightCm: 240, massG: 155_500 });
     expect(entry("U778+1")).toMatchObject({ nameFr: "Attaqui", emoji: "🎭" });
     expect(entry("U778+1").species).toBeUndefined();
+  });
+});
+
+describe("official data", () => {
+  const officials = officialData as unknown as { nameFr: string; forms?: { name: string }[] }[];
+  const position = (name: string) => officials.findIndex((pokemon) => pokemon.nameFr === name);
+
+  it("puts a regional form that evolves into another species just before that species", () => {
+    expect(position("Terraiste")).toBe(position("Axoloto de Paldea") + 1);
+    expect(position("Ixon")).toBe(position("Linéon de Galar") + 1);
+    expect(position("Linéon de Galar")).toBe(position("Zigzaton de Galar") + 1);
+  });
+
+  it("names the forms of Zarbi by their letter or sign alone", () => {
+    const forms = officials.find((pokemon) => pokemon.nameFr === "Zarbi")!.forms!.map((form) => form.name);
+    expect(forms).toContain("A");
+    expect(forms.every((name) => !name.startsWith("Zarbi"))).toBe(true);
   });
 });

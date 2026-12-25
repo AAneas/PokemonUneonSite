@@ -55,12 +55,44 @@ describe("App", () => {
     clearLogs();
   });
 
+  it("names its buttons with emoji, their names in the tooltip, and says in the journal who did what", async () => {
+    render(<App />);
+    await connect("Sacha");
+    const profile = within(document.querySelector<HTMLElement>(".profile")!);
+    for (const [name, emoji] of [["Pokédex", "📕"], ["Boîte à propositions", "📥"], ["Modifier le mot de passe", "🔐"], ["Déconnexion", "⏻"]]) {
+      const button = profile.getByRole("button", { name });
+      expect(button).toHaveTextContent(emoji);
+      expect(button).toHaveAttribute("title", name);
+    }
+    expect(profile.getByRole("link", { name: "Pêche" })).toHaveTextContent("🎣");
+    expect(getLogs().some((entry) => entry.message === "Connexion : réussi" || entry.message === "Création du compte : réussi")).toBe(true);
+    expect(getLogs().at(-1)?.user).toBe("Sacha");
+  });
+
+  it("opens the « Boîte à propositions » over the page shown, the tables or the Pokédex", async () => {
+    render(<App />);
+    await connect("Sacha");
+    fireEvent.click(screen.getByRole("button", { name: "Boîte à propositions" }));
+    expect(await screen.findByRole("dialog", { name: "Boîte à propositions" })).toBeInTheDocument();
+    // The page stays under it.
+    expect(screen.getByRole("heading", { name: "Mes tables" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Fermer la boîte à propositions" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    const header = await openPokedex();
+    fireEvent.click(header.getByRole("button", { name: "Boîte à propositions" }));
+    expect(await screen.findByRole("dialog", { name: "Boîte à propositions" })).toBeInTheDocument();
+    expect(document.querySelector(".pokedex-page")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  }, 20000);
+
   it("keeps a user who masters no table in the player view of the Pokédex", async () => {
     render(<App />);
     await connect("Sacha");
     let header = await openPokedex();
     expect(header.queryByText(/^Vue (Meneur|Joueur)$/)).not.toBeInTheDocument();
-    expect(header.getByRole("button", { name: /^Mode spoiler/ })).toHaveTextContent("Mode spoiler : cachés");
+    expect(header.getByRole("button", { name: /^Mode spoiler/ })).toHaveAccessibleName("Mode spoiler : cachés");
     fireEvent.click(header.getByRole("button", { name: "Retour aux tables" }));
 
     // Creating a table makes its creator a game master: the button appears, on the master view.

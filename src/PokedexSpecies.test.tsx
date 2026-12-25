@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PokedexScreen from "./PokedexScreen";
+import { resetOfficials } from "./data/pokemonData";
 import { endUserSession } from "./userData";
 
 // Official Pokémon written for these tests: the first ones read from Poképédia are neither legendary, nor
@@ -42,86 +43,86 @@ const speciesFacts = (container: HTMLElement) => Object.fromEntries(
     line.querySelector("dd")!.textContent!.replace(/\u00a0/g, " "),
   ]),
 );
-const otherNames = (container: HTMLElement) => [...container.querySelectorAll(".pokemon-species details dl > div")]
-  .map((line) => `${line.querySelector("dt")!.textContent} : ${line.querySelector("dd")!.textContent}`);
+/** The names in the other languages, shown on hover of the English name: the language, then the name. */
+const otherNames = (container: HTMLElement) => [...container.querySelectorAll(".other-names .other-name")]
+  .map((line) => `${line.querySelector(".flag")!.getAttribute("aria-label")} : ${line.textContent!.replace(/^\S+ /, "")}`);
+/** Opens the tab of the official Pokémon and waits for them: they are only downloaded then. */
+const openOfficials = async () => {
+  fireEvent.click(tabs().getByRole("button", { name: /^Pokémon officiels/ }));
+  await waitFor(() => expect(tabs().getByRole("button", { name: /^Pokémon officiels/ })).toHaveTextContent(/^Pokémon officiels 6$/));
+};
 
 describe("what the Pokédex says of a species in the official games", () => {
   afterEach(() => {
     localStorage.clear();
     endUserSession();
+    cleanup();
+    resetOfficials();
   });
 
-  it("writes heights in centimetres or metres, masses in grams or kilograms, and the sexes a Pokémon has", () => {
+  it("writes heights in centimetres or metres, masses in grams or kilograms, and the sexes a Pokémon has", async () => {
     const { container } = render(<PokedexScreen onBack={vi.fn()} />);
-    fireEvent.click(tabs().getByRole("button", { name: /^Pokémon officiels 6$/ }));
+    await openOfficials();
 
+    // The capture rate is for the game master; a Pokémon that is not legendary has no line to say so.
     openSheet("Fantominus");
     expect(speciesFacts(container)).toEqual({
       Taille: "1,3 m",
       Masse: "100 g",
-      "Groupe d’Œuf": "Amorphe",
-      "Ratio Sexe": "♂️ 50 % · ♀️ 50 %",
-      "Taux de capture": "190",
-      Légendaire: "non",
+      "Groupe d’œuf": "Amorphe",
+      Ratio: "♂️ 50 % · ♀️ 50 %",
     });
-    // No name in another language is known: the sheet does not offer to show them.
-    expect(container.querySelector(".pokemon-species details")).not.toBeInTheDocument();
+    expect(container.querySelector(".pokemon-legendary")).not.toBeInTheDocument();
+    // No name in another language is known: hovering the English name shows nothing.
+    expect(container.querySelector(".other-names")).not.toBeInTheDocument();
 
     openSheet("Kicklee");
-    expect(speciesFacts(container)).toMatchObject({ Taille: "1,5 m", Masse: "49,8 kg", "Ratio Sexe": "♂️ 100 %" });
+    expect(speciesFacts(container)).toMatchObject({ Taille: "1,5 m", Masse: "49,8 kg", Ratio: "♂️ 100 %" });
     expect(screen.getByLabelText("100 % de mâles, 0 % de femelles")).toBeInTheDocument();
     openSheet("Leveinard");
-    expect(speciesFacts(container)).toMatchObject({ Taille: "1,1 m", Masse: "34,6 kg", "Ratio Sexe": "♀️ 100 %" });
+    expect(speciesFacts(container)).toMatchObject({ Taille: "1,1 m", Masse: "34,6 kg", Ratio: "♀️ 100 %" });
     openSheet("Wailord");
-    expect(speciesFacts(container)).toMatchObject({ Taille: "14,5 m", Masse: "398 kg", "Groupes d’Œuf": "Terrestre, Aquatique 2" });
+    expect(speciesFacts(container)).toMatchObject({ Taille: "14,5 m", Masse: "398 kg", "Groupes d’œuf": "Terrestre, Aquatique 2" });
   });
 
-  it("tells a legendary Pokémon without sex, with the names known in the other languages", () => {
+  it("tells a legendary Pokémon without sex, with the names known in the other languages", async () => {
     const { container } = render(<PokedexScreen onBack={vi.fn()} />);
-    fireEvent.click(tabs().getByRole("button", { name: /^Pokémon officiels/ }));
+    await openOfficials();
     openSheet("Mewtwo");
-    expect(speciesFacts(container)).toEqual({
-      Taille: "2 m",
-      Masse: "122 kg",
-      "Groupe d’Œuf": "Inconnu",
-      "Ratio Sexe": "asexué",
-      "Taux de capture": "3",
-      Légendaire: "oui",
-    });
+    // Neither the egg group "Inconnu" nor the sexes of a Pokémon without sex: only that it is legendary.
+    expect(speciesFacts(container)).toEqual({ Taille: "2 m", Masse: "122 kg" });
+    expect(container.querySelector(".pokemon-legendary")).toHaveTextContent(/^Légendaire$/);
     // In the order of the sheet; the Japanese name in katakana, then as registered in Latin letters.
     expect(otherNames(container)).toEqual(["Allemand : Mewtu", "Japonais : ミュウツー (Mewtwo)", "Chinois mandarin : 超夢 / 超梦"]);
   });
 
-  it("leaves out what is not known of a species", () => {
+  it("leaves out what is not known of a species", async () => {
     const { container } = render(<PokedexScreen onBack={vi.fn()} />);
-    fireEvent.click(tabs().getByRole("button", { name: /^Pokémon officiels/ }));
+    await openOfficials();
     openSheet("Inconnu des jeux");
-    expect(speciesFacts(container)).toEqual({ Légendaire: "non" });
-    expect(container.querySelector(".pokemon-species details")).not.toBeInTheDocument();
+    // Nothing to tell: no section.
+    expect(container.querySelector(".pokemon-species")).not.toBeInTheDocument();
+    expect(container.querySelector(".other-names")).not.toBeInTheDocument();
   });
 
-  it("tells the game master the same of the Pokémon of Uneon that bears the number of the species", () => {
+  it("tells the game master the same of the Pokémon of Uneon that bears the number of the species, once the official ones are loaded", async () => {
     const { container } = render(<PokedexScreen onBack={vi.fn()} isMaster />);
     expect(header().getByLabelText("Passer en vue Joueur")).toBeInTheDocument();
+    // The sheet of a Pokémon of Uneon does not download the official Pokémon: their tab does.
     openSheet("Mewtwo");
-    expect(container.querySelector(".pokedex-detail .eyebrow")).toHaveTextContent(/^Pokémon d’Uneon · U150$/);
-    expect(container.querySelector(".pokemon-species-source")).toHaveTextContent("D’après Mewtwo (0150), dans les jeux officiels.");
-    expect(speciesFacts(container)).toEqual({
-      Taille: "2 m",
-      Masse: "122 kg",
-      "Groupe d’Œuf": "Inconnu",
-      "Ratio Sexe": "asexué",
-      "Taux de capture": "3",
-      Légendaire: "oui",
-    });
+    expect(container.querySelector(".pokemon-species-source")).not.toBeInTheDocument();
+    expect(tabs().getByRole("button", { name: /^Pokémon officiels/ })).toHaveTextContent(/^Pokémon officiels$/);
+    await openOfficials();
+    fireEvent.click(tabs().getByRole("button", { name: /^Uneon/ }));
+    openSheet("Mewtwo");
+    expect(container.querySelector(".pokedex-detail .eyebrow")).toHaveTextContent(/^Pokémon d’Uneon · U150 · \S+ ·$/);
+    await waitFor(() => expect(container.querySelector(".pokemon-species-source")).toHaveTextContent("D’après Mewtwo (0150), dans les jeux officiels."));
+    expect(speciesFacts(container)).toEqual({ Taille: "2 m", Masse: "122 kg", "Taux de capture": "3" });
+    expect(container.querySelector(".pokemon-legendary")).toHaveTextContent(/^Légendaire$/);
 
     // The official games written here have no Mega Evolution of Mewtwo: its size is not known, the rest is.
     openSheet("Méga-Mewtwo");
-    expect(speciesFacts(container)).toEqual({
-      "Groupe d’Œuf": "Inconnu",
-      "Ratio Sexe": "asexué",
-      "Taux de capture": "3",
-      Légendaire: "oui",
-    });
+    expect(speciesFacts(container)).toEqual({ "Taux de capture": "3" });
+    expect(container.querySelector(".pokemon-legendary")).toHaveTextContent(/^Légendaire$/);
   });
 });

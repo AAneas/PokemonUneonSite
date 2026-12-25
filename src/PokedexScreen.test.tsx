@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PokedexScreen from "./PokedexScreen";
 import { startArtworkDirections } from "./artworkDirections";
 import officials from "./data/officiels.json";
-import { pokedex } from "./data/pokemonData";
+import { resetOfficials, workbookPokedex } from "./data/pokemonData";
 import { DEFAULT_SITE_COLOR } from "./palette";
 import { setSiteColor, setTheme } from "./theme";
 import { endUserSession, setSpoilers, startUserSession } from "./userData";
@@ -29,6 +29,11 @@ const habitatPokemonRow = (name: string) => results().queryByText(name, { select
 const header = () => within(document.querySelector<HTMLElement>(".pokedex-header")!);
 const spoilerButton = () => header().getByRole("button", { name: /^Mode spoiler/ });
 const searchBox = () => document.querySelector<HTMLInputElement>('.pokedex-filters input[type="search"]')!;
+/** Opens the tab of the official Pokémon and waits for them: they are only downloaded then. */
+const openOfficials = async () => {
+  fireEvent.click(tabs().getByRole("button", { name: /^Pokémon officiels/ }));
+  await waitFor(() => expect(screen.queryByText("Chargement des Pokémon officiels…")).not.toBeInTheDocument());
+};
 const search = (value: string) => fireEvent.change(searchBox(), { target: { value } });
 const typeMenu = () => within(screen.getByRole("group", { name: "Filtrer par type" }));
 const listedNames = (container: HTMLElement) => [...container.querySelectorAll(".pokemon-list strong")].map((name) => name.textContent);
@@ -67,6 +72,9 @@ function fakeStore(initial: Record<string, UserSettings> = {}) {
   };
 }
 
+const evolutionText = (el: Element) => [...el.querySelectorAll(".evolution-stage, .evolution-arrow")]
+  .map((e) => e.classList.contains("evolution-arrow") ? `→ ${e.querySelector("small")?.textContent ?? ""}`.trim() : e.textContent);
+
 describe("PokedexScreen", () => {
   afterEach(async () => {
     vi.unstubAllGlobals();
@@ -75,6 +83,9 @@ describe("PokedexScreen", () => {
     setSiteColor(DEFAULT_SITE_COLOR);
     localStorage.clear();
     endUserSession();
+    // The official Pokémon are downloaded again by the next test that needs them, once its screen is gone.
+    cleanup();
+    resetOfficials();
     // So are the artworks that a game master turned round.
     await startArtworkDirections({ loadArtworkDirections: async () => ({}), saveArtworkDirection: async () => undefined });
   });
@@ -125,7 +136,7 @@ describe("PokedexScreen", () => {
     expect(habitatPokemonRow("Roucool")?.querySelector("img.pokemon-list-art")?.getAttribute("src")).toMatch(/=s96$/);
   });
 
-  it("fits the page in the window while no Pokémon sheet is open", () => {
+  it("fits the page in the window while no Pokémon sheet is open", async () => {
     const { container } = render(<PokedexScreen onBack={vi.fn()} />);
     const page = container.querySelector(".pokedex-page");
     expect(screen.getByText("Sélectionne un Pokémon pour consulter sa fiche.")).toBeInTheDocument();
@@ -150,7 +161,7 @@ describe("PokedexScreen", () => {
     expect(page).not.toHaveClass("shows-sheet");
 
     // The official tab has the same lists: the page fits the window until one of its sheets is open.
-    fireEvent.click(tabs().getByRole("button", { name: /^Pokémon officiels/ }));
+    await openOfficials();
     expect(habitatPokemonRow("Flamiaou")).toBeInTheDocument();
     expect(page).toHaveClass("fits-window");
     expect(page).not.toHaveClass("shows-sheet");
@@ -240,7 +251,7 @@ describe("PokedexScreen", () => {
     expect(searchBox()).toHaveValue("Bulbasaur");
   });
 
-  it("gives every tab its own habitats after Tous, and its own choice among them", () => {
+  it("gives every tab its own habitats after Tous, and its own choice among them", async () => {
     render(<PokedexScreen onBack={vi.fn()} isMaster />);
     expect(document.querySelector(".pokedex-tabs")).toHaveAttribute("aria-label", "Listes du Pokédex");
     expect(document.querySelector(".habitat-list")).toHaveAttribute("aria-label", "Liste des habitats");
@@ -269,9 +280,8 @@ describe("PokedexScreen", () => {
     expect(habitatPokemonRow("Créhelf")).toBeInTheDocument();
     selectHabitat("Colonnes Lance");
 
-    // Official and custom Pokémon have no habitat: "Tous" alone.
-    fireEvent.click(tabs().getByRole("button", { name: /^Pokémon officiels/ }));
-    expect(zoneNames()).toEqual(["Tous"]);
+    // The official Pokémon are listed by the region where they first appeared; custom Pokémon have no habitat.
+    await openOfficials();
     expect(zoneButtons()[0]).toHaveAccessibleName(new RegExp(`Tous ${officials.length} Pokémon$`));
     fireEvent.click(tabs().getByRole("button", { name: /^Pokémon personnalisés/ }));
     expect(zoneNames()).toEqual(["Tous"]);
@@ -285,6 +295,32 @@ describe("PokedexScreen", () => {
     fireEvent.click(tabs().getByRole("button", { name: /^Sinnoh/ }));
     expect(listTitle()).toHaveTextContent(/Colonnes Lance$/);
     expect(resultCount()).toHaveTextContent(/^38 Pokémon$/);
+  }, 20000);
+
+  it("lists the official Pokémon by the region where they first appeared, regional forms in their own region", async () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    await openOfficials();
+    const regions = () => zoneButtons().map((button) => button.querySelector(".habitat-name")!.textContent);
+    expect(regions()).toEqual([
+      "🗺️ Tous", "1G · Kanto", "2G · Johto", "3G · Hoenn", "4G · Sinnoh", "4G · Hisui", "5G · Unys", "6G · Kalos",
+      "7G · Alola", "8G · Galar", "9G · Paldea", "10G · Vents&Vagues",
+    ]);
+    // Poussifeu first appeared in Rubis and Saphir; a Mega Evolution stays with its species.
+    selectHabitat("3G · Hoenn");
+    expect(habitatPokemonRow("Poussifeu")).toBeInTheDocument();
+    selectHabitat("1G · Kanto");
+    expect(habitatPokemonRow("Méga-Florizarre")).toBeInTheDocument();
+    expect(habitatPokemonRow("Raichu d'Alola")).not.toBeInTheDocument();
+    selectHabitat("7G · Alola");
+    expect(habitatPokemonRow("Raichu d'Alola")).toBeInTheDocument();
+    selectHabitat("4G · Hisui");
+    expect(listedNames(container)).toContain("Caninos de Hisui");
+    expect(listedNames(container).every((name) => /de Hisui$/.test(name!))).toBe(true);
+    selectHabitat("10G · Vents&Vagues");
+    expect(listedNames(container)).toEqual(["Broussatif", "Caloulou", "Ogéko"]);
+    // Their names are found by the search, as the places of Uneon.
+    search("Paldea");
+    expect(listTitle()).toHaveTextContent(/9G · Paldea$/);
   }, 20000);
 
   it("folds the list of habitats away with its arrow, and remembers it", () => {
@@ -323,10 +359,10 @@ describe("PokedexScreen", () => {
     expect(localStorage.getItem("pokemon-uneon:habitats-folded")).toBeNull();
   });
 
-  it("shows the Sinnoh subset only to a master, and the official Pokémon to everyone", () => {
+  it("shows the Sinnoh subset only to a master, and the official Pokémon to everyone", async () => {
     const playerView = render(<PokedexScreen onBack={vi.fn()} />);
     expect(tabs().queryByRole("button", { name: /^Sinnoh/ })).not.toBeInTheDocument();
-    fireEvent.click(tabs().getByRole("button", { name: /^Pokémon officiels/ }));
+    await openOfficials();
     expect(habitatPokemonRow("Flamiaou")).toBeInTheDocument();
     playerView.unmount();
 
@@ -334,7 +370,7 @@ describe("PokedexScreen", () => {
     fireEvent.click(tabs().getByRole("button", { name: /^Sinnoh/ }));
     expect(resultCount()).toHaveTextContent(/^38 Pokémon$/);
     expect(screen.queryByText("Carmadura de Sinnoh")).not.toBeInTheDocument();
-    fireEvent.click(tabs().getByRole("button", { name: /^Pokémon officiels/ }));
+    await openOfficials();
     expect(resultCount()).toHaveTextContent(new RegExp(`^${officials.length} Pokémon$`));
 
     const labels = tabs().getAllByRole("button").map((button) => button.textContent ?? "");
@@ -342,15 +378,22 @@ describe("PokedexScreen", () => {
       .toBeLessThan(labels.findIndex((label) => label.startsWith("Pokémon personnalisés")));
   });
 
-  it("lists the official Pokémon with their national number, for players too, and finds them by it", () => {
+  it("downloads the official Pokémon with their tab, lists them without their number for players, and finds them by it", async () => {
     const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    // Not counted before they are downloaded.
+    expect(tabs().getByRole("button", { name: /^Pokémon officiels/ })).toHaveTextContent(/^Pokémon officiels$/);
     fireEvent.click(tabs().getByRole("button", { name: /^Pokémon officiels/ }));
+    expect(screen.getByRole("status")).toHaveTextContent("Chargement des Pokémon officiels…");
+    await waitFor(() => expect(screen.queryByText("Chargement des Pokémon officiels…")).not.toBeInTheDocument());
+    expect(tabs().getByRole("button", { name: /^Pokémon officiels/ })).toHaveTextContent(/^Pokémon officiels \d+$/);
     expect(searchBox()).toHaveAttribute("placeholder", "Nom français, anglais ou numéro");
-    // The number of an official Pokémon is no secret, unlike the identifiers of the workbook.
-    expect(container.querySelector(".pokedex-list-panel .pokemon-list-name")?.textContent).toBe("Bulbizarre · Bulbasaur · 0001");
+    // Identifiers, official numbers too, are for the game master.
+    expect(container.querySelector(".pokedex-list-panel .pokemon-list-name")?.textContent).toBe("Bulbizarre · Bulbasaur");
     // Regional forms are listed with their species; Mega and Gigantamax ones wait for the spoiler mode.
     expect(habitatPokemonRow("Caninos de Hisui")).toBeInTheDocument();
     expect(habitatPokemonRow("Méga-Florizarre")).not.toBeInTheDocument();
+    // "Vignettes", then "affichés".
+    fireEvent.click(spoilerButton());
     fireEvent.click(spoilerButton());
     expect(habitatPokemonRow("Méga-Florizarre")).toBeInTheDocument();
     expect(resultCount()).toHaveTextContent(new RegExp(`^${officials.length} Pokémon$`));
@@ -363,49 +406,59 @@ describe("PokedexScreen", () => {
     expect(listedNames(container)).toEqual(["Typhlosion", "Typhlosion de Hisui"]);
   });
 
-  it("opens the sheet of an official Pokémon: its page on Poképédia, emoji, talents and characteristics", () => {
+  it("opens the sheet of an official Pokémon: its page on Poképédia, emoji, talents and characteristics", async () => {
     const { container } = render(<PokedexScreen onBack={vi.fn()} />);
-    fireEvent.click(tabs().getByRole("button", { name: /^Pokémon officiels/ }));
+    await openOfficials();
     openSheet("Flamiaou");
     const sheet = within(container.querySelector<HTMLElement>(".pokedex-detail")!);
 
-    expect(container.querySelector(".pokedex-detail .eyebrow")).toHaveTextContent(/^Pokémon officiel · 0725$/);
-    // The emoji is decoration: the heading is called by the name alone, which leads to the page of the Pokémon.
+    // Above the name: what it is, its emoji (a decoration), then the capture logo; its number is for the game master.
+    const eyebrow = container.querySelector<HTMLElement>(".pokedex-detail .eyebrow")!;
+    // The capture logo comes after the emoji, with a middle dot between them.
+    expect(eyebrow).toHaveTextContent(/^Pokémon officiel · 🐅 ·$/);
+    expect(eyebrow.querySelector(".pokemon-emoji")).toHaveAttribute("aria-hidden", "true");
+    expect(eyebrow.lastElementChild).toBe(sheet.getByRole("button", { name: "Capturé : Flamiaou" }));
+    // The heading is the name alone, which leads to the page of the Pokémon.
     const heading = sheet.getByRole("heading", { level: 2, name: "Flamiaou" });
-    expect(heading.querySelector(".pokemon-emoji")).toHaveTextContent("🐅");
-    expect(heading.querySelector(".pokemon-emoji")).toHaveAttribute("aria-hidden", "true");
+    expect(heading.querySelector(".pokemon-emoji")).not.toBeInTheDocument();
     const link = within(heading).getByRole("link", { name: "Flamiaou" });
     expect(link).toHaveAttribute("href", "https://www.pokepedia.fr/Flamiaou");
     expect(link).toHaveAttribute("title", "Voir sa page sur Poképédia");
     expect(sheet.getByText("Talent :").parentElement).toHaveTextContent("Talent : Brasier · Talent caché : Intimidation");
-    expect(sheet.getByText("Évolution :").parentElement).toHaveTextContent("Évolution : Nv17 → Matoufeu");
+    // Its evolution chain, from its first stage: the other Pokémon of it open their sheet.
+    expect(evolutionText(sheet.getByText("Évolution :").parentElement!)).toEqual(["Flamiaou", "→ Nv17", "Matoufeu", "→ Nv34", "Félinferno"]);
+    expect(sheet.getByText("Flamiaou", { selector: ".evolution-current" })).toHaveAttribute("aria-current", "true");
+    expect(sheet.getByRole("button", { name: "Matoufeu" })).toHaveClass("evolution-link");
     expect(sheet.getByText("Information :").parentElement).toHaveTextContent(/^Information : Il se renferme sur lui-même/);
 
     // What the species is in the games is told to everyone.
     expect(sheet.getByRole("heading", { name: "Caractéristiques" })).toBeInTheDocument();
     expect(container.querySelector(".pokemon-species-source")).not.toBeInTheDocument();
+    // The capture rate is for the game master; a Pokémon that is not legendary has no line to say so.
     expect(speciesFacts(container)).toEqual({
       Taille: "40 cm",
       Masse: "4,3 kg",
-      "Groupe d’Œuf": "Terrestre",
-      "Ratio Sexe": "♂️ 87,5 % · ♀️ 12,5 %",
-      "Taux de capture": "45",
-      Légendaire: "non",
+      "Groupe d’œuf": "Terrestre",
+      Ratio: "♂️ 87,5 % · ♀️ 12,5 %",
     });
     expect(sheet.getByLabelText("87,5 % de mâles, 12,5 % de femelles")).toBeInTheDocument();
-    expect(container.querySelector(".pokemon-species summary")).toHaveTextContent("Noms dans les autres langues");
-    const names = [...container.querySelectorAll(".pokemon-species details dl > div")]
-      .map((line) => `${line.querySelector("dt")!.textContent} : ${line.querySelector("dd")!.textContent}`);
+    expect(container.querySelector(".pokemon-legendary")).not.toBeInTheDocument();
+    // The English name leads to Bulbapedia; hovered, it shows the names in the other languages, each after a flag,
+    // but those written as in French or English ("Litten" in Italian, Spanish and Portuguese).
+    const english = sheet.getByRole("link", { name: "Litten" });
+    expect(english).toHaveAttribute("href", "https://bulbapedia.bulbagarden.net/wiki/Litten_(Pok%C3%A9mon)");
+    expect(english).toHaveAttribute("target", "_blank");
+    expect(english).toHaveAccessibleDescription(/Flamiau/);
+    const names = [...container.querySelectorAll(".other-names .other-name")]
+      .map((line) => `${line.querySelector(".flag")!.getAttribute("aria-label")} ${line.querySelector(".flag")!.textContent} ${line.textContent!.replace(/^\S+ /, "")}`);
     expect(names).toEqual([
-      "Allemand : Flamiau",
-      "Japonais : ニャビー (Nyabby)",
-      "Coréen : 냐오불",
-      "Italien : Litten",
-      "Espagnol : Litten",
-      "Portugais : Litten",
-      "Chinois cantonais : 火斑喵",
-      "Chinois mandarin : 火斑喵",
+      "Allemand 🇩🇪 Flamiau",
+      "Japonais 🇯🇵 ニャビー (Nyabby)",
+      "Coréen 🇰🇷 냐오불",
+      "Chinois cantonais 🇭🇰 火斑喵",
+      "Chinois mandarin 🇨🇳 火斑喵",
     ]);
+    expect(container.querySelector(".pokemon-species details")).not.toBeInTheDocument();
     // Its statistics and the direction of its artwork are for the game master.
     expect(sheet.queryByRole("heading", { name: "Statistiques de base" })).not.toBeInTheDocument();
     expect(directionButton(container)).not.toBeInTheDocument();
@@ -417,40 +470,108 @@ describe("PokedexScreen", () => {
 
     // A Gigantamax form has no known mass, and the games only tell the least it is tall.
     fireEvent.click(spoilerButton());
+    fireEvent.click(spoilerButton());
     openSheet("Pyrobut Gigamax");
-    expect(container.querySelector(".pokedex-detail .eyebrow")).toHaveTextContent(/^Pokémon officiel · G0815$/);
-    expect(speciesFacts(container)).toMatchObject({ Taille: "plus de 27 m", "Groupes d’Œuf": "Terrestre, Humanoïde" });
+    expect(container.querySelector(".pokedex-detail .eyebrow")).toHaveTextContent(/^Pokémon officiel · \S+ ·$/);
+    expect(speciesFacts(container)).toMatchObject({ Taille: "plus de 27 m", "Groupes d’œuf": "Terrestre, Humanoïde" });
     expect(speciesFacts(container)).not.toHaveProperty("Masse");
   });
 
-  it("tells a game master what the species of a Pokémon of the workbook is in the official games", () => {
+  it("changes the form of an official Pokémon, with its own types, artwork and statistics", async () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    await openOfficials();
+    openSheet("Motisma");
+    const sheet = within(container.querySelector<HTMLElement>(".pokedex-detail")!);
+    const group = sheet.getByRole("group", { name: "Forme" });
+    expect(within(group).getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "Motisma", "Motisma Chaleur", "Motisma Froid", "Motisma Hélice", "Motisma Lavage", "Motisma Tonte",
+    ]);
+    expect(within(group).getByRole("button", { name: "Motisma" })).toHaveAttribute("aria-pressed", "true");
+    const types = () => container.querySelector(".pokedex-detail .detail-types")!.getAttribute("aria-label");
+    const before = sheetImage(container);
+    expect(types()).toBe("Types : Électrique, Spectre");
+    fireEvent.click(within(group).getByRole("button", { name: "Motisma Lavage" }));
+    expect(within(group).getByRole("button", { name: "Motisma Lavage" })).toHaveAttribute("aria-pressed", "true");
+    expect(types()).toBe("Types : Électrique, Eau");
+    expect(sheetImage(container)).not.toBe(before);
+    // The heading keeps the name of the species.
+    expect(sheet.getByRole("heading", { level: 2 })).toHaveTextContent(/^Motisma$/);
+
+    // A form that only looks different changes the artwork alone.
+    openSheet("Prismillon");
+    const patterns = sheet.getByRole("combobox", { name: "Forme" });
+    expect(patterns.querySelector("option")).toHaveTextContent("Motif Floraison");
+    fireEvent.change(patterns, { target: { value: "1" } });
+    expect(patterns).toHaveDisplayValue("Motif Archipel");
+    expect(sheetImage(container)).toMatch(/Archipel/);
+  });
+
+  it("draws the evolution chain of the sheet, whose other Pokémon open their sheet", async () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    const chain = () => container.querySelector<HTMLElement>(".pokemon-evolution")!;
+    // A Pokémon of Uneon: the chain of the official games, each step with how it evolves in Uneon.
+    openSheet("Herbizarre");
+    expect(evolutionText(chain())).toEqual(["Bulbizarre", "→ Nv16, Pierre Plante", "Herbizarre", "→ Nv32, Pierre Plante", "Florizarre"]);
+    fireEvent.click(within(chain()).getByRole("button", { name: "Florizarre" }));
+    expect(screen.getByRole("heading", { level: 2, name: "Florizarre" })).toBeInTheDocument();
+    expect(within(chain()).getByText("Florizarre", { selector: ".evolution-current" })).toBeInTheDocument();
+
+    // An official Pokémon: as Poképédia writes it, branches included.
+    await openOfficials();
+    openSheet("Pyroli");
+    expect(within(chain()).getByRole("button", { name: "Évoli" })).toBeInTheDocument();
+    expect(chain().querySelector(".evolution-branches")!.children).toHaveLength(8);
+    fireEvent.click(within(chain()).getByRole("button", { name: "Évoli" }));
+    expect(screen.getByRole("heading", { level: 2, name: "Évoli" })).toBeInTheDocument();
+  });
+
+  it("lists the forms of Zarbi in the order of the alphabet, its main F among them, then ! and ?", async () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    await openOfficials();
+    openSheet("Zarbi");
+    const select = within(container.querySelector<HTMLElement>(".pokedex-detail")!).getByRole("combobox", { name: "Forme" });
+    const names = [...select.querySelectorAll("option")].map((option) => option.textContent);
+    expect(names).toEqual([..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "!", "?"]);
+    // The main form is the one shown first.
+    expect(select).toHaveDisplayValue("F");
+  });
+
+  it("tells a game master what the species of a Pokémon of the workbook is in the official games", async () => {
     const { container } = render(<PokedexScreen onBack={vi.fn()} isMaster />);
     const source = () => container.querySelector(".pokemon-species-source")?.textContent;
 
+    // Told once the official Pokémon are downloaded, with their tab: the sheet does not download them.
     openSheet("Flamiaou");
+    expect(source()).toBeUndefined();
+    await openOfficials();
+    fireEvent.click(tabs().getByRole("button", { name: /^Uneon/ }));
+    openSheet("Flamiaou");
+    expect(source()).toBe("D’après Flamiaou (0725), dans les jeux officiels.");
     expect(within(container.querySelector<HTMLElement>(".pokemon-species")!).getByRole("heading", { name: "Espèce officielle" })).toBeInTheDocument();
     expect(source()).toBe("D’après Flamiaou (0725), dans les jeux officiels.");
     expect(speciesFacts(container)).toEqual({
       Taille: "40 cm",
       Masse: "4,3 kg",
-      "Groupe d’Œuf": "Terrestre",
-      "Ratio Sexe": "♂️ 87,5 % · ♀️ 12,5 %",
+      "Groupe d’œuf": "Terrestre",
+      Ratio: "♂️ 87,5 % · ♀️ 12,5 %",
       "Taux de capture": "45",
-      Légendaire: "non",
     });
+    // Its English name is not an official one: no link, but the names of the official species on hover.
+    expect(container.querySelector(".pokemon-name-en a")).not.toBeInTheDocument();
+    expect(container.querySelector(".other-names")).toHaveTextContent("Flamiau");
     // The name of a Pokémon of Uneon still leads to where its artwork comes from, not to Poképédia.
     expect(container.querySelector(".pokedex-detail h2 a")?.getAttribute("href") ?? "").not.toContain("pokepedia");
 
     // A Mega Evolution is as tall and heavy as the official one; a male or a female, as its species.
     openSheet("Méga-Florizarre");
     expect(source()).toBe("D’après Florizarre (0003), dans les jeux officiels.");
-    expect(speciesFacts(container)).toMatchObject({ Taille: "2,4 m", Masse: "155,5 kg", "Groupes d’Œuf": "Monstrueux, Végétal" });
+    expect(speciesFacts(container)).toMatchObject({ Taille: "2,4 m", Masse: "155,5 kg", "Groupes d’œuf": "Monstrueux, Végétal" });
     openSheet("Caninos mâle");
     expect(speciesFacts(container)).toMatchObject({ Taille: "70 cm", Masse: "19 kg", "Taux de capture": "190" });
     // The official games have no Gigantamax Arcanin: nothing tells how tall this one is.
     openSheet("Arcanin mâle Gigamax");
     expect(source()).toBe("D’après Arcanin (0059), dans les jeux officiels.");
-    expect(Object.keys(speciesFacts(container))).toEqual(["Groupe d’Œuf", "Ratio Sexe", "Taux de capture", "Légendaire"]);
+    expect(Object.keys(speciesFacts(container))).toEqual(["Groupe d’œuf", "Ratio", "Taux de capture"]);
 
     // Attaqui evolves from Mimiqui in Uneon alone: no official species.
     openSheet("Attaqui");
@@ -462,6 +583,7 @@ describe("PokedexScreen", () => {
     openSheet("Flamiaou");
     expect(container.querySelector(".pokedex-detail .pokemon-emoji")).toHaveTextContent("🐈");
     expect(container.querySelector(".pokemon-species")).not.toBeInTheDocument();
+    expect(container.querySelector(".other-names")).not.toBeInTheDocument();
   }, 20000);
 
   it("lets a game master turn the artwork of a Pokémon round, which is saved at once", async () => {
@@ -487,12 +609,12 @@ describe("PokedexScreen", () => {
     expect(saved).toEqual([["U725", true], ["U725", false]]);
 
     // What a game master saved comes before what was noted.
-    expect(pokedex.find((pokemon) => pokemon.id === "U2")?.facesRight).toBe(true);
+    expect(workbookPokedex.find((pokemon) => pokemon.id === "U2")?.facesRight).toBe(true);
     openSheet("Herbizarre");
     expect(directionButton(container)).toHaveAccessibleName("Sens de l’illustration : vers la gauche. Inverser");
 
     // Nobody looked at this one yet: it is taken to face left, and marked as unchecked until a game master says.
-    const unseen = pokedex.find((pokemon) => /^U\d+$/.test(pokemon.id) && pokemon.facesRight === undefined)!;
+    const unseen = workbookPokedex.find((pokemon) => /^U\d+$/.test(pokemon.id) && pokemon.facesRight === undefined)!;
     search(unseen.id);
     fireEvent.click(results().getByRole("button", { name: new RegExp(` · ${unseen.id}$`) }));
     expect(directionButton(container)).toHaveAccessibleName("Sens de l’illustration : vers la gauche (non vérifié). Inverser");
@@ -503,7 +625,7 @@ describe("PokedexScreen", () => {
     expect(saved.at(-1)).toEqual([unseen.id, true]);
 
     // An official Pokémon has its direction too; a player does not see the button.
-    fireEvent.click(tabs().getByRole("button", { name: /^Pokémon officiels/ }));
+    await openOfficials();
     openSheet("Typhlosion de Hisui");
     expect(directionButton(container)).toHaveAccessibleName("Sens de l’illustration : vers la droite. Inverser");
     fireEvent.click(header().getByLabelText("Passer en vue Joueur"));
@@ -664,12 +786,12 @@ describe("PokedexScreen", () => {
     expect(rowText()).toBe("Bulbizarre · Bulbasaur");
     expect(searchBox()).toHaveAttribute("placeholder", "Nom français, anglais ou habitat");
     fireEvent.click(screen.getByRole("button", { name: /^Bulbizarre/ }));
-    expect(container.querySelector(".pokedex-detail .eyebrow")).toHaveTextContent(/^Pokémon d’Uneon$/);
+    expect(container.querySelector(".pokedex-detail .eyebrow")).toHaveTextContent(/^Pokémon d’Uneon · 🐸 ·$/);
 
     fireEvent.click(header().getByLabelText("Passer en vue Meneur"));
     expect(rowText()).toBe("Bulbizarre · Bulbasaur · U1");
     expect(searchBox()).toHaveAttribute("placeholder", "Nom français, anglais, ID ou habitat");
-    expect(container.querySelector(".pokedex-detail .eyebrow")).toHaveTextContent(/^Pokémon d’Uneon · U1$/);
+    expect(container.querySelector(".pokedex-detail .eyebrow")).toHaveTextContent(/^Pokémon d’Uneon · U1 · 🐸 ·$/);
   });
 
   it("separates the conditions of a habitat with commas, after the names", () => {
@@ -761,7 +883,7 @@ describe("PokedexScreen", () => {
     const figure = intro.querySelector(".pokemon-detail-figure")!;
     expect(intro).toContainElement(screen.getByRole("heading", { level: 2, name: "Bulbizarre" }));
     expect(intro).toContainElement(screen.getByText("Évolution :"));
-    expect([...figure.children].map((child) => child.className)).toEqual(["pokemon-detail-art-wrap", "artwork-toggles"]);
+    expect([...figure.children].map((child) => child.classList[0])).toEqual(["pokemon-detail-art-wrap", "artwork-toggles"]);
     expect(within(figure.querySelector<HTMLElement>(".artwork-toggles")!).getByRole("button", { name: "Version chromatique" })).toBeInTheDocument();
     expect(within(figure.querySelector<HTMLElement>(".artwork-toggles")!).getByRole("button", { name: "Version attaquante" })).toBeInTheDocument();
     // Habitats and type matchups stay under the artwork, on the full width.
@@ -841,8 +963,9 @@ describe("PokedexScreen", () => {
     const first = render(<PokedexScreen onBack={vi.fn()} />);
     // Hidden for a player until they choose.
     const button = spoilerButton;
-    expect(button()).toHaveTextContent("Mode spoiler : cachés");
-    expect(button()).toHaveAttribute("aria-pressed", "false");
+    expect(button()).toHaveAccessibleName("Mode spoiler : cachés");
+    expect(button()).toHaveTextContent(/^🫣 : cachés$/);
+    expect(button()).toHaveAttribute("title", expect.stringMatching(/^Mode spoiler : cachés/));
     expect(first.container.querySelector(".list-art-size")).not.toBeInTheDocument();
     search("Charizard");
     expect(listedNames(first.container)).toContain("Dracaufeu");
@@ -853,9 +976,16 @@ describe("PokedexScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Dracaufeu ·/ }));
     expect(first.container.querySelector("img.pokemon-detail-art")).toHaveAttribute("alt", "Dracaufeu");
 
+    // "Vignettes": the artworks of the lists, still without the Mega and Gigantamax forms.
     fireEvent.click(button());
-    expect(button()).toHaveTextContent("Mode spoiler : affichés");
-    expect(button()).toHaveAttribute("aria-pressed", "true");
+    expect(button()).toHaveAccessibleName("Mode spoiler : vignettes");
+    expect(button()).toHaveTextContent(/^🫣 : vignettes$/);
+    expect(screen.getByRole("slider", { name: "Taille des vignettes" })).toBeInTheDocument();
+    expect(first.container.querySelector(".pokemon-list img.pokemon-list-art")).toBeInTheDocument();
+    expect(listedNames(first.container).some((name) => /Méga-|Gigamax/.test(name ?? ""))).toBe(false);
+
+    fireEvent.click(button());
+    expect(button()).toHaveAccessibleName("Mode spoiler : affichés");
     expect(screen.getByRole("slider", { name: "Taille des vignettes" })).toBeInTheDocument();
     expect(listedNames(first.container)).toContain("Dracaufeu Gigamax");
     expect(listedNames(first.container).some((name) => /^Méga-Dracaufeu/.test(name ?? ""))).toBe(true);
@@ -871,14 +1001,27 @@ describe("PokedexScreen", () => {
     // The choice is kept, and replaces the default of a game master (shown).
     first.unmount();
     render(<PokedexScreen onBack={vi.fn()} isMaster />);
-    expect(button()).toHaveTextContent("Mode spoiler : cachés");
+    expect(button()).toHaveAccessibleName("Mode spoiler : cachés");
   });
 
-  it("shows spoilers to a game master until they choose otherwise", () => {
+  it("shows spoilers to a game master until they choose otherwise, and the tab of Sinnoh with them", () => {
     render(<PokedexScreen onBack={vi.fn()} isMaster />);
-    expect(spoilerButton()).toHaveTextContent("Mode spoiler : affichés");
+    expect(spoilerButton()).toHaveAccessibleName("Mode spoiler : affichés");
     search("Méga-Florizarre");
     expect(resultCount()).toHaveTextContent(/^1 Pokémon$/);
+    fireEvent.click(tabs().getByRole("button", { name: /^Sinnoh/ }));
+    expect(listTitle()).toHaveTextContent(/Tous$/);
+
+    // "Cachés" and "vignettes" hide the tab of Sinnoh: Uneon is shown instead.
+    fireEvent.click(spoilerButton());
+    expect(spoilerButton()).toHaveAccessibleName("Mode spoiler : cachés");
+    expect(tabs().queryByRole("button", { name: /^Sinnoh/ })).not.toBeInTheDocument();
+    expect(tabs().getByRole("button", { name: /^Uneon/ })).toHaveClass("active");
+    fireEvent.click(spoilerButton());
+    expect(spoilerButton()).toHaveAccessibleName("Mode spoiler : vignettes");
+    expect(tabs().queryByRole("button", { name: /^Sinnoh/ })).not.toBeInTheDocument();
+    fireEvent.click(spoilerButton());
+    expect(tabs().getByRole("button", { name: /^Sinnoh/ })).toBeInTheDocument();
   });
 
   it("marks Pokémon as captured with the logo beside their name, and filters on it", () => {
@@ -899,7 +1042,7 @@ describe("PokedexScreen", () => {
     // The sheet has the same logo, in the same state.
     fireEvent.click(screen.getByRole("button", { name: /^Bulbizarre ·/ }));
     expect(logo()).toHaveLength(2);
-    expect(first.container.querySelector(".pokemon-detail-title .capture-toggle")).toHaveAttribute("aria-pressed", "true");
+    expect(first.container.querySelector(".pokemon-detail-eyebrow .capture-toggle")).toHaveAttribute("aria-pressed", "true");
 
     const filter = () => screen.getByRole("combobox", { name: "Capture" });
     search("");
@@ -930,7 +1073,7 @@ describe("PokedexScreen", () => {
     const store = fakeStore({ sacha: { captured: ["U1"], spoilers: "shown" } });
     await startUserSession(store, "sacha");
     const first = render(<PokedexScreen onBack={vi.fn()} />);
-    expect(spoilerButton()).toHaveTextContent("Mode spoiler : affichés");
+    expect(spoilerButton()).toHaveAccessibleName("Mode spoiler : affichés");
     search("Charmander");
     fireEvent.click(screen.getByRole("button", { name: "Capturé : Salamèche" }));
     expect(new Set(store.saved.sacha.captured)).toEqual(new Set(["U1", "U4"]));
@@ -939,7 +1082,7 @@ describe("PokedexScreen", () => {
     // Another account of the same browser has its own captures.
     await startUserSession(store, "ondine");
     render(<PokedexScreen onBack={vi.fn()} />);
-    expect(spoilerButton()).toHaveTextContent("Mode spoiler : cachés");
+    expect(spoilerButton()).toHaveAccessibleName("Mode spoiler : cachés");
     search("Charmander");
     expect(screen.getByRole("button", { name: "Capturé : Salamèche" })).toHaveAttribute("aria-pressed", "false");
     expect(store.saved.sacha.captured).toHaveLength(2);
@@ -950,7 +1093,7 @@ describe("PokedexScreen", () => {
     search("Bulbasaur");
     fireEvent.click(screen.getByRole("button", { name: /^Bulbizarre ·/ }));
     const toggles = within(container.querySelector<HTMLElement>(".artwork-toggles")!);
-    const shownSex = () => container.querySelector(".sex-toggle .shown")?.textContent;
+    const shownSex = () => container.querySelector(".sex-toggle")?.textContent;
 
     // The main artwork of Bulbizarre is the male; the workbook notes the female apart.
     expect(sheetImage(container)).toContain("1ReBxfl_E4k3Qs7kIAOhCMPYvpAhuLfPp");
@@ -1326,7 +1469,32 @@ describe("PokedexScreen", () => {
   it("returns to the tables when requested", () => {
     const onBack = vi.fn();
     render(<PokedexScreen onBack={onBack} />);
-    fireEvent.click(screen.getByText("Retour aux tables"));
+    // An emoji, its name in the tooltip.
+    expect(header().getByRole("button", { name: "Retour aux tables" })).toHaveTextContent("↩️");
+    expect(header().getByRole("button", { name: "Retour aux tables" })).toHaveAttribute("title", "Retour aux tables");
+    fireEvent.click(header().getByRole("button", { name: "Retour aux tables" }));
     expect(onBack).toHaveBeenCalledOnce();
+  });
+
+  it("lets the user draw the base statistics as a radar, and keeps that choice", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    fireEvent.click(screen.getByRole("button", { name: /^Bulbizarre/ }));
+    expect(container.querySelector(".pokemon-stat-bar")).not.toBeNull();
+    expect(container.querySelector(".stats-radar")).toBeNull();
+    fireEvent.click(within(container.querySelector<HTMLElement>(".pokemon-stats")!).getByRole("button", { name: "Afficher les statistiques en radar" }));
+    expect(container.querySelector(".stats-radar")).toHaveAttribute("aria-label", expect.stringMatching(/^Radar : PV \d+/));
+    expect(container.querySelector(".pokemon-stat-bar")).toBeNull();
+    expect(localStorage.getItem("pokemon-uneon:guest-settings")).toContain('"statsView":"radar"');
+    fireEvent.click(within(container.querySelector<HTMLElement>(".pokemon-stats")!).getByRole("button", { name: "Afficher les statistiques en barres" }));
+    expect(container.querySelector(".stats-radar")).toBeNull();
+  });
+
+  it("shows the artwork of the sheet large in the middle of the page, until Escape", () => {
+    render(<PokedexScreen onBack={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Bulbizarre/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Agrandir l’illustration de Bulbizarre" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

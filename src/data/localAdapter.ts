@@ -1,10 +1,12 @@
-import type { AppUser, Table, TableMembership, UserSettings } from "../types";
-import type { GameAdapter } from "./gameAdapter";
+import type { AppUser, Suggestion, SuggestionComment, SuggestionReaction, SuggestionStatus, Table, TableMembership, UserSettings } from "../types";
+import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
 
 const USERS_KEY = "capture-styler.users";
 const TABLES_KEY = "capture-styler.tables";
 const MEMBERSHIPS_KEY = "capture-styler.memberships";
 const SESSION_KEY = "capture-styler.session";
+/** The proposals of the "Boîte à propositions", without their authors. */
+export const SUGGESTIONS_KEY = "capture-styler.suggestions";
 const CHANNEL_NAME = "capture-styler";
 /** Where this browser keeps the direction of the artworks that a game master turned round. */
 export const ARTWORK_DIRECTIONS_KEY = "capture-styler.artwork-directions";
@@ -12,6 +14,20 @@ export const ARTWORK_DIRECTIONS_KEY = "capture-styler.artwork-directions";
 /** Where the settings of one user are kept in this browser. */
 export function userSettingsKey(userId: string): string {
   return `capture-styler.user-settings.${userId}`;
+}
+
+/**
+ * The phobias of the members of a table, as the game masters see them: the categories and the "Autre : …" ones,
+ * sorted, without who ticked them.
+ */
+function tablePhobias(userIds: string[]): string[] {
+  const found = new Set<string>();
+  for (const userId of userIds) {
+    const settings = readLocalUserSettings(userId);
+    settings?.phobias?.forEach((key) => found.add(key));
+    settings?.customPhobias?.forEach((text) => found.add(`Autre : ${text}`));
+  }
+  return [...found].sort((a, b) => a.localeCompare(b, "fr"));
 }
 
 export function readLocalUserSettings(userId: string): UserSettings | null {
@@ -39,6 +55,15 @@ export function writeLocalArtworkDirections(directions: Record<string, boolean>)
   } catch {
     // Storage full or refused: the directions still apply until the page is closed.
   }
+}
+
+/**
+ * A proposal as this browser keeps it: the reaction of each account, so that each gives one at most. The list of
+ * the site only tells how many there are of each, and the user's own.
+ */
+interface StoredSuggestion extends Omit<Suggestion, "comments" | "reactions"> {
+  comments?: SuggestionComment[];
+  votes?: Record<string, SuggestionReaction>;
 }
 
 function read<T>(key: string, fallback: T): T {
@@ -152,7 +177,17 @@ export class LocalAdapter implements GameAdapter {
         ...item,
         displayName: users.find((user) => user.id === item.userId)?.displayName ?? "Joueur inconnu",
       }));
-    const tables = allTables.filter((table) => tableIds.has(table.id));
+    // Tables saved before the « 🌀 » box existed do not have it.
+    const tables = allTables
+      .filter((table) => tableIds.has(table.id))
+      .map((table) => {
+        const mastered = userMemberships.some((item) => item.tableId === table.id && item.role === "mj");
+        return {
+          ...table,
+          capstickObtained: table.capstickObtained === true,
+          ...(mastered ? { phobias: tablePhobias(allMemberships.filter((item) => item.tableId === table.id).map((item) => item.userId)) } : {}),
+        };
+      });
     return { tables, memberships };
   }
 
@@ -168,6 +203,7 @@ export class LocalAdapter implements GameAdapter {
       inviteCode,
       ownerId,
       updatedAt: new Date().toISOString(),
+      capstickObtained: false,
     };
     tables.push(table);
     memberships.push({ tableId: table.id, userId: ownerId, role: "mj" });
@@ -188,6 +224,96 @@ export class LocalAdapter implements GameAdapter {
     return table;
   }
 
+  async setCapstickObtained(tableId: string, obtained: boolean): Promise<void> {
+    this.requireMaster(tableId, "Seul un meneur de la table peut cocher « Capstick obtenu ».");
+    const tables = read<Table[]>(TABLES_KEY, []);
+    const table = tables.find((item) => item.id === tableId);
+    if (!table) throw new Error("Table introuvable.");
+    table.capstickObtained = obtained;
+    table.updatedAt = new Date().toISOString();
+    write(TABLES_KEY, tables);
+  }
+
+  async promoteToMaster(tableId: string, userId: string): Promise<void> {
+    this.requireMaster(tableId, "Seul un meneur de la table peut faire passer un joueur meneur.");
+    const memberships = read<TableMembership[]>(MEMBERSHIPS_KEY, []);
+    const membership = memberships.find((item) => item.tableId === tableId && item.userId === userId);
+    if (!membership) throw new Error("Ce joueur n'est pas dans la table.");
+    membership.role = "mj";
+    write(MEMBERSHIPS_KEY, memberships);
+  }
+
+  async demoteToPlayer(tableId: string, userId: string): Promise<void> {
+    this.requireMaster(tableId, "Seul un meneur de la table peut faire repasser un meneur joueur.");
+    if (this.ownerOf(tableId) === userId) throw new Error("Le créateur de la table reste meneur.");
+    const memberships = read<TableMembership[]>(MEMBERSHIPS_KEY, []);
+    const membership = memberships.find((item) => item.tableId === tableId && item.userId === userId);
+    if (!membership) throw new Error("Ce membre n'est pas dans la table.");
+    membership.role = "joueur";
+    write(MEMBERSHIPS_KEY, memberships);
+  }
+
+  async removeMember(tableId: string, userId: string): Promise<void> {
+    this.requireMaster(tableId, "Seul un meneur de la table peut en retirer un membre.");
+    if (this.ownerOf(tableId) === userId) throw new Error("Le créateur de la table ne peut pas en être retiré.");
+    this.dropMembership(tableId, userId, "Ce membre n'est pas dans la table.");
+  }
+
+  async leaveTable(tableId: string): Promise<void> {
+    const session = read<AppUser | null>(SESSION_KEY, null);
+    if (!session) throw new Error("Vous devez être connecté.");
+    if (this.ownerOf(tableId) === session.id) throw new Error("Le créateur ne quitte pas sa table : il peut la supprimer.");
+    this.dropMembership(tableId, session.id, "Vous n'êtes pas dans cette table.");
+  }
+
+  async renameTable(tableId: string, name: string): Promise<void> {
+    this.requireMaster(tableId, "Seul un meneur de la table peut la renommer.");
+    const cleanName = cleanTableName(name);
+    this.updateTable(tableId, (table) => { table.name = cleanName; });
+  }
+
+  async deleteTable(tableId: string): Promise<void> {
+    const session = read<AppUser | null>(SESSION_KEY, null);
+    if (!session || this.ownerOf(tableId) !== session.id) throw new Error("Seul le créateur de la table peut la supprimer.");
+    write(TABLES_KEY, read<Table[]>(TABLES_KEY, []).filter((item) => item.id !== tableId));
+    write(MEMBERSHIPS_KEY, read<TableMembership[]>(MEMBERSHIPS_KEY, []).filter((item) => item.tableId !== tableId));
+  }
+
+  async regenerateInviteCode(tableId: string): Promise<string> {
+    this.requireMaster(tableId, "Seul un meneur de la table peut changer son code d'invitation.");
+    const inviteCode = crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
+    this.updateTable(tableId, (table) => { table.inviteCode = inviteCode; });
+    return inviteCode;
+  }
+
+  private ownerOf(tableId: string): string | undefined {
+    return read<Table[]>(TABLES_KEY, []).find((item) => item.id === tableId)?.ownerId;
+  }
+
+  private updateTable(tableId: string, change: (table: Table) => void): void {
+    const tables = read<Table[]>(TABLES_KEY, []);
+    const table = tables.find((item) => item.id === tableId);
+    if (!table) throw new Error("Table introuvable.");
+    change(table);
+    table.updatedAt = new Date().toISOString();
+    write(TABLES_KEY, tables);
+  }
+
+  private dropMembership(tableId: string, userId: string, missing: string): void {
+    const memberships = read<TableMembership[]>(MEMBERSHIPS_KEY, []);
+    const kept = memberships.filter((item) => !(item.tableId === tableId && item.userId === userId));
+    if (kept.length === memberships.length) throw new Error(missing);
+    write(MEMBERSHIPS_KEY, kept);
+  }
+
+  /** As the functions of the database do: only a game master of the table goes further. */
+  private requireMaster(tableId: string, message: string): void {
+    const session = read<AppUser | null>(SESSION_KEY, null);
+    const isMaster = Boolean(session) && read<TableMembership[]>(MEMBERSHIPS_KEY, [])
+      .some((item) => item.tableId === tableId && item.userId === session?.id && item.role === "mj");
+    if (!isMaster) throw new Error(message);
+  }
+
   async loadUserSettings(userId: string): Promise<UserSettings | null> {
     return readLocalUserSettings(userId);
   }
@@ -203,6 +329,88 @@ export class LocalAdapter implements GameAdapter {
   async saveArtworkDirection(pokemonId: string, facesRight: boolean): Promise<void> {
     // Read again before writing: another tab may have turned other artworks meanwhile.
     write(ARTWORK_DIRECTIONS_KEY, { ...readLocalArtworkDirections(), [pokemonId]: facesRight });
+  }
+
+  async listSuggestions(): Promise<Suggestion[]> {
+    const userId = read<AppUser | null>(SESSION_KEY, null)?.id;
+    return read<StoredSuggestion[]>(SUGGESTIONS_KEY, []).map(({ votes = {}, comments = [], ...suggestion }) => {
+      const reactions = Object.values(votes);
+      return {
+        ...suggestion,
+        comments,
+        reactions: {
+          up: reactions.filter((reaction) => reaction === "up").length,
+          down: reactions.filter((reaction) => reaction === "down").length,
+          mine: (userId && votes[userId]) || null,
+        },
+      };
+    }).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async addSuggestion(text: string): Promise<Suggestion> {
+    if (!read<AppUser | null>(SESSION_KEY, null)) throw new Error("Vous devez être connecté.");
+    // Neither the account nor anything about it: the proposal is anonymous.
+    const stored: StoredSuggestion = {
+      id: crypto.randomUUID(),
+      text: cleanSuggestion(text),
+      createdAt: new Date().toISOString(),
+      status: "pending",
+      answer: null,
+      answeredAt: null,
+    };
+    write(SUGGESTIONS_KEY, [...read<StoredSuggestion[]>(SUGGESTIONS_KEY, []), stored]);
+    return { ...stored, comments: [], reactions: { up: 0, down: 0, mine: null } };
+  }
+
+  async answerSuggestion(id: string, status: Exclude<SuggestionStatus, "pending">, answer: string): Promise<void> {
+    const session = read<AppUser | null>(SESSION_KEY, null);
+    const isMaster = Boolean(session) && read<TableMembership[]>(MEMBERSHIPS_KEY, [])
+      .some((item) => item.userId === session?.id && item.role === "mj");
+    if (!isMaster) throw new Error("Seul un meneur peut valider ou refuser une proposition.");
+    const suggestions = read<StoredSuggestion[]>(SUGGESTIONS_KEY, []);
+    const suggestion = suggestions.find((item) => item.id === id);
+    if (!suggestion) throw new Error("Proposition introuvable.");
+    Object.assign(suggestion, { status, answer: cleanAnswer(answer), answeredAt: new Date().toISOString() });
+    write(SUGGESTIONS_KEY, suggestions);
+  }
+
+  async addSuggestionComment(id: string, text: string): Promise<void> {
+    if (!read<AppUser | null>(SESSION_KEY, null)) throw new Error("Vous devez être connecté.");
+    const comment: SuggestionComment = { id: crypto.randomUUID(), text: cleanComment(text), createdAt: new Date().toISOString() };
+    this.changeSuggestion(id, (suggestion) => { suggestion.comments = [...(suggestion.comments ?? []), comment]; });
+  }
+
+  async reactToSuggestion(id: string, reaction: SuggestionReaction | null): Promise<void> {
+    const session = read<AppUser | null>(SESSION_KEY, null);
+    if (!session) throw new Error("Vous devez être connecté.");
+    this.changeSuggestion(id, (suggestion) => {
+      const votes = { ...suggestion.votes };
+      if (reaction) votes[session.id] = reaction;
+      else delete votes[session.id];
+      suggestion.votes = votes;
+    });
+  }
+
+  async deleteSuggestion(id: string): Promise<void> {
+    const session = read<AppUser | null>(SESSION_KEY, null);
+    const isMaster = Boolean(session) && read<TableMembership[]>(MEMBERSHIPS_KEY, [])
+      .some((item) => item.userId === session?.id && item.role === "mj");
+    if (!isMaster) throw new Error("Seul un meneur peut supprimer une proposition.");
+    const suggestions = read<StoredSuggestion[]>(SUGGESTIONS_KEY, []);
+    if (!suggestions.some((item) => item.id === id)) throw new Error("Proposition introuvable.");
+    write(SUGGESTIONS_KEY, suggestions.filter((item) => item.id !== id));
+  }
+
+  private changeSuggestion(id: string, change: (suggestion: StoredSuggestion) => void): void {
+    const suggestions = read<StoredSuggestion[]>(SUGGESTIONS_KEY, []);
+    const suggestion = suggestions.find((item) => item.id === id);
+    if (!suggestion) throw new Error("Proposition introuvable.");
+    change(suggestion);
+    write(SUGGESTIONS_KEY, suggestions);
+  }
+
+  subscribeSuggestions(callback: () => void): () => void {
+    return this.subscribe(callback);
   }
 
   subscribe(callback: () => void): () => void {

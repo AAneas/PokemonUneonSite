@@ -17,6 +17,7 @@ try{if(localStorage.getItem("pokemon-uneon:theme")==="dark")document.documentEle
       var list=JSON.parse(localStorage.getItem(KEY)||"[]");
       if(!Array.isArray(list))list=[];
       var entry={time:new Date().toISOString(),kind:kind,message:cut("Pêche — "+message)};
+      var user=localStorage.getItem("pokemon-uneon:log-user");if(user)entry.user=user;
       if(details)entry.details=cut(details);
       list.push(entry);
       localStorage.setItem(KEY,JSON.stringify(list.slice(-MAX)));

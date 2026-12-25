@@ -10,7 +10,7 @@
   "poupees": "Poupées, marionnettes, masques",
   "fantomes": "Fantômes",
   "yeux": "Yeux isolés ou multiples",
-  "trypophobie": "Trous et alvéoles groupés (trypophobie)",
+  "trypophobie": "Trous et alvéoles groupés",
   "visqueux": "Visqueux, gluants, informes",
   "tentacules": "Tentacules, poulpes, méduses",
   "requins": "Requins et poissons à crocs",
@@ -21,6 +21,1256 @@
   "aiguilles": "Aiguilles, dards, piquants",
   "oiseaux": "Oiseaux",
   "chiens": "Chiens et loups"
+ },
+ "species": {
+  "10": [
+   "insectes",
+   "vers"
+  ],
+  "11": [
+   "insectes",
+   "vers"
+  ],
+  "12": [
+   "insectes"
+  ],
+  "13": [
+   "insectes",
+   "vers"
+  ],
+  "14": [
+   "insectes",
+   "vers"
+  ],
+  "15": [
+   "insectes",
+   "aiguilles"
+  ],
+  "16": [
+   "oiseaux"
+  ],
+  "17": [
+   "oiseaux"
+  ],
+  "18": [
+   "oiseaux"
+  ],
+  "19": [
+   "rongeurs"
+  ],
+  "20": [
+   "rongeurs"
+  ],
+  "21": [
+   "oiseaux"
+  ],
+  "22": [
+   "oiseaux"
+  ],
+  "23": [
+   "serpents"
+  ],
+  "24": [
+   "serpents"
+  ],
+  "25": [
+   "rongeurs"
+  ],
+  "26": [
+   "rongeurs"
+  ],
+  "37": [
+   "renards"
+  ],
+  "38": [
+   "renards"
+  ],
+  "41": [
+   "chauvessouris",
+   "sang"
+  ],
+  "42": [
+   "chauvessouris",
+   "sang"
+  ],
+  "46": [
+   "insectes"
+  ],
+  "47": [
+   "insectes"
+  ],
+  "48": [
+   "insectes",
+   "yeux"
+  ],
+  "49": [
+   "insectes"
+  ],
+  "58": [
+   "chiens"
+  ],
+  "59": [
+   "chiens"
+  ],
+  "72": [
+   "tentacules"
+  ],
+  "73": [
+   "tentacules"
+  ],
+  "83": [
+   "oiseaux"
+  ],
+  "84": [
+   "oiseaux"
+  ],
+  "85": [
+   "oiseaux"
+  ],
+  "88": [
+   "visqueux"
+  ],
+  "89": [
+   "visqueux"
+  ],
+  "92": [
+   "fantomes"
+  ],
+  "93": [
+   "fantomes"
+  ],
+  "94": [
+   "fantomes"
+  ],
+  "95": [
+   "serpents"
+  ],
+  "104": [
+   "squelettes"
+  ],
+  "105": [
+   "squelettes"
+  ],
+  "114": [
+   "tentacules"
+  ],
+  "122": [
+   "clowns"
+  ],
+  "123": [
+   "insectes"
+  ],
+  "127": [
+   "insectes"
+  ],
+  "130": [
+   "serpents",
+   "requins"
+  ],
+  "132": [
+   "visqueux"
+  ],
+  "142": [
+   "oiseaux"
+  ],
+  "147": [
+   "serpents"
+  ],
+  "148": [
+   "serpents"
+  ],
+  "161": [
+   "rongeurs"
+  ],
+  "162": [
+   "rongeurs"
+  ],
+  "163": [
+   "oiseaux"
+  ],
+  "164": [
+   "oiseaux"
+  ],
+  "165": [
+   "insectes"
+  ],
+  "166": [
+   "insectes"
+  ],
+  "167": [
+   "araignees",
+   "insectes"
+  ],
+  "168": [
+   "araignees",
+   "insectes"
+  ],
+  "169": [
+   "chauvessouris",
+   "sang"
+  ],
+  "172": [
+   "rongeurs"
+  ],
+  "176": [
+   "oiseaux"
+  ],
+  "177": [
+   "oiseaux"
+  ],
+  "178": [
+   "oiseaux"
+  ],
+  "183": [
+   "rongeurs"
+  ],
+  "184": [
+   "rongeurs"
+  ],
+  "193": [
+   "insectes",
+   "yeux"
+  ],
+  "198": [
+   "oiseaux"
+  ],
+  "200": [
+   "fantomes"
+  ],
+  "201": [
+   "yeux"
+  ],
+  "204": [
+   "insectes"
+  ],
+  "205": [
+   "insectes"
+  ],
+  "206": [
+   "serpents"
+  ],
+  "207": [
+   "araignees"
+  ],
+  "208": [
+   "serpents"
+  ],
+  "209": [
+   "chiens"
+  ],
+  "210": [
+   "chiens"
+  ],
+  "211": [
+   "aiguilles"
+  ],
+  "212": [
+   "insectes"
+  ],
+  "213": [
+   "insectes",
+   "trypophobie"
+  ],
+  "214": [
+   "insectes"
+  ],
+  "218": [
+   "visqueux"
+  ],
+  "219": [
+   "visqueux"
+  ],
+  "222": [
+   "trypophobie"
+  ],
+  "224": [
+   "tentacules"
+  ],
+  "227": [
+   "oiseaux"
+  ],
+  "228": [
+   "squelettes",
+   "chiens"
+  ],
+  "229": [
+   "squelettes",
+   "chiens"
+  ],
+  "261": [
+   "chiens"
+  ],
+  "262": [
+   "chiens"
+  ],
+  "265": [
+   "insectes",
+   "vers"
+  ],
+  "266": [
+   "insectes",
+   "vers"
+  ],
+  "267": [
+   "insectes"
+  ],
+  "268": [
+   "insectes",
+   "vers"
+  ],
+  "269": [
+   "insectes"
+  ],
+  "276": [
+   "oiseaux"
+  ],
+  "277": [
+   "oiseaux"
+  ],
+  "278": [
+   "oiseaux"
+  ],
+  "279": [
+   "oiseaux"
+  ],
+  "283": [
+   "insectes"
+  ],
+  "284": [
+   "insectes"
+  ],
+  "290": [
+   "insectes",
+   "vers"
+  ],
+  "291": [
+   "insectes"
+  ],
+  "292": [
+   "insectes",
+   "fantomes"
+  ],
+  "298": [
+   "rongeurs"
+  ],
+  "302": [
+   "poupees",
+   "fantomes",
+   "yeux"
+  ],
+  "309": [
+   "chiens"
+  ],
+  "310": [
+   "chiens"
+  ],
+  "311": [
+   "rongeurs"
+  ],
+  "312": [
+   "rongeurs"
+  ],
+  "313": [
+   "insectes"
+  ],
+  "314": [
+   "insectes"
+  ],
+  "316": [
+   "visqueux"
+  ],
+  "317": [
+   "visqueux"
+  ],
+  "318": [
+   "requins"
+  ],
+  "319": [
+   "requins"
+  ],
+  "328": [
+   "vers"
+  ],
+  "329": [
+   "vers"
+  ],
+  "333": [
+   "oiseaux"
+  ],
+  "334": [
+   "oiseaux"
+  ],
+  "336": [
+   "serpents"
+  ],
+  "343": [
+   "poupees"
+  ],
+  "344": [
+   "poupees"
+  ],
+  "345": [
+   "tentacules"
+  ],
+  "346": [
+   "tentacules"
+  ],
+  "347": [
+   "insectes"
+  ],
+  "348": [
+   "insectes"
+  ],
+  "350": [
+   "serpents"
+  ],
+  "353": [
+   "poupees",
+   "fantomes"
+  ],
+  "354": [
+   "poupees",
+   "fantomes"
+  ],
+  "355": [
+   "faucheuse",
+   "squelettes",
+   "fantomes",
+   "yeux"
+  ],
+  "356": [
+   "faucheuse",
+   "squelettes",
+   "fantomes",
+   "yeux"
+  ],
+  "367": [
+   "serpents",
+   "requins"
+  ],
+  "384": [
+   "serpents"
+  ],
+  "386": [
+   "tentacules"
+  ],
+  "396": [
+   "oiseaux"
+  ],
+  "397": [
+   "oiseaux"
+  ],
+  "398": [
+   "oiseaux"
+  ],
+  "399": [
+   "rongeurs"
+  ],
+  "400": [
+   "rongeurs"
+  ],
+  "401": [
+   "insectes",
+   "vers"
+  ],
+  "402": [
+   "insectes"
+  ],
+  "412": [
+   "insectes",
+   "vers"
+  ],
+  "413": [
+   "insectes"
+  ],
+  "414": [
+   "insectes"
+  ],
+  "415": [
+   "insectes",
+   "trypophobie"
+  ],
+  "416": [
+   "insectes",
+   "trypophobie"
+  ],
+  "417": [
+   "rongeurs"
+  ],
+  "422": [
+   "visqueux"
+  ],
+  "423": [
+   "visqueux"
+  ],
+  "425": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "426": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "429": [
+   "fantomes"
+  ],
+  "430": [
+   "oiseaux"
+  ],
+  "439": [
+   "clowns"
+  ],
+  "441": [
+   "oiseaux"
+  ],
+  "442": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "443": [
+   "requins"
+  ],
+  "444": [
+   "requins"
+  ],
+  "445": [
+   "requins"
+  ],
+  "447": [
+   "chiens"
+  ],
+  "448": [
+   "chiens"
+  ],
+  "451": [
+   "araignees",
+   "insectes"
+  ],
+  "452": [
+   "araignees"
+  ],
+  "465": [
+   "tentacules"
+  ],
+  "468": [
+   "oiseaux"
+  ],
+  "469": [
+   "insectes",
+   "yeux"
+  ],
+  "472": [
+   "araignees",
+   "chauvessouris"
+  ],
+  "477": [
+   "faucheuse",
+   "squelettes",
+   "fantomes",
+   "yeux"
+  ],
+  "478": [
+   "fantomes"
+  ],
+  "479": [
+   "fantomes"
+  ],
+  "487": [
+   "fantomes"
+  ],
+  "495": [
+   "serpents"
+  ],
+  "496": [
+   "serpents"
+  ],
+  "497": [
+   "serpents"
+  ],
+  "504": [
+   "rongeurs"
+  ],
+  "505": [
+   "rongeurs"
+  ],
+  "506": [
+   "chiens"
+  ],
+  "507": [
+   "chiens"
+  ],
+  "508": [
+   "chiens"
+  ],
+  "519": [
+   "oiseaux"
+  ],
+  "520": [
+   "oiseaux"
+  ],
+  "521": [
+   "oiseaux"
+  ],
+  "527": [
+   "chauvessouris"
+  ],
+  "528": [
+   "chauvessouris"
+  ],
+  "540": [
+   "insectes",
+   "vers"
+  ],
+  "541": [
+   "insectes",
+   "vers"
+  ],
+  "542": [
+   "insectes"
+  ],
+  "543": [
+   "insectes",
+   "vers"
+  ],
+  "544": [
+   "insectes",
+   "vers"
+  ],
+  "545": [
+   "insectes",
+   "vers"
+  ],
+  "550": [
+   "requins"
+  ],
+  "557": [
+   "insectes"
+  ],
+  "558": [
+   "insectes"
+  ],
+  "561": [
+   "yeux",
+   "oiseaux"
+  ],
+  "562": [
+   "faucheuse",
+   "poupees",
+   "fantomes"
+  ],
+  "563": [
+   "faucheuse",
+   "poupees",
+   "fantomes"
+  ],
+  "566": [
+   "oiseaux"
+  ],
+  "567": [
+   "oiseaux"
+  ],
+  "568": [
+   "visqueux"
+  ],
+  "569": [
+   "visqueux"
+  ],
+  "570": [
+   "renards"
+  ],
+  "571": [
+   "renards"
+  ],
+  "572": [
+   "rongeurs"
+  ],
+  "573": [
+   "rongeurs"
+  ],
+  "577": [
+   "visqueux"
+  ],
+  "578": [
+   "visqueux"
+  ],
+  "579": [
+   "visqueux"
+  ],
+  "580": [
+   "oiseaux"
+  ],
+  "581": [
+   "oiseaux"
+  ],
+  "587": [
+   "rongeurs"
+  ],
+  "588": [
+   "insectes",
+   "vers"
+  ],
+  "589": [
+   "insectes"
+  ],
+  "592": [
+   "fantomes",
+   "visqueux",
+   "tentacules"
+  ],
+  "593": [
+   "fantomes",
+   "visqueux",
+   "tentacules"
+  ],
+  "595": [
+   "araignees",
+   "insectes"
+  ],
+  "596": [
+   "araignees",
+   "insectes"
+  ],
+  "597": [
+   "aiguilles"
+  ],
+  "598": [
+   "aiguilles"
+  ],
+  "602": [
+   "serpents"
+  ],
+  "603": [
+   "serpents"
+  ],
+  "604": [
+   "serpents"
+  ],
+  "605": [
+   "yeux"
+  ],
+  "606": [
+   "yeux"
+  ],
+  "607": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "608": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "609": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "616": [
+   "insectes",
+   "vers"
+  ],
+  "617": [
+   "insectes",
+   "visqueux"
+  ],
+  "622": [
+   "fantomes"
+  ],
+  "623": [
+   "fantomes"
+  ],
+  "627": [
+   "oiseaux"
+  ],
+  "628": [
+   "oiseaux"
+  ],
+  "629": [
+   "oiseaux"
+  ],
+  "630": [
+   "oiseaux"
+  ],
+  "632": [
+   "insectes"
+  ],
+  "636": [
+   "insectes",
+   "vers"
+  ],
+  "637": [
+   "insectes"
+  ],
+  "649": [
+   "insectes"
+  ],
+  "653": [
+   "renards"
+  ],
+  "654": [
+   "renards"
+  ],
+  "655": [
+   "renards"
+  ],
+  "661": [
+   "oiseaux"
+  ],
+  "662": [
+   "oiseaux"
+  ],
+  "663": [
+   "oiseaux"
+  ],
+  "664": [
+   "insectes",
+   "vers"
+  ],
+  "665": [
+   "insectes",
+   "vers"
+  ],
+  "666": [
+   "insectes"
+  ],
+  "676": [
+   "chiens"
+  ],
+  "679": [
+   "fantomes"
+  ],
+  "680": [
+   "fantomes"
+  ],
+  "681": [
+   "fantomes"
+  ],
+  "686": [
+   "tentacules"
+  ],
+  "687": [
+   "tentacules"
+  ],
+  "701": [
+   "oiseaux"
+  ],
+  "702": [
+   "rongeurs"
+  ],
+  "704": [
+   "visqueux"
+  ],
+  "705": [
+   "visqueux"
+  ],
+  "706": [
+   "visqueux"
+  ],
+  "708": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "709": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "710": [
+   "fantomes"
+  ],
+  "711": [
+   "fantomes"
+  ],
+  "714": [
+   "chauvessouris"
+  ],
+  "715": [
+   "chauvessouris"
+  ],
+  "717": [
+   "faucheuse"
+  ],
+  "720": [
+   "fantomes"
+  ],
+  "722": [
+   "oiseaux"
+  ],
+  "723": [
+   "oiseaux"
+  ],
+  "724": [
+   "fantomes",
+   "oiseaux"
+  ],
+  "731": [
+   "oiseaux"
+  ],
+  "732": [
+   "oiseaux"
+  ],
+  "733": [
+   "oiseaux"
+  ],
+  "736": [
+   "insectes",
+   "vers"
+  ],
+  "737": [
+   "insectes"
+  ],
+  "738": [
+   "insectes"
+  ],
+  "741": [
+   "oiseaux"
+  ],
+  "742": [
+   "insectes"
+  ],
+  "743": [
+   "insectes"
+  ],
+  "744": [
+   "chiens"
+  ],
+  "745": [
+   "chiens"
+  ],
+  "747": [
+   "tentacules"
+  ],
+  "748": [
+   "trypophobie",
+   "tentacules"
+  ],
+  "751": [
+   "araignees",
+   "insectes"
+  ],
+  "752": [
+   "araignees",
+   "insectes"
+  ],
+  "767": [
+   "insectes"
+  ],
+  "768": [
+   "insectes"
+  ],
+  "769": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "770": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "771": [
+   "visqueux"
+  ],
+  "777": [
+   "rongeurs"
+  ],
+  "778": [
+   "poupees",
+   "fantomes"
+  ],
+  "779": [
+   "requins"
+  ],
+  "781": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "792": [
+   "fantomes"
+  ],
+  "793": [
+   "yeux",
+   "tentacules"
+  ],
+  "794": [
+   "insectes"
+  ],
+  "795": [
+   "insectes"
+  ],
+  "801": [
+   "poupees"
+  ],
+  "802": [
+   "fantomes"
+  ],
+  "806": [
+   "fantomes"
+  ],
+  "819": [
+   "rongeurs"
+  ],
+  "820": [
+   "rongeurs"
+  ],
+  "821": [
+   "oiseaux"
+  ],
+  "822": [
+   "oiseaux"
+  ],
+  "823": [
+   "oiseaux"
+  ],
+  "824": [
+   "insectes",
+   "vers"
+  ],
+  "825": [
+   "insectes",
+   "vers"
+  ],
+  "826": [
+   "insectes",
+   "yeux"
+  ],
+  "827": [
+   "renards"
+  ],
+  "828": [
+   "renards"
+  ],
+  "835": [
+   "chiens"
+  ],
+  "836": [
+   "chiens"
+  ],
+  "843": [
+   "serpents"
+  ],
+  "844": [
+   "serpents"
+  ],
+  "845": [
+   "oiseaux"
+  ],
+  "846": [
+   "requins"
+  ],
+  "847": [
+   "requins"
+  ],
+  "850": [
+   "insectes",
+   "vers"
+  ],
+  "851": [
+   "insectes",
+   "vers"
+  ],
+  "852": [
+   "tentacules"
+  ],
+  "853": [
+   "tentacules"
+  ],
+  "854": [
+   "fantomes"
+  ],
+  "855": [
+   "fantomes"
+  ],
+  "864": [
+   "fantomes",
+   "trypophobie"
+  ],
+  "865": [
+   "oiseaux"
+  ],
+  "866": [
+   "clowns"
+  ],
+  "867": [
+   "faucheuse",
+   "squelettes",
+   "fantomes"
+  ],
+  "871": [
+   "trypophobie",
+   "aiguilles"
+  ],
+  "872": [
+   "insectes"
+  ],
+  "873": [
+   "insectes"
+  ],
+  "882": [
+   "requins"
+  ],
+  "885": [
+   "fantomes"
+  ],
+  "886": [
+   "fantomes"
+  ],
+  "887": [
+   "fantomes"
+  ],
+  "888": [
+   "chiens"
+  ],
+  "889": [
+   "chiens"
+  ],
+  "897": [
+   "fantomes"
+  ],
+  "900": [
+   "insectes"
+  ],
+  "902": [
+   "fantomes",
+   "requins"
+  ],
+  "904": [
+   "aiguilles"
+  ],
+  "911": [
+   "squelettes",
+   "fantomes"
+  ],
+  "912": [
+   "oiseaux"
+  ],
+  "913": [
+   "oiseaux"
+  ],
+  "914": [
+   "oiseaux"
+  ],
+  "917": [
+   "araignees",
+   "insectes"
+  ],
+  "918": [
+   "araignees",
+   "insectes"
+  ],
+  "919": [
+   "insectes"
+  ],
+  "920": [
+   "insectes"
+  ],
+  "921": [
+   "rongeurs"
+  ],
+  "922": [
+   "rongeurs"
+  ],
+  "923": [
+   "rongeurs"
+  ],
+  "924": [
+   "rongeurs"
+  ],
+  "925": [
+   "rongeurs"
+  ],
+  "926": [
+   "chiens"
+  ],
+  "927": [
+   "chiens"
+  ],
+  "931": [
+   "oiseaux"
+  ],
+  "937": [
+   "fantomes"
+  ],
+  "940": [
+   "oiseaux"
+  ],
+  "941": [
+   "oiseaux"
+  ],
+  "942": [
+   "chiens"
+  ],
+  "943": [
+   "chiens"
+  ],
+  "946": [
+   "fantomes"
+  ],
+  "947": [
+   "fantomes"
+  ],
+  "948": [
+   "tentacules"
+  ],
+  "949": [
+   "tentacules"
+  ],
+  "953": [
+   "insectes"
+  ],
+  "954": [
+   "insectes"
+  ],
+  "955": [
+   "oiseaux"
+  ],
+  "956": [
+   "oiseaux"
+  ],
+  "962": [
+   "oiseaux"
+  ],
+  "968": [
+   "vers"
+  ],
+  "971": [
+   "faucheuse",
+   "fantomes",
+   "chiens"
+  ],
+  "972": [
+   "faucheuse",
+   "fantomes",
+   "chiens"
+  ],
+  "973": [
+   "oiseaux"
+  ],
+  "979": [
+   "fantomes"
+  ],
+  "982": [
+   "serpents"
+  ],
+  "987": [
+   "fantomes"
+  ],
+  "988": [
+   "insectes"
+  ],
+  "999": [
+   "fantomes"
+  ],
+  "1000": [
+   "fantomes"
+  ],
+  "1012": [
+   "fantomes"
+  ],
+  "1013": [
+   "fantomes"
+  ],
+  "1017": [
+   "poupees"
+  ],
+  "1025": [
+   "fantomes"
+  ]
  },
  "pokemon": {
   "UM9": [

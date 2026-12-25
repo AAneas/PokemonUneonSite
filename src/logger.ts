@@ -13,10 +13,14 @@ export interface LogEntry {
   kind: LogKind;
   message: string;
   details?: string;
+  /** Who was signed in: their pseudonym, or nothing before the sign-in. */
+  user?: string;
 }
 
 /** Also written by `public/peche-minijeu.html`, which is not part of the React application. */
 const STORAGE_KEY = "pokemon-uneon:logs";
+/** The pseudonym of the user signed in, read by `public/peche-minijeu.html` too. */
+const USER_KEY = "pokemon-uneon:log-user";
 const MAX_ENTRIES = 500;
 const MAX_TEXT = 600;
 const listeners = new Set<() => void>();
@@ -32,6 +36,26 @@ function load(): LogEntry[] {
 
 let entries = load();
 let logsOpen = false;
+let logUser = readLogUser();
+
+function readLogUser(): string | undefined {
+  try {
+    return localStorage.getItem(USER_KEY) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Who the next entries are written for: the pseudonym of the user who signs in, or null once they sign out. */
+export function setLogUser(name: string | null): void {
+  logUser = name ?? undefined;
+  try {
+    if (name) localStorage.setItem(USER_KEY, name);
+    else localStorage.removeItem(USER_KEY);
+  } catch {
+    // Private browsing: the entries of this page still say who.
+  }
+}
 let saveTimer: number | undefined;
 
 function notify(): void {
@@ -52,7 +76,11 @@ function shorten(text: string): string {
 }
 
 export function log(kind: LogKind, message: string, details?: string): void {
-  entries = [...entries, { time: new Date().toISOString(), kind, message: shorten(message), ...(details ? { details: shorten(details) } : {}) }]
+  entries = [...entries, {
+    time: new Date().toISOString(), kind, message: shorten(message),
+    ...(details ? { details: shorten(details) } : {}),
+    ...(logUser ? { user: logUser } : {}),
+  }]
     .slice(-MAX_ENTRIES);
   // Several entries often come together: written once, shortly after.
   if (saveTimer === undefined) saveTimer = window.setTimeout(save, 250);
@@ -100,7 +128,7 @@ export function formatLogs(list: LogEntry[]): string {
     "",
   ];
   return [...header, ...list.map((entry) =>
-    `${entry.time}  [${entry.kind}]  ${entry.message}${entry.details ? `\n    ${entry.details.replace(/\n/g, "\n    ")}` : ""}`,
+    `${entry.time}  [${entry.kind}]  ${entry.user ?? "(non connecté)"}  ${entry.message}${entry.details ? `\n    ${entry.details.replace(/\n/g, "\n    ")}` : ""}`,
   )].join("\n");
 }
 

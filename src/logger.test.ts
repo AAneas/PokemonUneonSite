@@ -1,6 +1,6 @@
 import { fireEvent } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { clearLogs, formatLogs, getLogs, installGlobalLogging, log, logError, withLogging } from "./logger";
+import { clearLogs, formatLogs, getLogs, installGlobalLogging, log, logError, setLogUser, withLogging } from "./logger";
 
 installGlobalLogging();
 const messages = () => getLogs().map((entry) => entry.message);
@@ -9,6 +9,7 @@ describe("journal", () => {
   beforeEach(() => {
     document.body.innerHTML = "";
     clearLogs();
+    setLogUser(null);
   });
 
   it("records actions, information and errors with their time", () => {
@@ -114,7 +115,19 @@ describe("journal", () => {
     const text = formatLogs(getLogs());
     expect(text).toContain("Journal du site Pokémon Uneon");
     expect(text).toContain("Navigateur : ");
-    expect(text).toMatch(/\[action\] {2}Clic : « Pokédex »/);
-    expect(text).toMatch(/\[erreur\] {2}Erreur — Error : panne\n {4}Error: panne/);
+    expect(text).toMatch(/\[action\] {2}\(non connecté\) {2}Clic : « Pokédex »/);
+    expect(text).toMatch(/\[erreur\] {2}\(non connecté\) {2}Erreur — Error : panne\n {4}Error: panne/);
+  });
+
+  it("says who was signed in, for the fishing page too", () => {
+    setLogUser("Sacha");
+    log("action", "Clic : « Pokédex »");
+    expect(getLogs()[0].user).toBe("Sacha");
+    expect(localStorage.getItem("pokemon-uneon:log-user")).toBe("Sacha");
+    expect(formatLogs(getLogs())).toMatch(/\[action\] {2}Sacha {2}Clic/);
+    setLogUser(null);
+    log("info", "Déconnecté");
+    expect(getLogs()[1]).not.toHaveProperty("user");
+    expect(localStorage.getItem("pokemon-uneon:log-user")).toBeNull();
   });
 });

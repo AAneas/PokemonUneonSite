@@ -1,7 +1,8 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { turnArtwork, useArtworkDirection } from "./artworkDirections";
 import captureIcon from "./assets/capture.png";
-import { pokedex } from "./data/pokemonData";
+import evolutionNumbers from "./data/evolutions.json";
+import { parseSourceId, requestOfficials, usePokedex, workbookPokedex } from "./data/pokemonData";
 import { getTypeMatchups } from "./data/typeEffectiveness";
 import {
   artworkSource, attackPoses, baseSex, hasShinyArtwork, nextPose, otherPoses, poseAppearance, poseLabel, resolveArtwork, sexLabel, sexPoses,
@@ -11,8 +12,9 @@ import { PokemonArtwork } from "./components/PokemonArtwork";
 import { SiteControls } from "./components/SiteControls";
 import { getTypeColor, getTypeGroup, getTypeLabel, TypeIcon } from "./components/TypeIcon";
 import { shrinkToLongestLine } from "./components/wrappedText";
-import type { PokemonEntry, PokemonNames } from "./types/pokemon";
-import { setSpoilers, toggleCaptured, useUserData } from "./userData";
+import type { SpoilerMode } from "./types";
+import type { PokemonEntry, PokemonForm, PokemonNames } from "./types/pokemon";
+import { isPhobic, setStatsView, setSpoilers, toggleCaptured, useUserData } from "./userData";
 
 const STAT_LABELS = ["PV", "Attaque", "Défense", "Att. spéciale", "Déf. spéciale", "Vitesse"];
 const MASTER_ONLY_HABITAT = /Ville que l'on crée\s*:\s*Hameau De Lait|Échange avec Crystal|Repère Team des Teams\s*:\s*Repère φ2 \(Phi-deux\)|Colonnes Lances?/i;
@@ -109,10 +111,50 @@ const HIDDEN_FROM_PLAYERS = new Set([
   "Zygarde+Xerneas+Yveltal",
   "Zygarde+Yveltal",
 ]);
-const MAX_BASE_STAT = pokedex.reduce(
+// The official Pokémon go no higher than those of the workbook (255): the scale is known before they are loaded.
+const MAX_BASE_STAT = workbookPokedex.reduce(
   (maximum, pokemon) => pokemon.nameFr === "Cadavroc" ? maximum : Math.max(maximum, ...(pokemon.baseStats ?? []), ...pokemon.alternateBaseStats.flat()),
   0,
 );
+
+/**
+ * The "habitats" of the official Pokémon: the region of the games where each first appeared, by its national number.
+ * A regional form belongs to its region (Hisui has its own line, after Sinnoh); a Mega or Gigantamax form stays
+ * with its species.
+ */
+const GENERATIONS: Array<{ zone: string; last: number }> = [
+  { zone: "1G · Kanto", last: 151 },
+  { zone: "2G · Johto", last: 251 },
+  { zone: "3G · Hoenn", last: 386 },
+  { zone: "4G · Sinnoh", last: 493 },
+  { zone: "5G · Unys", last: 649 },
+  { zone: "6G · Kalos", last: 721 },
+  { zone: "7G · Alola", last: 809 },
+  { zone: "8G · Galar", last: 905 },
+  { zone: "9G · Paldea", last: 1025 },
+  { zone: "10G · Vents&Vagues", last: Infinity },
+];
+const REGIONAL_FORMS: Array<[RegExp, string]> = [
+  [/ d['’]Alola\b/i, "7G · Alola"],
+  [/ de Galar\b/i, "8G · Galar"],
+  [/ de Hisui\b/i, "4G · Hisui"],
+  [/ de Paldea\b/i, "9G · Paldea"],
+];
+const GENERATION_ZONES = GENERATIONS.flatMap(({ zone }) => zone === "4G · Sinnoh" ? [zone, "4G · Hisui"] : [zone]);
+
+/** The region where an official Pokémon first appeared, as listed under "Par habitat". */
+function generationZone(pokemon: PokemonEntry): string | null {
+  const regional = REGIONAL_FORMS.find(([pattern]) => pattern.test(pokemon.nameFr));
+  if (regional) return regional[1];
+  const national = parseSourceId(pokemon.sourceId)?.national;
+  return national === undefined ? null : GENERATIONS.find(({ last }) => national <= last)!.zone;
+}
+
+const SPOILER_MODES: Array<{ mode: SpoilerMode; label: string; title: string }> = [
+  { mode: "hidden", label: "cachés", title: "Images des listes, Méga, Gigamax et onglet Sinnoh cachés" },
+  { mode: "thumbnails", label: "vignettes", title: "Images des listes affichées ; Méga, Gigamax et onglet Sinnoh cachés" },
+  { mode: "shown", label: "affichés", title: "Images des listes, Méga, Gigamax et onglet Sinnoh affichés" },
+];
 
 type Category = "official" | "uneon" | "sinnoh" | "custom";
 type CaptureFilter = "all" | "captured" | "missing";
@@ -231,6 +273,11 @@ function visibleHabitatEntries(pokemon: PokemonEntry, isMaster: boolean): Habita
 }
 
 function computeHabitatEntries(pokemon: PokemonEntry, isMaster: boolean): HabitatEntry[] {
+  // An official Pokémon is listed under the region of its first appearance.
+  if (pokemon.category === "official") {
+    const zone = generationZone(pokemon);
+    return zone ? [{ zone, methods: [] }] : [];
+  }
   const entries = pokemon.habitats.flatMap(({ zone, encounters }) => {
     if (!isMaster && zone === "Monde distorsion") return [];
     const visibleEncounters = encounters.filter((encounter) =>
@@ -274,6 +321,7 @@ function isFoundIn(pokemon: PokemonEntry, zone: string, isMaster: boolean): bool
 /** The name of a habitat as the lists show it, after its emoji; "Tous" for the whole region. */
 function zoneLabel(zone: string): string {
   if (zone === ALL_ZONES) return ALL_ZONES_LABEL;
+  if (GENERATION_ZONES.includes(zone)) return zone;
   const emoji = habitatEmoji(zone);
   return emoji ? `${emoji} ${zone}` : zone;
 }
@@ -371,24 +419,86 @@ function formatShare(share: number): string {
   return `${(share * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}\u00a0%`;
 }
 
-/** The names of a Pokémon in the other languages, in the order of the sheet. */
-const NAME_LANGUAGES: Array<[keyof PokemonNames, string]> = [
-  ["de", "Allemand"],
-  ["ja", "Japonais"],
-  ["ko", "Coréen"],
-  ["it", "Italien"],
-  ["es", "Espagnol"],
-  ["pt", "Portugais"],
-  ["zhYue", "Chinois cantonais"],
-  ["zhCmn", "Chinois mandarin"],
+/** "DE" → 🇩🇪: a flag is written with the two letters of its country, which are drawn as the flag. */
+function flagEmoji(country: string): string {
+  return String.fromCodePoint(...[...country.toUpperCase()].map((letter) => 0x1f1e6 + letter.charCodeAt(0) - 65));
+}
+
+/** The names of a Pokémon in the other languages, in the order of the sheet, each after the flag of a country where it is spoken. */
+const NAME_LANGUAGES: Array<{ key: keyof PokemonNames; language: string; country: string }> = [
+  { key: "de", language: "Allemand", country: "DE" },
+  { key: "ja", language: "Japonais", country: "JP" },
+  { key: "ko", language: "Coréen", country: "KR" },
+  { key: "it", language: "Italien", country: "IT" },
+  { key: "es", language: "Espagnol", country: "ES" },
+  // The names that Poképédia and Bulbapedia give are those of Brazil.
+  { key: "pt", language: "Portugais", country: "BR" },
+  { key: "zhYue", language: "Chinois cantonais", country: "HK" },
+  { key: "zhCmn", language: "Chinois mandarin", country: "CN" },
 ];
 
 /**
- * What the species is in the official games: height, mass, egg groups, sexes, capture rate, and its names in
- * the other languages. For a Pokémon of Uneon or Sinnoh, these are the data of the official Pokémon that
- * bears its national number: the sheet says which one.
+ * The names of the official species in the other languages, except those written as in French or English (the
+ * Italian "Pikachu"): they would tell nothing more.
  */
-function SpeciesFacts({ pokemon }: { pokemon: PokemonEntry }) {
+function otherNames(pokemon: PokemonEntry): Array<{ language: string; flag: string; name: string }> {
+  const { species } = pokemon;
+  if (!species) return [];
+  const same = (name: string) => name.trim().toLocaleLowerCase("fr");
+  const known = new Set([pokemon.nameFr, pokemon.nameEn, species.officialName, species.officialNameEn]
+    .filter((name): name is string => Boolean(name)).map(same));
+  return NAME_LANGUAGES.flatMap(({ key, language, country }) => {
+    const name = species.names[key];
+    if (!name || known.has(same(name))) return [];
+    // The Japanese name in katakana, then as registered in Latin letters.
+    return [{ language, flag: flagEmoji(country), name: key === "ja" && species.names.jaRomaji ? `${name} (${species.names.jaRomaji})` : name }];
+  });
+}
+
+/** The page of an official species on Bulbapedia, named after it in English: "Bulbasaur_(Pokémon)". */
+function bulbapediaPage(nameEn: string): string {
+  return `https://bulbapedia.bulbagarden.net/wiki/${encodeURIComponent(`${nameEn} (Pokémon)`.replace(/ /g, "_"))}`;
+}
+
+/**
+ * The English name of the sheet. That of an official Pokémon leads to the page of its species on Bulbapedia.
+ * Hovered or focused, it shows the names in the other languages, when there are some to show.
+ */
+function EnglishName({ pokemon, showNames }: { pokemon: PokemonEntry; showNames: boolean }) {
+  const names = showNames ? otherNames(pokemon) : [];
+  const officialName = pokemon.species?.officialNameEn;
+  const page = pokemon.category === "official" && officialName ? bulbapediaPage(officialName) : null;
+  const tooltipId = names.length ? "other-names" : undefined;
+  // For a Pokémon of the workbook, these are the names of its official species: the tooltip says which one.
+  const speciesName = pokemon.category !== "official" && pokemon.species?.officialName !== pokemon.nameFr ? pokemon.species?.officialName : null;
+  return (
+    <p className="pokemon-name-en">
+      <span className="other-names-anchor">
+        {page
+          ? <a href={page} target="_blank" rel="noreferrer" aria-describedby={tooltipId} title={names.length ? undefined : "Voir sa page sur Bulbapedia"}>{pokemon.nameEn}</a>
+          : tooltipId ? <span tabIndex={0} aria-describedby={tooltipId}>{pokemon.nameEn}</span> : pokemon.nameEn}
+        {tooltipId && (
+          <span className="other-names" role="tooltip" id={tooltipId}>
+            {speciesName && <span className="other-names-title">Noms de {speciesName}</span>}
+            {names.map(({ language, flag, name }) => (
+              <span className="other-name" key={language}>
+                <span className="flag" role="img" aria-label={language} title={language}>{flag}</span> {name}
+              </span>
+            ))}
+          </span>
+        )}
+      </span>
+    </p>
+  );
+}
+
+/**
+ * What the species is in the official games: height, mass, egg groups, sexes, capture rate (for the game
+ * master) and whether it is legendary. For a Pokémon of Uneon or Sinnoh, these are the data of the official
+ * Pokémon that bears its national number: the sheet says which one. Lines that tell nothing are left out: the
+ * egg group "Inconnu", the share of sexes of a Pokémon without sex, "Légendaire : non".
+ */
+function SpeciesFacts({ pokemon, isMaster }: { pokemon: PokemonEntry; isMaster: boolean }) {
   const { species } = pokemon;
   if (!species) return null;
   const official = pokemon.category === "official";
@@ -396,10 +506,11 @@ function SpeciesFacts({ pokemon }: { pokemon: PokemonEntry }) {
   const facts: Array<[string, ReactNode]> = [];
   if (species.heightCm !== null) facts.push(["Taille", `${species.heightIsMinimum ? "plus de " : ""}${formatHeight(species.heightCm)}`]);
   if (species.massG !== null) facts.push(["Masse", formatMass(species.massG)]);
-  if (species.eggGroups.length) facts.push([species.eggGroups.length > 1 ? "Groupes d’Œuf" : "Groupe d’Œuf", species.eggGroups.join(", ")]);
-  if (femaleRatio === null) facts.push(["Ratio Sexe", "asexué"]);
-  else if (femaleRatio !== undefined) {
-    facts.push(["Ratio Sexe", (
+  const eggGroups = species.eggGroups.filter((group) => group !== "Inconnu");
+  if (eggGroups.length) facts.push([eggGroups.length > 1 ? "Groupes d’œuf" : "Groupe d’œuf", eggGroups.join(", ")]);
+  if (typeof femaleRatio === "number") {
+    // The signs of the sexes say what the shares are.
+    facts.push(["Ratio", (
       <span aria-label={`${formatShare(1 - femaleRatio)} de mâles, ${formatShare(femaleRatio)} de femelles`}>
         {femaleRatio < 1 && <>♂️ {formatShare(1 - femaleRatio)}</>}
         {femaleRatio > 0 && femaleRatio < 1 && " · "}
@@ -407,32 +518,153 @@ function SpeciesFacts({ pokemon }: { pokemon: PokemonEntry }) {
       </span>
     )]);
   }
-  if (species.captureRate !== null) facts.push(["Taux de capture", species.captureRate]);
-  facts.push(["Légendaire", species.legendary ? "oui" : "non"]);
-  const names = NAME_LANGUAGES.flatMap(([language, label]): Array<[string, string]> => {
-    const name = species.names[language];
-    if (!name) return [];
-    // The Japanese name in katakana, then as registered in Latin letters.
-    return [[label, language === "ja" && species.names.jaRomaji ? `${name} (${species.names.jaRomaji})` : name]];
-  });
+  if (isMaster && species.captureRate !== null) facts.push(["Taux de capture", species.captureRate]);
+  if (!facts.length && !species.legendary) return null;
 
   return (
     <section className="pokemon-species" aria-labelledby="species-title">
       <h3 id="species-title">{official ? "Caractéristiques" : "Espèce officielle"}</h3>
       {!official && <p className="pokemon-species-source">D’après {species.officialName} ({species.officialId}), dans les jeux officiels.</p>}
-      <dl>
-        {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-      </dl>
-      {names.length > 0 && (
-        <details>
-          <summary>Noms dans les autres langues</summary>
-          <dl>
-            {names.map(([label, name]) => <div key={label}><dt>{label}</dt><dd>{name}</dd></div>)}
-          </dl>
-        </details>
+      {facts.length > 0 && (
+        <dl>
+          {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        </dl>
       )}
+      {species.legendary && <p className="pokemon-legendary">Légendaire</p>}
     </section>
   );
+}
+
+/** One Pokémon of an evolution chain, with those it evolves into and how. */
+interface EvolutionNode {
+  name: string;
+  entry: PokemonEntry | null;
+  children: Array<{ condition: string | null; node: EvolutionNode }>;
+}
+
+/** "Nv16 → Herbizarre ; Pierre Eau → Aquali": each name after an arrow, with what comes before it. */
+function evolutionSteps(evolution: string | null): Array<{ condition: string | null; name: string }> {
+  return (evolution ?? "").split(/\s*;\s*/).flatMap((part) => {
+    const arrow = part.lastIndexOf("→");
+    if (arrow < 0) return [];
+    const condition = part.slice(0, arrow).trim().replace(/\s*[,:]$/, "");
+    return [{ condition: condition || null, name: part.slice(arrow + 1).trim() }];
+  });
+}
+
+const EVOLUTIONS = evolutionNumbers as Record<string, number[]>;
+const PRE_EVOLUTIONS = new Map<number, number>(
+  Object.entries(EVOLUTIONS).flatMap(([from, targets]) => targets.map((target): [number, number] => [target, Number(from)])),
+);
+
+/** The national number of a species of the workbook ("25"), or null for a form ("M6", "25A") and the others. */
+function speciesNumber(pokemon: PokemonEntry): number | null {
+  const parsed = parseSourceId(pokemon.sourceId);
+  return parsed && !parsed.prefix && !parsed.suffix ? parsed.national : null;
+}
+
+/**
+ * The evolution chain of a Pokémon, from its first stage, among `relatives` (the Pokémon of its tab). An official
+ * Pokémon says what it evolves into; a Pokémon of the workbook only how, so its chain follows the national numbers
+ * of the official games, and each step says how it evolves in Uneon.
+ */
+function evolutionTree(pokemon: PokemonEntry, relatives: PokemonEntry[]): EvolutionNode | null {
+  const seen = new Set<PokemonEntry>();
+  if (pokemon.category === "official") {
+    const byName = new Map(relatives.map((entry) => [entry.nameFr, entry]));
+    const parentOf = (entry: PokemonEntry) => relatives.find((other) => evolutionSteps(other.evolution).some((step) => step.name === entry.nameFr));
+    let root = pokemon;
+    for (let parent = parentOf(root); parent && !seen.has(parent); parent = parentOf(root)) {
+      seen.add(root);
+      root = parent;
+    }
+    const visited = new Set<string>();
+    const build = (name: string, entry: PokemonEntry | null): EvolutionNode => {
+      visited.add(name);
+      return {
+        name,
+        entry,
+        children: evolutionSteps(entry?.evolution ?? null).filter((step) => !visited.has(step.name))
+          .map((step) => ({ condition: step.condition, node: build(step.name, byName.get(step.name) ?? null) })),
+      };
+    };
+    return build(root.nameFr, root);
+  }
+  const number = speciesNumber(pokemon);
+  if (number === null) return null;
+  const byNumber = new Map<number, PokemonEntry>();
+  for (const entry of relatives) {
+    const own = speciesNumber(entry);
+    if (own !== null && !byNumber.has(own)) byNumber.set(own, entry);
+  }
+  let root = number;
+  // Ten steps back at most: no chain is that long, and a loop in the data stops there.
+  for (let steps = 0, parent = PRE_EVOLUTIONS.get(root); parent !== undefined && byNumber.has(parent) && steps < 10; steps += 1, parent = PRE_EVOLUTIONS.get(root)) {
+    root = parent;
+  }
+  const visited = new Set<number>();
+  const build = (national: number): EvolutionNode => {
+    visited.add(national);
+    const entry = national === number ? pokemon : byNumber.get(national)!;
+    const targets = (EVOLUTIONS[String(national)] ?? []).filter((target) => byNumber.has(target) && !visited.has(target));
+    return {
+      name: entry.nameFr,
+      entry,
+      // How it evolves in Uneon, written once for all the Pokémon it may evolve into.
+      children: targets.map((target) => ({ condition: targets.length === 1 ? entry.evolution : null, node: build(target) })),
+    };
+  };
+  return build(root);
+}
+
+/**
+ * The evolution chain of the sheet, laid out the same in the sheet of each of its Pokémon: each stage in a box, the
+ * arrow between two with how it evolves under it. Only the Pokémon of the sheet stands out; a click on another one
+ * opens its sheet.
+ */
+function EvolutionChain({ tree, current, onSelect }: { tree: EvolutionNode; current: PokemonEntry; onSelect: (pokemon: PokemonEntry) => void }) {
+  const node = (item: EvolutionNode): ReactNode => (
+    <span className="evolution-step">
+      {item.entry === current
+        ? <strong className="evolution-stage evolution-current" aria-current="true">{item.name}</strong>
+        : item.entry
+          ? <button type="button" className="evolution-stage evolution-link" onClick={() => onSelect(item.entry!)}>{item.name}</button>
+          : <span className="evolution-stage">{item.name}</span>}
+      {item.children.length === 1 && step(item.children[0])}
+      {item.children.length > 1 && (
+        <span className="evolution-branches">
+          {item.children.map((child) => <span key={child.node.name} className="evolution-branch">{step(child)}</span>)}
+        </span>
+      )}
+    </span>
+  );
+  const step = ({ condition, node: child }: EvolutionNode["children"][number]): ReactNode => (
+    <>
+      <span className="evolution-arrow" aria-label={condition ? `évolue (${condition}) en` : "évolue en"}>
+        <span aria-hidden="true">→</span>
+        {condition && <small aria-hidden="true">{condition}</small>}
+      </span>
+      {node(child)}
+    </>
+  );
+  return <div className="evolution-chain">{node(tree)}</div>;
+}
+
+/** The Pokémon as one of its other forms: what that form changes, the rest as the main form. */
+function withForm(pokemon: PokemonEntry, form: PokemonForm | undefined): PokemonEntry {
+  if (!form) return pokemon;
+  const pick = <T,>(value: T | undefined, fallback: T): T => value === undefined ? fallback : value;
+  return {
+    ...pokemon,
+    types: form.types ?? pokemon.types,
+    ability: pick(form.ability, pokemon.ability),
+    hiddenAbility: pick(form.hiddenAbility, pokemon.hiddenAbility),
+    baseStats: pick(form.baseStats, pokemon.baseStats),
+    images: { ...pokemon.images, wiki: form.wiki, shinyWiki: form.shinyWiki },
+    ...(pokemon.species ? {
+      species: { ...pokemon.species, heightCm: pick(form.heightCm, pokemon.species.heightCm), massG: pick(form.massG, pokemon.species.massG) },
+    } : {}),
+  };
 }
 
 /**
@@ -619,12 +851,55 @@ const PokemonRow = memo(function PokemonRow({
   );
 });
 
-function PokemonDetails({ pokemon, isMaster, captured }: { pokemon: PokemonEntry | null; isMaster: boolean; captured: boolean }) {
+/**
+ * The forms of the sheet, in the order of the list: the main one first, but for Zarbi, whose letters come in the
+ * order of the alphabet ("F" among them), then "!" and "?".
+ */
+function formOptions(entry: PokemonEntry): Array<{ index: number; name: string }> {
+  const options = [
+    { index: 0, name: entry.formName ?? "Forme de base" },
+    ...(entry.forms ?? []).map((form, index) => ({ index: index + 1, name: form.name })),
+  ];
+  if (entry.category !== "official" || speciesNumber(entry) !== 201) return options;
+  const letter = (name: string) => name.replace(/^Zarbi /, "");
+  const rank = (name: string) => /^[A-Z]$/.test(letter(name)) ? letter(name).charCodeAt(0) : letter(name) === "!" ? 1000 : 1001;
+  return options.sort((a, b) => rank(a.name) - rank(b.name));
+}
+
+function PokemonDetails({
+  pokemon: entry,
+  isMaster,
+  captured,
+  formIndex,
+  onFormChange,
+  relatives,
+  onSelect,
+}: {
+  pokemon: PokemonEntry | null;
+  isMaster: boolean;
+  captured: boolean;
+  /** The form shown: 0 for the main one, otherwise one more than its place in `pokemon.forms`. */
+  formIndex: number;
+  onFormChange: (index: number) => void;
+  /** The Pokémon of its tab, among which its evolution chain is drawn. */
+  relatives: PokemonEntry[];
+  onSelect: (pokemon: PokemonEntry) => void;
+}) {
   const [level, setLevel] = useState(5);
   const [levelInput, setLevelInput] = useState("5");
   const [shiny, setShiny] = useState(false);
   // "base", "a" (attacking) or the letter of another artwork: see src/components/artworkPoses.ts.
   const [pose, setPose] = useState("base");
+  // The artwork shown large over the page, after a click on it.
+  const [zoomed, setZoomed] = useState(false);
+  const { phobias, statsView } = useUserData();
+
+  useEffect(() => {
+    if (!zoomed) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setZoomed(false); };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [zoomed]);
 
   function updateLevel(value: number) {
     const nextLevel = Math.min(100, Math.max(1, Math.round(value)));
@@ -632,8 +907,10 @@ function PokemonDetails({ pokemon, isMaster, captured }: { pokemon: PokemonEntry
     setLevelInput(String(nextLevel));
   }
 
-  if (!pokemon) return <p className="empty">Sélectionne un Pokémon pour consulter sa fiche.</p>;
+  if (!entry) return <p className="empty">Sélectionne un Pokémon pour consulter sa fiche.</p>;
 
+  // The sheet tells of the form chosen; the capture and the direction of the artwork are those of the Pokémon.
+  const pokemon = withForm(entry, entry.forms?.[formIndex - 1]);
   const artwork = resolveArtwork(pokemon, pose, shiny);
   const sexes = sexPoses(pokemon);
   const others = otherPoses(pokemon);
@@ -651,15 +928,65 @@ function PokemonDetails({ pokemon, isMaster, captured }: { pokemon: PokemonEntry
   const habitats = habitatLines(pokemon, isMaster);
   const statsAtLevel = pokemon.baseStats ? calculateStats(pokemon.baseStats, level) : null;
   const official = pokemon.category === "official";
+  const zoomable = !isPhobic(pokemon, phobias);
+  const evolutions = evolutionTree(entry, relatives);
+  const chainShown = evolutions !== null && evolutions.children.length > 0;
 
   return (
     <>
       <div className="pokemon-detail-intro">
       <div className="pokemon-detail-figure">
-      <div className={`pokemon-detail-art-wrap${pokemon.id === "U487O+890" ? " transparent-art" : ""}`}>
+      {/* A click shows it large; on a phobic Pokémon, the click blurs or clears it instead. */}
+      <div
+        className={`pokemon-detail-art-wrap${pokemon.id === "U487O+890" ? " transparent-art" : ""}${zoomable ? " zoomable" : ""}`}
+        {...(zoomable ? {
+          role: "button",
+          tabIndex: 0,
+          "aria-label": `Agrandir l’illustration de ${pokemon.nameFr}`,
+          title: "Agrandir",
+          onClick: () => setZoomed(true),
+          onKeyDown: (event: React.KeyboardEvent) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setZoomed(true); } },
+        } : {})}
+      >
         <PokemonArtwork pokemon={pokemon} className="pokemon-detail-art" variant={artwork.variant} />
       </div>
+      {zoomed && (
+        <div className="artwork-zoom" role="dialog" aria-modal="true" aria-label={`Illustration de ${pokemon.nameFr}`} onClick={() => setZoomed(false)}>
+          <PokemonArtwork pokemon={pokemon} variant={artwork.variant} full interactive={false} />
+        </div>
+      )}
       <div className="artwork-toggles">
+        {/* As the appearances of Métamorph: the other forms of an official Pokémon, each with its own data. */}
+        {/* Few forms: their pictures; many (Zarbi, Prismillon): a list. */}
+        {entry.forms && entry.forms.length > 0 && formOptions(entry).length < 10 && (
+          <div className="form-thumbnails" role="group" aria-label="Forme">
+            {formOptions(entry).map(({ index, name }) => (
+              <button
+                key={index}
+                type="button"
+                aria-label={name}
+                aria-pressed={formIndex === index}
+                onClick={() => { onFormChange(index); setPose("base"); }}
+              >
+                <PokemonArtwork pokemon={withForm(entry, entry.forms?.[index - 1])} thumbnail={40} interactive={false} />
+                <span>{name}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {entry.forms && entry.forms.length > 0 && formOptions(entry).length >= 10 && (
+          <select
+            className="artwork-select form-select"
+            aria-label="Forme"
+            value={formIndex}
+            onChange={(event) => {
+              onFormChange(Number(event.target.value));
+              setPose("base");
+            }}
+          >
+            {formOptions(entry).map(({ index, name }) => <option key={index} value={index}>{name}</option>)}
+          </select>
+        )}
         {hasShinyArtwork(pokemon) && (
           <button
             type="button"
@@ -691,9 +1018,8 @@ function PokemonDetails({ pokemon, isMaster, captured }: { pokemon: PokemonEntry
             title={shownSex ? `Illustration ${sexLabel(shownSex)}` : "Illustration mâle ou femelle"}
             onClick={() => setPose(nextSex)}
           >
-            <span className={shownSex === "m" ? "shown" : undefined}>♂️</span>
-            <span aria-hidden="true">/</span>
-            <span className={shownSex === "f" ? "shown" : undefined}>♀️</span>
+            {/* The sign of the sex shown; a click shows the other one. */}
+            <span aria-hidden="true">{shownSex === "f" ? "♀️" : "♂️"}</span>
           </button>
         )}
         {others.length > 3 && (
@@ -719,30 +1045,32 @@ function PokemonDetails({ pokemon, isMaster, captured }: { pokemon: PokemonEntry
             Autre
           </button>
         )}
-        {isMaster && <DirectionToggle pokemon={pokemon} />}
+        {isMaster && <DirectionToggle pokemon={entry} />}
       </div>
       {shownLabel && <p className="artwork-caption">Illustration : {shownLabel}</p>}
       {artwork.notice && <p className="artwork-unavailable">{artwork.notice}</p>}
       </div>
-      <p className="eyebrow">
-        {official
-          ? "Pokémon officiel"
-          : pokemon.category === "sinnoh" ? "Pokémon de Sinnoh" : pokemon.category === "custom" ? "Pokémon personnalisé" : "Pokémon d’Uneon"}
-        {/* The number of an official Pokémon is no secret; the identifiers of the workbook are for the game master. */}
-        {(isMaster || official) && ` · ${pokemon.id}`}
+      {/* "Pokémon officiel · 0001 · 🐸 · " then the capture logo. The identifiers are for the game master only. */}
+      <p className="eyebrow pokemon-detail-eyebrow">
+        <span>
+          {official
+            ? "Pokémon officiel"
+            : pokemon.category === "sinnoh" ? "Pokémon de Sinnoh" : pokemon.category === "custom" ? "Pokémon personnalisé" : "Pokémon d’Uneon"}
+          {isMaster && ` · ${pokemon.id}`}
+          {pokemon.emoji && <> · <span className="pokemon-emoji" aria-hidden="true">{pokemon.emoji}</span></>}
+          {" ·"}
+        </span>
+        <CaptureToggle pokemon={entry} captured={captured} />
       </p>
-      <div className="pokemon-detail-title">
-        <CaptureToggle pokemon={pokemon} captured={captured} />
-        <h2>
-          {pokemon.emoji && <span className="pokemon-emoji" aria-hidden="true">{pokemon.emoji}</span>}
-          {/* The name of an official Pokémon leads to its page; another one to where the artwork shown comes from. */}
-          {pokemon.page
-            ? <a href={pokemon.page} target="_blank" rel="noreferrer" title="Voir sa page sur Poképédia">{pokemon.nameFr}</a>
-            : source ? <a href={source} target="_blank" rel="noreferrer" title="Voir l’illustration d’origine">{pokemon.nameFr}</a> : pokemon.nameFr}
-        </h2>
-      </div>
+      <h2>
+        {/* The name of an official Pokémon leads to its page; another one to where the artwork shown comes from. */}
+        {pokemon.page
+          ? <a href={pokemon.page} target="_blank" rel="noreferrer" title="Voir sa page sur Poképédia">{pokemon.nameFr}</a>
+          : source ? <a href={source} target="_blank" rel="noreferrer" title="Voir l’illustration d’origine">{pokemon.nameFr}</a> : pokemon.nameFr}
+      </h2>
       <div className="pokemon-detail-name-meta">
-        {pokemon.nameEn && <p className="pokemon-name-en">{pokemon.nameEn}</p>}
+        {/* The names in the other languages: those of an official Pokémon for everyone, the others for the game master. */}
+        {pokemon.nameEn && <EnglishName pokemon={pokemon} showNames={official || isMaster} />}
         <TypeIcons types={pokemon.types} isMaster={isMaster} className="detail-types" />
       </div>
       {pokemon.ability && (
@@ -753,7 +1081,9 @@ function PokemonDetails({ pokemon, isMaster, captured }: { pokemon: PokemonEntry
         </p>
       )}
       {!pokemon.ability && isMaster && pokemon.starterAbility && <p><b>Si Pokémon de départ :</b> <Talents value={pokemon.starterAbility} /></p>}
-      {pokemon.evolution && <p><b>Évolution :</b> {pokemon.evolution}</p>}
+      {chainShown
+        ? <div className="pokemon-evolution"><b>Évolution :</b><EvolutionChain tree={evolutions} current={entry} onSelect={onSelect} /></div>
+        : pokemon.evolution && <p><b>Évolution :</b> {pokemon.evolution}</p>}
       {pokemon.movement && <p><b>Déplacement :</b> {pokemon.movement}</p>}
       {pokemon.description && <p><b>Information :</b> {pokemon.description}</p>}
       </div>
@@ -789,10 +1119,21 @@ function PokemonDetails({ pokemon, isMaster, captured }: { pokemon: PokemonEntry
         ))}
       </section>
       {/* What an official Pokémon is, for everyone; what the species of another Pokémon is, for the game master. */}
-      {(official || isMaster) && <SpeciesFacts pokemon={pokemon} />}
+      {(official || isMaster) && <SpeciesFacts pokemon={pokemon} isMaster={isMaster} />}
       {isMaster && (
         <section className="pokemon-stats" aria-labelledby="stats-title">
-          <h3 id="stats-title">Statistiques de base</h3>
+          <div className="pokemon-stats-heading">
+            <h3 id="stats-title">Statistiques de base</h3>
+            <button
+              type="button"
+              className="secondary stats-view-toggle"
+              aria-label={statsView === "radar" ? "Afficher les statistiques en barres" : "Afficher les statistiques en radar"}
+              title={statsView === "radar" ? "Afficher en barres" : "Afficher en radar"}
+              onClick={() => setStatsView(statsView === "radar" ? "bars" : "radar")}
+            >
+              <span aria-hidden="true">{statsView === "radar" ? "📊" : "🕸️"}</span>
+            </button>
+          </div>
           {pokemon.baseStats && statsAtLevel ? (
             <>
               <div className="pokemon-level-control">
@@ -823,11 +1164,12 @@ function PokemonDetails({ pokemon, isMaster, captured }: { pokemon: PokemonEntry
                   onChange={(event) => updateLevel(Number(event.target.value))}
                 />
               </div>
+              {statsView === "radar" && <StatsRadar stats={pokemon.baseStats} max={pokemon.nameFr === "Cadavroc" ? 320 : MAX_BASE_STAT} />}
               {pokemon.baseStats.map((value, index) => (
                 <div className="pokemon-stat" key={STAT_LABELS[index]}>
                   <span>{STAT_LABELS[index]}</span>
                   <b>{value}</b>
-                  <span className="pokemon-stat-bar"><i style={{ width: `${Math.min(100, value / (pokemon.nameFr === "Cadavroc" ? 320 : MAX_BASE_STAT) * 100)}%` }} /></span>
+                  {statsView !== "radar" && <span className="pokemon-stat-bar"><i style={{ width: `${Math.min(100, value / (pokemon.nameFr === "Cadavroc" ? 320 : MAX_BASE_STAT) * 100)}%` }} /></span>}
                   <strong className="pokemon-level-stat" aria-label={`${STAT_LABELS[index]} au niveau ${level}`}>{statsAtLevel[index]}</strong>
                 </div>
               ))}
@@ -845,9 +1187,15 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
   const masterView = isMaster && (masterChoice ?? true);
   const { spoilers, captured } = useUserData();
   // Until the user chooses: hidden for players, shown for game masters.
-  const spoilersHidden = (spoilers ?? (isMaster ? "shown" : "hidden")) === "hidden";
+  const spoilerMode: SpoilerMode = spoilers ?? (isMaster ? "shown" : "hidden");
+  // "Vignettes" keeps back what "cachés" does, but the artworks of the lists.
+  const spoilersHidden = spoilerMode !== "shown";
+  const spoilerChoice = SPOILER_MODES.find(({ mode }) => mode === spoilerMode)!;
   const [listArtSize, setListArtSize] = useState(storedListArtSize);
-  const [category, setCategory] = useState<Category>("uneon");
+  const [chosenCategory, setCategory] = useState<Category>("uneon");
+  // The tab of Sinnoh is for the game master, and waits for the spoiler mode: Uneon stands in for it meanwhile.
+  const sinnohShown = masterView && !spoilersHidden;
+  const category: Category = chosenCategory === "sinnoh" && !sinnohShown ? "uneon" : chosenCategory;
   const [query, setQuery] = useState("");
   // The habitat chosen in the list of habitats of each tab; none stands for ALL_ZONES ("Tous"), the whole region
   // of the tab. Each tab keeps its own: what one tab shows never depends on the tab seen before it.
@@ -857,16 +1205,29 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
   const [excludedTypes, setExcludedTypes] = useState<ReadonlySet<string>>(() => new Set());
   const [captureFilter, setCaptureFilter] = useState<CaptureFilter>("all");
   const [selected, setSelected] = useState<PokemonEntry | null>(null);
+  // The form shown in the sheet of an official Pokémon, for as long as that sheet stays open.
+  const [formChoice, setFormChoice] = useState<{ id: string; index: number } | null>(null);
+  const formIndex = selected && formChoice?.id === selected.id ? formChoice.index : 0;
+  const { pokedex, officials } = usePokedex();
+
+  // The official Pokémon are downloaded with their tab only.
+  const needsOfficials = category === "official";
+  useEffect(() => {
+    if (needsOfficials && officials === "idle") requestOfficials();
+  }, [needsOfficials, officials]);
 
   const availablePokemon = useMemo(
     () => pokedex.filter((pokemon) =>
       (masterView || (pokemon.category !== "sinnoh" && !HIDDEN_FROM_PLAYERS.has(pokemon.nameFr)))
       && !(spoilersHidden && isSpoilerForm(pokemon))),
-    [masterView, spoilersHidden],
+    [pokedex, masterView, spoilersHidden],
   );
-  // A sheet left open by a Pokémon that is no longer listed (spoiler mode, player view) is closed.
+  // A sheet left open by a Pokémon that is no longer listed (spoiler mode, player view) is closed. Once the
+  // official Pokémon arrive, every entry is new: the sheet open stays, with the data of its official species.
   useEffect(() => {
-    if (selected && !availablePokemon.includes(selected)) setSelected(null);
+    if (selected && !availablePokemon.includes(selected)) {
+      setSelected(availablePokemon.find((pokemon) => pokemon.id === selected.id) ?? null);
+    }
   }, [selected, availablePokemon]);
   /** The filters shared by every habitat: a Pokémon stays when one of its types is ticked, and for its capture. */
   const passesFilters = useCallback((pokemon: PokemonEntry) =>
@@ -889,7 +1250,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
   );
   /** The habitats of the tab, in the order of the journey: Sinnoh has its own places, which Uneon has not. */
   const zones = useMemo(
-    () => (category === "sinnoh" ? SINNOH_ZONES : UNEON_ZONES).filter((zone) =>
+    () => (category === "official" ? GENERATION_ZONES : category === "sinnoh" ? SINNOH_ZONES : UNEON_ZONES).filter((zone) =>
       (category === "uneon" && zone === FIRST_TOWN) || zoneCandidates.some((pokemon) => isFoundIn(pokemon, zone, masterView)),
     ),
     [zoneCandidates, category, masterView],
@@ -949,7 +1310,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
 
   // The slider moves by small steps: the reduced images only change when the artwork passes one of these widths.
   // No artwork in the rows while the spoiler mode hides it: the sheet still shows it.
-  const artworkWidth = spoilersHidden ? null : [48, 96].find((width) => listArtSize <= width) ?? LIST_ART_SIZE.max;
+  const artworkWidth = spoilerMode === "hidden" ? null : [48, 96].find((width) => listArtSize <= width) ?? LIST_ART_SIZE.max;
   const selectedId = selected?.id;
   // Rows are rebuilt only when their content changes, not at each step of the slider (which only sets a CSS variable).
   const rows = useMemo(() => listing.pokemon.map((pokemon) => {
@@ -963,7 +1324,8 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
         pokemon={pokemon}
         details={rowDetails([
           pokemon.nameEn ?? (listing.zone === ALL_ZONES && "Nom anglais non renseigné"),
-          (masterView || pokemon.category === "official") && pokemon.id,
+          // The identifiers, official numbers too, are for the game master.
+          masterView && pokemon.id,
           methods,
         ])}
         title={methods || undefined}
@@ -975,6 +1337,11 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
       />
     );
   }), [listing, selectedId, captured, masterView, artworkWidth]);
+  // The Pokémon of the tab of the sheet, among which its evolution chain is drawn.
+  const relatives = useMemo(
+    () => selected ? availablePokemon.filter((pokemon) => pokemon.category === selected.category) : [],
+    [availablePokemon, selected?.category],
+  );
   const capturedCount = useMemo(() => listing.pokemon.filter((pokemon) => captured.has(pokemon.id)).length, [listing, captured]);
   const resultCount = `${listing.pokemon.length} Pokémon${capturedCount && captureFilter === "all" ? ` · ${capturedCount} capturé${capturedCount > 1 ? "s" : ""}` : ""}`;
 
@@ -1035,7 +1402,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
 
   const categories: Array<{ value: Category; label: string }> = [
     { value: "uneon", label: "Uneon" },
-    ...(masterView ? [{ value: "sinnoh" as const, label: "Sinnoh" }] : []),
+    ...(sinnohShown ? [{ value: "sinnoh" as const, label: "Sinnoh" }] : []),
     { value: "official", label: "Pokémon officiels" },
     { value: "custom", label: "Pokémon personnalisés" },
   ];
@@ -1076,29 +1443,30 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
               aria-pressed={masterView}
               onClick={changeRoleView}
             >
-              Vue {masterView ? "Meneur" : "Joueur"}
+              <span aria-hidden="true">{masterView ? "🎲" : "🧑"} </span>Vue {masterView ? "Meneur" : "Joueur"}
             </button>
           )}
+          {/* Cachés, then vignettes, then affichés, then cachés again. */}
           <button
             className="secondary"
             type="button"
-            aria-pressed={!spoilersHidden}
-            title={spoilersHidden
-              ? "Images des listes masquées, Méga et Gigamax absents"
-              : "Images des listes, Méga et Gigamax affichés"}
-            onClick={() => setSpoilers(spoilersHidden ? "shown" : "hidden")}
+            aria-label={`Mode spoiler : ${spoilerChoice.label}`}
+            title={`Mode spoiler : ${spoilerChoice.label}. ${spoilerChoice.title}`}
+            onClick={() => setSpoilers(SPOILER_MODES[(SPOILER_MODES.indexOf(spoilerChoice) + 1) % SPOILER_MODES.length].mode)}
           >
-            Mode spoiler : {spoilersHidden ? "cachés" : "affichés"}
+            <span aria-hidden="true">🫣 : {spoilerChoice.label}</span>
           </button>
-          <SiteControls className="secondary" />
-          <button className="secondary" type="button" onClick={onBack}>Retour aux tables</button>
+          <SiteControls className="secondary" suggestions />
+          <button className="secondary" type="button" aria-label="Retour aux tables" title="Retour aux tables" onClick={onBack}>↩️</button>
         </div>
       </header>
 
       <nav className="pokedex-tabs" aria-label="Listes du Pokédex">
         {categories.map(({ value, label }) => (
           <button className={category === value ? "active" : ""} key={value} type="button" onClick={() => changeCategory(value)}>
-            {label} <span>{availablePokemon.filter((pokemon) => pokemon.category === value).length}</span>
+            {label}
+            {/* The official Pokémon are only counted once downloaded. */}
+            {(value !== "official" || officials === "loaded") && <> <span>{availablePokemon.filter((pokemon) => pokemon.category === value).length}</span></>}
           </button>
         ))}
       </nav>
@@ -1124,7 +1492,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
             <option value="missing">Non capturés</option>
           </select>
         </label>
-        {!spoilersHidden && (
+        {spoilerMode !== "hidden" && (
           <label className="list-art-size">
             <span>Taille des vignettes</span>
             <input
@@ -1165,9 +1533,16 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
         <section className="pokedex-list-panel panel" aria-label="Résultats du Pokédex">
           <div className="pokedex-list-header">
             <h2>{listing.searchesZones && listing.zone === ALL_ZONES ? `${shownZones.length} habitats` : zoneLabel(listing.zone)}</h2>
-            <div className="pokedex-result-count">{resultCount}</div>
+            <div className="pokedex-result-count">{category === "official" && officials !== "loaded" ? "" : resultCount}</div>
           </div>
-          {listing.pokemon.length ? (
+          {category === "official" && officials !== "loaded" ? (
+            <p className="empty" role="status">
+              {officials === "failed" ? "Impossible de charger les Pokémon officiels." : "Chargement des Pokémon officiels…"}
+              {officials === "failed" && (
+                <button className="secondary empty-action" type="button" onClick={requestOfficials}>Réessayer</button>
+              )}
+            </p>
+          ) : listing.pokemon.length ? (
             <div className="pokemon-list" data-lazy-scroll>{rows}</div>
           ) : (
             <p className="empty">
@@ -1181,10 +1556,50 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
             </p>
           )}
         </section>
-        <aside className={`pokedex-detail panel${selected ? " type-frame" : ""}`} style={selected ? typeFrame(selected.types) : undefined} aria-label="Détails du Pokémon sélectionné">
-          <PokemonDetails key={selected?.id ?? "empty"} pokemon={selected} isMaster={masterView} captured={Boolean(selected && captured.has(selected.id))} />
+        {/* The frame is in the colours of the form shown. */}
+        <aside
+          className={`pokedex-detail panel${selected ? " type-frame" : ""}`}
+          style={selected ? typeFrame(withForm(selected, selected.forms?.[formIndex - 1]).types) : undefined}
+          aria-label="Détails du Pokémon sélectionné"
+        >
+          <PokemonDetails
+            key={selected?.id ?? "empty"}
+            pokemon={selected}
+            isMaster={masterView}
+            captured={Boolean(selected && captured.has(selected.id))}
+            formIndex={formIndex}
+            onFormChange={(index) => selected && setFormChoice({ id: selected.id, index })}
+            relatives={relatives}
+            onSelect={setSelected}
+          />
         </aside>
       </div>
     </main>
+  );
+}
+
+/** The six base statistics drawn as a hexagon, each axis from the centre to the largest value of the Pokédex. */
+function StatsRadar({ stats, max }: { stats: readonly number[]; max: number }) {
+  const size = 220;
+  const centre = size / 2;
+  const radius = 72;
+  const point = (index: number, ratio: number) => {
+    const angle = -Math.PI / 2 + (index * Math.PI * 2) / stats.length;
+    return [centre + Math.cos(angle) * radius * ratio, centre + Math.sin(angle) * radius * ratio] as const;
+  };
+  const polygon = (ratio: (index: number) => number) => stats.map((_, index) => point(index, ratio(index)).join(",")).join(" ");
+  return (
+    <svg className="stats-radar" viewBox={`-40 0 ${size + 80} ${size}`} role="img" aria-label={`Radar : ${stats.map((value, index) => `${STAT_LABELS[index]} ${value}`).join(", ")}`}>
+      {[0.25, 0.5, 0.75, 1].map((ratio) => <polygon key={ratio} className="stats-radar-grid" points={polygon(() => ratio)} />)}
+      {stats.map((_, index) => {
+        const [x, y] = point(index, 1);
+        return <line key={index} className="stats-radar-grid" x1={centre} y1={centre} x2={x} y2={y} />;
+      })}
+      <polygon className="stats-radar-value" points={polygon((index) => Math.min(1, stats[index] / max))} />
+      {stats.map((value, index) => {
+        const [x, y] = point(index, 1.3);
+        return <text key={index} x={x} y={y} textAnchor="middle" dominantBaseline="middle">{STAT_LABELS[index]} {value}</text>;
+      })}
+    </svg>
   );
 }

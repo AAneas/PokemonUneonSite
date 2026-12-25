@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import type { PokemonEntry, WikiImage } from "../types/pokemon";
+import { isPhobic, toggleRevealed, useUserData } from "../userData";
 import { hasOpaqueCorners } from "./imageTransparency";
 import { canWatchVisibility, whenNearby } from "./lazyVisibility";
 
@@ -66,8 +67,9 @@ function wikiThumbnail(url: string, width: number): string {
  * The addresses to try for a picture of Poképédia, in order: a reduced image, since the originals weigh up to
  * several megabytes, then the original. `displayedSize` is the width of a list artwork, null in a sheet.
  */
-function buildWikiUrls(image: WikiImage | null, displayedSize: number | null): string[] {
+function buildWikiUrls(image: WikiImage | null, displayedSize: number | null, full = false): string[] {
   if (!image) return [];
+  if (full) return [image.url];
   const wanted = displayedSize === null
     ? WIKI_SHEET_SIZE
     : WIKI_THUMBNAIL_SIZES.find((size) => size >= displayedSize * 2) ?? WIKI_SHEET_SIZE;
@@ -115,6 +117,8 @@ export function PokemonArtwork({
   variant = "normal",
   lazy = false,
   thumbnail = false,
+  full = false,
+  interactive = true,
 }: {
   pokemon: PokemonEntry;
   className?: string;
@@ -126,13 +130,21 @@ export function PokemonArtwork({
    * without transparency. Give the width in pixels at which the artwork is displayed when it is not the usual 40.
    */
   thumbnail?: boolean | number;
+  /** Shown large, over the page: the original picture of Poképédia rather than a reduced one. */
+  full?: boolean;
+  /** False inside another button (the forms of a sheet): a phobic artwork stays blurred, but the click is not its own. */
+  interactive?: boolean;
 }) {
   const { local, drive, wiki, mirrored } = artworkSources(pokemon, variant);
+  // A Pokémon tagged with a phobia the user ticked is blurred, until a click clears it (DOCUMENT_CODAGE.md, §13).
+  const { phobias, revealed } = useUserData();
+  const phobic = isPhobic(pokemon, phobias);
+  const blurred = phobic && !revealed.has(pokemon.id);
   const driveFileId = useMemo(() => extractDriveFileId(drive), [drive]);
   const displayedSize = thumbnail === false ? null : thumbnail === true ? DEFAULT_DISPLAYED_SIZE : thumbnail;
   const reducedSize = displayedSize === null ? null : thumbnailSize(displayedSize);
   const driveUrls = useMemo(() => buildDriveUrls(driveFileId, reducedSize), [driveFileId, reducedSize]);
-  const wikiUrls = useMemo(() => buildWikiUrls(wiki, displayedSize), [wiki, displayedSize]);
+  const wikiUrls = useMemo(() => buildWikiUrls(wiki, displayedSize, full), [wiki, displayedSize, full]);
   const [failedUrls, setFailedUrls] = useState<Set<string>>(new Set());
 
   // Fallback chain: Google's copies (the reduced one first when asked for) or those of Poképédia, then the
@@ -169,7 +181,21 @@ export function PokemonArtwork({
     <img
       // A new element for each source: nothing of a rejected image stays on screen.
       key={imageUrl}
-      className={`pokemon-artwork${mirrored ? " mirrored" : ""} ${className ?? ""}`}
+      className={`pokemon-artwork${mirrored ? " mirrored" : ""}${phobic ? " phobia-artwork" : ""}${blurred ? " phobia-blurred" : ""} ${className ?? ""}`}
+      {...(phobic && interactive ? {
+        role: "button",
+        tabIndex: 0,
+        "aria-pressed": !blurred,
+        title: blurred ? "Illustration floutée (phobie) : cliquer pour l'afficher" : "Cliquer pour flouter à nouveau",
+        // The click is for the artwork only: it neither opens nor closes the sheet around it.
+        onClick: (event: MouseEvent) => { event.stopPropagation(); event.preventDefault(); toggleRevealed(pokemon.id); },
+        onKeyDown: (event: KeyboardEvent) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.stopPropagation();
+          event.preventDefault();
+          toggleRevealed(pokemon.id);
+        },
+      } : {})}
       src={imageUrl}
       alt={pokemon.nameFr}
       // A lazy image is only rendered once it is close: the browser must not delay it further.

@@ -3,7 +3,7 @@ import { userSettingsKey } from "./data/localAdapter";
 import { log, logError } from "./logger";
 import { isSiteColor } from "./palette";
 import { currentSiteColor, currentTheme, setSiteColor, setTheme, subscribeAppearance } from "./theme";
-import type { UserSettings } from "./types";
+import type { SpoilerMode, StatsView, UserSettings } from "./types";
 
 /**
  * Settings and captured Pokémon of the signed-in user: colour of the site, theme, spoiler mode, captures.
@@ -17,9 +17,19 @@ export interface UserSettingsStore {
 }
 
 export interface UserData {
-  spoilers: "hidden" | "shown" | null;
+  spoilers: SpoilerMode | null;
+  statsView: StatsView;
   captured: ReadonlySet<string>;
+  /** Phobias ticked by the user. */
+  phobias: ReadonlySet<string>;
+  /** Pokémon whose blurred artwork the user cleared with a click. */
+  revealed: ReadonlySet<string>;
+  /** Other fears written down by the user, in the order they were added. */
+  customPhobias: readonly string[];
 }
+
+/** Longest fear that the user may write down. */
+export const CUSTOM_PHOBIA_MAX_LENGTH = 60;
 
 const GUEST_KEY = "pokemon-uneon:guest-settings";
 /** Set by `public/peche-minijeu.html` when the theme is changed there: that choice, the latest, goes to the account. */
@@ -49,13 +59,24 @@ function clean(value: unknown): UserSettings {
   return {
     ...(raw.theme === "light" || raw.theme === "dark" ? { theme: raw.theme } : {}),
     ...(isSiteColor(raw.color) ? { color: raw.color } : {}),
-    ...(raw.spoilers === "hidden" || raw.spoilers === "shown" ? { spoilers: raw.spoilers } : {}),
+    ...(raw.spoilers === "hidden" || raw.spoilers === "thumbnails" || raw.spoilers === "shown" ? { spoilers: raw.spoilers } : {}),
+    ...(raw.statsView === "bars" || raw.statsView === "radar" ? { statsView: raw.statsView } : {}),
     ...(Array.isArray(raw.captured) ? { captured: raw.captured.filter((id): id is string => typeof id === "string") } : {}),
+    ...(Array.isArray(raw.phobias) ? { phobias: raw.phobias.filter((key): key is string => typeof key === "string") } : {}),
+    ...(Array.isArray(raw.revealed) ? { revealed: raw.revealed.filter((id): id is string => typeof id === "string") } : {}),
+    ...(Array.isArray(raw.customPhobias) ? { customPhobias: raw.customPhobias.filter((text): text is string => typeof text === "string") } : {}),
   };
 }
 
 function toData(value: UserSettings): UserData {
-  return { spoilers: value.spoilers ?? null, captured: new Set(value.captured ?? []) };
+  return {
+    spoilers: value.spoilers ?? null,
+    statsView: value.statsView ?? "bars",
+    captured: new Set(value.captured ?? []),
+    phobias: new Set(value.phobias ?? []),
+    revealed: new Set(value.revealed ?? []),
+    customPhobias: value.customPhobias ?? [],
+  };
 }
 
 function replace(next: UserSettings): void {
@@ -170,8 +191,44 @@ export function useUserData(): UserData {
   return useSyncExternalStore(subscribe, () => data);
 }
 
-export function setSpoilers(spoilers: "hidden" | "shown"): void {
+export function setSpoilers(spoilers: SpoilerMode): void {
   update({ spoilers });
+}
+
+/** Ticks or clears a phobia: the artworks of the Pokémon it applies to are blurred, or no longer. */
+export function setStatsView(statsView: StatsView): void {
+  update({ statsView });
+}
+
+export function togglePhobia(key: string): void {
+  const phobias = new Set(settings.phobias ?? []);
+  if (!phobias.delete(key)) phobias.add(key);
+  update({ phobias: [...phobias] });
+}
+
+/** Writes down another fear, once: listed as "Autre : …". Gives what was added, or null when nothing was new. */
+export function addCustomPhobia(text: string): string | null {
+  const cleaned = text.replace(/\s+/g, " ").trim().slice(0, CUSTOM_PHOBIA_MAX_LENGTH);
+  const current = settings.customPhobias ?? [];
+  if (!cleaned || current.some((item) => item.toLocaleLowerCase("fr") === cleaned.toLocaleLowerCase("fr"))) return null;
+  update({ customPhobias: [...current, cleaned] });
+  return cleaned;
+}
+
+export function removeCustomPhobia(text: string): void {
+  update({ customPhobias: (settings.customPhobias ?? []).filter((item) => item !== text) });
+}
+
+/** Clears the blurred artwork of a Pokémon, or blurs it again: the choice is kept for the account. */
+export function toggleRevealed(pokemonId: string): void {
+  const revealed = new Set(settings.revealed ?? []);
+  if (!revealed.delete(pokemonId)) revealed.add(pokemonId);
+  update({ revealed: [...revealed] });
+}
+
+/** True when the artwork of this Pokémon is to be blurred for the user, as long as they have not cleared it. */
+export function isPhobic(pokemon: { phobias?: string[] }, phobias: ReadonlySet<string>): boolean {
+  return Boolean(pokemon.phobias?.some((key) => phobias.has(key)));
 }
 
 export function toggleCaptured(pokemonId: string): void {

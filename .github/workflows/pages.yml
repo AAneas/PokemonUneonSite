@@ -30,6 +30,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # Budgets de poids (DOCUMENT_CODAGE.md, annexe M.5) : la publication s’arrête s’il en dépasse un.
+      - run: npm run budget
       # Les pages HTML autonomes posées à la racine (Styler_index.html…)
       # restent publiées à la même adresse, comme avec « / (root) ».
       - name: Ajout des pages HTML autonomes de la racine

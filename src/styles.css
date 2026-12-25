@@ -45,6 +45,8 @@ button { cursor: pointer; }
 .auth-page {
   min-height: 100vh;
   display: grid;
+  /* The card in the middle, the small print at the bottom. */
+  grid-template-rows: 1fr auto;
   place-items: center;
   padding: 24px;
 }
@@ -75,7 +77,7 @@ button { cursor: pointer; }
 
 form { display: grid; gap: 9px; }
 label { color: inherit; font-size: 13px; font-weight: 800; margin-top: 5px; }
-input, select {
+input, select, textarea {
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -84,8 +86,9 @@ input, select {
   padding: 12px 13px;
   outline: none;
 }
-input::placeholder { color: var(--muted); opacity: .85; }
-input:focus, select:focus { border-color: var(--line-strong); box-shadow: 0 0 0 3px var(--soft-strong); }
+textarea { font: inherit; line-height: 1.45; resize: vertical; }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: .85; }
+input:focus, select:focus, textarea:focus { border-color: var(--line-strong); box-shadow: 0 0 0 3px var(--soft-strong); }
 
 .suggestions {
   display: flex;
@@ -160,7 +163,8 @@ button:disabled { opacity: .55; cursor: wait; }
 .table-list { display: grid; gap: 8px; }
 .table-card {
   display: grid;
-  grid-template-columns: 46px minmax(160px, 1.5fr) minmax(110px, 1fr) minmax(110px, 1fr);
+  /* Name and code, game masters, players, buttons of the table. */
+  grid-template-columns: minmax(206px, 1.5fr) minmax(110px, 1fr) minmax(110px, 1fr) auto;
   align-items: center;
   gap: 12px;
   width: 100%;
@@ -172,6 +176,33 @@ button:disabled { opacity: .55; cursor: wait; }
   color: var(--text);
 }
 .table-card:hover { border-color: var(--line-strong); background: var(--hover); }
+/* The name and code of the table: a click copies the code. */
+.table-card-copy { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+/* For a game master, each player's name is a button that makes them a game master. */
+.member-promote { display: inline; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline dotted; cursor: pointer; }
+.member-promote:hover { color: var(--heading); }
+/* Grey and raised until pressed: then in colour, and pushed in. */
+.capstick-toggle { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--field); font-size: 20px; cursor: pointer; filter: grayscale(1); opacity: .55; box-shadow: 0 2px 0 var(--line); transition: transform .08s, box-shadow .08s, filter .15s, opacity .15s; }
+.capstick-toggle:hover { opacity: .8; }
+/* The buttons of a table: phobias, Capstick, name, code, leaving or deleting it. */
+.table-actions { display: grid; justify-items: end; align-content: center; gap: 6px; }
+.table-actions-row { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.table-actions-row:empty { display: none; }
+.table-action { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--field); font-size: 16px; cursor: pointer; }
+.table-action:hover { border-color: var(--line-strong); background: var(--hover); }
+.member-remove { margin: 0 0 0 3px; padding: 0 3px; border: 0; background: none; color: var(--muted); font-size: 11px; cursor: pointer; }
+.member-remove:hover { color: var(--error); }
+.table-phobias { position: relative; display: inline-flex; }
+.table-phobias-list { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; display: flex; flex-direction: column; gap: 2px; min-width: 200px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); box-shadow: 0 8px 24px var(--shadow); color: var(--text); font-size: 13px; text-align: left; }
+.capstick-toggle[aria-pressed="true"] { filter: none; opacity: 1; transform: translateY(2px); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .25); background: var(--soft-strong); border-color: var(--accent); }
+/* The small print at the bottom of the sign-in page and of « Mes tables ». */
+.legal-footer { max-width: 760px; margin: 24px auto 8px; color: var(--page-text); opacity: .75; font-size: 11px; line-height: 1.45; text-align: center; }
+.legal-footer p { margin: 0 0 4px; }
+.legal-footer summary { cursor: pointer; text-decoration: underline; }
+.legal-footer details[open] { text-align: left; }
+.legal-footer h2 { margin: 8px 0 2px; font-size: 12px; color: inherit; }
+.legal-footer ul { margin: 0; padding-left: 18px; }
+.legal-footer a { color: inherit; }
 .table-card strong, .table-card small { display: block; }
 .table-card small { color: var(--muted); margin-top: 3px; }
 .table-card-details { min-width: 0; overflow-wrap: anywhere; }
@@ -203,6 +234,21 @@ button:disabled { opacity: .55; cursor: wait; }
 
 /* Look of the site: a small menu under its button, with the theme and the colours as circles. */
 .color-picker { position: relative; display: inline-flex; }
+/* Phobias: a column of boxes to tick, scrolled when the window is short. */
+.phobia-menu { flex-direction: column; gap: 4px; width: min(280px, calc(100vw - 32px)); max-height: min(70vh, 520px); overflow-y: auto; color: var(--text); font-size: 13px; }
+.phobia-menu p { margin: 0 0 4px; color: var(--muted); font-size: 12px; }
+.phobia-menu label { display: flex; align-items: center; gap: 8px; font-weight: 400; cursor: pointer; }
+.phobia-menu input { width: auto; margin: 0; }
+.phobia-menu .phobia-search { display: flex; gap: 6px; width: 100%; margin: 0 0 4px; }
+.phobia-menu .phobia-search input { flex: 1; min-width: 0; padding: 6px 8px; }
+.phobia-menu .phobia-search button { padding: 6px 10px; }
+.phobia-menu .phobia-custom { color: var(--text); font-size: 13px; margin-top: 4px; }
+.phobia-remove { border: 0; background: none; color: var(--muted); padding: 0 2px; margin-left: 2px; cursor: pointer; font-size: 13px; line-height: 1; }
+.phobia-remove:hover { color: var(--text); }
+/* The artwork of a Pokémon tagged with a ticked phobia, blurred until a click clears it. */
+.pokemon-artwork.phobia-artwork { cursor: pointer; }
+.pokemon-artwork.phobia-blurred { filter: blur(8px) grayscale(.5); }
+.pokemon-artwork.phobia-artwork:focus-visible { outline: 2px solid var(--line-strong); outline-offset: 2px; }
 .color-picker-menu {
   position: absolute;
   z-index: 20;
@@ -242,6 +288,9 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 
 /* No padding above: the buttons of the header bring their own margin. */
 .pokedex-page, .logs-page { min-height: 100vh; padding: 0 16px 12px; }
+/* The journal scrolls inside its frame: its buttons and summary stay in sight. */
+.logs-page { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+.logs-page > .logs-list { flex: 1; min-height: 0; overflow-y: auto; align-content: start; }
 .pokedex-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .pokedex-header-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .pokedex-header h1 { margin: 0; color: var(--page-heading); }
@@ -322,7 +371,17 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 .pokedex-detail.type-frame { --frame: 4px; border-color: transparent; }
 /* The first information of the sheet runs along the artwork, on its left, then goes on under it. */
 .pokemon-detail-intro { display: flow-root; }
-.pokemon-detail-figure { float: right; width: 46%; max-width: 200px; margin: 0 0 8px 12px; }
+.pokemon-detail-figure { float: right; width: 52%; max-width: 260px; margin: 0 0 8px 12px; }
+.pokemon-detail-art-wrap.zoomable { cursor: zoom-in; }
+/* The artwork shown large, over the page; a click or Escape closes it. */
+.artwork-zoom { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, .55); cursor: zoom-out; }
+.artwork-zoom .pokemon-artwork, .artwork-zoom .pokemon-art-placeholder { width: min(80vmin, 720px); height: auto; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 10px 30px rgba(0, 0, 0, .45)); }
+/* The forms as small pictures, when there are few of them. */
+.form-thumbnails { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; width: 100%; }
+.form-thumbnails button { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 4px 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--text); font-size: 10px; line-height: 1.2; cursor: pointer; }
+.form-thumbnails button[aria-pressed="true"] { border-color: var(--accent); background: var(--soft-strong); font-weight: 700; }
+.form-thumbnails .pokemon-artwork, .form-thumbnails .pokemon-art-placeholder { width: 40px; height: 40px; object-fit: contain; }
+.form-thumbnails span { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
 .pokemon-detail-art-wrap { display: grid; place-items: center; border-radius: 12px; background: linear-gradient(150deg, var(--field), var(--soft)); }
 .pokemon-detail-art, .pokemon-detail-art.pokemon-art-placeholder { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
 .artwork-toggles { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
@@ -333,7 +392,6 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 .artwork-toggle { min-width: 36px; min-height: 34px; border: 1px solid var(--line); border-radius: 9px; background: var(--field); color: var(--heading); font-weight: 800; }
 .artwork-toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--soft-strong); }
 /* Male or female: the sex of the artwork shown stands out, the other one fades. */
-.sex-toggle span:not(.shown) { opacity: .3; }
 /* Many artworks (Métamorph and its appearances): a list instead of a button. */
 .artwork-select { width: auto; max-width: 100%; min-height: 34px; padding: 4px 8px; border-radius: 9px; font-size: 12px; }
 /* For the game master: which way the artwork faces. Dashed while nobody checked it. */
@@ -341,20 +399,63 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 .artwork-caption { margin: 6px 0 0; color: var(--muted); font-size: 11px; text-align: center; }
 .artwork-unavailable { margin: 6px 0 0; color: var(--muted); font-size: 11px; text-align: center; }
 .pokedex-detail .eyebrow { text-align: left; }
-.pokemon-detail-title { display: flex; align-items: center; gap: 8px; }
+/* "Pokémon officiel · 0001 · 🐸", then the capture logo. */
+/* The capture logo follows the text, on its line when there is room. */
+.pokemon-detail-eyebrow { display: block; }
+.pokemon-detail-eyebrow .capture-toggle { display: inline-grid; vertical-align: middle; margin-left: 4px; }
+.pokemon-detail-eyebrow .pokemon-emoji { font-size: 15px; letter-spacing: 0; }
+/* Evolution chain: the other Pokémon of it open their sheet. */
+.pokemon-evolution { margin: 0 0 10px; color: var(--text); font-size: 13px; }
+.evolution-chain { margin-top: 6px; }
+.evolution-step { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.evolution-stage { padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--field); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; line-height: 1.3; }
+.evolution-link { cursor: pointer; }
+.evolution-link:hover { border-color: var(--line-strong); background: var(--hover); }
+.evolution-current { border-color: var(--accent); background: var(--soft-strong); color: var(--heading); font-weight: 800; }
+.evolution-arrow { display: inline-grid; justify-items: center; min-width: 28px; max-width: 110px; color: var(--muted); line-height: 1.1; text-align: center; }
+.evolution-arrow > span { font-size: 16px; }
+.evolution-arrow small { font-size: 10px; overflow-wrap: anywhere; }
+.evolution-branches { display: inline-grid; gap: 4px; padding-left: 6px; border-left: 2px solid var(--line); }
+.evolution-branch { display: inline-flex; align-items: center; gap: 4px; }
+.pokemon-detail-eyebrow .capture-toggle { width: 24px; height: 24px; }
+.pokemon-detail-eyebrow .capture-toggle img { width: 20px; height: 20px; }
 .pokedex-detail h2 { color: var(--heading); margin: 4px 0; }
 .pokemon-detail-name-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); }
 .pokemon-name-en { margin: 0 0 10px; color: var(--muted); }
+.pokedex-detail .pokemon-name-en a { color: inherit; font-weight: inherit; }
+/* The names in the other languages, shown while the English name is hovered or focused. */
+.other-names-anchor { position: relative; display: inline-block; }
+.other-names-anchor > span[tabindex] { border-bottom: 1px dotted currentColor; cursor: help; }
+.other-names { position: absolute; z-index: 6; top: calc(100% + 4px); left: 0; display: none; gap: 3px; width: max-content; max-width: min(320px, 70vw); padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); box-shadow: 0 8px 24px var(--shadow); color: var(--text); font-size: 13px; line-height: 1.35; }
+.other-names-anchor:hover .other-names, .other-names-anchor:focus-within .other-names { display: grid; }
+.other-names-title { color: var(--muted); font-size: 12px; }
+.other-name { overflow-wrap: anywhere; }
+/*
+ * The flags, written with the letters of their country: Windows draws these as letters, the font of Twemoji as
+ * flags (src/assets/TwemojiCountryFlags.LICENSE.md). It only holds flags, and is only downloaded to show one.
+ */
+@font-face {
+  font-family: "Twemoji Country Flags";
+  src: url("./assets/TwemojiCountryFlags.woff2") format("woff2");
+  unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0062-E0063, U+E0065, U+E0067, U+E006C, U+E006E, U+E0073-E0074, U+E0077, U+E007F;
+  font-display: swap;
+}
+.flag { font-family: "Twemoji Country Flags", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
 .detail-types { justify-content: flex-start; margin: 0 0 10px; }
 .pokemon-detail-intro > p:not(.eyebrow) { line-height: 1.45; color: var(--text); font-size: 13px; }
 .pokedex-detail a { color: var(--heading); font-weight: 700; text-decoration-thickness: 1px; text-underline-offset: 2px; }
 .pokedex-detail h2 a { font-weight: inherit; }
-.pokemon-emoji { margin-right: 6px; }
 .pokemon-habitats, .pokemon-matchups, .pokemon-species { margin-top: 18px; }
 .pokemon-habitats h3, .pokemon-matchups h3, .pokemon-species h3 { margin: 0 0 8px; color: var(--heading); font-size: 14px; }
+/* The weaknesses and resistances take little room: close to what comes before and after them. */
+.pokemon-matchups { margin-top: 12px; }
+.pokemon-matchups h3 { margin-bottom: 4px; }
+.pokemon-matchups + section { margin-top: 12px; }
+.pokemon-legendary { margin: 6px 0 0; color: var(--text); font-size: 13px; font-weight: 700; }
 /* Height, mass, egg groups…: a name and its value on each line. */
-.pokemon-species dl { display: grid; gap: 4px; margin: 0; color: var(--text); font-size: 13px; }
-.pokemon-species dl > div { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 8px; }
+/* The values start just after the longest label ("Groupes d’œuf"). */
+.pokemon-species dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; color: var(--text); font-size: 13px; }
+.pokemon-species dl > div { display: contents; }
 .pokemon-species dt { color: var(--muted); }
 .pokemon-species dd { margin: 0; overflow-wrap: anywhere; }
 .pokemon-species-source { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
@@ -364,8 +465,8 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 .pokemon-habitats ul { margin: 0; padding-left: 20px; color: var(--text); font-size: 13px; line-height: 1.5; }
 .pokemon-habitats p { margin: 0; color: var(--muted); font-size: 13px; }
 /* The types of one group sit close together; the groups stay apart from each other. */
-.pokemon-matchup-row { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: center; gap: 8px; margin: 10px 0; color: var(--text); font-size: 12px; }
-.pokemon-matchup-row > b { padding-left: 20px; }
+.pokemon-matchup-row { display: grid; grid-template-columns: 80px minmax(0, 1fr); align-items: center; gap: 8px; margin: 4px 0; color: var(--text); font-size: 12px; }
+.pokemon-matchup-row > b { padding-left: 8px; }
 .pokemon-matchup-icons { display: flex; flex-wrap: wrap; gap: 3px 6px; }
 /* Elsewhere the picture of a type sits in a taller box, which would keep the types of a group apart. */
 .pokemon-matchup .pokemon-type-icon { height: auto; aspect-ratio: 5; }
@@ -426,14 +527,58 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
   .zones-folded .habitat-fold-arrow { transform: rotate(180deg); }
 }
 
+/* Boîte à propositions: what to write, then the proposals with their answers, the latest first. */
+/* The "Boîte à propositions": a window over the page, which shows through it. */
+.suggestions-overlay { position: fixed; inset: 0; z-index: 50; display: flex; justify-content: center; align-items: flex-start; padding: 24px 16px; background: rgba(0, 0, 0, .18); overflow-y: auto; }
+.suggestions-dialog { display: grid; align-content: start; gap: 12px; width: min(860px, 100%); outline: none; }
+.suggestions-dialog .panel { background: color-mix(in srgb, var(--panel) 78%, transparent); box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
+.suggestions-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-radius: 14px; background: color-mix(in srgb, var(--panel) 78%, transparent); border: 1px solid var(--line); }
+.suggestions-dialog-header h1 { margin: 0; color: var(--heading); font-size: 22px; }
+.suggestions-dialog-header button { padding: 6px 10px; }
+.suggestions-dialog h2 { margin: 0 0 10px; color: var(--heading); font-size: 17px; }
+.suggestions-dialog .suggestion { background: color-mix(in srgb, var(--field) 80%, transparent); }
+.suggestion-reactions { display: inline-flex; gap: 4px; margin-left: auto; }
+.suggestion-reaction { padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--field); color: var(--text); font-size: 12px; filter: grayscale(.7); }
+.suggestion-reaction[aria-pressed="true"] { border-color: var(--accent); background: var(--soft-strong); filter: none; }
+.suggestion-comments ul { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
+.suggestion-comment { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--soft); font-size: 13px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.suggestion-comment time { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.suggestion-comment-form { display: flex; gap: 6px; margin-top: 8px; }
+.suggestion-comment-form input { flex: 1; min-width: 0; padding: 6px 8px; }
+.suggestion-comment-form button { padding: 6px 10px; }
+.suggestion-actions .danger { border-color: var(--error); color: var(--error); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.suggestion-new form { gap: 6px; }
+.suggestion-hint { margin: 0; color: var(--muted); font-size: 12px; }
+.suggestion-new .primary { justify-self: start; }
+.suggestion-list-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.suggestion-list-header h2 { margin: 0; }
+.suggestion-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.suggestion-filters button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--field); color: var(--text); font-weight: 700; }
+.suggestion-filters button.active { border-color: var(--accent); background: var(--soft-strong); }
+.suggestion-filters span { color: var(--muted); font-size: 12px; }
+.suggestion-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.suggestion { padding: 12px 14px; border: 1px solid var(--line); border-left-width: 4px; border-radius: 10px; background: var(--field); }
+.suggestion-accepted { border-left-color: var(--success); }
+.suggestion-refused { border-left-color: var(--error); }
+.suggestion-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; color: var(--muted); font-size: 12px; }
+.suggestion-status { color: var(--heading); font-weight: 800; }
+.suggestion-text { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.suggestion-answer { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--soft); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+.suggestion-answer-form { display: grid; gap: 4px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.suggestion-answer-form label { margin: 0; font-size: 12px; }
+.suggestion-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.suggestion-actions button { margin-top: 2px; padding: 8px 14px; }
+
 /* Journal: every action and error, the latest first. */
 .logs-summary { margin: 0 0 12px; color: var(--page-muted); font-size: 13px; }
 .logs-page > .empty { color: var(--page-muted); border-color: var(--page-line); }
 .logs-list { display: grid; gap: 2px; margin: 0; padding: 10px; list-style: none; }
-.log-entry { display: grid; grid-template-columns: 118px 58px minmax(0, 1fr); align-items: baseline; gap: 4px 10px; padding: 5px 8px; border-radius: 6px; color: var(--text); font-size: 13px; overflow-wrap: anywhere; }
+.log-entry { display: grid; grid-template-columns: 118px 58px 110px minmax(0, 1fr); align-items: baseline; gap: 4px 10px; padding: 5px 8px; border-radius: 6px; color: var(--text); font-size: 13px; overflow-wrap: anywhere; }
 .log-entry time { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .log-entry b { color: var(--muted); font-size: 12px; }
-.log-entry pre { grid-column: 3; margin: 0; color: var(--muted); font-size: 11px; white-space: pre-wrap; }
+.log-user { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-entry pre { grid-column: 4; margin: 0; color: var(--muted); font-size: 11px; white-space: pre-wrap; }
 .log-erreur { background: var(--error-bg); color: var(--error); }
 .log-erreur b, .log-erreur time, .log-erreur pre { color: var(--error); }
 
@@ -442,10 +587,10 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
   .topbar { align-items: flex-start; gap: 16px; }
   .profile strong { display: none; }
   .table-grid { grid-template-columns: 1fr; }
-  .table-card { grid-template-columns: 38px minmax(0, 1fr) minmax(0, 1fr); }
-  .table-card-details { grid-column: 2 / -1; }
+  .table-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .table-card-copy { grid-column: 1 / -1; grid-template-columns: 38px minmax(0, 1fr); }
+  .table-actions { grid-column: 1 / -1; }
   .table-members { grid-column: auto; padding-left: 8px; }
-  .table-icon { grid-row: 1 / 3; }
   .pokedex-header { align-items: flex-start; flex-direction: column; }
   .pokedex-header-actions { justify-content: flex-start; }
   .pokedex-tabs { overflow-x: auto; }
@@ -467,3 +612,11 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
   .log-entry { grid-template-columns: 1fr; }
   .log-entry pre { grid-column: 1; }
 }
+
+.pokemon-stats-heading { display: flex; align-items: center; gap: 0.5rem; }
+.pokemon-stats-heading h3 { margin-right: auto; }
+.stats-view-toggle { padding: 0.2rem 0.5rem; }
+.stats-radar { display: block; width: min(100%, 300px); margin: 0.5rem auto; overflow: visible; }
+.stats-radar-grid { fill: none; stroke: currentColor; stroke-opacity: 0.25; }
+.stats-radar-value { fill: var(--accent, #3b82f6); fill-opacity: 0.35; stroke: var(--accent, #3b82f6); stroke-width: 2; }
+.stats-radar text { font-size: 10px; fill: currentColor; }
