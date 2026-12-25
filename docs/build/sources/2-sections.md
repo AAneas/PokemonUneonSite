@@ -500,7 +500,7 @@ Utiliser un `localeKey` technique, jamais du texte français comme clé.
 - Signalement d'un contenu ou d'un joueur, traité par un administrateur.
 - Les phobies ne sont visibles que du joueur et, en récapitulatif par table, de son meneur.
 - Préférences : langue, apparence du Smartphone, couleurs, taille de police, disposition, volume, phobies.
-- Phobies : l'utilisateur coche des catégories (bestioles, clowns, faucheuse, squelettes, etc.) ; les Pokémon dont le design y fait référence ne lui sont plus montrés (Pokédex, rencontres, combats, cartes).
+- Phobies : l'utilisateur coche des catégories parmi les 21 de l'[annexe L](#annexe-l) (araignées, insectes, clowns, faucheuse, squelettes, etc.) ; les Pokémon dont le design y fait référence ne lui sont plus montrés (Pokédex, rencontres, combats, cartes). Les associations sont dans `src/data/phobias.json` et dans le champ `phobias` du Pokédex.
 - Section anonyme « Proposez des améliorations » : texte libre, catégorie facultative, sans lien avec le compte ; le meneur ou l'administrateur les lit et change leur statut.
 
 **Tests**

@@ -828,7 +828,7 @@ Utiliser un `localeKey` technique, jamais du texte français comme clé.
 - Signalement d'un contenu ou d'un joueur, traité par un administrateur.
 - Les phobies ne sont visibles que du joueur et, en récapitulatif par table, de son meneur.
 - Préférences : langue, apparence du Smartphone, couleurs, taille de police, disposition, volume, phobies.
-- Phobies : l'utilisateur coche des catégories (bestioles, clowns, faucheuse, squelettes, etc.) ; les Pokémon dont le design y fait référence ne lui sont plus montrés (Pokédex, rencontres, combats, cartes).
+- Phobies : l'utilisateur coche des catégories parmi les 21 de l'[annexe L](#annexe-l) (araignées, insectes, clowns, faucheuse, squelettes, etc.) ; les Pokémon dont le design y fait référence ne lui sont plus montrés (Pokédex, rencontres, combats, cartes). Les associations sont dans `src/data/phobias.json` et dans le champ `phobias` du Pokédex.
 - Section anonyme « Proposez des améliorations » : texte libre, catégorie facultative, sans lien avec le compte ; le meneur ou l'administrateur les lit et change leur statut.
 
 **Tests**
@@ -2638,7 +2638,7 @@ Tables PostgreSQL (Supabase) déduites des décisions des 24 et 25/12/2026. Les 
 |---|---|---|---|
 | `profiles` | `id` = utilisateur Supabase | `pseudonyme` unique, `display_name`, `role` (joueur, administrateur) | Connexion sans e-mail : Supabase Auth reçoit une adresse technique dérivée du pseudo, jamais montrée. |
 | `user_settings` | `user_id` | `data` (langue, coque du Smartphone, couleurs, police, volume) | Existe. |
-| `user_phobias` | `user_id`, `phobia_id` | — | Visibles du joueur et, en récapitulatif, des meneurs de ses tables. |
+| `user_phobias` | `user_id`, `phobia_id` (clé de l'[annexe L](#annexe-l)) | — | Visibles du joueur et, en récapitulatif, des meneurs de ses tables. |
 | `password_resets` | `id`, `user_id`, `created_by` (meneur) | `code_hash`, `expires_at`, `used_at` | Créé par une fonction serveur, seulement pour un joueur d'une table du meneur. |
 | `tables` | `id`, `owner_id` | `name`, `invite_code`, `scenario_profile`, `clock` (jour et heure de jeu), `settings` | Existe ; ajouter profil, horloge et réglages. |
 | `table_memberships` | `table_id`, `user_id` | `role` (mj, joueur) | Existe. |
@@ -2705,6 +2705,40 @@ Tables PostgreSQL (Supabase) déduites des décisions des 24 et 25/12/2026. Les 
 | Phobie | Catégorie de design qu'un joueur ne veut pas voir ; les Pokémon concernés sont remplacés par une silhouette neutre. |
 | Suggestion (S1 à S52) | Proposition de ce document, avec son état dans le [résumé](#resume-suggestions). |
 
+<a id="annexe-l"></a>
+# Annexe L — Phobies par Pokémon
+
+Liste validée le 25/12/2026 (réponse à [S23](#s23-phobies)). 802 entrées du Pokédex sur 1788 ont au moins une phobie. La liste complète, par entrée, est dans `src/data/phobias.json` ; l'import du Pokédex la recopie dans le champ `phobias` de chaque fiche.
+
+| Clé | Catégorie | Règle | Entrées |
+|---|---|---|---|
+| `araignees` | Araignées et scorpions | Mimigal, Migalos, Mygavolt, Araqua, Tissenboule, Scorplane, Rapion et leurs formes | 15 |
+| `insectes` | Insectes et bestioles | type Insecte officiel ou type Insecte de la forme Uneon | 150 |
+| `vers` | Vers, larves, chenilles, mille-pattes | chenilles, cocons, larves, mille-pattes (Chenipan, Larveyette, Venipatte, Ferdeter…) | 37 |
+| `serpents` | Serpents et anguilles | Abo, Onix, Séviper, Vipélierre, Dunaconda, Ohmassacre, Léviator… | 39 |
+| `clowns` | Clowns et mimes | M. Mime, Mime Jr, M. Glaquette et leurs variantes | 6 |
+| `faucheuse` | Faucheuse, mort, tombes, âmes | Skelénox, Noctunoir, Spiritomb, Tutafeh, Funécire, Brocélôme, Tomberro, Yveltal… et Fauchevalier | 36 |
+| `squelettes` | Squelettes, os, crânes | Osselait, Ossatueur, Malosse, Démolosse, Skelénox, Flâmigator… | 12 |
+| `poupees` | Poupées, marionnettes, masques | Polichombr, Branette, Mimiqui, Balbuto, Magearna, Ogerpon, Ténéfix… | 25 |
+| `fantomes` | Fantômes | type Spectre officiel ou type Spectre de la forme Uneon, plus Chevaliectre et Malvalame | 332 |
+| `yeux` | Yeux isolés ou multiples | Zarbi, Téraclope, Lewsor, Cryptéro, Zéroïd, Yanma… | 18 |
+| `trypophobie` | Trous et alvéoles groupés (trypophobie) | Caratroc, Apireine, Corayon, Prédastérie, Wattapik | 9 |
+| `visqueux` | Visqueux, gluants, informes | Tadmorv, Gloupti, Mucuscule, Nucléos, Métamorph, Miamiasme, Limagma… | 41 |
+| `tentacules` | Tentacules, poulpes, méduses | Tentacool, Octillery, Sepiatroce, Krakos, Zéroïd, Saquedeneu… | 27 |
+| `requins` | Requins et poissons à crocs | Carvanha, Sharpedo, Carchacrok, Hastacuda, Bargantua, Paragruel… | 25 |
+| `rongeurs` | Rongeurs | tous les rongeurs, souris mignonnes comprises (Rattata, Pikachu, Marill, Pachirisu…) | 43 |
+| `chauvessouris` | Chauves-souris | Nosferapti, Nostenfer, Chovsourir, Bruyverne, Scorvol… | 12 |
+| `renards` | Renards | Goupix, Zorua, Feunnec, Goupilou et leurs évolutions | 18 |
+| `sang` | Sang, vampires | liste stricte : vampires (Nosferapti, Nosferalto, Nostenfer) | 3 |
+| `aiguilles` | Aiguilles, dards, piquants | liste stricte : Dardargnan, Qwilfish, Sharqwill, Grindur, Noacier, Wattapik | 7 |
+| `oiseaux` | Oiseaux | groupe d'œufs Vol officiel, sans les chauves-souris | 110 |
+| `chiens` | Chiens et loups | Caninos, Malosse, Ponchien, Lucario, Lougaroc, Grondogue, Tomberro… | 51 |
+
+Règles :
+- Une forme Uneon, Méga, Gigamax, régionale ou sexuée, une nouvelle évolution ou une fusion hérite des phobies de son espèce de base.
+- Les formes de Charbambin de Sinnoh sont classées selon leur nom : Fauchevalier → faucheuse, Étinsecte → insectes, Chevaliectre et Malvalame → fantômes ; les autres (Ragnardent, Feuvalier, Carmadura, Shinobscur, Avalance, Dragardien, Voltecteur) n'en ont aucune.
+- Si une illustration Uneon ajoute un élément phobique (crâne, œil…), le tag s'ajoute à la main dans `src/data/phobias.json`.
+
 <a id="resume-suggestions"></a>
 # Résumé des suggestions et de leur état
 
@@ -2734,7 +2768,7 @@ Toutes les suggestions ont reçu une réponse (S1 à S9 et S15, S17, S23, S31, S
 | [S20](#s20-apps-smartphone) | Applications du Smartphone en modules | §9 | Validée |
 | [S21](#s21-photos) | Barème des photos | §9 | Modifiée : barème modifiable |
 | [S22](#s22-autocompletion) | Auto-complétion sans fuite | §11 | Validée |
-| [S23](#s23-phobies) | Remplacement des Pokémon phobiques | §13 | Modifiée par ta réponse |
+| [S23](#s23-phobies) | Remplacement des Pokémon phobiques | §13, annexe L | Modifiée par ta réponse ; liste validée le 25/12/2026 |
 | [S24](#s24-moderation) | Suivi des suggestions d'amélioration | §13 | Validée |
 | [S25](#s25-creation-personnage) | Création en brouillon et liste de départ en données | §14 | Validée |
 | [S26](#s26-centre-ranger) | Progression au Centre Ranger | §15 | Modifiée |
