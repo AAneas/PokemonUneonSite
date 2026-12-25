@@ -1,4 +1,4 @@
-export type PokedexCategory = "uneon" | "sinnoh" | "custom";
+export type PokedexCategory = "official" | "uneon" | "sinnoh" | "custom";
 
 export interface PokemonHabitat {
   zone: string;
@@ -9,6 +9,17 @@ export interface PokemonHabitat {
     /** Met in a scenario of the game master only: players are not told. */
     scenario?: boolean;
   }>;
+  /**
+   * Where the "Habitat" column and the zone sheet disagree on how the Pokémon is met in this zone ("de nuit"),
+   * what the zone sheet says: written after the place instead of what the column says. Empty: at any time.
+   */
+  conditions?: string[];
+}
+
+/** A picture kept by a MediaWiki site: the address of the original file and its width in pixels. */
+export interface WikiImage {
+  url: string;
+  width: number;
 }
 
 /** One more artwork of a Pokémon, in usual and shiny colours: its other sex ("m", "f") or a special pose. */
@@ -23,6 +34,48 @@ export interface ArtworkVariantImages {
   kind?: "attack" | "hurt" | "transformation";
   /** For an attacking artwork of Métamorph: the key of the appearance it attacks with. */
   of?: string;
+  /** Drawn facing the other way from the usual artwork of the Pokémon: shown flipped. */
+  mirrored?: boolean;
+}
+
+/** The names of a Pokémon in the other languages; null for a name that the sources do not give. */
+export interface PokemonNames {
+  /** In katakana. */
+  ja: string | null;
+  /** The Japanese name as registered in Latin letters: not a transcription of the katakana. */
+  jaRomaji: string | null;
+  de: string | null;
+  ko: string | null;
+  it: string | null;
+  es: string | null;
+  pt: string | null;
+  /** Cantonese. */
+  zhYue: string | null;
+  /** Mandarin; "traditional / simplified" when they differ. */
+  zhCmn: string | null;
+}
+
+/**
+ * What a species is in the official games. For a Pokémon of Uneon or Sinnoh, the data of the official Pokémon
+ * that bears its national number: only the game master reads them.
+ */
+export interface SpeciesData {
+  /** The official Pokémon these data are those of. */
+  officialId: string;
+  officialName: string;
+  /** Centimetres; null when the official games have no such form (a Mega Evolution of Uneon only). */
+  heightCm: number | null;
+  /** A Gigantamax Pokémon is at least that tall. */
+  heightIsMinimum: boolean;
+  /** Grams; null as for the height, and for a Gigantamax Pokémon. */
+  massG: number | null;
+  eggGroups: string[];
+  /** The share of females, from 0 to 1; null for a Pokémon without sex, undefined when unknown. */
+  femaleRatio?: number | null;
+  captureRate: number | null;
+  /** Legendary or Mythical Pokémon, or Ultra Beast. */
+  legendary: boolean;
+  names: PokemonNames;
 }
 
 export interface PokemonEntry {
@@ -33,6 +86,8 @@ export interface PokemonEntry {
   nameEn: string | null;
   types: string[];
   ability: string | null;
+  /** Official Pokémon: the talent that few of them have. */
+  hiddenAbility?: string | null;
   starterAbility: string | null;
   evolution: string | null;
   movement: string | null;
@@ -52,6 +107,9 @@ export interface PokemonEntry {
     alternateDrive: string | null;
     shinyAlternateDrive: string | null;
     variants?: ArtworkVariantImages[];
+    /** Official Pokémon: the artwork kept by Poképédia, with its width in pixels. */
+    wiki?: WikiImage | null;
+    shinyWiki?: WikiImage | null;
   };
   /**
    * Where the artwork comes from, as [letter, address] pairs: "n" usual, "*" shiny, "m" male, "f" female,
@@ -59,4 +117,15 @@ export interface PokemonEntry {
    */
   sources?: string[][];
   sourceRow: number;
+  /** Official Pokémon: its page on Poképédia, where its name leads. */
+  page?: string;
+  /** The emoji that stands for the Pokémon (src/data/emojis.json). */
+  emoji?: string;
+  /** Height, mass, egg groups… of the species in the official games (see src/data/pokemonData.ts). */
+  species?: SpeciesData;
+  /**
+   * True when the main artwork faces right, as first noted (src/data/directions.json); undefined when nobody
+   * looked yet. Game masters correct it on the site: see src/artworkDirections.ts.
+   */
+  facesRight?: boolean;
 }

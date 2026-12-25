@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import pokemonData from "../data/pokedex.json";
-import { PokemonArtwork } from "./PokemonArtwork";
+import { hasArtworkVariant, PokemonArtwork } from "./PokemonArtwork";
 import type { PokemonEntry } from "../types/pokemon";
 
 const pokedex = pokemonData as PokemonEntry[];
@@ -52,6 +52,21 @@ describe("PokemonArtwork", () => {
     // Failures belong to Bulbizarre's URLs: the next Pokémon still loads from Drive.
     rerender(<PokemonArtwork pokemon={carapuce!} />);
     expect(screen.getByRole("img", { name: "Carapuce" }).getAttribute("src")).toContain(driveFileId(carapuce!));
+  });
+
+  it("flips the artworks drawn facing the other way, and only those", () => {
+    const metamorph = pokedex.find((pokemon) => pokemon.id === "U132")!;
+    // Métamorph looking like Mega Rayquaza attacks towards the right; its other artworks look to the left.
+    expect(metamorph.images.variants?.filter((variant) => variant.mirrored).map((variant) => variant.key)).toEqual(["t384a"]);
+
+    const { rerender } = render(<PokemonArtwork pokemon={metamorph} variant="pose:t384a" />);
+    expect(screen.getByRole("img")).toHaveClass("mirrored");
+    rerender(<PokemonArtwork pokemon={metamorph} variant="shinyPose:t384a" />);
+    expect(screen.getByRole("img")).toHaveClass("mirrored");
+    rerender(<PokemonArtwork pokemon={metamorph} variant="pose:t384" />);
+    expect(screen.getByRole("img")).not.toHaveClass("mirrored");
+    rerender(<PokemonArtwork pokemon={metamorph} />);
+    expect(screen.getByRole("img")).not.toHaveClass("mirrored");
   });
 });
 
@@ -229,5 +244,96 @@ describe("PokemonArtwork in a long list (lazy)", () => {
     vi.unstubAllGlobals();
     render(<PokemonArtwork pokemon={bulbizarre} lazy />);
     expect(screen.getByRole("img", { name: "Bulbizarre" }).getAttribute("src")).toContain(driveFileId(bulbizarre));
+  });
+});
+
+describe("PokemonArtwork of an official Pokémon", () => {
+  const bulbizarre = pokedex.find((pokemon) => pokemon.nameFr === "Bulbizarre")!;
+  const original = "https://www.pokepedia.fr/images/8/8e/Flamiaou-SL.png";
+  const reduced = (width: number) => `https://www.pokepedia.fr/images/thumb/8/8e/Flamiaou-SL.png/${width}px-Flamiaou-SL.png`;
+  const shiny = "https://www.pokepedia.fr/images/8/86/Sprite_0725_chromatique_HOME.png";
+  /** Its pictures are kept by Poképédia: an artwork 1635 pixels wide, and a sprite of 512 pixels for the shiny one. */
+  const flamiaou: PokemonEntry = {
+    ...bulbizarre,
+    id: "0725",
+    category: "official",
+    nameFr: "Flamiaou",
+    images: {
+      localFile: null, shinyLocalFile: null, alternateLocalFile: null, shinyAlternateLocalFile: null,
+      drive: null, shinyDrive: null, alternateDrive: null, shinyAlternateDrive: null,
+      wiki: { url: original, width: 1635 },
+      shinyWiki: { url: shiny, width: 512 },
+    },
+  };
+  const image = () => screen.getByRole("img", { name: "Flamiaou" });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("asks Poképédia for a reduced image, then for the one it always has, then for the original", () => {
+    render(<PokemonArtwork pokemon={flamiaou} thumbnail />);
+    // 40 px wide in a list: 120 px is the smallest reduced image that stays sharp on a high-density screen.
+    expect(image()).toHaveAttribute("src", reduced(120));
+    // Poképédia only keeps the reduced images its own pages show: some Pokémon have none of 120 px, all have 250 px.
+    fireEvent.error(image());
+    expect(image()).toHaveAttribute("src", reduced(250));
+    fireEvent.error(image());
+    expect(image()).toHaveAttribute("src", original);
+    fireEvent.error(image());
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("matches the reduced image to the width of the artwork, and asks for 500 px in a sheet", () => {
+    const { rerender } = render(<PokemonArtwork pokemon={flamiaou} thumbnail={60} />);
+    expect(image()).toHaveAttribute("src", reduced(120));
+    rerender(<PokemonArtwork pokemon={flamiaou} thumbnail={96} />);
+    expect(image()).toHaveAttribute("src", reduced(250));
+    rerender(<PokemonArtwork pokemon={flamiaou} thumbnail={160} />);
+    expect(image()).toHaveAttribute("src", reduced(500));
+
+    // Not a thumbnail: the artwork of the sheet, never the original of several megabytes at first.
+    rerender(<PokemonArtwork pokemon={flamiaou} />);
+    expect(image()).toHaveAttribute("src", reduced(500));
+    fireEvent.error(image());
+    expect(image()).toHaveAttribute("src", original);
+  });
+
+  it("uses as it is a picture hardly wider than what is shown", () => {
+    const { rerender } = render(<PokemonArtwork pokemon={flamiaou} variant="shiny" />);
+    expect(image()).toHaveAttribute("src", shiny);
+    fireEvent.error(image());
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+
+    // An artwork 700 pixels wide in a sheet: no reduced image of 500 pixels is worth asking for.
+    const small = { ...flamiaou, images: { ...flamiaou.images, wiki: { url: original, width: 700 } } };
+    rerender(<PokemonArtwork pokemon={small} />);
+    expect(image()).toHaveAttribute("src", original);
+    rerender(<PokemonArtwork pokemon={small} thumbnail />);
+    expect(image()).toHaveAttribute("src", reduced(120));
+  });
+
+  it("does not ask to read the pixels of a picture of Poképédia, which does not allow it, unlike Google", () => {
+    const readPixels = vi.spyOn(HTMLCanvasElement.prototype, "getContext");
+    const { rerender } = render(<PokemonArtwork pokemon={flamiaou} thumbnail />);
+    expect(image()).not.toHaveAttribute("crossorigin");
+    expect(image()).toHaveAttribute("referrerpolicy", "no-referrer");
+    // Loaded: the reduced image stays, whatever its corners are.
+    fireEvent.load(image());
+    expect(readPixels).not.toHaveBeenCalled();
+    expect(image()).toHaveAttribute("src", reduced(120));
+
+    rerender(<PokemonArtwork pokemon={bulbizarre} thumbnail />);
+    expect(screen.getByRole("img", { name: "Bulbizarre" })).toHaveAttribute("crossorigin", "anonymous");
+  });
+
+  it("tells which artworks an official Pokémon has", () => {
+    expect(hasArtworkVariant(flamiaou, "normal")).toBe(true);
+    expect(hasArtworkVariant(flamiaou, "shiny")).toBe(true);
+    expect(hasArtworkVariant(flamiaou, "alternate")).toBe(false);
+    expect(hasArtworkVariant(flamiaou, "shinyAlternate")).toBe(false);
+    expect(hasArtworkVariant({ ...flamiaou, images: { ...flamiaou.images, shinyWiki: null } }, "shiny")).toBe(false);
+    // A Pokémon of the workbook has no picture of Poképédia: nothing changes for it.
+    expect(hasArtworkVariant(bulbizarre, "normal")).toBe(true);
   });
 });

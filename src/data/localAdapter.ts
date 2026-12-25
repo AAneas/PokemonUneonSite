@@ -6,6 +6,8 @@ const TABLES_KEY = "capture-styler.tables";
 const MEMBERSHIPS_KEY = "capture-styler.memberships";
 const SESSION_KEY = "capture-styler.session";
 const CHANNEL_NAME = "capture-styler";
+/** Where this browser keeps the direction of the artworks that a game master turned round. */
+export const ARTWORK_DIRECTIONS_KEY = "capture-styler.artwork-directions";
 
 /** Where the settings of one user are kept in this browser. */
 export function userSettingsKey(userId: string): string {
@@ -21,6 +23,21 @@ export function writeLocalUserSettings(userId: string, settings: UserSettings): 
     localStorage.setItem(userSettingsKey(userId), JSON.stringify(settings));
   } catch {
     // Storage full or refused: the settings still apply until the page is closed.
+  }
+}
+
+/** Identifier of a Pokémon → true when its artwork faces right. What has another form is left out. */
+export function readLocalArtworkDirections(): Record<string, boolean> {
+  const stored = read<unknown>(ARTWORK_DIRECTIONS_KEY, null);
+  if (!stored || typeof stored !== "object") return {};
+  return Object.fromEntries(Object.entries(stored).filter((entry): entry is [string, boolean] => typeof entry[1] === "boolean"));
+}
+
+export function writeLocalArtworkDirections(directions: Record<string, boolean>): void {
+  try {
+    localStorage.setItem(ARTWORK_DIRECTIONS_KEY, JSON.stringify(directions));
+  } catch {
+    // Storage full or refused: the directions still apply until the page is closed.
   }
 }
 
@@ -177,6 +194,15 @@ export class LocalAdapter implements GameAdapter {
 
   async saveUserSettings(userId: string, settings: UserSettings): Promise<void> {
     writeLocalUserSettings(userId, settings);
+  }
+
+  async loadArtworkDirections(): Promise<Record<string, boolean>> {
+    return readLocalArtworkDirections();
+  }
+
+  async saveArtworkDirection(pokemonId: string, facesRight: boolean): Promise<void> {
+    // Read again before writing: another tab may have turned other artworks meanwhile.
+    write(ARTWORK_DIRECTIONS_KEY, { ...readLocalArtworkDirections(), [pokemonId]: facesRight });
   }
 
   subscribe(callback: () => void): () => void {

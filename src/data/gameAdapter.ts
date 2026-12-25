@@ -14,4 +14,10 @@ export interface GameAdapter {
   /** The settings and captured Pokémon of a user; null when nothing was saved yet. */
   loadUserSettings(userId: string): Promise<UserSettings | null>;
   saveUserSettings(userId: string, settings: UserSettings): Promise<void>;
+  /**
+   * The artworks that a game master turned round, for everyone: identifier of the Pokémon → true when its
+   * main artwork faces right. The others are as src/data/directions.json says.
+   */
+  loadArtworkDirections(): Promise<Record<string, boolean>>;
+  saveArtworkDirection(pokemonId: string, facesRight: boolean): Promise<void>;
 }

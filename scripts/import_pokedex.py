@@ -2,6 +2,7 @@ import argparse
 import copy
 import json
 import re
+import sys
 import unicodedata
 import zipfile
 from functools import lru_cache
@@ -143,6 +144,35 @@ def source_habitat_encounters(workbook, area_rows):
     return encounters
 
 
+def condition_kind(method):
+    return {"De jour": "day", "De nuit": "night", "Dans l'eau": "water"}.get(method)
+
+
+def sheet_agrees(methods, encounters, kinds):
+    """Whether the conditions written in the Habitat column ("De nuit") match the rows of the zone sheet."""
+    known = [encounter for encounter in encounters if encounter["methods"]]
+    if not known:
+        return True
+    has = lambda method: any(method in encounter["methods"] for encounter in known)  # noqa: E731
+    if "day" in kinds and "De nuit" in methods and (not has("De nuit") or has("De jour")):
+        return False
+    if "day" in kinds and "De jour" in methods and (not has("De jour") or has("De nuit")):
+        return False
+    return not ("water" in kinds and "Dans l'eau" in methods and not has("Dans l'eau"))
+
+
+def sheet_conditions(encounters):
+    """The conditions written after a place, read from the rows of its zone sheet: ["dans l'eau", "de nuit"]."""
+    known = [encounter["methods"] for encounter in encounters if encounter["methods"]]
+    timed = lambda methods: "De jour" in methods or "De nuit" in methods  # noqa: E731
+    day = any("De jour" in methods or not timed(methods) for methods in known)
+    night = any("De nuit" in methods or not timed(methods) for methods in known)
+    conditions = ["dans l'eau"] if known and all("Dans l'eau" in methods for methods in known) else []
+    if day != night:
+        conditions.append("de jour" if day else "de nuit")
+    return conditions
+
+
 def add_habitat_encounters(records, workbook):
     reference = next(
         (sheet for sheet in workbook.worksheets if normalized(sheet.title) == "rencontres"),
@@ -163,19 +193,38 @@ def add_habitat_encounters(records, workbook):
     zones = [zone for zone, _ in area_rows]
     aliases = {"Mont Struosité": ("Mont Strueux",)}
     source_encounters = source_habitat_encounters(workbook, area_rows)
+    # The kinds of condition that each zone sheet writes: "Dans l'eau" rows, day and night rows.
+    sheet_kinds = {zone: set() for zone in zones}
+    for by_zone in source_encounters.values():
+        for zone, encounters in by_zone.items():
+            for encounter in encounters:
+                sheet_kinds[zone].update(condition_kind(method) for method in encounter["methods"])
+    for kinds in sheet_kinds.values():
+        # Day and night are only told apart by a sheet that has both.
+        if not {"day", "night"} <= kinds:
+            kinds.difference_update({"day", "night"})
     for record in records:
         raw_occurrences = raw_habitat_encounters(record.get("habitat"), zones, aliases)
-        known_zones = source_encounters.get(normalized(record["nameFr"]), {})
+        # The zone sheets are those of Uneon: a Pokémon of Sinnoh bearing the name of one of Uneon is not met there.
+        known_zones = {} if record["category"] == "sinnoh" else source_encounters.get(normalized(record["nameFr"]), {})
         grouped = {}
 
+        contradicted = set()
         for occurrence in raw_occurrences:
             zone = occurrence["zone"]
-            if occurrence["fallback"] and zone in known_zones:
-                continue
-            grouped.setdefault(zone, []).append({
-                key: occurrence[key]
-                for key in ("methods", "postGame", "scenario", "casino")
-            })
+            kept = {key: occurrence[key] for key in ("methods", "postGame", "scenario", "casino")}
+            if zone in known_zones and not occurrence["casino"]:
+                # The zone sheet tells how the Pokémon is met there: when the column disagrees, the sheet is right.
+                # The column only adds what the sheet does not say: a condition that the sheet never writes (an
+                # unfinished sheet), after the end of the game, in a scenario.
+                if not sheet_agrees(occurrence["methods"], known_zones[zone], sheet_kinds[zone]):
+                    contradicted.add(zone)
+                kept["methods"] = [
+                    method for method in occurrence["methods"] if condition_kind(method) not in sheet_kinds[zone]
+                ]
+                if not kept["methods"] and not occurrence["postGame"] and not occurrence["scenario"]:
+                    continue
+            grouped.setdefault(zone, []).append(kept)
 
         for zone, occurrences in known_zones.items():
             grouped.setdefault(zone, []).extend(occurrences)
@@ -205,6 +254,8 @@ def add_habitat_encounters(records, workbook):
                 ordered_habitats.append({
                     "zone": zone,
                     "encounters": list(unique.values()),
+                    # What the site writes after the place instead of what the column says.
+                    **({"conditions": sheet_conditions(known_zones[zone])} if zone in contradicted else {}),
                 })
         record["habitats"] = ordered_habitats
 
@@ -353,6 +404,17 @@ METAMORPH_ROW = "132"
 # "132+047.2-Métamorph-Parasect…": Métamorph looking like another Pokémon.
 METAMORPH_APPEARANCE = re.compile(r"^132\+\d")
 ATTACKING_SUFFIX = " attaquant"
+# Drive files of special artworks drawn facing the other way from the usual artwork of the Pokémon: the site
+# shows them flipped. Métamorph looking like Mega Rayquaza, attacking, and its shiny version.
+MIRRORED_ARTWORKS = {"1ghlxT96mPubNz1-9rPpVyMx0ONMVsoAW", "1ZDkdcAH5Er2ejkbaeBfZnnqGztP6zs41"}
+
+
+def mark_mirrored_artworks(records):
+    for record in records:
+        for variant in record["images"].get("variants", []):
+            files = {drive_url(variant.get("drive")), drive_url(variant.get("shinyDrive"))}
+            if any(url and url.endswith(f"id={file_id}") for url in files for file_id in MIRRORED_ARTWORKS):
+                variant["mirrored"] = True
 
 
 def artwork_variants(normal, shiny, source_id):
@@ -752,9 +814,14 @@ def main():
             missing_ids.append(row_number)
             continue
 
+        if " : " in name_fr or len(name_fr) > 60:
+            print(f"Attention, ligne {row_number} : le nom « {name_fr[:60]}… » ressemble à une liste d'habitats "
+                  "(texte de la colonne M collé dans la colonne E ?).", file=sys.stderr)
         name_en = clean(sheet.cell(row_number, 6).value)
         source_id = stringify_id(sheet.cell(row_number, 1).value)
-        category = "sinnoh" if "sinnoh" in (name_fr + " " + (name_en or "")).lower() else "uneon"
+        # "S66": the workbook writes the Pokémon of Sinnoh with an S, which the identifier keeps once.
+        sinnoh_id = re.match(r"S(?=[\dMG])", source_id or "") is not None
+        category = "sinnoh" if sinnoh_id or "sinnoh" in (name_fr + " " + (name_en or "")).lower() else "uneon"
         if category == "sinnoh":
             name_fr = re.sub(r"(?i)\s+de Sinnoh$", "", name_fr).strip()
             name_en = re.sub(r"(?i)\s+\(Sinnoh\)$", "", name_en or "").strip() or None
@@ -786,7 +853,7 @@ def main():
             local_image_count += 1
 
         record = {
-            "id": ("S" if category == "sinnoh" else "U") + source_id,
+            "id": source_id if sinnoh_id else ("S" if category == "sinnoh" else "U") + source_id,
             "sourceId": source_id,
             "category": category,
             "nameFr": name_fr,
@@ -835,6 +902,7 @@ def main():
             record["id"] = f"{record['id']}-{suffix or record['sourceRow']}"
     records = expand_special_forms(records, files, sheet)
     share_mega_gigantamax_artwork(records)
+    mark_mirrored_artworks(records)
     infer_form_english_names(records)
     add_habitat_encounters(records, workbook)
 

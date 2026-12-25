@@ -86,6 +86,36 @@ describe("imported special Pokémon forms", () => {
     ]);
   });
 
+  it("keeps the S of the Pokémon of Sinnoh once in their identifier, as the workbook writes it", () => {
+    const sinnoh = pokedex.filter((entry) => entry.category === "sinnoh");
+    expect(sinnoh.every((entry) => /^S(?!S)/.test(entry.id))).toBe(true);
+    expect(pokedex.find((entry) => entry.id === "S66")).toMatchObject({ sourceId: "S66", nameFr: "Machoc" });
+    expect(pokedex.find((entry) => entry.id === "SM248")).toMatchObject({ category: "sinnoh", nameFr: "Méga-Tyranocif" });
+    expect(pokedex.find((entry) => entry.id === "S937G")).toMatchObject({ category: "sinnoh", nameFr: "Avalance" });
+  });
+
+  it("writes the condition of the zone sheet where the Habitat column disagrees with it, and only there", () => {
+    const conditionsOf = (id: string, zone: string) =>
+      pokedex.find((entry) => entry.id === id)?.habitats.find((habitat) => habitat.zone === zone)?.conditions;
+    // Corrected in the workbook since: the column and the sheets agree everywhere.
+    expect(conditionsOf("U938", "Métropole Igone")).toBeUndefined();
+    expect(conditionsOf("U475C", "Métropole Igone")).toBeUndefined();
+    // In the water by the column, at night in the grass by the sheet: the column no longer adds the water.
+    expect(pokedex.find((entry) => entry.id === "U938")?.habitats.find((habitat) => habitat.zone === "Métropole Igone")
+      ?.encounters.some((encounter) => encounter.methods.includes("Dans l'eau"))).toBe(false);
+    // The sheet of Commune Hiver has no rows in the water: the column says what it does not.
+    expect(conditionsOf("U393", "Commune Hiver")).toBeUndefined();
+    expect(pokedex.find((entry) => entry.id === "U393")?.habitats.find((habitat) => habitat.zone === "Commune Hiver")
+      ?.encounters.some((encounter) => encounter.methods.includes("Dans l'eau"))).toBe(true);
+    expect(pokedex.filter((entry) => entry.habitats.some((habitat) => habitat.conditions)).map((entry) => entry.id)).toEqual([]);
+  });
+
+  it("meets the Pokémon of Sinnoh in none of the zone sheets of Uneon, even those named as one of Uneon", () => {
+    for (const entry of pokedex.filter((pokemon) => pokemon.category === "sinnoh")) {
+      expect(entry.habitats.map((habitat) => habitat.zone), entry.id).toEqual(["Sinnoh"]);
+    }
+  });
+
   it("uses the supplied Ectoplasma artwork and the transparent local Giratina form", () => {
     const icyEctoplasma = pokedex.find((entry) => entry.id === "U94G");
     expect(icyEctoplasma?.images.shinyDrive).toContain("1VF5MRhlKdKXGRwUnhckcl5fag7rfL_Z9");

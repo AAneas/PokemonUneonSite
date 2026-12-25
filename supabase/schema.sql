@@ -85,3 +85,38 @@ create policy "Users can insert their own settings"
 create policy "Users can update their own settings"
   on public.user_settings for update to authenticated using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- Sens de l'illustration principale des Pokémon qu'un meneur a retournée dans le Pokédex : vrai quand elle
+-- regarde vers la droite. La valeur vaut pour tout le monde ; les Pokémon absents de la table gardent le sens
+-- relevé dans src/data/directions.json. À exécuter une fois dans l'éditeur SQL de Supabase ; sans cette table,
+-- le site garde ces corrections dans le navigateur seulement.
+create table if not exists public.pokemon_artwork_directions (
+  pokemon_id text primary key,
+  faces_right boolean not null,
+  updated_by uuid references public.profiles(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.pokemon_artwork_directions enable row level security;
+
+create policy "Artwork directions are readable by authenticated users"
+  on public.pokemon_artwork_directions for select to authenticated using (true);
+
+-- Seul un meneur (rôle « mj » dans au moins une table) peut retourner une illustration.
+create policy "Game masters can insert artwork directions"
+  on public.pokemon_artwork_directions for insert to authenticated
+  with check (exists (
+    select 1 from public.table_memberships m
+    where m.user_id = auth.uid() and m.role = 'mj'
+  ));
+
+create policy "Game masters can update artwork directions"
+  on public.pokemon_artwork_directions for update to authenticated
+  using (exists (
+    select 1 from public.table_memberships m
+    where m.user_id = auth.uid() and m.role = 'mj'
+  ))
+  with check (exists (
+    select 1 from public.table_memberships m
+    where m.user_id = auth.uid() and m.role = 'mj'
+  ));

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { LocalAdapter } from "./localAdapter";
+import { ARTWORK_DIRECTIONS_KEY, LocalAdapter } from "./localAdapter";
 
 beforeEach(() => {
   localStorage.clear();
@@ -57,5 +57,33 @@ describe("LocalAdapter", () => {
 
     await expect(adapter.signIn("PasswordUser", "ancienmot")).rejects.toThrow("incorrect");
     await expect(adapter.signIn("PasswordUser", "nouveaumot")).resolves.toMatchObject({ pseudonyme: "PasswordUser" });
+  });
+
+  it("keeps the artworks that game masters turned round, for every account of the browser", async () => {
+    const adapter = new LocalAdapter();
+    expect(await adapter.loadArtworkDirections()).toEqual({});
+
+    await adapter.saveArtworkDirection("U725", true);
+    await adapter.saveArtworkDirection("0002", false);
+    // Turned back: the last word is kept, the other artworks stay as they were saved.
+    await adapter.saveArtworkDirection("U725", false);
+    expect(await adapter.loadArtworkDirections()).toEqual({ U725: false, "0002": false });
+
+    // The direction of an artwork belongs to the Pokémon, not to an account: anyone signed in here reads it.
+    await adapter.signUp("Meneuse", "motdepasse");
+    expect(await new LocalAdapter().loadArtworkDirections()).toEqual({ U725: false, "0002": false });
+  });
+
+  it("only reads the directions it wrote, and keeps them when it saves another one", async () => {
+    const adapter = new LocalAdapter();
+    localStorage.setItem(ARTWORK_DIRECTIONS_KEY, "ceci n'est pas du JSON");
+    expect(await adapter.loadArtworkDirections()).toEqual({});
+    localStorage.setItem(ARTWORK_DIRECTIONS_KEY, JSON.stringify("droite"));
+    expect(await adapter.loadArtworkDirections()).toEqual({});
+
+    localStorage.setItem(ARTWORK_DIRECTIONS_KEY, JSON.stringify({ U1: true, U2: "droite", U3: 1, U4: null }));
+    expect(await adapter.loadArtworkDirections()).toEqual({ U1: true });
+    await adapter.saveArtworkDirection("U5", false);
+    expect(JSON.parse(localStorage.getItem(ARTWORK_DIRECTIONS_KEY)!)).toEqual({ U1: true, U5: false });
   });
 });

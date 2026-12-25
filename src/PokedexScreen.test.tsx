@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PokedexScreen from "./PokedexScreen";
+import { startArtworkDirections } from "./artworkDirections";
+import officials from "./data/officiels.json";
+import { pokedex } from "./data/pokemonData";
 import { DEFAULT_SITE_COLOR } from "./palette";
 import { setSiteColor, setTheme } from "./theme";
 import { endUserSession, setSpoilers, startUserSession } from "./userData";
@@ -39,6 +42,21 @@ const habitatsOf = (container: HTMLElement, name: string) => {
   fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${name} ·`) }));
   return habitatTexts(container);
 };
+/** Opens the sheet of a Pokémon of the tab shown, found by its French name. */
+const openSheet = (name: string) => {
+  search(name);
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${name} ·`) }));
+};
+/** What the sheet says of the species in the official games: each line by its label, with ordinary spaces. */
+const speciesFacts = (container: HTMLElement) => Object.fromEntries(
+  [...container.querySelectorAll(".pokemon-species > dl > div")].map((line) => [
+    line.querySelector("dt")!.textContent,
+    line.querySelector("dd")!.textContent!.replace(/\u00a0/g, " "),
+  ]),
+);
+/** The button of the sheet that tells which way the artwork faces, and turns it round. */
+const directionButton = (container: HTMLElement) =>
+  within(container.querySelector<HTMLElement>(".artwork-toggles")!).queryByRole("button", { name: /^Sens de l’illustration/ });
 /** Settings kept in memory, as the adapter of the site keeps them for each account. */
 function fakeStore(initial: Record<string, UserSettings> = {}) {
   const saved = { ...initial };
@@ -50,13 +68,15 @@ function fakeStore(initial: Record<string, UserSettings> = {}) {
 }
 
 describe("PokedexScreen", () => {
-  afterEach(() => {
+  afterEach(async () => {
     vi.unstubAllGlobals();
     // Theme, colour, artwork size, spoiler mode and captures are kept from one visit to the next: start each test afresh.
     setTheme("light");
     setSiteColor(DEFAULT_SITE_COLOR);
     localStorage.clear();
     endUserSession();
+    // So are the artworks that a game master turned round.
+    await startArtworkDirections({ loadArtworkDirections: async () => ({}), saveArtworkDirection: async () => undefined });
   });
 
   it("defers the images of the list until its rows are near, in every habitat, but not the image of the sheet", () => {
@@ -129,9 +149,9 @@ describe("PokedexScreen", () => {
     expect(page).toHaveClass("fits-window");
     expect(page).not.toHaveClass("shows-sheet");
 
-    // The official tab has the same lists, with a notice where its Pokémon will be.
-    fireEvent.click(tabs().getByRole("button", { name: "Pokémon officiels" }));
-    expect(results().getByText(/ne figurent pas dans le classeur importé/)).toBeInTheDocument();
+    // The official tab has the same lists: the page fits the window until one of its sheets is open.
+    fireEvent.click(tabs().getByRole("button", { name: /^Pokémon officiels/ }));
+    expect(habitatPokemonRow("Flamiaou")).toBeInTheDocument();
     expect(page).toHaveClass("fits-window");
     expect(page).not.toHaveClass("shows-sheet");
   });
@@ -231,19 +251,28 @@ describe("PokedexScreen", () => {
     expect(listTitle()).toHaveTextContent(/Plaine Conscience$/);
     expect(resultCount()).toHaveTextContent(/^119 Pokémon$/);
 
-    // Sinnoh: its own region, and the places of Uneon where its Pokémon are met too. It opens on all of them.
+    // Sinnoh: its own places, the only ones where its Pokémon are met, and which Uneon has not. It opens on all of them.
+    expect(zoneNames()).not.toContain("Colonnes Lance");
+    expect(zoneNames()).not.toContain("Monde distorsion");
     fireEvent.click(tabs().getByRole("button", { name: /^Sinnoh/ }));
-    expect(zoneNames()).toEqual(["Tous", "Regroupement Chantier", "Mine de rien", "Métropole Igone", "Commune Hiver", "Sinnoh", "Colonnes Lance"]);
+    expect(zoneNames()).toEqual(["Tous", "Colonnes Lance", "Monde distorsion"]);
     expect(zoneButtons()[0]).toHaveAccessibleName(/Tous 38 Pokémon$/);
     expect(zoneButtons()[0]).toHaveAttribute("aria-pressed", "true");
     expect(listTitle()).toHaveTextContent(/Tous$/);
-    selectHabitat("Mine de rien");
-    expect(resultCount()).toHaveTextContent(/^2 Pokémon$/);
+    // Its places list whoever is met there: the Pokémon of Sinnoh, and Dialga fatigué or Créhelf of Uneon.
+    selectHabitat("Colonnes Lance");
+    expect(resultCount()).toHaveTextContent(/^38 Pokémon$/);
+    expect(habitatPokemonRow("Machoc")).toBeInTheDocument();
+    expect(habitatPokemonRow("Dialga fatigué")).toBeInTheDocument();
+    selectHabitat("Monde distorsion");
+    expect(resultCount()).toHaveTextContent(/^41 Pokémon$/);
+    expect(habitatPokemonRow("Créhelf")).toBeInTheDocument();
+    selectHabitat("Colonnes Lance");
 
-    // Official and custom Pokémon have no habitat yet: "Tous" alone.
-    fireEvent.click(tabs().getByRole("button", { name: "Pokémon officiels" }));
+    // Official and custom Pokémon have no habitat: "Tous" alone.
+    fireEvent.click(tabs().getByRole("button", { name: /^Pokémon officiels/ }));
     expect(zoneNames()).toEqual(["Tous"]);
-    expect(zoneButtons()[0]).toHaveAccessibleName(/Tous 0 Pokémon$/);
+    expect(zoneButtons()[0]).toHaveAccessibleName(new RegExp(`Tous ${officials.length} Pokémon$`));
     fireEvent.click(tabs().getByRole("button", { name: /^Pokémon personnalisés/ }));
     expect(zoneNames()).toEqual(["Tous"]);
     expect(resultCount()).toHaveTextContent(/^2 Pokémon$/);
@@ -254,8 +283,8 @@ describe("PokedexScreen", () => {
     expect(resultCount()).toHaveTextContent(/^119 Pokémon$/);
     expect(habitatPokemonRow("Roucool")).toBeInTheDocument();
     fireEvent.click(tabs().getByRole("button", { name: /^Sinnoh/ }));
-    expect(listTitle()).toHaveTextContent(/Mine de rien$/);
-    expect(resultCount()).toHaveTextContent(/^2 Pokémon$/);
+    expect(listTitle()).toHaveTextContent(/Colonnes Lance$/);
+    expect(resultCount()).toHaveTextContent(/^38 Pokémon$/);
   }, 20000);
 
   it("folds the list of habitats away with its arrow, and remembers it", () => {
@@ -294,22 +323,193 @@ describe("PokedexScreen", () => {
     expect(localStorage.getItem("pokemon-uneon:habitats-folded")).toBeNull();
   });
 
-  it("shows the Sinnoh subset and official-data notice only to a master", () => {
+  it("shows the Sinnoh subset only to a master, and the official Pokémon to everyone", () => {
     const playerView = render(<PokedexScreen onBack={vi.fn()} />);
     expect(tabs().queryByRole("button", { name: /^Sinnoh/ })).not.toBeInTheDocument();
+    fireEvent.click(tabs().getByRole("button", { name: /^Pokémon officiels/ }));
+    expect(habitatPokemonRow("Flamiaou")).toBeInTheDocument();
     playerView.unmount();
 
     render(<PokedexScreen onBack={vi.fn()} isMaster />);
     fireEvent.click(tabs().getByRole("button", { name: /^Sinnoh/ }));
     expect(resultCount()).toHaveTextContent(/^38 Pokémon$/);
     expect(screen.queryByText("Carmadura de Sinnoh")).not.toBeInTheDocument();
-    fireEvent.click(tabs().getByRole("button", { name: "Pokémon officiels" }));
-    expect(screen.getByText(/ne figurent pas dans le classeur importé/)).toBeInTheDocument();
+    fireEvent.click(tabs().getByRole("button", { name: /^Pokémon officiels/ }));
+    expect(resultCount()).toHaveTextContent(new RegExp(`^${officials.length} Pokémon$`));
 
     const labels = tabs().getAllByRole("button").map((button) => button.textContent ?? "");
     expect(labels.findIndex((label) => label.startsWith("Pokémon officiels")))
       .toBeLessThan(labels.findIndex((label) => label.startsWith("Pokémon personnalisés")));
   });
+
+  it("lists the official Pokémon with their national number, for players too, and finds them by it", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    fireEvent.click(tabs().getByRole("button", { name: /^Pokémon officiels/ }));
+    expect(searchBox()).toHaveAttribute("placeholder", "Nom français, anglais ou numéro");
+    // The number of an official Pokémon is no secret, unlike the identifiers of the workbook.
+    expect(container.querySelector(".pokedex-list-panel .pokemon-list-name")?.textContent).toBe("Bulbizarre · Bulbasaur · 0001");
+    // Regional forms are listed with their species; Mega and Gigantamax ones wait for the spoiler mode.
+    expect(habitatPokemonRow("Caninos de Hisui")).toBeInTheDocument();
+    expect(habitatPokemonRow("Méga-Florizarre")).not.toBeInTheDocument();
+    fireEvent.click(spoilerButton());
+    expect(habitatPokemonRow("Méga-Florizarre")).toBeInTheDocument();
+    expect(resultCount()).toHaveTextContent(new RegExp(`^${officials.length} Pokémon$`));
+
+    search("0725");
+    expect(listedNames(container)).toEqual(["Flamiaou"]);
+    search("litten");
+    expect(listedNames(container)).toEqual(["Flamiaou"]);
+    search("0157");
+    expect(listedNames(container)).toEqual(["Typhlosion", "Typhlosion de Hisui"]);
+  });
+
+  it("opens the sheet of an official Pokémon: its page on Poképédia, emoji, talents and characteristics", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    fireEvent.click(tabs().getByRole("button", { name: /^Pokémon officiels/ }));
+    openSheet("Flamiaou");
+    const sheet = within(container.querySelector<HTMLElement>(".pokedex-detail")!);
+
+    expect(container.querySelector(".pokedex-detail .eyebrow")).toHaveTextContent(/^Pokémon officiel · 0725$/);
+    // The emoji is decoration: the heading is called by the name alone, which leads to the page of the Pokémon.
+    const heading = sheet.getByRole("heading", { level: 2, name: "Flamiaou" });
+    expect(heading.querySelector(".pokemon-emoji")).toHaveTextContent("🐅");
+    expect(heading.querySelector(".pokemon-emoji")).toHaveAttribute("aria-hidden", "true");
+    const link = within(heading).getByRole("link", { name: "Flamiaou" });
+    expect(link).toHaveAttribute("href", "https://www.pokepedia.fr/Flamiaou");
+    expect(link).toHaveAttribute("title", "Voir sa page sur Poképédia");
+    expect(sheet.getByText("Talent :").parentElement).toHaveTextContent("Talent : Brasier · Talent caché : Intimidation");
+    expect(sheet.getByText("Évolution :").parentElement).toHaveTextContent("Évolution : Nv17 → Matoufeu");
+    expect(sheet.getByText("Information :").parentElement).toHaveTextContent(/^Information : Il se renferme sur lui-même/);
+
+    // What the species is in the games is told to everyone.
+    expect(sheet.getByRole("heading", { name: "Caractéristiques" })).toBeInTheDocument();
+    expect(container.querySelector(".pokemon-species-source")).not.toBeInTheDocument();
+    expect(speciesFacts(container)).toEqual({
+      Taille: "40 cm",
+      Masse: "4,3 kg",
+      "Groupe d’Œuf": "Terrestre",
+      "Ratio Sexe": "♂️ 87,5 % · ♀️ 12,5 %",
+      "Taux de capture": "45",
+      Légendaire: "non",
+    });
+    expect(sheet.getByLabelText("87,5 % de mâles, 12,5 % de femelles")).toBeInTheDocument();
+    expect(container.querySelector(".pokemon-species summary")).toHaveTextContent("Noms dans les autres langues");
+    const names = [...container.querySelectorAll(".pokemon-species details dl > div")]
+      .map((line) => `${line.querySelector("dt")!.textContent} : ${line.querySelector("dd")!.textContent}`);
+    expect(names).toEqual([
+      "Allemand : Flamiau",
+      "Japonais : ニャビー (Nyabby)",
+      "Coréen : 냐오불",
+      "Italien : Litten",
+      "Espagnol : Litten",
+      "Portugais : Litten",
+      "Chinois cantonais : 火斑喵",
+      "Chinois mandarin : 火斑喵",
+    ]);
+    // Its statistics and the direction of its artwork are for the game master.
+    expect(sheet.queryByRole("heading", { name: "Statistiques de base" })).not.toBeInTheDocument();
+    expect(directionButton(container)).not.toBeInTheDocument();
+
+    // Its pictures are those of Poképédia: a reduced artwork, and the sprite of Pokémon HOME for the shiny one.
+    expect(sheetImage(container)).toBe("https://www.pokepedia.fr/images/thumb/8/8e/Flamiaou-SL.png/500px-Flamiaou-SL.png");
+    fireEvent.click(sheet.getByRole("button", { name: "Version chromatique" }));
+    expect(sheetImage(container)).toBe("https://www.pokepedia.fr/images/8/86/Sprite_0725_chromatique_HOME.png");
+
+    // A Gigantamax form has no known mass, and the games only tell the least it is tall.
+    fireEvent.click(spoilerButton());
+    openSheet("Pyrobut Gigamax");
+    expect(container.querySelector(".pokedex-detail .eyebrow")).toHaveTextContent(/^Pokémon officiel · G0815$/);
+    expect(speciesFacts(container)).toMatchObject({ Taille: "plus de 27 m", "Groupes d’Œuf": "Terrestre, Humanoïde" });
+    expect(speciesFacts(container)).not.toHaveProperty("Masse");
+  });
+
+  it("tells a game master what the species of a Pokémon of the workbook is in the official games", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    const source = () => container.querySelector(".pokemon-species-source")?.textContent;
+
+    openSheet("Flamiaou");
+    expect(within(container.querySelector<HTMLElement>(".pokemon-species")!).getByRole("heading", { name: "Espèce officielle" })).toBeInTheDocument();
+    expect(source()).toBe("D’après Flamiaou (0725), dans les jeux officiels.");
+    expect(speciesFacts(container)).toEqual({
+      Taille: "40 cm",
+      Masse: "4,3 kg",
+      "Groupe d’Œuf": "Terrestre",
+      "Ratio Sexe": "♂️ 87,5 % · ♀️ 12,5 %",
+      "Taux de capture": "45",
+      Légendaire: "non",
+    });
+    // The name of a Pokémon of Uneon still leads to where its artwork comes from, not to Poképédia.
+    expect(container.querySelector(".pokedex-detail h2 a")?.getAttribute("href") ?? "").not.toContain("pokepedia");
+
+    // A Mega Evolution is as tall and heavy as the official one; a male or a female, as its species.
+    openSheet("Méga-Florizarre");
+    expect(source()).toBe("D’après Florizarre (0003), dans les jeux officiels.");
+    expect(speciesFacts(container)).toMatchObject({ Taille: "2,4 m", Masse: "155,5 kg", "Groupes d’Œuf": "Monstrueux, Végétal" });
+    openSheet("Caninos mâle");
+    expect(speciesFacts(container)).toMatchObject({ Taille: "70 cm", Masse: "19 kg", "Taux de capture": "190" });
+    // The official games have no Gigantamax Arcanin: nothing tells how tall this one is.
+    openSheet("Arcanin mâle Gigamax");
+    expect(source()).toBe("D’après Arcanin (0059), dans les jeux officiels.");
+    expect(Object.keys(speciesFacts(container))).toEqual(["Groupe d’Œuf", "Ratio Sexe", "Taux de capture", "Légendaire"]);
+
+    // Attaqui evolves from Mimiqui in Uneon alone: no official species.
+    openSheet("Attaqui");
+    expect(container.querySelector(".pokedex-detail .pokemon-emoji")).toHaveTextContent("🎭");
+    expect(container.querySelector(".pokemon-species")).not.toBeInTheDocument();
+
+    // Players are not told: the Pokémon of Uneon are theirs to discover.
+    fireEvent.click(header().getByLabelText("Passer en vue Joueur"));
+    openSheet("Flamiaou");
+    expect(container.querySelector(".pokedex-detail .pokemon-emoji")).toHaveTextContent("🐈");
+    expect(container.querySelector(".pokemon-species")).not.toBeInTheDocument();
+  }, 20000);
+
+  it("lets a game master turn the artwork of a Pokémon round, which is saved at once", async () => {
+    const saved: Array<[string, boolean]> = [];
+    await startArtworkDirections({
+      // A game master found that Herbizarre, noted as facing right, faces left.
+      loadArtworkDirections: async () => ({ U2: false }),
+      saveArtworkDirection: async (pokemonId, facesRight) => { saved.push([pokemonId, facesRight]); },
+    });
+    const { container } = render(<PokedexScreen onBack={vi.fn()} isMaster />);
+
+    // As noted by eye, in src/data/directions.json.
+    openSheet("Flamiaou");
+    expect(directionButton(container)).toHaveAccessibleName("Sens de l’illustration : vers la gauche. Inverser");
+    expect(directionButton(container)).toHaveTextContent("⬅️");
+    expect(directionButton(container)).not.toHaveClass("unchecked");
+    fireEvent.click(directionButton(container)!);
+    expect(directionButton(container)).toHaveAccessibleName("Sens de l’illustration : vers la droite. Inverser");
+    expect(directionButton(container)).toHaveTextContent("➡️");
+    expect(saved).toEqual([["U725", true]]);
+    fireEvent.click(directionButton(container)!);
+    expect(directionButton(container)).toHaveAccessibleName("Sens de l’illustration : vers la gauche. Inverser");
+    expect(saved).toEqual([["U725", true], ["U725", false]]);
+
+    // What a game master saved comes before what was noted.
+    expect(pokedex.find((pokemon) => pokemon.id === "U2")?.facesRight).toBe(true);
+    openSheet("Herbizarre");
+    expect(directionButton(container)).toHaveAccessibleName("Sens de l’illustration : vers la gauche. Inverser");
+
+    // Nobody looked at this one yet: it is taken to face left, and marked as unchecked until a game master says.
+    const unseen = pokedex.find((pokemon) => /^U\d+$/.test(pokemon.id) && pokemon.facesRight === undefined)!;
+    search(unseen.id);
+    fireEvent.click(results().getByRole("button", { name: new RegExp(` · ${unseen.id}$`) }));
+    expect(directionButton(container)).toHaveAccessibleName("Sens de l’illustration : vers la gauche (non vérifié). Inverser");
+    expect(directionButton(container)).toHaveClass("unchecked");
+    fireEvent.click(directionButton(container)!);
+    expect(directionButton(container)).toHaveAccessibleName("Sens de l’illustration : vers la droite. Inverser");
+    expect(directionButton(container)).not.toHaveClass("unchecked");
+    expect(saved.at(-1)).toEqual([unseen.id, true]);
+
+    // An official Pokémon has its direction too; a player does not see the button.
+    fireEvent.click(tabs().getByRole("button", { name: /^Pokémon officiels/ }));
+    openSheet("Typhlosion de Hisui");
+    expect(directionButton(container)).toHaveAccessibleName("Sens de l’illustration : vers la droite. Inverser");
+    fireEvent.click(header().getByLabelText("Passer en vue Joueur"));
+    openSheet("Typhlosion de Hisui");
+    expect(directionButton(container)).not.toBeInTheDocument();
+  }, 20000);
 
   it("shortens embedded Route and Ville habitat labels for players", () => {
     render(<PokedexScreen onBack={vi.fn()} />);
@@ -500,7 +700,8 @@ describe("PokedexScreen", () => {
   it("lists the places of the Habitat column that have no sheet of their own, for masters only", () => {
     render(<PokedexScreen onBack={vi.fn()} isMaster />);
     fireEvent.click(header().getByLabelText("Passer en vue Joueur"));
-    const masterZones = { "Colonnes Lance": 4, "Échanges Crystal": 1161, "Repère φ2": 635, Casino: 144, "Hameau de Lait": 910 };
+    // Latios and Latias roam the Hameau de Lait too.
+    const masterZones = { "Échanges Crystal": 1161, "Repère φ2": 635, Casino: 144, "Hameau de Lait": 912 };
     for (const zone of Object.keys(masterZones)) {
       expect(habitatList().queryByRole("button", { name: new RegExp(zone) })).not.toBeInTheDocument();
     }
@@ -517,13 +718,14 @@ describe("PokedexScreen", () => {
     expect(habitatPokemonRow("Bulbizarre")).toHaveTextContent("Bulbizarre · Bulbasaur · U1 · 6 badges");
     selectHabitat("Casino");
     expect(habitatPokemonRow("Salamèche")).toHaveTextContent("Métropole Igone");
-    selectHabitat("Colonnes Lance");
-    expect(resultCount()).toHaveTextContent(/^4 Pokémon$/);
-    expect(habitatPokemonRow("Dialga fatigué")).toBeInTheDocument();
+    selectHabitat("Hameau de Lait");
+    search("Latios");
+    expect(habitatPokemonRow("Latios")).toHaveTextContent("Parcourt Uneon");
+    search("");
 
     // A place of the game master is not listed in the player view: the whole region again.
     fireEvent.click(header().getByLabelText("Passer en vue Joueur"));
-    expect(habitatList().queryByRole("button", { name: /Colonnes Lance/ })).not.toBeInTheDocument();
+    expect(habitatList().queryByRole("button", { name: /Casino/ })).not.toBeInTheDocument();
     expect(listTitle()).toHaveTextContent(/Tous$/);
     expect(zoneButtons()[0]).toHaveAttribute("aria-pressed", "true");
   });
@@ -878,27 +1080,27 @@ describe("PokedexScreen", () => {
       "Grande ville : Métropole Igone (de nuit)",
       "Route 4 : Ligne Ifuge (de nuit)",
       "Ville arène ténèbres : Cité Les Viseurs (de jour)",
-      "Ville que l'on crée : Hameau De Lait - Zone Électrique : Salle d'arcade",
-      "Empruntable Nv 1 : Repère Team des Teams : Repère φ2 (Phi-deux)",
+      // Listed as the habitats beside the Pokémon are: the trades, the lair, then the town built.
       "Échange avec Crystal si 2 badges",
+      "Empruntable Nv 1 : Repère Team des Teams : Repère φ2 (Phi-deux)",
+      "Ville que l'on crée : Hameau De Lait - Zone Électrique : Salle d'arcade",
     ]);
 
     fireEvent.click(header().getByLabelText("Passer en vue Joueur"));
     expect(habitatTexts(container)).toEqual(["Métropole Igone (de nuit)", "Ligne Ifuge (de nuit)", "Cité Les Viseurs (de jour)"]);
     expect(habitatsOf(container, "Stari")).toEqual(["Regroupement Chantier (de nuit)", "Val Sahérienne (de nuit)"]);
-    // The same place twice: on land, then in the water with the places listed after "Dans l'eau : ".
+    // The same place twice, on land and in the water: side by side, in the order of the list of habitats.
     expect(habitatsOf(container, "Ptitard")).toEqual([
-      "Bourgade Âge-Lointain", "Marais Veur",
       "Bourg Saint Fines-Herbes (dans l'eau)", "Plaine Conscience (dans l'eau)", "Coin Plante-au-feu (dans l'eau)",
-      "Côte Eau (dans l'eau)", "Bourgade Âge-Lointain (dans l'eau)", "Marais Veur (dans l'eau)",
+      "Côte Eau (dans l'eau)", "Bourgade Âge-Lointain", "Bourgade Âge-Lointain (dans l'eau)", "Marais Veur", "Marais Veur (dans l'eau)",
     ]);
     // A condition cut by a comma: "Dans l'eau, de nuit : Route 5 : Canal Terre".
-    expect(habitatsOf(container, "Sharpedo")).toEqual(["Épave Enture (dans l'eau)", "Canal Terre (dans l'eau, de nuit)"]);
+    expect(habitatsOf(container, "Sharpedo")).toEqual(["Canal Terre (dans l'eau, de nuit)", "Épave Enture (dans l'eau)"]);
     // "Casino de Métropole Igone", kept for the game master, neither takes the condition nor ends it.
     expect(habitatsOf(container, "Tarsal Yin")).toEqual(["Métropole Igone (de jour)", "Bourgade Âge-Lointain (de jour)"]);
     // The other conditions of the column are written the same way.
     expect(habitatsOf(container, "Fouinette")).toEqual([
-      "Pente Nue", "Bourg Saint Fines-Herbes (en hiver)", "Plaine Conscience (en hiver)", "Coin Plante-au-feu (en hiver)",
+      "Bourg Saint Fines-Herbes (en hiver)", "Plaine Conscience (en hiver)", "Coin Plante-au-feu (en hiver)", "Pente Nue",
     ]);
     expect(habitatsOf(container, "Amonita")).toEqual(["Regroupement Chantier (à faire revivre)"]);
     expect(habitatsOf(container, "Rayquaza")).toEqual(["Val Sahérienne (unique)", "Désert aux ions (unique)"]);
@@ -920,11 +1122,83 @@ describe("PokedexScreen", () => {
     }
   }, 20000);
 
+  it("lists the habitats of the sheet in the order of the list of habitats beside the Pokémon", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    const order = zoneNames().slice(1);
+    const special: Array<[RegExp, string]> = [[/Casino/, "Casino"], [/Hameau De Lait/, "Hameau de Lait"], [/Repère φ2/, "Repère φ2"], [/Crystal/, "Échanges Crystal"]];
+    const rank = (line: string) => {
+      const zone = special.find(([pattern]) => pattern.test(line))?.[1]
+        ?? order.find((name) => line.toLowerCase().includes(name.toLowerCase()));
+      return zone ? order.indexOf(zone) : order.length;
+    };
+    // The column writes Plaine Conscience after Marais Veur and Côte Eau for Mystherbe, among others.
+    for (const name of ["Têtampoule", "Mystherbe", "Caninos mâle", "Tiplouf", "Ptitard", "Salamèche"]) {
+      const ranks = habitatsOf(container, name).map(rank);
+      expect(ranks, name).toEqual([...ranks].sort((a, b) => a - b));
+    }
+    // "Casino de Métropole Igone" comes with the Casino, after the places of the region.
+    const salameche = habitatsOf(container, "Salamèche");
+    expect(salameche.findIndex((line) => /Casino/.test(line))).toBeGreaterThan(salameche.findIndex((line) => /Crystal/.test(line)));
+  });
+
   it("says that Latios and Latias roam Uneon", () => {
     const { container } = render(<PokedexScreen onBack={vi.fn()} />);
     expect(habitatsOf(container, "Latios")).toEqual(["Parcourt Uneon"]);
     expect(habitatsOf(container, "Latias")).toEqual(["Parcourt Uneon"]);
   });
+
+  it("counts Latios and Latias in every habitat of Uneon, up to the Hameau Diable", () => {
+    render(<PokedexScreen onBack={vi.fn()} />);
+    const roamed = [
+      "Bourg Saint Fines-Herbes", "Plaine Conscience", "Coin Plante-au-feu", "Forêt Alizé", "Regroupement Chantier",
+      "Mine de rien", "Métropole Igone", "Ligne Ifuge", "Volcan Fer", "Côte Eau", "Canal Terre", "Épave Enture",
+      "Val Sahérienne", "Désert aux ions", "Bourgade Âge-Lointain", "Marais Veur", "Cité Les Viseurs", "Pente Nue",
+      "Commune Hiver", "Mont Struosité", "Cimetière Rance", "Hameau Diable",
+    ];
+    search("Latios");
+    const found = zoneButtons().slice(1).filter((button) => !button.classList.contains("without-pokemon"));
+    expect(found.map((button) => button.querySelector(".habitat-name")!.textContent!.replace(/^\S+ /, ""))).toEqual(roamed);
+    found.forEach((button) => expect(button).toHaveAccessibleName(/ 1 Pokémon$/));
+
+    // Where no zone sheet lists them, the row says that they roam the region; elsewhere, how the sheet meets them.
+    search("");
+    selectHabitat("Hameau Diable");
+    search("Lati");
+    expect(listedNames(document.body)).toEqual(expect.arrayContaining(["Latias", "Latios"]));
+    expect(habitatPokemonRow("Latios")).toHaveTextContent("Parcourt Uneon");
+    search("");
+    selectHabitat("Plaine Conscience");
+    search("Latios");
+    expect(habitatPokemonRow("Latios")).not.toHaveTextContent("Parcourt Uneon");
+  });
+
+  it("lists the Colonnes Lance just before the Monde distorsion, among the places of Sinnoh only", () => {
+    render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    expect(zoneNames()).not.toContain("Colonnes Lance");
+    fireEvent.click(tabs().getByRole("button", { name: /^Sinnoh/ }));
+    expect(zoneNames()).toEqual(["Tous", "Colonnes Lance", "Monde distorsion"]);
+  });
+
+  it("takes the condition of the zone sheet where the Habitat column says otherwise", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    // "De nuit : Grande ville : Métropole Igone, Dans l'eau : Route 1 : Plaine Conscience, …", as the sheet of
+    // Métropole Igone says since the workbook was corrected.
+    const tetampoule = habitatsOf(container, "Têtampoule");
+    expect(tetampoule).toContain("Route 1 : Plaine Conscience (dans l'eau)");
+    expect(tetampoule).toContain("Grande ville : Métropole Igone (de nuit)");
+    // Where both agree, the column is written as it is.
+    expect(habitatsOf(container, "Gallame Yin")[0]).toBe("Grande ville : Métropole Igone (de jour)");
+    expect(habitatsOf(container, "Mogpeko de nuit")[0]).toBe("Ville arène ténèbres : Cité Les Viseurs (de nuit)");
+    // The sheet of Commune Hiver has no rows in the water nor at night yet: what the column says stays.
+    expect(habitatsOf(container, "Tiplouf")).toContain("Ville arène glace : Commune hiver (dans l'eau)");
+
+    // The rows of the habitat agree with the sheet.
+    search("");
+    selectHabitat("Métropole Igone");
+    search("Têtampoule");
+    expect(habitatPokemonRow("Têtampoule")).toHaveTextContent("Hautes Herbes, Visible, De nuit");
+    expect(habitatPokemonRow("Têtampoule")).not.toHaveTextContent("Dans l'eau");
+  }, 20000);
 
   it("gives each talent its own link, after the sign of its sex, and leaves the question mark out of the address", () => {
     const { container } = render(<PokedexScreen onBack={vi.fn()} />);

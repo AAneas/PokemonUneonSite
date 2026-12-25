@@ -1,7 +1,10 @@
 import { createClient, type SupabaseClient, type RealtimeChannel } from "@supabase/supabase-js";
 import type { AppUser, Table, TableMembership, UserSettings } from "../types";
 import type { GameAdapter } from "./gameAdapter";
-import { readLocalUserSettings, writeLocalUserSettings } from "./localAdapter";
+import { readLocalArtworkDirections, readLocalUserSettings, writeLocalArtworkDirections, writeLocalUserSettings } from "./localAdapter";
+
+/** The server answers a thousand rows at most at a time. */
+const PAGE_SIZE = 1000;
 
 function normalizePseudonyme(value: string): string {
   return value
@@ -184,6 +187,39 @@ export class SupabaseAdapter implements GameAdapter {
     const { error } = await this.client
       .from("user_settings")
       .upsert({ user_id: userId, data: settings, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    if (error) throw error;
+  }
+
+  /**
+   * The direction of the artworks is the same for everyone (table `pokemon_artwork_directions`, see
+   * supabase/schema.sql). This browser keeps a copy, used when the table cannot be reached, for instance
+   * before its script was run.
+   */
+  async loadArtworkDirections(): Promise<Record<string, boolean>> {
+    const directions: Record<string, boolean> = {};
+    for (let from = 0; ; from += PAGE_SIZE) {
+      const { data, error } = await this.client
+        .from("pokemon_artwork_directions")
+        .select("pokemon_id,faces_right")
+        .order("pokemon_id")
+        .range(from, from + PAGE_SIZE - 1);
+      if (error) return readLocalArtworkDirections();
+      for (const row of data ?? []) directions[row.pokemon_id as string] = row.faces_right as boolean;
+      if ((data ?? []).length < PAGE_SIZE) break;
+    }
+    writeLocalArtworkDirections(directions);
+    return directions;
+  }
+
+  async saveArtworkDirection(pokemonId: string, facesRight: boolean): Promise<void> {
+    writeLocalArtworkDirections({ ...readLocalArtworkDirections(), [pokemonId]: facesRight });
+    const { data } = await this.client.auth.getSession();
+    const { error } = await this.client
+      .from("pokemon_artwork_directions")
+      .upsert(
+        { pokemon_id: pokemonId, faces_right: facesRight, updated_by: data.session?.user.id ?? null, updated_at: new Date().toISOString() },
+        { onConflict: "pokemon_id" },
+      );
     if (error) throw error;
   }
 

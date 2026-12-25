@@ -1,6 +1,7 @@
 import { FormEvent, lazy, Suspense, useEffect, useState } from "react";
 import { LocalAdapter } from "./data/localAdapter";
 import { SupabaseAdapter } from "./data/supabaseAdapter";
+import { startArtworkDirections } from "./artworkDirections";
 import { SiteControls } from "./components/SiteControls";
 import type { GameAdapter } from "./data/gameAdapter";
 import { log, useLogsOpen, withLogging } from "./logger";
@@ -22,6 +23,7 @@ const adapter: GameAdapter = withLogging<GameAdapter>(
     changePassword: "Changement de mot de passe",
     createTable: "Création d'une table",
     joinTable: "Arrivée dans une table",
+    saveArtworkDirection: "Enregistrement du sens d'une illustration",
   },
 );
 
@@ -144,6 +146,8 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
       if (currentUser) {
         // The colour, theme and captured Pokémon of this account.
         void startUserSession(adapter, currentUser.id);
+        // The artworks that game masters turned round in the Pokédex.
+        void startArtworkDirections(adapter);
         await refresh(currentUser);
       }
     });

@@ -53,13 +53,17 @@ try{if(localStorage.getItem("pokemon-uneon:theme")==="dark")document.documentEle
 :root{--abyss:#fffafa;--deep:#fff1f1;--mid:#dcbcbe;--foam:#35272a;--coral:#ff6b57;--veil:rgba(255,250,250,.97)}
 :root.theme-dark{--abyss:#03101c;--deep:#0a2c47;--mid:#14597a;--foam:#d4ecf5;--veil:rgba(3,16,28,.97)}
 /* Interrupteur du thème, comme sur le reste du site : le bouton rond glisse du soleil, en haut, à la lune, en bas. */
-#theme{position:absolute;top:12px;right:12px;z-index:11;display:grid;grid-template-rows:1fr 1fr;place-items:center;width:30px;height:78px;padding:3px 0;border-radius:15px;font-size:14px;line-height:1}
-#theme::before{content:"";position:absolute;top:8px;left:50%;width:24px;height:24px;margin-left:-12px;border:1px solid var(--mid);border-radius:50%;background:var(--abyss);box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s ease}
-#theme[aria-checked="true"]::before{transform:translateY(35px)}
-#theme span{position:relative;transition:opacity .2s,filter .2s}
+#theme{position:absolute;top:12px;right:12px;z-index:11;display:grid;grid-template-rows:1fr 1fr;place-items:center;width:30px;height:78px;padding:0;border-radius:15px;font-size:14px;line-height:1}
+#theme::before{content:"";position:absolute;top:7px;left:50%;width:24px;height:24px;margin-left:-12px;border:1px solid var(--mid);border-radius:50%;background:var(--abyss);box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s ease}
+#theme[aria-checked="true"]::before{transform:translateY(38px)}
+#theme span{position:relative;display:block;line-height:1;transition:opacity .2s,filter .2s}
 /* Le thème en cours garde ses couleurs ; l'autre s'efface. */
 #theme[aria-checked="false"] .moon,#theme[aria-checked="true"] .sun{opacity:.45;filter:grayscale(1)}
 @media (prefers-reduced-motion:reduce){#theme::before,#theme span{transition:none}}
+/* Retour à la page « Mes tables » : en haut à gauche, au-dessus du choix du rôle comme de la partie. */
+#back{position:relative;z-index:11;align-self:flex-start;display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:var(--foam);border:1px solid var(--mid);border-radius:8px;padding:6px 12px;font-size:15px;text-decoration:none}
+#back:hover{border-color:var(--foam)}
+#back:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
 *{box-sizing:border-box}
 body{margin:0;background:var(--abyss);color:var(--foam);font:16px/1.5 "Trebuchet MS",Verdana,sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px}
 #bar{display:flex;flex-direction:column;gap:10px;align-items:center;width:100%;max-width:1100px;font-size:15px}
@@ -96,6 +100,7 @@ body[data-role="joueur"] #again{display:none}
 </style>
 </head>
 <body>
+<a id="back" href="./"><span aria-hidden="true">⬅️</span> Mes tables</a>
 <button id="theme" type="button" role="switch" aria-label="Thème sombre"><span class="sun" aria-hidden="true">🔅</span><span class="moon" aria-hidden="true">🌛</span></button>
 <script>
 (function(){
@@ -150,6 +155,12 @@ body[data-role="joueur"] #again{display:none}
   <canvas id="cv" aria-label="Zone de pêche : ciel et terre en haut, eau en dessous"></canvas>
   <button id="again" hidden>Relancer la pêche</button>
 </div>
+<script>
+// Quitter une salle en cours la ferme pour le meneur, et en fait sortir le joueur : on le demande d'abord.
+document.getElementById("back").addEventListener("click",function(event){
+  if(document.getElementById("room").textContent&&!confirm("Quitter la pêche ? La salle en cours sera fermée pour vous."))event.preventDefault();
+});
+</script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const TYPES=[["Normal","#a8a77a"],["Feu","#ee8130"],["Eau","#6390f0"],["Plante","#7ac74c"],["Électrique","#f7d02c"],["Glace","#96d9d6"],["Combat","#c22e28"],["Poison","#a33ea1"],["Sol","#e2bf65"],["Vol","#a98ff3"],["Psy","#f95587"],["Insecte","#a6b91a"],["Roche","#b6a136"],["Spectre","#735797"],["Dragon","#6f35fc"],["Ténèbres","#705746"],["Acier","#b7b7ce"],["Fée","#d685ad"]];

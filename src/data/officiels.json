@@ -1,0 +1,1750 @@
+[
+ {
+  "id": "0001",
+  "national": 1,
+  "form": null,
+  "nameFr": "Bulbizarre",
+  "nameEn": "Bulbasaur",
+  "names": {
+   "ja": "フシギダネ",
+   "jaRomaji": "Fushigidane",
+   "de": "Bisasam",
+   "ko": "이상해씨",
+   "it": "Bulbasaur",
+   "es": "Bulbasaur",
+   "pt": "Bulbasaur",
+   "zhYue": "妙蛙種子",
+   "zhCmn": "妙蛙種子 / 妙蛙种子"
+  },
+  "types": [
+   "Plante",
+   "Poison"
+  ],
+  "abilities": [
+   "Engrais"
+  ],
+  "hiddenAbility": "Chlorophylle",
+  "evolution": "Nv16 → Herbizarre",
+  "description": "Au début de sa vie, il se nourrit des nutriments accumulés dans la graine sur son dos. Cela lui permet de grandir.",
+  "baseStats": [
+   45,
+   49,
+   49,
+   65,
+   65,
+   45
+  ],
+  "heightCm": 70,
+  "massG": 6900,
+  "eggGroups": [
+   "Monstrueux",
+   "Végétal"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Bulbizarre",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/e/ef/Bulbizarre-RFVF.png",
+   "width": 774
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/6/6d/Sprite_0001_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0002",
+  "national": 2,
+  "form": null,
+  "nameFr": "Herbizarre",
+  "nameEn": "Ivysaur",
+  "names": {
+   "ja": "フシギソウ",
+   "jaRomaji": "Fushigisou",
+   "de": "Bisaknosp",
+   "ko": "이상해풀",
+   "it": "Ivysaur",
+   "es": "Ivysaur",
+   "pt": "Ivysaur",
+   "zhYue": "妙蛙草",
+   "zhCmn": "妙蛙草"
+  },
+  "types": [
+   "Plante",
+   "Poison"
+  ],
+  "abilities": [
+   "Engrais"
+  ],
+  "hiddenAbility": "Chlorophylle",
+  "evolution": "Nv32 → Florizarre",
+  "description": "Plus il s'expose au soleil, plus il emmagasine d'énergie, ce qui permet au bourgeon sur son dos de se développer.",
+  "baseStats": [
+   60,
+   62,
+   63,
+   80,
+   80,
+   60
+  ],
+  "heightCm": 100,
+  "massG": 13000,
+  "eggGroups": [
+   "Monstrueux",
+   "Végétal"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Herbizarre",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/4/44/Herbizarre-RFVF.png",
+   "width": 828
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/f/f5/Sprite_0002_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0003",
+  "national": 3,
+  "form": null,
+  "nameFr": "Florizarre",
+  "nameEn": "Venusaur",
+  "names": {
+   "ja": "フシギバナ",
+   "jaRomaji": "Fushigibana",
+   "de": "Bisaflor",
+   "ko": "이상해꽃",
+   "it": "Venusaur",
+   "es": "Venusaur",
+   "pt": "Venusaur",
+   "zhYue": "妙蛙花",
+   "zhCmn": "妙蛙花"
+  },
+  "types": [
+   "Plante",
+   "Poison"
+  ],
+  "abilities": [
+   "Engrais"
+  ],
+  "hiddenAbility": "Chlorophylle",
+  "evolution": null,
+  "description": "Ce Pokémon est capable de transformer la lumière du soleil en énergie. Il est donc encore plus fort en été.",
+  "baseStats": [
+   80,
+   82,
+   83,
+   100,
+   100,
+   80
+  ],
+  "heightCm": 200,
+  "massG": 100000,
+  "eggGroups": [
+   "Monstrueux",
+   "Végétal"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Florizarre",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/4/42/Florizarre-RFVF.png",
+   "width": 1280
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/3/3d/Sprite_0003_%E2%99%82_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "M0003",
+  "national": 3,
+  "form": "Méga",
+  "nameFr": "Méga-Florizarre",
+  "nameEn": "Mega Venusaur",
+  "names": {
+   "ja": "メガ フシギバナ",
+   "jaRomaji": "Mega Fushigibana",
+   "de": "Bisaflor",
+   "ko": "이상해꽃",
+   "it": "Venusaur",
+   "es": "Venusaur",
+   "pt": "Venusaur",
+   "zhYue": "妙蛙花",
+   "zhCmn": "妙蛙花"
+  },
+  "types": [
+   "Plante",
+   "Poison"
+  ],
+  "abilities": [
+   "Isograisse"
+  ],
+  "hiddenAbility": null,
+  "evolution": null,
+  "description": "Ses pattes se sont renforcées pour supporter le poids de sa fleur dorsale, qui s'est épanouie davantage grâce à la Méga-Évolution.",
+  "baseStats": [
+   80,
+   100,
+   123,
+   122,
+   120,
+   80
+  ],
+  "heightCm": 240,
+  "massG": 155500,
+  "eggGroups": [
+   "Monstrueux",
+   "Végétal"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/M%C3%A9ga-Florizarre",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/1/13/M%C3%A9ga-Florizarre-XY.png",
+   "width": 1547
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/9/93/Sprite_0003_M%C3%A9ga_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "G0003",
+  "national": 3,
+  "form": "Gigamax",
+  "nameFr": "Florizarre Gigamax",
+  "nameEn": "Gigantamax Venusaur",
+  "names": {
+   "ja": "フシギバナ(キョダイマックス)",
+   "jaRomaji": "Fushigibana (Kyodaimax)",
+   "de": "Bisaflor",
+   "ko": "이상해꽃",
+   "it": "Venusaur",
+   "es": "Venusaur",
+   "pt": "Venusaur",
+   "zhYue": "妙蛙花",
+   "zhCmn": "妙蛙花"
+  },
+  "types": [
+   "Plante",
+   "Poison"
+  ],
+  "abilities": [
+   "Engrais"
+  ],
+  "hiddenAbility": "Chlorophylle",
+  "evolution": null,
+  "description": "Il se bat en manipulant ses deux énormes lianes, assez puissantes pour détruire sans effort un immeuble de 10 étages.",
+  "baseStats": [
+   80,
+   82,
+   83,
+   100,
+   100,
+   80
+  ],
+  "heightCm": 2400,
+  "massG": null,
+  "eggGroups": [
+   "Monstrueux",
+   "Végétal"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Florizarre_Gigamax",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/2/2e/Florizarre_%28Gigamax%29-EB.png",
+   "width": 2500
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/c/c4/Sprite_0003_Gigamax_chromatique_HOME.png",
+   "width": 512
+  },
+  "heightIsMinimum": true
+ },
+ {
+  "id": "0058",
+  "national": 58,
+  "form": null,
+  "nameFr": "Caninos",
+  "nameEn": "Growlithe",
+  "names": {
+   "ja": "ガーディ",
+   "jaRomaji": "Gardie",
+   "de": "Fukano",
+   "ko": "가디",
+   "it": "Growlithe",
+   "es": "Growlithe",
+   "pt": "Growlithe",
+   "zhYue": "卡蒂狗",
+   "zhCmn": "卡蒂狗"
+  },
+  "types": [
+   "Feu"
+  ],
+  "abilities": [
+   "Intimidation",
+   "Torche"
+  ],
+  "hiddenAbility": "Cœur Noble",
+  "evolution": "Pierre Feu → Arcanin",
+  "description": "Courageux et fidèle, il se dresse vaillamment devant ses ennemis même s'ils sont plus puissants que lui.",
+  "baseStats": [
+   55,
+   70,
+   45,
+   70,
+   50,
+   60
+  ],
+  "heightCm": 70,
+  "massG": 19000,
+  "eggGroups": [
+   "Terrestre"
+  ],
+  "femaleRatio": 0.25,
+  "captureRate": 190,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Caninos",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/e/e2/Caninos-RFVF.png",
+   "width": 998
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/0/07/Sprite_0058_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0058H",
+  "national": 58,
+  "form": "Hisui",
+  "nameFr": "Caninos de Hisui",
+  "nameEn": "Hisuian Growlithe",
+  "names": {
+   "ja": "ヒスイのガーディ",
+   "jaRomaji": "Hisui no Gardie",
+   "de": "Fukano",
+   "ko": "가디",
+   "it": "Growlithe",
+   "es": "Growlithe",
+   "pt": "Growlithe",
+   "zhYue": "卡蒂狗",
+   "zhCmn": "卡蒂狗"
+  },
+  "types": [
+   "Feu",
+   "Roche"
+  ],
+  "abilities": [
+   "Intimidation",
+   "Torche"
+  ],
+  "hiddenAbility": "Tête de Roc",
+  "evolution": "Pierre Feu → Arcanin de Hisui",
+  "description": "Ils patrouillent sur leur territoire en duo. Je pense que les roches magmatiques qui constituent en partie leur toison sont liées à l'activité volcanique.",
+  "baseStats": [
+   60,
+   75,
+   45,
+   65,
+   60,
+   55
+  ],
+  "heightCm": 80,
+  "massG": 22700,
+  "eggGroups": [
+   "Terrestre"
+  ],
+  "femaleRatio": 0.25,
+  "captureRate": 190,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Caninos_de_Hisui",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/8/81/Caninos_de_Hisui-LPA.png",
+   "width": 2490
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/6/66/Sprite_0058_Hisui_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0059",
+  "national": 59,
+  "form": null,
+  "nameFr": "Arcanin",
+  "nameEn": "Arcanine",
+  "names": {
+   "ja": "ウインディ",
+   "jaRomaji": "Windie",
+   "de": "Arkani",
+   "ko": "윈디",
+   "it": "Arcanine",
+   "es": "Arcanine",
+   "pt": "Arcanine",
+   "zhYue": "風速狗",
+   "zhCmn": "風速狗 / 风速狗"
+  },
+  "types": [
+   "Feu"
+  ],
+  "abilities": [
+   "Intimidation",
+   "Torche"
+  ],
+  "hiddenAbility": "Cœur Noble",
+  "evolution": null,
+  "description": "Une vieille estampe montre que les êtres humains étaient fascinés par ses mouvements lorsqu'il courait dans les champs.",
+  "baseStats": [
+   90,
+   110,
+   80,
+   100,
+   80,
+   95
+  ],
+  "heightCm": 190,
+  "massG": 155000,
+  "eggGroups": [
+   "Terrestre"
+  ],
+  "femaleRatio": 0.25,
+  "captureRate": 75,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Arcanin",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/7/7e/Arcanin-RFVF.png",
+   "width": 1798
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/0/0e/Sprite_0059_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0059H",
+  "national": 59,
+  "form": "Hisui",
+  "nameFr": "Arcanin de Hisui",
+  "nameEn": "Hisuian Arcanine",
+  "names": {
+   "ja": "ヒスイのウインディ",
+   "jaRomaji": "Hisui no Windie",
+   "de": "Arkani",
+   "ko": "윈디",
+   "it": "Arcanine",
+   "es": "Arcanine",
+   "pt": "Arcanine",
+   "zhYue": "風速狗",
+   "zhCmn": "風速狗 / 风速狗"
+  },
+  "types": [
+   "Feu",
+   "Roche"
+  ],
+  "abilities": [
+   "Intimidation",
+   "Torche"
+  ],
+  "hiddenAbility": "Tête de Roc",
+  "evolution": null,
+  "description": "Il inflige des morsures grâce à ses canines enveloppées de flammes ardentes. Malgré sa grande taille, il est très agile : il semble danser autour de ses ennemis déconcertés.",
+  "baseStats": [
+   95,
+   115,
+   80,
+   95,
+   80,
+   90
+  ],
+  "heightCm": 200,
+  "massG": 168000,
+  "eggGroups": [
+   "Terrestre"
+  ],
+  "femaleRatio": 0.25,
+  "captureRate": 75,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Arcanin_de_Hisui",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/3/39/Arcanin_de_Hisui-LPA.png",
+   "width": 546
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/1/1d/Sprite_0059_Hisui_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0125",
+  "national": 125,
+  "form": null,
+  "nameFr": "Élektek",
+  "nameEn": "Electabuzz",
+  "names": {
+   "ja": "エレブー",
+   "jaRomaji": "Eleboo",
+   "de": "Elektek",
+   "ko": "에레브",
+   "it": "Electabuzz",
+   "es": "Electabuzz",
+   "pt": "Electabuzz",
+   "zhYue": "電擊獸",
+   "zhCmn": "電擊獸 / 电击兽"
+  },
+  "types": [
+   "Électrique"
+  ],
+  "abilities": [
+   "Statik"
+  ],
+  "hiddenAbility": "Esprit Vital",
+  "evolution": "Échange en tenant Électriseur → Élekable",
+  "description": "Son corps libère constamment de l'électricité, si bien que les personnes qui s'approchent de lui voient leurs cheveux se dresser sur leur tête.",
+  "baseStats": [
+   65,
+   83,
+   57,
+   95,
+   85,
+   105
+  ],
+  "heightCm": 110,
+  "massG": 30000,
+  "eggGroups": [
+   "Humanoïde"
+  ],
+  "femaleRatio": 0.25,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/%C3%89lektek",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/1/18/%C3%89lektek-RFVF.png",
+   "width": 2023
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/0/07/Sprite_0125_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0155",
+  "national": 155,
+  "form": null,
+  "nameFr": "Héricendre",
+  "nameEn": "Cyndaquil",
+  "names": {
+   "ja": "ヒノアラシ",
+   "jaRomaji": "Hinoarashi",
+   "de": "Feurigel",
+   "ko": "브케인",
+   "it": "Cyndaquil",
+   "es": "Cyndaquil",
+   "pt": "Cyndaquil",
+   "zhYue": "火球鼠",
+   "zhCmn": "火球鼠"
+  },
+  "types": [
+   "Feu"
+  ],
+  "abilities": [
+   "Brasier"
+  ],
+  "hiddenAbility": "Torche",
+  "evolution": "Nv14 → Feurisson",
+  "description": "Il se tient toujours courbé. Des flammes jaillissent de son dos quand il est surpris ou en colère.",
+  "baseStats": [
+   39,
+   52,
+   43,
+   60,
+   50,
+   65
+  ],
+  "heightCm": 50,
+  "massG": 7900,
+  "eggGroups": [
+   "Terrestre"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/H%C3%A9ricendre",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/a/ac/H%C3%A9ricendre-HGSS.png",
+   "width": 1280
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/7/78/Sprite_0155_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0156",
+  "national": 156,
+  "form": null,
+  "nameFr": "Feurisson",
+  "nameEn": "Quilava",
+  "names": {
+   "ja": "マグマラシ",
+   "jaRomaji": "Magmarashi",
+   "de": "Igelavar",
+   "ko": "마그케인",
+   "it": "Quilava",
+   "es": "Quilava",
+   "pt": "Quilava",
+   "zhYue": "火岩鼠",
+   "zhCmn": "火岩鼠"
+  },
+  "types": [
+   "Feu"
+  ],
+  "abilities": [
+   "Brasier"
+  ],
+  "hiddenAbility": "Torche",
+  "evolution": "Nv36 → Typhlosion ; Nv36 à Hisui → Typhlosion de Hisui",
+  "description": "Avant chaque combat, il tourne le dos à l'adversaire pour lui montrer ses flammes dans toute leur splendeur.",
+  "baseStats": [
+   58,
+   64,
+   58,
+   80,
+   65,
+   80
+  ],
+  "heightCm": 90,
+  "massG": 19000,
+  "eggGroups": [
+   "Terrestre"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Feurisson",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/8/8a/Feurisson-HGSS.png",
+   "width": 1278
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/5/5f/Sprite_0156_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0157",
+  "national": 157,
+  "form": null,
+  "nameFr": "Typhlosion",
+  "nameEn": "Typhlosion",
+  "names": {
+   "ja": "バクフーン",
+   "jaRomaji": "Bakphoon",
+   "de": "Tornupto",
+   "ko": "블레이범",
+   "it": "Typhlosion",
+   "es": "Typhlosion",
+   "pt": "Typhlosion",
+   "zhYue": "火爆獸",
+   "zhCmn": "火爆獸 / 火暴兽"
+  },
+  "types": [
+   "Feu"
+  ],
+  "abilities": [
+   "Brasier"
+  ],
+  "hiddenAbility": "Torche",
+  "evolution": null,
+  "description": "Il maîtrise un coup secret dévastateur : il crée des rafales explosives en frottant sa fourrure ardente.",
+  "baseStats": [
+   78,
+   84,
+   78,
+   109,
+   85,
+   100
+  ],
+  "heightCm": 170,
+  "massG": 79500,
+  "eggGroups": [
+   "Terrestre"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Typhlosion",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/8/8b/Typhlosion-HGSS.png",
+   "width": 1562
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/2/28/Sprite_0157_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0157H",
+  "national": 157,
+  "form": "Hisui",
+  "nameFr": "Typhlosion de Hisui",
+  "nameEn": "Hisuian Typhlosion",
+  "names": {
+   "ja": "ヒスイのバクフーン",
+   "jaRomaji": "Hisui no Bakphoon",
+   "de": "Tornupto",
+   "ko": "블레이범",
+   "it": "Typhlosion",
+   "es": "Typhlosion",
+   "pt": "Typhlosion",
+   "zhYue": "火爆獸",
+   "zhCmn": "火爆獸 / 火暴兽"
+  },
+  "types": [
+   "Feu",
+   "Spectre"
+  ],
+  "abilities": [
+   "Brasier"
+  ],
+  "hiddenAbility": "Fouille",
+  "evolution": null,
+  "description": "On dit qu'il purifie les âmes perdues à l'aide de ses flammes avant de les envoyer dans l'au-delà. Je pense que sa forme est influencée par la montagne sacrée située au cœur de Hisui.",
+  "baseStats": [
+   73,
+   84,
+   78,
+   119,
+   85,
+   95
+  ],
+  "heightCm": 160,
+  "massG": 69800,
+  "eggGroups": [
+   "Terrestre"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Typhlosion_de_Hisui",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/b/b6/Typhlosion_de_Hisui-LPA.png",
+   "width": 529
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/5/51/Sprite_0157_Hisui_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0239",
+  "national": 239,
+  "form": null,
+  "nameFr": "Élekid",
+  "nameEn": "Elekid",
+  "names": {
+   "ja": "エレキッド",
+   "jaRomaji": "Elekid",
+   "de": "Elekid",
+   "ko": "에레키드",
+   "it": "Elekid",
+   "es": "Elekid",
+   "pt": "Elekid",
+   "zhYue": "電擊怪",
+   "zhCmn": "電擊怪 / 电击怪"
+  },
+  "types": [
+   "Électrique"
+  ],
+  "abilities": [
+   "Statik"
+  ],
+  "hiddenAbility": "Esprit Vital",
+  "evolution": "Nv30 → Élektek",
+  "description": "Il aime quand la foudre tombe avec fracas. Une lueur bleu clair apparaît entre ses cornes quand il emmagasine de l'électricité.",
+  "baseStats": [
+   45,
+   63,
+   37,
+   65,
+   55,
+   95
+  ],
+  "heightCm": 60,
+  "massG": 23500,
+  "eggGroups": [
+   "Inconnu"
+  ],
+  "femaleRatio": 0.25,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/%C3%89lekid",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/3/3e/%C3%89lekid-RFVF.png",
+   "width": 839
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/4/4b/Sprite_0239_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0324",
+  "national": 324,
+  "form": null,
+  "nameFr": "Chartor",
+  "nameEn": "Torkoal",
+  "names": {
+   "ja": "コータス",
+   "jaRomaji": "Cotoise",
+   "de": "Qurtel",
+   "ko": "코터스",
+   "it": "Torkoal",
+   "es": "Torkoal",
+   "pt": "Torkoal",
+   "zhYue": "煤炭龜",
+   "zhCmn": "煤炭龜 / 煤炭龟"
+  },
+  "types": [
+   "Feu"
+  ],
+  "abilities": [
+   "Écran Fumée",
+   "Sécheresse"
+  ],
+  "hiddenAbility": "Coque Armure",
+  "evolution": null,
+  "description": "Ce Pokémon brûle du charbon dans sa carapace. Quand on l'attaque, il crache de la fumée noire pour pouvoir s'enfuir.",
+  "baseStats": [
+   70,
+   85,
+   140,
+   85,
+   70,
+   20
+  ],
+  "heightCm": 50,
+  "massG": 80400,
+  "eggGroups": [
+   "Terrestre"
+  ],
+  "femaleRatio": 0.5,
+  "captureRate": 90,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Chartor",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/8/8e/Chartor-RS.png",
+   "width": 819
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/c/c2/Sprite_0324_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0466",
+  "national": 466,
+  "form": null,
+  "nameFr": "Élekable",
+  "nameEn": "Electivire",
+  "names": {
+   "ja": "エレキブル",
+   "jaRomaji": "Elekible",
+   "de": "Elevoltek",
+   "ko": "에레키블",
+   "it": "Electivire",
+   "es": "Electivire",
+   "pt": "Electivire",
+   "zhYue": "電擊魔獸",
+   "zhCmn": "電擊魔獸 / 电击魔兽"
+  },
+  "types": [
+   "Électrique"
+  ],
+  "abilities": [
+   "Motorisé"
+  ],
+  "hiddenAbility": "Esprit Vital",
+  "evolution": null,
+  "description": "Quand il est excité, il tambourine sur sa poitrine. Chaque coup génère des arcs électriques et produit un roulement de tonnerre.",
+  "baseStats": [
+   75,
+   123,
+   67,
+   95,
+   85,
+   95
+  ],
+  "heightCm": 180,
+  "massG": 138600,
+  "eggGroups": [
+   "Humanoïde"
+  ],
+  "femaleRatio": 0.25,
+  "captureRate": 30,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/%C3%89lekable",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/9/92/%C3%89lekable-DP.png",
+   "width": 2115
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/f/fa/Sprite_0466_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0570",
+  "national": 570,
+  "form": null,
+  "nameFr": "Zorua",
+  "nameEn": "Zorua",
+  "names": {
+   "ja": "ゾロア",
+   "jaRomaji": "Zorua",
+   "de": "Zorua",
+   "ko": "조로아",
+   "it": "Zorua",
+   "es": "Zorua",
+   "pt": "Zorua",
+   "zhYue": "索羅亞",
+   "zhCmn": "索羅亞 / 索罗亚"
+  },
+  "types": [
+   "Ténèbres"
+  ],
+  "abilities": [
+   "Illusion"
+  ],
+  "hiddenAbility": null,
+  "evolution": "Nv30 → Zoroark",
+  "description": "Il prend l'apparence des autres afin de les surprendre. On dit qu'il se transforme souvent en petit enfant silencieux.",
+  "baseStats": [
+   40,
+   65,
+   40,
+   80,
+   40,
+   65
+  ],
+  "heightCm": 70,
+  "massG": 12500,
+  "eggGroups": [
+   "Terrestre"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 75,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Zorua",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/d/da/Zorua-NB.png",
+   "width": 998
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/d/d8/Sprite_0570_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0570H",
+  "national": 570,
+  "form": "Hisui",
+  "nameFr": "Zorua de Hisui",
+  "nameEn": "Hisuian Zorua",
+  "names": {
+   "ja": "ヒスイのゾロア",
+   "jaRomaji": "Hisui no Zorua",
+   "de": "Zorua",
+   "ko": "조로아",
+   "it": "Zorua",
+   "es": "Zorua",
+   "pt": "Zorua",
+   "zhYue": "索羅亞",
+   "zhCmn": "索羅亞 / 索罗亚"
+  },
+  "types": [
+   "Normal",
+   "Spectre"
+  ],
+  "abilities": [
+   "Illusion"
+  ],
+  "hiddenAbility": null,
+  "evolution": "Nv30 → Zoroark de Hisui",
+  "description": "Zorua serait une âme disparue, ressuscitée à Hisui. Sa rancœur émane sous forme d'énergie au-dessus de sa tête, puis adopte l'apparence de ses ennemis, et finit par se dissiper.",
+  "baseStats": [
+   35,
+   60,
+   40,
+   85,
+   40,
+   70
+  ],
+  "heightCm": 70,
+  "massG": 12500,
+  "eggGroups": [
+   "Terrestre"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 75,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Zorua_de_Hisui",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/8/85/Zorua_de_Hisui-LPA.png",
+   "width": 2207
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/7/73/Sprite_0570_Hisui_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0571",
+  "national": 571,
+  "form": null,
+  "nameFr": "Zoroark",
+  "nameEn": "Zoroark",
+  "names": {
+   "ja": "ゾロアーク",
+   "jaRomaji": "Zoroark",
+   "de": "Zoroark",
+   "ko": "조로아크",
+   "it": "Zoroark",
+   "es": "Zoroark",
+   "pt": "Zoroark",
+   "zhYue": "索羅亞克",
+   "zhCmn": "索羅亞克 / 索罗亚克"
+  },
+  "types": [
+   "Ténèbres"
+  ],
+  "abilities": [
+   "Illusion"
+  ],
+  "hiddenAbility": null,
+  "evolution": null,
+  "description": "On dit que ceux qui osent tenter de le capturer restent prisonniers des paysages illusoires qu'il peut créer.",
+  "baseStats": [
+   60,
+   105,
+   60,
+   120,
+   60,
+   105
+  ],
+  "heightCm": 160,
+  "massG": 81100,
+  "eggGroups": [
+   "Terrestre"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Zoroark",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/4/41/Zoroark-NB.png",
+   "width": 2240
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/4/4a/Sprite_0571_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0571H",
+  "national": 571,
+  "form": "Hisui",
+  "nameFr": "Zoroark de Hisui",
+  "nameEn": "Hisuian Zoroark",
+  "names": {
+   "ja": "ヒスイのゾロアーク",
+   "jaRomaji": "Hisui no Zoroark",
+   "de": "Zoroark",
+   "ko": "조로아크",
+   "it": "Zoroark",
+   "es": "Zoroark",
+   "pt": "Zoroark",
+   "zhYue": "索羅亞克",
+   "zhCmn": "索羅亞克 / 索罗亚克"
+  },
+  "types": [
+   "Normal",
+   "Spectre"
+  ],
+  "abilities": [
+   "Illusion"
+  ],
+  "hiddenAbility": null,
+  "evolution": null,
+  "description": "Sa crinière blanche échevelée lui donne l'allure d'un dieu de la mort. Le ressentiment qu'il éprouve le déchire physiquement, mais lui donne une énergie telle qu'elle peut occire tout ennemi.",
+  "baseStats": [
+   55,
+   100,
+   60,
+   125,
+   60,
+   110
+  ],
+  "heightCm": 160,
+  "massG": 73000,
+  "eggGroups": [
+   "Terrestre"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Zoroark_de_Hisui",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/8/8f/Zoroark_de_Hisui-LPA.png",
+   "width": 2422
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/2/21/Sprite_0571_Hisui_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0722",
+  "national": 722,
+  "form": null,
+  "nameFr": "Brindibou",
+  "nameEn": "Rowlet",
+  "names": {
+   "ja": "モクロー",
+   "jaRomaji": "Mokuroh",
+   "de": "Bauz",
+   "ko": "나몰빼미",
+   "it": "Rowlet",
+   "es": "Rowlet",
+   "pt": "Rowlet",
+   "zhYue": "木木梟",
+   "zhCmn": "木木梟 / 木木枭"
+  },
+  "types": [
+   "Plante",
+   "Vol"
+  ],
+  "abilities": [
+   "Engrais"
+  ],
+  "hiddenAbility": "Longue Portée",
+  "evolution": "Nv17 → Efflèche",
+  "description": "Il plane sans bruit dans les airs pour se rapprocher rapidement de sa cible, et il la prend au dépourvu en lui assénant de puissants coups de patte.",
+  "baseStats": [
+   68,
+   55,
+   55,
+   50,
+   50,
+   42
+  ],
+  "heightCm": 30,
+  "massG": 1500,
+  "eggGroups": [
+   "Aérien"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Brindibou",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/4/4f/Brindibou-SL.png",
+   "width": 1126
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/a/a2/Sprite_0722_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0723",
+  "national": 723,
+  "form": null,
+  "nameFr": "Efflèche",
+  "nameEn": "Dartrix",
+  "names": {
+   "ja": "フクスロー",
+   "jaRomaji": "Fukuthrow",
+   "de": "Arboretoss",
+   "ko": "빼미스로우",
+   "it": "Dartrix",
+   "es": "Dartrix",
+   "pt": "Dartrix",
+   "zhYue": "投羽梟",
+   "zhCmn": "投羽梟 / 投羽枭"
+  },
+  "types": [
+   "Plante",
+   "Vol"
+  ],
+  "abilities": [
+   "Engrais"
+  ],
+  "hiddenAbility": "Longue Portée",
+  "evolution": "Nv34 → Archéduc ; Nv36 à Hisui → Archéduc de Hisui",
+  "description": "Ce Pokémon narcissique accorde énormément d'importance à la propreté. Il refuse parfois d'obéir si l'on ne prend pas grand soin de lui.",
+  "baseStats": [
+   78,
+   75,
+   75,
+   70,
+   70,
+   52
+  ],
+  "heightCm": 70,
+  "massG": 16000,
+  "eggGroups": [
+   "Aérien"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Effl%C3%A8che",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/b/b4/Effl%C3%A8che-SL.png",
+   "width": 1517
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/c/c3/Sprite_0723_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0724",
+  "national": 724,
+  "form": null,
+  "nameFr": "Archéduc",
+  "nameEn": "Decidueye",
+  "names": {
+   "ja": "ジュナイパー",
+   "jaRomaji": "Junaiper",
+   "de": "Silvarro",
+   "ko": "모크나이퍼",
+   "it": "Decidueye",
+   "es": "Decidueye",
+   "pt": "Decidueye",
+   "zhYue": "狙射樹梟",
+   "zhCmn": "狙射樹梟 / 狙射树枭"
+  },
+  "types": [
+   "Plante",
+   "Spectre"
+  ],
+  "abilities": [
+   "Engrais"
+  ],
+  "hiddenAbility": "Longue Portée",
+  "evolution": null,
+  "description": "Il décoche les plumes de ses ailes comme des flèches. Sa précision est telle qu'il peut transpercer un petit caillou à 100 m.",
+  "baseStats": [
+   78,
+   107,
+   75,
+   100,
+   100,
+   70
+  ],
+  "heightCm": 160,
+  "massG": 36600,
+  "eggGroups": [
+   "Aérien"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Arch%C3%A9duc",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/7/70/Arch%C3%A9duc-SL.png",
+   "width": 1839
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/5/58/Sprite_0724_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0724H",
+  "national": 724,
+  "form": "Hisui",
+  "nameFr": "Archéduc de Hisui",
+  "nameEn": "Hisuian Decidueye",
+  "names": {
+   "ja": "ヒスイのジュナイパー",
+   "jaRomaji": "Hisui no Junaiper",
+   "de": "Silvarro",
+   "ko": "모크나이퍼",
+   "it": "Decidueye",
+   "es": "Decidueye",
+   "pt": "Decidueye",
+   "zhYue": "狙射樹梟",
+   "zhCmn": "狙射樹梟 / 狙射树枭"
+  },
+  "types": [
+   "Plante",
+   "Combat"
+  ],
+  "abilities": [
+   "Engrais"
+  ],
+  "hiddenAbility": "Querelleur",
+  "evolution": null,
+  "description": "Les plumes d'Archéduc le protègent de la froideur glaciale de Hisui grâce à l'air logé dans leur tige. Voici une preuve que l'environnement agit sur l'évolution des Pokémon.",
+  "baseStats": [
+   88,
+   112,
+   80,
+   95,
+   95,
+   60
+  ],
+  "heightCm": 160,
+  "massG": 37000,
+  "eggGroups": [
+   "Aérien"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Arch%C3%A9duc_de_Hisui",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/5/51/Arch%C3%A9duc_de_Hisui-LPA.png",
+   "width": 628
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/4/46/Sprite_0724_Hisui_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0725",
+  "national": 725,
+  "form": null,
+  "nameFr": "Flamiaou",
+  "nameEn": "Litten",
+  "names": {
+   "ja": "ニャビー",
+   "jaRomaji": "Nyabby",
+   "de": "Flamiau",
+   "ko": "냐오불",
+   "it": "Litten",
+   "es": "Litten",
+   "pt": "Litten",
+   "zhYue": "火斑喵",
+   "zhCmn": "火斑喵"
+  },
+  "types": [
+   "Feu"
+  ],
+  "abilities": [
+   "Brasier"
+  ],
+  "hiddenAbility": "Intimidation",
+  "evolution": "Nv17 → Matoufeu",
+  "description": "Il se renferme sur lui-même si on lui accorde trop d'attention. Mieux vaut éviter de beaucoup le caresser, même s'il devient affectueux.",
+  "baseStats": [
+   45,
+   65,
+   40,
+   60,
+   40,
+   70
+  ],
+  "heightCm": 40,
+  "massG": 4300,
+  "eggGroups": [
+   "Terrestre"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Flamiaou",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/8/8e/Flamiaou-SL.png",
+   "width": 1635
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/8/86/Sprite_0725_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0726",
+  "national": 726,
+  "form": null,
+  "nameFr": "Matoufeu",
+  "nameEn": "Torracat",
+  "names": {
+   "ja": "ニャヒート",
+   "jaRomaji": "Nyaheat",
+   "de": "Miezunder",
+   "ko": "냐오히트",
+   "it": "Torracat",
+   "es": "Torracat",
+   "pt": "Torracat",
+   "zhYue": "炎熱喵",
+   "zhCmn": "炎熱喵 / 炎热喵"
+  },
+  "types": [
+   "Feu"
+  ],
+  "abilities": [
+   "Brasier"
+  ],
+  "hiddenAbility": "Intimidation",
+  "evolution": "Nv34 → Félinferno",
+  "description": "Il porte un grelot de feu autour du cou. Lorsqu'il crache des flammes, ce grelot se met à tinter bruyamment.",
+  "baseStats": [
+   65,
+   85,
+   50,
+   80,
+   50,
+   90
+  ],
+  "heightCm": 70,
+  "massG": 25000,
+  "eggGroups": [
+   "Terrestre"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Matoufeu",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/8/8b/Matoufeu-SL.png",
+   "width": 1411
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/2/20/Sprite_0726_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0727",
+  "national": 727,
+  "form": null,
+  "nameFr": "Félinferno",
+  "nameEn": "Incineroar",
+  "names": {
+   "ja": "ガオガエン",
+   "jaRomaji": "Gaogaen",
+   "de": "Fuegro",
+   "ko": "어흥염",
+   "it": "Incineroar",
+   "es": "Incineroar",
+   "pt": "Incineroar",
+   "zhYue": "熾焰咆哮虎",
+   "zhCmn": "熾焰咆哮虎 / 炽焰咆哮虎"
+  },
+  "types": [
+   "Feu",
+   "Ténèbres"
+  ],
+  "abilities": [
+   "Brasier"
+  ],
+  "hiddenAbility": "Intimidation",
+  "evolution": null,
+  "description": "Lorsque son esprit combatif s'embrase, les flammes autour de ses hanches redoublent d'ardeur.",
+  "baseStats": [
+   95,
+   115,
+   90,
+   80,
+   90,
+   60
+  ],
+  "heightCm": 180,
+  "massG": 83000,
+  "eggGroups": [
+   "Terrestre"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/F%C3%A9linferno",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/0/02/F%C3%A9linferno-SL.png",
+   "width": 1216
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/7/79/Sprite_0727_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0778",
+  "national": 778,
+  "form": null,
+  "nameFr": "Mimiqui",
+  "nameEn": "Mimikyu",
+  "names": {
+   "ja": "ミミッキュ",
+   "jaRomaji": "Mimikkyu",
+   "de": "Mimigma",
+   "ko": "따라큐",
+   "it": "Mimikyu",
+   "es": "Mimikyu",
+   "pt": "Mimikyu",
+   "zhYue": "謎擬Ｑ",
+   "zhCmn": "謎擬Ｑ / 谜拟Ｑ / 谜拟丘"
+  },
+  "types": [
+   "Spectre",
+   "Fée"
+  ],
+  "abilities": [
+   "Fantômasque"
+  ],
+  "hiddenAbility": null,
+  "evolution": null,
+  "description": "Il vit dans les lieux sombres, à l'abri du soleil. Lorsqu'il se montre, il dissimule tout son corps sous un déguisement qui rappelle Pikachu.",
+  "baseStats": [
+   55,
+   90,
+   80,
+   50,
+   105,
+   96
+  ],
+  "heightCm": 20,
+  "massG": 700,
+  "eggGroups": [
+   "Amorphe"
+  ],
+  "femaleRatio": 0.5,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Mimiqui",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/d/da/Mimiqui_%28Forme_D%C3%A9guis%C3%A9e%29-SL.png",
+   "width": 1513
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/e/e8/Sprite_0778_D%C3%A9guis%C3%A9e_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0813",
+  "national": 813,
+  "form": null,
+  "nameFr": "Flambino",
+  "nameEn": "Scorbunny",
+  "names": {
+   "ja": "ヒバニー",
+   "jaRomaji": "Hibanny",
+   "de": "Hopplo",
+   "ko": "염버니",
+   "it": "Scorbunny",
+   "es": "Scorbunny",
+   "pt": "Scorbunny",
+   "zhYue": "炎兔兒",
+   "zhCmn": "炎兔兒 / 炎兔儿"
+  },
+  "types": [
+   "Feu"
+  ],
+  "abilities": [
+   "Brasier"
+  ],
+  "hiddenAbility": "Libéro",
+  "evolution": "Nv16 → Lapyro",
+  "description": "Ce Pokémon peut déployer tout son potentiel une fois que sa température est élevée. C'est pourquoi il fait des exercices d'échauffement.",
+  "baseStats": [
+   50,
+   71,
+   40,
+   40,
+   40,
+   69
+  ],
+  "heightCm": 30,
+  "massG": 4500,
+  "eggGroups": [
+   "Terrestre",
+   "Humanoïde"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Flambino",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/c/c6/Flambino-EB.png",
+   "width": 1573
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/0/02/Sprite_0813_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0814",
+  "national": 814,
+  "form": null,
+  "nameFr": "Lapyro",
+  "nameEn": "Raboot",
+  "names": {
+   "ja": "ラビフット",
+   "jaRomaji": "Rabbifuto",
+   "de": "Kickerlo",
+   "ko": "래비풋",
+   "it": "Raboot",
+   "es": "Raboot",
+   "pt": "Raboot",
+   "zhYue": "騰蹴小將",
+   "zhCmn": "騰蹴小將 / 腾蹴小将"
+  },
+  "types": [
+   "Feu"
+  ],
+  "abilities": [
+   "Brasier"
+  ],
+  "hiddenAbility": "Libéro",
+  "evolution": "Nv35 → Pyrobut",
+  "description": "Son pelage doux et épais lui permet de mobiliser facilement son énergie incandescente, et ainsi de produire des flammes encore plus puissantes.",
+  "baseStats": [
+   65,
+   86,
+   60,
+   55,
+   60,
+   94
+  ],
+  "heightCm": 60,
+  "massG": 9000,
+  "eggGroups": [
+   "Terrestre",
+   "Humanoïde"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Lapyro",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/8/89/Lapyro-EB.png",
+   "width": 1919
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/8/81/Sprite_0814_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "0815",
+  "national": 815,
+  "form": null,
+  "nameFr": "Pyrobut",
+  "nameEn": "Cinderace",
+  "names": {
+   "ja": "エースバーン",
+   "jaRomaji": "Aceburn",
+   "de": "Liberlo",
+   "ko": "에이스번",
+   "it": "Cinderace",
+   "es": "Cinderace",
+   "pt": "Cinderace",
+   "zhYue": "閃焰王牌",
+   "zhCmn": "閃焰王牌 / 闪焰王牌"
+  },
+  "types": [
+   "Feu"
+  ],
+  "abilities": [
+   "Brasier"
+  ],
+  "hiddenAbility": "Libéro",
+  "evolution": null,
+  "description": "Il a tendance à s'emporter facilement, mais quand il accompagne une personne de confiance, il donne le meilleur de lui-même en combat.",
+  "baseStats": [
+   80,
+   116,
+   75,
+   65,
+   75,
+   119
+  ],
+  "heightCm": 140,
+  "massG": 33000,
+  "eggGroups": [
+   "Terrestre",
+   "Humanoïde"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Pyrobut",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/6/6d/Pyrobut-EB.png",
+   "width": 1664
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/a/a3/Sprite_0815_chromatique_HOME.png",
+   "width": 512
+  }
+ },
+ {
+  "id": "G0815",
+  "national": 815,
+  "form": "Gigamax",
+  "nameFr": "Pyrobut Gigamax",
+  "nameEn": "Gigantamax Cinderace",
+  "names": {
+   "ja": "エースバーン(キョダイマックス)",
+   "jaRomaji": "Aceburn (Kyodaimax)",
+   "de": "Liberlo",
+   "ko": "에이스번",
+   "it": "Cinderace",
+   "es": "Cinderace",
+   "pt": "Cinderace",
+   "zhYue": "閃焰王牌",
+   "zhCmn": "閃焰王牌 / 闪焰王牌"
+  },
+  "types": [
+   "Feu"
+  ],
+  "abilities": [
+   "Brasier"
+  ],
+  "hiddenAbility": "Libéro",
+  "evolution": null,
+  "description": "Incapables d'échapper aux ballons de feu animés par sa combativité ardente, tous les adversaires de Pyrobut finissent consumés.",
+  "baseStats": [
+   80,
+   116,
+   75,
+   65,
+   75,
+   119
+  ],
+  "heightCm": 2700,
+  "massG": null,
+  "eggGroups": [
+   "Terrestre",
+   "Humanoïde"
+  ],
+  "femaleRatio": 0.125,
+  "captureRate": 45,
+  "legendary": false,
+  "page": "https://www.pokepedia.fr/Pyrobut_Gigamax",
+  "artwork": {
+   "url": "https://www.pokepedia.fr/images/7/7e/Pyrobut_%28Gigamax%29-EB.png",
+   "width": 2000
+  },
+  "shinyArtwork": {
+   "url": "https://www.pokepedia.fr/images/2/2a/Sprite_0815_Gigamax_chromatique_HOME.png",
+   "width": 512
+  },
+  "heightIsMinimum": true
+ }
+]

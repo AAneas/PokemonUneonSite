@@ -217,11 +217,14 @@ button:disabled { opacity: .55; cursor: wait; }
   background: var(--field);
   box-shadow: 0 8px 24px var(--shadow);
 }
-/* Light or dark theme: a switch whose knob slides from the sun, at the top, down to the moon. */
-.theme-switch { position: relative; display: grid; grid-template-rows: 1fr 1fr; place-items: center; flex-shrink: 0; width: 30px; height: 78px; margin: 0; padding: 3px 0; border: 1px solid var(--line); border-radius: 15px; background: var(--soft-strong); font-size: 14px; line-height: 1; }
-.theme-switch::before { content: ""; position: absolute; top: 8px; left: 50%; width: 24px; height: 24px; margin-left: -12px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--field); box-shadow: 0 1px 3px var(--shadow); transition: transform .2s ease; }
-.theme-switch[aria-checked="true"]::before { transform: translateY(35px); }
-.theme-switch span { position: relative; transition: opacity .2s, filter .2s; }
+/*
+ * Light or dark theme: a switch whose knob slides from the sun, at the top, down to the moon. Each emoji sits in the
+ * middle of one half, where the knob stops. "button." outweighs the buttons of the menu bar, padded and squarer.
+ */
+button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr 1fr; grid-template-columns: 100%; place-items: center; flex-shrink: 0; width: 30px; height: 78px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 15px; background: var(--soft-strong); font-size: 14px; line-height: 1; }
+.theme-switch::before { content: ""; position: absolute; top: 7px; left: 50%; width: 24px; height: 24px; margin-left: -12px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--field); box-shadow: 0 1px 3px var(--shadow); transition: transform .2s ease; }
+.theme-switch[aria-checked="true"]::before { transform: translateY(38px); }
+.theme-switch span { position: relative; display: block; line-height: 1; text-align: center; transition: opacity .2s, filter .2s; }
 /* The theme in use keeps its colours; the other one fades. */
 .theme-switch[aria-checked="false"] .theme-switch-moon, .theme-switch[aria-checked="true"] .theme-switch-sun { opacity: .45; filter: grayscale(1); }
 .theme-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -325,12 +328,16 @@ button:disabled { opacity: .55; cursor: wait; }
 .artwork-toggles { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
 .artwork-toggles:empty { display: none; }
 .pokemon-detail-art-wrap.transparent-art { background: transparent; }
+/* An artwork drawn facing the other way from the usual one of the Pokémon. */
+.pokemon-artwork.mirrored { transform: scaleX(-1); }
 .artwork-toggle { min-width: 36px; min-height: 34px; border: 1px solid var(--line); border-radius: 9px; background: var(--field); color: var(--heading); font-weight: 800; }
 .artwork-toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--soft-strong); }
 /* Male or female: the sex of the artwork shown stands out, the other one fades. */
 .sex-toggle span:not(.shown) { opacity: .3; }
 /* Many artworks (Métamorph and its appearances): a list instead of a button. */
 .artwork-select { width: auto; max-width: 100%; min-height: 34px; padding: 4px 8px; border-radius: 9px; font-size: 12px; }
+/* For the game master: which way the artwork faces. Dashed while nobody checked it. */
+.direction-toggle.unchecked { border-style: dashed; opacity: .6; }
 .artwork-caption { margin: 6px 0 0; color: var(--muted); font-size: 11px; text-align: center; }
 .artwork-unavailable { margin: 6px 0 0; color: var(--muted); font-size: 11px; text-align: center; }
 .pokedex-detail .eyebrow { text-align: left; }
@@ -342,8 +349,18 @@ button:disabled { opacity: .55; cursor: wait; }
 .pokemon-detail-intro > p:not(.eyebrow) { line-height: 1.45; color: var(--text); font-size: 13px; }
 .pokedex-detail a { color: var(--heading); font-weight: 700; text-decoration-thickness: 1px; text-underline-offset: 2px; }
 .pokedex-detail h2 a { font-weight: inherit; }
-.pokemon-habitats, .pokemon-matchups { margin-top: 18px; }
-.pokemon-habitats h3, .pokemon-matchups h3 { margin: 0 0 8px; color: var(--heading); font-size: 14px; }
+.pokemon-emoji { margin-right: 6px; }
+.pokemon-habitats, .pokemon-matchups, .pokemon-species { margin-top: 18px; }
+.pokemon-habitats h3, .pokemon-matchups h3, .pokemon-species h3 { margin: 0 0 8px; color: var(--heading); font-size: 14px; }
+/* Height, mass, egg groups…: a name and its value on each line. */
+.pokemon-species dl { display: grid; gap: 4px; margin: 0; color: var(--text); font-size: 13px; }
+.pokemon-species dl > div { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 8px; }
+.pokemon-species dt { color: var(--muted); }
+.pokemon-species dd { margin: 0; overflow-wrap: anywhere; }
+.pokemon-species-source { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+.pokemon-species details { margin-top: 10px; }
+.pokemon-species summary { color: var(--heading); font-size: 13px; font-weight: 700; cursor: pointer; }
+.pokemon-species details dl { margin-top: 6px; }
 .pokemon-habitats ul { margin: 0; padding-left: 20px; color: var(--text); font-size: 13px; line-height: 1.5; }
 .pokemon-habitats p { margin: 0; color: var(--muted); font-size: 13px; }
 /* The types of one group sit close together; the groups stay apart from each other. */
