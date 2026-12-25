@@ -522,7 +522,7 @@ Zones : V1 5, R1 8 puis 13, V2 10, R2 18, V3 22, R3 26, V4 30, R4 34, D1 45, V5 
 
 **Écarts relevés** : statuts et formule de capture dans une version plus ancienne que `Mecaniques.docx` (le document de codage garde la version tableur) ; capture automatique « si le Pokémon veut rejoindre l'équipe » ; relance de rencontre demandée par les joueurs, contraire à S17 ; hésitation entre Roy et Drago, Éole et Carolina.
 
-**Questions ouvertes** : 16 (rapport `docs/lectures/pokemon_idees.md`, partie 5), dont l'usage de la « vraie équipe », le niveau de chaque Pokémon d'un boss, les niveaux des rivaux, l'ordre des améliorations du Capstick.
+**Questions ouvertes** : 16 ; 13 tranchées au 25/12/2026 (I.6 et I.7), restent Q3, Q15 et Q16 (rapport `docs/lectures/pokemon_idees.md`, partie 5), dont l'usage de la « vraie équipe », le niveau de chaque Pokémon d'un boss, les niveaux des rivaux, l'ordre des améliorations du Capstick.
 
 <a id="annexe-i3"></a>
 ## I.3 — Tutoriel.pdf
@@ -736,6 +736,10 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Comptes inactifs | Jamais supprimés automatiquement. |
 | Export de ses données | En un clic, depuis ses réglages : personnages, Pokémon et réglages, en JSON ou en `.xlsx` au choix. L'export de table du meneur propose les mêmes deux formats. |
 | Table dont le créateur supprime son compte | Elle rejoint la liste des « parties sans meneur », visible de tout meneur du site (utilisateur meneur d'au moins une table), qui peut la reprendre et en devient le créateur. En attendant, ses joueurs restent membres ; la table est figée, car on ne joue pas sans meneur. |
+| Champions : équipes | L'« équipe » d'arène sert au combat du badge ; la « vraie équipe » sert aux revanches et au combat final, avec Téracristallisation libre. |
+| Boss : niveaux | Pokémon au niveau indiqué pour l'équipe, le dernier (« Ace ») à +2 ; la « vraie équipe » autour du niveau 90. Le meneur peut changer le niveau de chaque Pokémon quand il est envoyé. |
+| Roy, Drago, Éole, Carolina | Selon la table, les champions sont Éole et Roy, ou Drago et Carolina : le meneur choisit au moment de les présenter aux joueurs. |
+| Rivaux : niveaux | Niveau du champion de la ville où a lieu le combat (V2 : 11, V3 : 22…) ; Athéna au niveau 90, Loupblanc au niveau 85. |
 | Documentation | Commitée et poussée après chaque questionnaire, sans redemander. |
 | Dépôt et publication | Aucun dépôt distant enregistré, volontairement : on pousse par l'adresse directe `https://github.com/AAneas/PokemonUneonSite`, après avoir vérifié l'avance rapide. Un push sur `master` publie le site (5a7c5f0 poussé le 25/12/2026). |
 | Pokédex : illustrations | Réimporté : illustrations de l'Arcanin mâle Gigamax retrouvées, Compagnol de nuit chromatique et Méga-Créhelf chromatique corrigés ; 4 fichiers d'Ursaking de jour et de Méga-Ursaking de jour sans « .png » sur le Drive, à renommer. |
