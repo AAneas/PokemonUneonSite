@@ -2810,6 +2810,10 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Film : après la projection | Gardé, revisionnable par la table et publiable sur le réseau social du jeu (PtdR). |
 | Tower Defense : à plusieurs | Coopératif : même carte et mêmes vagues ; chacun pose ses Pokémon et a sa propre réputation spectrale. |
 | Théâtre : scènes | Le site propose des scènes, avec une entrée libre au-dessus pour écrire la sienne. |
+| Gestion d'arène : Champions | Un seul Champion par arène (Bourgade Âge-Lointain, Hameau de lait), choisi par la table (après la V1). |
+| Gestion d'arène : défis | Des dresseurs PNJ et des joueurs d'autres tables peuvent venir défier le Champion. |
+| Mode Nuzlocke : activation | Par personnage. |
+| Cartes : ventes entre joueurs | En PtdR ou en jetons du Casino, au choix, par proposition et contre-proposition ; validées par les deux joueurs. |
 | Première partie d'essai avec des joueurs | Dès que la fiche, la capture et le combat sont faits ; le reste se joue à l'oral. |
 | Base Uneon : état (25/12/2026, soir) | Migration 0005 collée par l'utilisateur, sans sauvegarde préalable (base presque vide). Migration 0006 vérifiée par Claude : pas encore appliquée (`current_account` répond, `list_masterless_tables` est introuvable). Une sauvegarde sera faite avant de la coller. |
 | Brique 1 : état (25/12/2026) | Codée par la session de code, non commitée : migration `0006_pseudonymes_mots_de_passe_et_sessions.sql` (non appliquée), adaptateur par fonctions (`src/data/rpc.ts`, `SupabaseAdapter` et `LocalAdapter` aux mêmes méthodes), écrans de compte (`src/AccountScreens.tsx`), export JSON et `.xlsx` sans bibliothèque (`src/exportData.ts`, `src/xlsx.ts`). Contrôles annoncés : 407 tests et 2 en attente (Stellaire), 24 tests des migrations sur PGlite, build et budgets bons (89,7 Ko à l'entrée). Essai de bout en bout avec trois comptes dans un navigateur automatisé, contre une base en mémoire, jamais la vraie. Commit et push attendent l'accord de l'utilisateur. |
