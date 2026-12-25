@@ -14,7 +14,7 @@ const contentTypes: Record<string, string> = {
   ".webp": "image/webp",
 };
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     {
@@ -60,15 +60,26 @@ export default defineConfig({
     outDir: "dist",
     emptyOutDir: true,
   },
-  test: {
-    environment: "jsdom",
-    setupFiles: "./src/testSetup.ts",
-    // The Pokédex renders more than a thousand rows in jsdom: one of its tests takes seconds, and twice as long on a
-    // busy machine. The default of five seconds made them fail there without any of their checks failing.
-    testTimeout: 20_000,
-    // Playwright specs run with `npm run test:e2e`, not vitest.
-    exclude: [...configDefaults.exclude, "**/*.spec.ts"],
-    // The tests run on the local adapter, whatever the .env of the machine says: never on the real database.
-    env: { VITE_SUPABASE_URL: "", VITE_SUPABASE_ANON_KEY: "" },
-  },
-});
+  test: mode === "db"
+    ? {
+      // `npm run test:db`: the migrations of supabase/migrations applied to a database kept in memory (PGlite), the
+      // functions that the site calls, and the adapter of the site on them. Apart from the other tests: they need
+      // no browser, and take longer (each password is hashed as on the real database).
+      environment: "node",
+      include: ["src/**/*.db.test.ts"],
+      testTimeout: 120_000,
+      hookTimeout: 120_000,
+      env: { VITE_SUPABASE_URL: "", VITE_SUPABASE_ANON_KEY: "" },
+    }
+    : {
+      environment: "jsdom",
+      setupFiles: "./src/testSetup.ts",
+      // The Pokédex renders more than a thousand rows in jsdom: one of its tests takes seconds, and twice as long on a
+      // busy machine. The default of five seconds made them fail there without any of their checks failing.
+      testTimeout: 20_000,
+      // Playwright specs run with `npm run test:e2e`, not vitest; the tests of the database with `npm run test:db`.
+      exclude: [...configDefaults.exclude, "**/*.spec.ts", "**/*.db.test.ts"],
+      // The tests run on the local adapter, whatever the .env of the machine says: never on the real database.
+      env: { VITE_SUPABASE_URL: "", VITE_SUPABASE_ANON_KEY: "" },
+    },
+}));

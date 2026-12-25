@@ -197,8 +197,8 @@ export function SiteControls({ className, suggestions = false, journal = true }:
     <>
       <ColorPicker className={className} />
       <PhobiaPicker className={className} />
-      {journal && <JournalButton className={className} />}
       {suggestions && <SuggestionsButton className={className} />}
+      {journal && <JournalButton className={className} />}
     </>
   );
 }

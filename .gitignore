@@ -2,5 +2,6 @@ node_modules
 dist
 .env
 .env.local
+supabase/.temp/
 *.log
 __pycache__/

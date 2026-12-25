@@ -1,4 +1,7 @@
-import type { AppUser, Suggestion, SuggestionReaction, SuggestionStatus, Table, TableMembership, UserSettings } from "../types";
+import type {
+  AppUser, MasterlessTable, PasswordResetRequest, PseudonymeLookup, Suggestion, SuggestionReaction, SuggestionStatus, Table, TableMembership,
+  UserSettings,
+} from "../types";
 
 /** The longest proposal, and the longest answer of a game master, in characters. */
 export const SUGGESTION_MAX_LENGTH = 2000;
@@ -7,14 +10,46 @@ export const ANSWER_MAX_LENGTH = 1000;
 export const COMMENT_MAX_LENGTH = 1000;
 
 export interface GameAdapter {
+  /** A password may be empty: the pseudonym is then enough to sign in. */
   signIn(pseudonyme: string, password: string): Promise<AppUser>;
   signUp(pseudonyme: string, password: string): Promise<AppUser>;
   signOut(): Promise<void>;
   changePassword(currentPassword: string, newPassword: string): Promise<void>;
+  /** Gives the user another pseudonym, if it is free; the old one is free again. Gives the account as it is then. */
+  changePseudonyme(pseudonyme: string): Promise<AppUser>;
+  /**
+   * Deletes the account of the session, which the page confirms first (the password is not asked again): its
+   * settings and its place in the tables go with it. Refused until a temporary password has been changed. A
+   * table it created goes to another of its game masters; without one it stays to its players, without a game
+   * master (`ownerId` is then null) and frozen until a game master of the site takes it over; without anyone
+   * else it is deleted.
+   */
+  deleteAccount(): Promise<void>;
+  /** The account of the session, as it is now; null when there is none, or no longer. */
   currentUser(): Promise<AppUser | null>;
-  findPseudonymes(query: string): Promise<string[]>;
+  /** For the sign-in page, so without a session: whether what is typed names an account, and close pseudonyms. */
+  findPseudonymes(query: string): Promise<PseudonymeLookup>;
+  /** « Mot de passe oublié », without a session: notes the request. Never says whether the pseudonym exists. */
+  requestPasswordReset(pseudonyme: string): Promise<void>;
+  /** The user cancels a « Mot de passe oublié » asked for their account. */
+  cancelPasswordReset(): Promise<void>;
+  /**
+   * For a game master: who asked « Mot de passe oublié » less than a week ago among the accounts they may help,
+   * that is the members of their tables, and the accounts that have no game master in their tables.
+   */
+  listPasswordResetRequests(): Promise<PasswordResetRequest[]>;
+  /**
+   * For a game master: writes a temporary password, which may be empty, to an account that asked for it: a
+   * member of one of their tables (also of one they took over while it had no game master), or an account that
+   * has no game master in its tables, which any game master of the site may help. The account is signed out
+   * everywhere, and has to change the password at the next sign-in.
+   */
+  setTemporaryPassword(userId: string, password: string): Promise<void>;
+  /** Calls `callback` when the session ends or changes without this page asking; gives what stops it. */
+  subscribeSession(callback: () => void): () => void;
   listTables(userId: string): Promise<{ tables: Table[]; memberships: TableMembership[] }>;
   createTable(ownerId: string, name: string): Promise<Table>;
+  /** Nobody joins a table left without a game master. */
   joinTable(userId: string, inviteCode: string): Promise<Table>;
   /** For a game master of the table: ticks or clears « 🌀 Capstick obtenu ». */
   setCapstickObtained(tableId: string, obtained: boolean): Promise<void>;
@@ -24,14 +59,30 @@ export interface GameAdapter {
   demoteToPlayer(tableId: string, userId: string): Promise<void>;
   /** For a game master of the table: removes a member from it; never the creator of the table. */
   removeMember(tableId: string, userId: string): Promise<void>;
-  /** The user leaves the table; its creator cannot (they can delete it). */
+  /**
+   * For a game master of the table, whether they created it or took it over: gives another pseudonym to one of
+   * its players, never to a game master.
+   */
+  renameMember(tableId: string, userId: string, pseudonyme: string): Promise<void>;
+  /** The user leaves the table; its creator cannot (they can delete it). The last member of a table without a game master takes it away. */
   leaveTable(tableId: string): Promise<void>;
+  /**
+   * For a game master of the site (of one table at least): the tables left without a game master, with the names
+   * of their players, the latest changed first. Nothing for anyone else.
+   */
+  listMasterlessTables(): Promise<MasterlessTable[]>;
+  /**
+   * For a game master of the site: takes over a table left without a game master, and becomes its creator and
+   * its game master, whether they were one of its players or not. Its players stay.
+   */
+  takeOverTable(tableId: string): Promise<Table>;
   /** For a game master of the table: gives it another name. */
   renameTable(tableId: string, name: string): Promise<void>;
   /** For the creator of the table only: deletes it, with its memberships. */
   deleteTable(tableId: string): Promise<void>;
   /** For a game master of the table: gives it a new invitation code, and returns it; the old one no longer works. */
   regenerateInviteCode(tableId: string): Promise<string>;
+  /** Calls `callback` when the tables may have changed elsewhere; gives what stops it. */
   subscribe(callback: () => void): () => void;
   /** The settings and captured Pokémon of a user; null when nothing was saved yet. */
   loadUserSettings(userId: string): Promise<UserSettings | null>;

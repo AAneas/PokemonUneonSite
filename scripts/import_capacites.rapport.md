@@ -1,7 +1,7 @@
 # Import des capacités — à relire
 
-- 607 capacités distinctes, lues sur 7019 lignes de l'onglet 📊Stats.
-- 164 blocs de capacités apprises ; 5 sans Pokémon reconnu dans le Pokédex.
+- 607 capacités distinctes, lues sur 7001 lignes de l'onglet 📊Stats.
+- 165 blocs de capacités apprises, pour 233 Pokémon du Pokédex ; 1 blocs lus ne servent à aucun Pokémon.
 
 ## Lignes écartées (type ou catégorie non compris)
 
@@ -113,7 +113,7 @@
 - Attraction — type : « Normal » (23), «  » (1) ; catégorie : « Statut » (22), «  » (2)
 - Bâillement — catégorie : «  » (1), « Statut » (9) ; précision : « Touche forcément » (1), « - » (9)
 - Ball'Météo — type : « varie » (12), « Normal » (2) ; force : « 50 (100 si climat) » (12), « 50/100 » (2) ; précision : « - » (12), « 100 » (2)
-- Boule Élek — force : « dépend » (16), « Dépend » (3)
+- Boule Élek — force : « dépend » (15), « Dépend » (3)
 - Brouillard — catégorie : «  » (3), « Statut » (20)
 - Cavalerie Alourdie — force : « 95 » (1), « 85 » (1)
 - Cent Rancunes — force : « 75 » (4), « 75 (*2) » (3), « 75 (150) » (6)
@@ -124,7 +124,7 @@
 - Cotogarde — type : «  » (3), « Plante » (3) ; catégorie : «  » (3), « Statut » (3)
 - Détection — type : «  » (3), « Combat » (14) ; catégorie : «  » (3), « Statut » (14)
 - Doux Parfum — type : « Plante » (5), «  » (2), « Normal » (12) ; catégorie : « Statut » (17), «  » (2)
-- Fatal-Foudre — précision : « 70 (50 soleil, - pluie) » (21), « 70 » (3)
+- Fatal-Foudre — précision : « 70 (50 soleil, - pluie) » (20), « 70 » (3)
 - Feuille Magik — précision : « toujours » (1), « - » (10)
 - Jet de sable — catégorie : « Statut » (42), «  » (1)
 - Lance-Soleil — catégorie : « Spéciale » (15), « Spécial » (1)
@@ -155,8 +155,92 @@
 
 ## Blocs sans Pokémon reconnu
 
-- ligne 3231 : «  » (47 capacités)
-- ligne 4183 : « Saqueneu de ville » (40 capacités)
-- ligne 4322 : « Jeu vidéo » (98 capacités)
-- ligne 4422 : « Rien » (19 capacités)
-- ligne 5094 : « evoli & evolitions » (304 capacités)
+Aucun.
+
+## Blocs non repris
+
+- ligne 4422 « Rien » : écarté à la demande de l'auteur
+- ligne 5094 « evoli & evolitions » (304 capacités) : chacun de ses Pokémon a un bloc qui le nomme plus précisément
+
+## Pokémon nommés par plusieurs blocs (le premier cité est retenu)
+
+- Léviator de rivière mâle [U130Rm] : ligne 2889 « Léviator de rivière mâle » (bloc à son nom) ; ligne 3432 « Léviator » (bloc de son espèce)
+- Rongrigou [U820] : ligne 3619 « Rongrigou » (bloc à son nom) ; ligne 3574 « Rongourmand » (bloc qui le cite)
+- Évoli de jour [U133J] : ligne 5399 « Évoli de jour » (bloc à son nom) ; ligne 5094 « evoli & evolitions » (bloc de sa famille)
+- Évoli de nuit [U133N] : ligne 5399 « Évoli de jour » (bloc qui le cite) ; ligne 5094 « evoli & evolitions » (bloc de sa famille)
+- Aquali [U134] : ligne 5461 « Aquali » (bloc à son nom) ; ligne 5094 « evoli & evolitions » (bloc de sa famille)
+- Voltali [U135] : ligne 5524 « Voltali » (bloc à son nom) ; ligne 5094 « evoli & evolitions » (bloc de sa famille)
+- Pyroli [U136] : ligne 5601 « Pyroli » (bloc à son nom) ; ligne 5094 « evoli & evolitions » (bloc de sa famille)
+- Mentali [U196] : ligne 5677 « Mentali » (bloc à son nom) ; ligne 5094 « evoli & evolitions » (bloc de sa famille)
+- Noctali [U197] : ligne 5777 « Noctali » (bloc à son nom) ; ligne 5094 « evoli & evolitions » (bloc de sa famille)
+- Phyllali [U470] : ligne 5841 « Phyllali » (bloc à son nom) ; ligne 5094 « evoli & evolitions » (bloc de sa famille)
+- Givrali [U471] : ligne 5912 « Givrali » (bloc à son nom) ; ligne 5094 « evoli & evolitions » (bloc de sa famille)
+- Nymphali [U700] : ligne 5983 « Nymphali » (bloc à son nom) ; ligne 5094 « evoli & evolitions » (bloc de sa famille)
+
+## Blocs d'un seul sexe, pour un Pokémon que le Pokédex ne sépare pas
+
+- ligne 4973 « Kidgourou » (mâle) : Kidgourou [U115-1]
+- ligne 5001 « Kidgourou » (femelle) : Kidgourou [U115-1]
+
+## Méga-évolutions et formes Gigamax
+
+Elles n'ont pas de bloc : en combat, elles gardent les capacités du Pokémon qui se transforme ; battleForms donne le ou les Pokémon dont elles peuvent venir, le premier proposé par défaut. 345 dans le Pokédex, dont 45 dont un de ces Pokémon a un bloc.
+
+## Formes écartées d'un bloc : il écrit le talent d'une autre forme
+
+- ligne 28 « Hippopotas » : pas pour Hippopotas femelle [U449f]
+- ligne 50 « Hippodocus » : pas pour Hippodocus femelle [U450f]
+- ligne 284 « Moufflair » : pas pour Moufflair femelle [U435f]
+- ligne 830 « Obalie » : pas pour Obalie femelle [U363f]
+- ligne 856 « Phogleur » : pas pour Phogleur femelle [U364f]
+- ligne 885 « Kaimorse » : pas pour Kaimorse femelle [U365f]
+- ligne 1244 « Lanturn » : pas pour Lanturn de mer [U171M]
+- ligne 1623 « Mucuscule » : pas pour Mucuscule [U704]
+- ligne 1643 « Colimucus » : pas pour Colimucus [U705]
+- ligne 1670 « Muplodocus » : pas pour Muplodocus [U706]
+- ligne 1807 « Embrylex » : pas pour Embrylex [S246]
+- ligne 1854 « Ymphect » : pas pour Ymphect [S247]
+- ligne 1900 « Tyranocif » : pas pour Tyranocif [S248]
+- ligne 1900 « Tyranocif » : pas pour Méga-Tyranocif [SM248]
+- ligne 2948 « Charbambin » : pas pour Charbambin [S935]
+- ligne 3432 « Léviator » : pas pour Léviator de rivière femelle [U130Rf]
+- ligne 5029 « Kangourex » : pas pour Kangourex femelle [U115f]
+- ligne 5061 « Kangourex » : pas pour Kangourex mâle [U115m]
+
+## Formes ajoutées à un bloc : il écrit leur talent
+
+- ligne 914 « Zigzaton F » : aussi pour Zigzaton femelle empoisonné [U263fP]
+- ligne 942 « Lineon F » : aussi pour Linéon femelle empoisonné [U264fP]
+- ligne 1746 « Ptyranidur » : aussi pour Ptyranidur mal ressuscité [U696S]
+- ligne 4322 « Motisma » : aussi pour Motisma Platformer [U479N], Motisma Course [U479F], Motisma Combat [U479C], Motisma RPG [U479D], Motisma Shooter [U479A], Motisma Collection d'insecte [U479I], Motisma Rythme [U479V], Motisma Glitch [U479S]
+- ligne 4470 « Ceribou » : aussi pour Ceriflor ensoleillé [U421E]
+
+## Lignes réservées à certains Pokémon d'un bloc
+
+- ligne 3231 « Charbi » : 6 lignes sur 47, dont 6 pour un Pokémon que ce bloc ne sert pas
+- ligne 4000 « Passerouge » : 3 lignes sur 33
+- ligne 4034 « Tarinor » : 2 lignes sur 44
+- ligne 4322 « Motisma » : 81 lignes sur 98
+- ligne 5399 « Évoli de jour » : 33 lignes sur 61
+
+## Lignes à relire
+
+- ligne 3231 (ligne 3231 « Charbi ») : « Mothracite » n'est pas dans le Pokédex
+- ligne 4188 (ligne 4183 « Saquedeneu de ville ») : « Saquedeneu de ville » est répété sans « <-- » : la ligne vaut pour tout le bloc
+- ligne 4189 (ligne 4183 « Saquedeneu de ville ») : « Bouldeneu de ville » est répété sans « <-- » : la ligne vaut pour tout le bloc
+- ligne 4611 (ligne 4606 « Chochodile ») : colonne B à côté de « Mélopée entraînante », prise pour une remarque : « (Tempo perso sur alliés aussi) »
+- ligne 4801 (ligne 4797 « Crikzik ») : colonne B à côté de « Opéra », prise pour une remarque : « Rend les capacités sonores en type spectre »
+- ligne 5273 (Voix Envoûtante, ligne 5094 « evoli & evolitions ») : « nymph evojour ? », avec un point d'interrogation
+
+## Blocs de famille comparés aux blocs propres
+
+- Évoli de jour [U133J] : le bloc de la ligne 5399 dit la même chose que ligne 5094 « evoli & evolitions »
+- Évoli de nuit [U133N] : le bloc de la ligne 5399 dit la même chose que ligne 5094 « evoli & evolitions »
+- Aquali [U134] : le bloc de la ligne 5461 dit la même chose que ligne 5094 « evoli & evolitions »
+- Voltali [U135] : le bloc de la ligne 5524 dit la même chose que ligne 5094 « evoli & evolitions »
+- Pyroli [U136] : le bloc de la ligne 5601 dit la même chose que ligne 5094 « evoli & evolitions »
+- Mentali [U196] : le bloc de la ligne 5677 dit la même chose que ligne 5094 « evoli & evolitions »
+- Noctali [U197] : le bloc de la ligne 5777 dit la même chose que ligne 5094 « evoli & evolitions »
+- Phyllali [U470] : le bloc de la ligne 5841 dit la même chose que ligne 5094 « evoli & evolitions »
+- Givrali [U471] : le bloc de la ligne 5912 dit la même chose que ligne 5094 « evoli & evolitions »
+- Nymphali [U700] : le bloc de la ligne 5983 dit la même chose que ligne 5094 « evoli & evolitions »

@@ -38,6 +38,56 @@ describe("the fight to try the rules", () => {
     expect(form.querySelector(".combat-stats")?.textContent).toContain("PV36");
   });
 
+  it("offers a Pokémon the moves of its own lines in a block a family shares, and those without a level apart", () => {
+    const { container } = render(<CombatScreen onBack={() => undefined} />);
+    const form = container.querySelector<HTMLElement>(".combat-fighter-form")!;
+    const groupOf = (label: string) => Array.from(form.querySelector(`select optgroup[label^="${label}"]`)?.querySelectorAll("option") ?? [], (option) => option.value);
+
+    // Motisma Course at level 10: the moves of every Motisma and those of its game, not those of the other games.
+    fireEvent.change(within(form).getByLabelText("Pokémon"), { target: { value: "Motisma Course [U479F]" } });
+    expect(groupOf("Apprises")).toEqual(["Frotte-Frimousse", "Danse Flammes", "Charge"]);
+    expect(Array.from(form.querySelectorAll("select"), (select) => select.value)).toEqual(["Frotte-Frimousse", "Danse Flammes", "Charge", ""]);
+    expect(form.querySelector('select optgroup[label^="Sans niveau"]')).toBeNull();
+
+    // Charbi: the workbook has its moves, but not their levels yet.
+    fireEvent.change(within(form).getByLabelText("Pokémon"), { target: { value: "Charbi [U837]" } });
+    expect(groupOf("Apprises")).toEqual([]);
+    expect(groupOf("Sans niveau")).toContain("Gyroballe");
+    expect(groupOf("Sans niveau")).not.toContain("Pisto-Poing");
+    expect(within(form).queryByText(/ne donne pas encore les capacités/)).not.toBeInTheDocument();
+
+    // Hippopotas femelle: the block « Hippopotas » writes the talent of the male only.
+    fireEvent.change(within(form).getByLabelText("Pokémon"), { target: { value: "Hippopotas femelle [U449f]" } });
+    expect(within(form).getByText(/ne donne pas encore les capacités/)).toBeInTheDocument();
+  });
+
+  it("asks the sex of a Pokémon whose sexes learn differently, and gives a Méga-evolution the moves of its Pokémon", () => {
+    const { container } = render(<CombatScreen onBack={() => undefined} />);
+    const form = container.querySelector<HTMLElement>(".combat-fighter-form")!;
+    const first = () => form.querySelector("select optgroup")?.querySelector("option")?.value;
+
+    // Kidgourou: one entry of the Pokédex, a block for the male and one for the female.
+    fireEvent.change(within(form).getByLabelText("Pokémon"), { target: { value: "Kidgourou [U115-1]" } });
+    expect(within(form).getByLabelText("Sexe")).toHaveValue("m");
+    expect(first()).toBe("Mimi-Queue");
+    fireEvent.change(within(form).getByLabelText("Sexe"), { target: { value: "f" } });
+    expect(first()).toBe("Groz'Yeux");
+
+    // Méga-Dracaufeu: a change of form in a fight, with the moves of Dracaufeu.
+    fireEvent.change(within(form).getByLabelText("Pokémon"), { target: { value: "Méga-Dracaufeu [UM6]" } });
+    expect(within(form).queryByLabelText("Sexe")).not.toBeInTheDocument();
+    expect(within(form).getByText(/Capacités de Dracaufeu/)).toBeInTheDocument();
+    expect(within(form).queryByText(/ne donne pas encore les capacités/)).not.toBeInTheDocument();
+    expect(within(form).queryByLabelText("Pokémon d'origine")).not.toBeInTheDocument();
+
+    // Tomberro Gigamax may come from Tomberro of day or of night: it keeps the moves of the one that changed form.
+    fireEvent.change(within(form).getByLabelText("Pokémon"), { target: { value: "Tomberro Gigamax [UG972]" } });
+    expect(within(form).getByLabelText("Pokémon d'origine")).toHaveValue("U972J");
+    expect(within(form).getByText(/Capacités de Tomberro de jour/)).toBeInTheDocument();
+    fireEvent.change(within(form).getByLabelText("Pokémon d'origine"), { target: { value: "U972N" } });
+    expect(within(form).getByText(/Capacités de Tomberro de nuit/)).toBeInTheDocument();
+  });
+
   it("plays turns, writes them in its journal with their dice, and stops at the end of the fight", () => {
     const { container } = render(<CombatScreen onBack={() => undefined} />);
     fireEvent.click(screen.getByRole("button", { name: "Lancer le combat" }));

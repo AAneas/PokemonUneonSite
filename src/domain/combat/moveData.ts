@@ -28,18 +28,38 @@ export interface MoveData {
 
 export interface LearnedMove {
   move: string;
+  /** Absent: learnt otherwise (`when`), or at a level the workbook has still to choose. */
   level?: number;
   /** Learnt otherwise than by a level: "Evo", "CT"… */
   when?: string;
-  /** Only some Pokémon of the block learn it (the family of Évoli). */
+  /** The Pokémon of the block that learn it, when not all of them do: a form of Motisma, a stage of a family. */
+  ids?: string[];
+  /** The line is kept for some Pokémon in words the import did not understand: nobody is offered the move. */
   only?: string;
 }
 
+export type Sex = "m" | "f";
+
+/** A block of the workbook: the moves of a Pokémon, or of the forms and the stages of a family that share them. */
 export interface Learnset {
   pokemon: string;
-  /** The entries of the Pokédex this block is about; empty when none was recognised. */
+  /** The entries of the Pokédex this block is about; each entry is in one block at most, or one for each sex (`sex`). */
   ids: string[];
+  /** The block of one sex, for a Pokémon the Pokédex does not split (Kidgourou: one entry, a block for each sex). */
+  sex?: Sex;
   moves: LearnedMove[];
+}
+
+/**
+ * A Méga-evolution or a Gigamax form → the Pokémon it may come from, the first one shown by default. It changes form
+ * in a fight, not the moves it learnt: it keeps those of the very Pokémon that changes form (decision of 25/12/2026).
+ */
+export type BattleForms = Record<string, string[]>;
+
+/** The Pokémon whose moves a Pokémon has: itself, or for a Méga or a Gigamax the one it comes from (`origin`, else the first). */
+export function movesetOf(battleForms: BattleForms, pokemonId: string, origin?: string): string {
+  const origins = battleForms[pokemonId] ?? [];
+  return origin && origins.includes(origin) ? origin : origins[0] ?? pokemonId;
 }
 
 export const VARIABLE_HITS = { min: 2, max: 5 };
@@ -114,11 +134,34 @@ export function toMove(data: MoveData): Move {
   };
 }
 
-/** The names of the moves a Pokémon learnt by its level, in the order of its block, each one once. */
+/**
+ * The block of a Pokémon, with the lines that are about it only: the other forms and stages of its family have theirs.
+ * `sex` picks the block of that sex, when the Pokémon has one for each. For a Méga or a Gigamax, ask with the Pokémon
+ * it comes from (`movesetOf`).
+ */
+export function learnsetOf(learnsets: Learnset[], id: string, sex?: Sex): Learnset | undefined {
+  const blocks = learnsets.filter((learnset) => learnset.ids.includes(id));
+  const found = blocks.find((learnset) => sex !== undefined && learnset.sex === sex) ?? blocks.find((learnset) => !learnset.sex) ?? blocks[0];
+  return found && { ...found, moves: found.moves.filter((learned) => !learned.only && (!learned.ids || learned.ids.includes(id))) };
+}
+
+/** The sexes that learn differently for this Pokémon (Kidgourou: both); none when its moves do not depend on its sex. */
+export function sexesOf(learnsets: Learnset[], id: string): Sex[] {
+  const sexes = new Set(learnsets.filter((learnset) => learnset.ids.includes(id) && learnset.sex).map((learnset) => learnset.sex!));
+  return sexes.size > 1 ? [...sexes].sort().reverse() : [];
+}
+
+/** The names of the moves a Pokémon learnt by its level, in the order of its block (the one `learnsetOf` gives), each one once. */
 export function learntMoves(learnset: Learnset | undefined, level: number): string[] {
   if (!learnset) return [];
   const names = learnset.moves.filter((learned) => learned.level !== undefined && learned.level <= level && !learned.only).map((learned) => learned.move);
   return [...new Set(names)];
+}
+
+/** The moves of its block a Pokémon does not learn by a level: by a CT, on evolving, or at a level still to be chosen. */
+export function otherMoves(learnset: Learnset | undefined): string[] {
+  if (!learnset) return [];
+  return [...new Set(learnset.moves.filter((learned) => learned.level === undefined && !learned.only).map((learned) => learned.move))];
 }
 
 /** The moves a Pokémon of that level has when nobody chose: the last four it learnt. */

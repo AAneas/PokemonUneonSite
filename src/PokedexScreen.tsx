@@ -660,7 +660,8 @@ function withForm(pokemon: PokemonEntry, form: PokemonForm | undefined): Pokemon
     ability: pick(form.ability, pokemon.ability),
     hiddenAbility: pick(form.hiddenAbility, pokemon.hiddenAbility),
     baseStats: pick(form.baseStats, pokemon.baseStats),
-    images: { ...pokemon.images, wiki: form.wiki, shinyWiki: form.shinyWiki },
+    // A form has only the artworks of Poképédia: not those of the Drive drawn for the main form (Arceus).
+    images: { ...pokemon.images, drive: null, shinyDrive: null, wiki: form.wiki, shinyWiki: form.shinyWiki },
     ...(pokemon.species ? {
       species: { ...pokemon.species, heightCm: pick(form.heightCm, pokemon.species.heightCm), massG: pick(form.massG, pokemon.species.massG) },
     } : {}),

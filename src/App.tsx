@@ -1,15 +1,19 @@
-import { FormEvent, lazy, Suspense, useEffect, useState } from "react";
+import { FormEvent, lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import {
+  DeleteAccountPanel, ExportPanel, MasterlessTables, PasswordResetRequests, PasswordResetWarning, PseudonymePanel, TemporaryPasswordScreen,
+} from "./AccountScreens";
 import { LocalAdapter } from "./data/localAdapter";
+import { httpRpc } from "./data/rpc";
 import { SupabaseAdapter } from "./data/supabaseAdapter";
 import { startArtworkDirections } from "./artworkDirections";
 import { LegalFooter } from "./components/LegalFooter";
 import { PHOBIA_CATEGORIES } from "./data/phobias";
 import { JournalButton, SiteControls, SuggestionsButton } from "./components/SiteControls";
 import type { GameAdapter } from "./data/gameAdapter";
-import { log, setLogUser, useLogsOpen, withLogging } from "./logger";
+import { forgetLogUser, log, setLogUser, useLogsOpen, withLogging } from "./logger";
 import LogsScreen from "./LogsScreen";
 import { closeSuggestions, setSuggestionProposer, useSuggestionsOpen } from "./suggestionsDialog";
-import type { Table, TableMembership } from "./types";
+import type { AppUser, MasterlessTable, PasswordResetRequest, PseudonymeLookup, Table, TableMembership } from "./types";
 import { endUserSession, startUserSession } from "./userData";
 
 const PokedexScreen = lazy(() => import("./PokedexScreen"));
@@ -18,21 +22,30 @@ const SuggestionsScreen = lazy(() => import("./SuggestionsScreen"));
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-// Each of these calls is written in the journal, with its failure if any (never its parameters: passwords).
+// With the address and the public key of a Supabase project, the site saves in its database; without them, in
+// the browser. Each of these calls is written in the journal, with its failure if any (never its parameters:
+// passwords).
 const adapter: GameAdapter = withLogging<GameAdapter>(
-  supabaseUrl && supabaseKey ? new SupabaseAdapter(supabaseUrl, supabaseKey) : new LocalAdapter(),
+  supabaseUrl && supabaseKey ? new SupabaseAdapter(httpRpc(supabaseUrl, supabaseKey)) : new LocalAdapter(),
   {
     signIn: "Connexion",
     signUp: "Création du compte",
     signOut: "Déconnexion",
     changePassword: "Changement de mot de passe",
+    changePseudonyme: "Changement de pseudonyme",
+    deleteAccount: "Suppression du compte",
+    requestPasswordReset: "Signalement d'un mot de passe oublié",
+    cancelPasswordReset: "Annulation d'un mot de passe oublié",
+    setTemporaryPassword: "Mot de passe temporaire pour un membre",
     createTable: "Création d'une table",
     joinTable: "Arrivée dans une table",
     setCapstickObtained: "Bouton « 🌀 Capstick obtenu »",
     promoteToMaster: "Passage d'un joueur meneur",
     demoteToPlayer: "Retour d'un meneur en joueur",
     removeMember: "Retrait d'un membre d'une table",
+    renameMember: "Changement du pseudonyme d'un joueur",
     leaveTable: "Départ d'une table",
+    takeOverTable: "Reprise d'une partie sans meneur",
     renameTable: "Changement du nom d'une table",
     deleteTable: "Suppression d'une table",
     regenerateInviteCode: "Nouveau code d'invitation",
@@ -45,49 +58,134 @@ const adapter: GameAdapter = withLogging<GameAdapter>(
   },
 );
 
-function AuthScreen({ onConnected }: { onConnected: () => void }) {
+/** One lookup of the pseudonym typed every 300 ms at most (DOCUMENT_CODAGE.md, S22). */
+const LOOKUP_PERIOD = 300;
+const NO_LOOKUP: PseudonymeLookup & { query: string } = { query: "", exact: null, suggestions: [] };
+const SESSION_ENDED = "Votre session a pris fin : reconnectez-vous.";
+const ACCOUNT_DELETED = "Votre compte a été supprimé.";
+
+/**
+ * The pseudonym this browser last saw for the account signed in here. The pseudonym is what the user types to
+ * sign in: when it changes elsewhere (a game master of one of their tables renamed them, or they did it on
+ * another device), the site tells them.
+ */
+const KNOWN_PSEUDONYME_KEY = "pokemon-uneon:known-pseudonyme";
+
+function readKnownPseudonyme(): { id: string; pseudonyme: string } | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(KNOWN_PSEUDONYME_KEY) ?? "null") as { id?: unknown; pseudonyme?: unknown } | null;
+    return value && typeof value.id === "string" && typeof value.pseudonyme === "string"
+      ? { id: value.id, pseudonyme: value.pseudonyme }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeKnownPseudonyme(user: AppUser | null): void {
+  try {
+    if (user) localStorage.setItem(KNOWN_PSEUDONYME_KEY, JSON.stringify({ id: user.id, pseudonyme: user.pseudonyme }));
+    else localStorage.removeItem(KNOWN_PSEUDONYME_KEY);
+  } catch {
+    // Private browsing: nothing to compare with later.
+  }
+}
+
+function reason(caught: unknown, fallback: string): string {
+  return caught instanceof Error ? caught.message : fallback;
+}
+
+function AuthScreen({ notice, onConnected }: {
+  /** Why the user is back on this page, when they did not sign out themselves. */
+  notice?: string;
+  /** `password` is what was typed: when it is a temporary one, the next screen does not ask for it again. */
+  onConnected: (user: AppUser, password: string) => void;
+}) {
   const [pseudonyme, setPseudonyme] = useState("");
   const [password, setPassword] = useState("");
-  const [suggestions, setSuggestions] = useState<string[]>([]);
-  const [pseudonymeExists, setPseudonymeExists] = useState(false);
+  // What the accounts say about a pseudonym, and the pseudonym that was looked up.
+  const [lookup, setLookup] = useState(NO_LOOKUP);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const lastLookup = useRef(0);
+  const typed = pseudonyme.trim();
+  // Until the lookup of what is typed comes back, the page keeps what it showed: the button is checked again
+  // when it is pressed.
+  const known = lookup.query === typed ? lookup : null;
+  const pseudonymeExists = Boolean(lookup.exact);
 
   useEffect(() => {
-    let active = true;
-    if (!pseudonyme.trim()) {
-      setSuggestions([]);
+    if (!typed) {
+      setLookup(NO_LOOKUP);
       return;
     }
-    adapter.findPseudonymes(pseudonyme).then((names) => {
-      if (active) {
-        const normalized = pseudonyme.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-        const exactMatch = names.some((name) =>
-          name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() === normalized
-        );
-        setPseudonymeExists(exactMatch);
-        setSuggestions(exactMatch ? [] : names);
-      }
-    });
-    return () => { active = false; };
-  }, [pseudonyme]);
+    let active = true;
+    // At once when nothing was looked up lately, otherwise once the 300 ms are over, for the latest text only.
+    const timer = window.setTimeout(() => {
+      lastLookup.current = Date.now();
+      adapter.findPseudonymes(typed).then(
+        (found) => { if (active) setLookup({ query: typed, ...found }); },
+        (caught: unknown) => { if (active) setError(reason(caught, "Recherche du pseudonyme impossible.")); },
+      );
+    }, Math.max(0, lastLookup.current + LOOKUP_PERIOD - Date.now()));
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [typed]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError("");
+    setMessage("");
     setLoading(true);
     // The journal says who signs in, or who tried to.
-    setLogUser(pseudonyme.trim());
+    setLogUser(typed);
     try {
-      if (pseudonymeExists) await adapter.signIn(pseudonyme.trim(), password);
-      else await adapter.signUp(pseudonyme.trim(), password);
-      onConnected();
+      // The button may be pressed before the lookup came back: a password manager fills both fields at once.
+      const found = known ?? await adapter.findPseudonymes(typed);
+      const user = found.exact ? await adapter.signIn(typed, password) : await adapter.signUp(typed, password);
+      onConnected(user, password);
     } catch (caught) {
       setLogUser(null);
-      setError(caught instanceof Error ? caught.message : "Connexion impossible.");
+      setError(reason(caught, "Connexion impossible."));
     } finally {
       setLoading(false);
     }
+  }
+
+  /**
+   * « Mot de passe oublié »: a game master of one of the tables of the account can then write a temporary one,
+   * or any game master of the site when the account has none in its tables (decision of 25/12/2026).
+   */
+  async function forgotPassword() {
+    setError("");
+    setMessage("");
+    if (!typed) {
+      setError("Écrivez d'abord votre pseudonyme.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const found = known ?? await adapter.findPseudonymes(typed);
+      if (!found.exact) {
+        setError("Aucun compte ne porte ce pseudonyme.");
+        return;
+      }
+      await adapter.requestPasswordReset(typed);
+      setMessage("Demande enregistrée. Un meneur d'une de vos tables peut maintenant vous écrire un mot de passe temporaire, que vous changerez en vous connectant : demandez-le-lui dans la semaine. Si vous n'êtes dans aucune table menée par quelqu'un d'autre, n'importe quel meneur du site peut le faire.");
+    } catch (caught) {
+      setError(reason(caught, "Demande impossible."));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  /** A suggestion is the pseudonym of an account: no need to look it up. */
+  function choose(name: string) {
+    setLookup({ query: name, exact: name, suggestions: [] });
+    setPseudonyme(name);
   }
 
   return (
@@ -100,6 +198,7 @@ function AuthScreen({ onConnected }: { onConnected: () => void }) {
         <p className="subtitle">Prépare tes équipes, rejoins une table et poursuis l'aventure.</p>
 
         <form onSubmit={submit}>
+          {notice && <p className="notice" role="status">{notice}</p>}
           <label htmlFor="pseudonyme">Pseudonyme</label>
           <input
             id="pseudonyme"
@@ -107,16 +206,16 @@ function AuthScreen({ onConnected }: { onConnected: () => void }) {
             onChange={(event) => setPseudonyme(event.target.value)}
             autoComplete="username"
             required
-            maxLength={32}
           />
-          {suggestions.length > 0 && (
+          {lookup.suggestions.length > 0 && (
             <div className="suggestions" aria-label="Pseudonymes existants">
-              {suggestions.map((name) => (
-                <button type="button" key={name} onClick={() => setPseudonyme(name)}>{name}</button>
+              {lookup.suggestions.map((name) => (
+                <button type="button" key={name} onClick={() => choose(name)}>{name}</button>
               ))}
             </div>
           )}
 
+          {/* No rule for a password: it may even be empty (decision of 25/12/2026). */}
           <label htmlFor="password">Mot de passe</label>
           <input
             id="password"
@@ -124,10 +223,15 @@ function AuthScreen({ onConnected }: { onConnected: () => void }) {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete={pseudonymeExists ? "current-password" : "new-password"}
-            minLength={pseudonymeExists ? 1 : 8}
-            required
           />
+          {/* Only for a pseudonym that is already an account's (decision of the author, 25/12/2026). */}
+          {Boolean(typed) && pseudonymeExists && (
+            <button type="button" className="link-button forgot-link" onClick={() => { void forgotPassword(); }} disabled={loading}>
+              Mot de passe oublié
+            </button>
+          )}
           {error && <p className="error" role="alert">{error}</p>}
+          {message && <p className="success" role="status">{message}</p>}
           <button className="primary" type="submit" disabled={loading}>
             {loading ? "Chargement…" : pseudonymeExists ? "Se connecter" : "Créer un compte"}
           </button>
@@ -138,19 +242,56 @@ function AuthScreen({ onConnected }: { onConnected: () => void }) {
   );
 }
 
-function TableScreen({ onSignOut }: { onSignOut: () => void }) {
-  const [user, setUser] = useState<Awaited<ReturnType<GameAdapter["currentUser"]>>>(null);
+/** « Mon compte »: a window over the page; a click outside it, or Escape, closes it. */
+function AccountDialog({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [onClose]);
+  return (
+    <div className="account-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="account-dialog" role="dialog" aria-modal="true" aria-labelledby="account-dialog-title">
+        <header className="account-dialog-header">
+          <h2 id="account-dialog-title">Mon compte</h2>
+          <button type="button" className="secondary" aria-label="Fermer" title="Fermer" onClick={onClose}>✕</button>
+        </header>
+        <div className="account-panels">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }: {
+  user: AppUser;
+  /** The account is no longer as the page knew it: another pseudonym, a forgotten password signalled or cancelled. */
+  onUser: (user: AppUser) => void;
+  onSignOut: () => void;
+  /** The session ended without the user signing out. */
+  onSessionEnd: () => void;
+  /** The user deleted their account. */
+  onAccountDeleted: () => void;
+}) {
   const [tables, setTables] = useState<Table[]>([]);
   const [memberships, setMemberships] = useState<TableMembership[]>([]);
+  // False until the tables were read once: the page then comes with them, not empty first.
+  const [loaded, setLoaded] = useState(false);
+  // For a game master: the forgotten passwords that they may give back (members of their tables, accounts without a game master).
+  const [resetRequests, setResetRequests] = useState<PasswordResetRequest[]>([]);
+  // For a game master: the tables that a deleted account left without one, to take over.
+  const [masterless, setMasterless] = useState<MasterlessTable[]>([]);
   const [tableName, setTableName] = useState("");
   const [inviteCode, setInviteCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [passwordOpen, setPasswordOpen] = useState(false);
+  // « Mon compte », a window over the page: the password, the pseudonym, the export of the data, the deletion of the account.
+  const [accountOpen, setAccountOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [passwordMessage, setPasswordMessage] = useState("");
   const [copyMessage, setCopyMessage] = useState("");
+  // The pseudonym the account had before it was changed elsewhere, until the user has read the notice.
+  const [renamedFrom, setRenamedFrom] = useState<string | null>(null);
   // The table whose phobias are shown to its game master, if any.
   const [phobiasOf, setPhobiasOf] = useState<string | null>(null);
   // The page shown instead of the tables, if any.
@@ -159,44 +300,60 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
   const suggestionsOpen = useSuggestionsOpen();
   // Once signed in, the site may send proposals for the user (another phobia to create).
   useEffect(() => {
-    if (!user) return;
     setSuggestionProposer((text) => adapter.addSuggestion(text));
     return () => setSuggestionProposer(null);
-  }, [user]);
+  }, [user.id]);
 
-  async function refresh(currentUser = user) {
-    if (!currentUser) return;
-    const result = await adapter.listTables(currentUser.id);
+  /** Reads the tables again, and the account: it may have been renamed, or asked for a password, elsewhere. */
+  async function refresh() {
+    const [result, account] = await Promise.all([adapter.listTables(user.id), adapter.currentUser()]);
+    if (!account) {
+      onSessionEnd();
+      return;
+    }
     setTables(result.tables);
     setMemberships(result.memberships);
+    onUser(account);
+    // Only a game master has passwords to give back, and tables without a game master to take over.
+    const masters = result.memberships.some((membership) => membership.userId === account.id && membership.role === "mj");
+    const [requests, orphans] = masters
+      ? await Promise.all([adapter.listPasswordResetRequests(), adapter.listMasterlessTables()])
+      : [[], []];
+    setResetRequests(requests);
+    setMasterless(orphans);
   }
 
+  // The journal says who does what, under the pseudonym they have now.
   useEffect(() => {
-    let active = true;
-    adapter.currentUser().then(async (currentUser) => {
-      if (!active) return;
-      setUser(currentUser);
-      setLogUser(currentUser?.displayName ?? null);
-      if (currentUser) {
-        // The colour, theme and captured Pokémon of this account.
-        void startUserSession(adapter, currentUser.id);
-        // The artworks that game masters turned round in the Pokédex.
-        void startArtworkDirections(adapter);
-        await refresh(currentUser);
-      }
-    });
+    setLogUser(user.displayName, user.id);
+  }, [user.displayName, user.id]);
+
+  useEffect(() => {
+    const known = readKnownPseudonyme();
+    if (known?.id === user.id && known.pseudonyme !== user.pseudonyme) setRenamedFrom(known.pseudonyme);
+    writeKnownPseudonyme(user);
+  }, [user.id, user.pseudonyme]);
+
+  useEffect(() => {
+    // The colour, theme and captured Pokémon of this account.
+    void startUserSession(adapter, user.id);
+    // The artworks that game masters turned round in the Pokédex.
+    void startArtworkDirections(adapter);
+    refresh()
+      .catch((caught: unknown) => setError(reason(caught, "Lecture des tables impossible.")))
+      .finally(() => setLoaded(true));
+    // The adapter says when to read again: a change in another tab, or every ten seconds with the database.
     return adapter.subscribe(() => { refresh().catch(() => undefined); });
-  }, []);
+  }, [user.id]);
 
   async function createTable(event: FormEvent) {
     event.preventDefault();
-    if (!user) return;
     setError("");
     setLoading(true);
     try {
       await adapter.createTable(user.id, tableName);
       setTableName("");
-      await refresh(user);
+      await refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Création impossible.");
     } finally {
@@ -206,13 +363,12 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
 
   async function joinTable(event: FormEvent) {
     event.preventDefault();
-    if (!user) return;
     setError("");
     setLoading(true);
     try {
       await adapter.joinTable(user.id, inviteCode);
       setInviteCode("");
-      await refresh(user);
+      await refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Impossible de rejoindre la table.");
     } finally {
@@ -222,8 +378,6 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
 
   async function signOut() {
     await adapter.signOut();
-    setLogUser(null);
-    endUserSession();
     onSignOut();
   }
 
@@ -236,6 +390,8 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
       setCurrentPassword("");
       setNewPassword("");
       setPasswordMessage("Mot de passe modifié.");
+      // A forgotten password signalled for the account no longer counts.
+      refresh().catch(() => undefined);
     } catch (caught) {
       setPasswordMessage(caught instanceof Error ? caught.message : "Modification impossible.");
     } finally {
@@ -286,6 +442,25 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
       `Retirer ${member.displayName ?? "ce membre"} de « ${table.name} » ?`);
   }
 
+  /** Moderation: a game master gives another pseudonym to a player of the table, who signs in with it from then on. */
+  function renameMember(table: Table, member: TableMembership) {
+    const current = member.displayName ?? "";
+    const pseudonyme = window.prompt(`Nouveau pseudonyme de ${current || "ce joueur"} (c'est lui qu'il écrira pour se connecter)`, current);
+    if (pseudonyme === null || pseudonyme.trim() === current) return;
+    void tableAction(() => adapter.renameMember(table.id, member.userId, pseudonyme), "Changement de pseudonyme impossible.");
+  }
+
+  async function cancelPasswordReset() {
+    await adapter.cancelPasswordReset();
+    await refresh();
+  }
+
+  /** A game master of the site becomes the creator of a table left without one; its players stay. */
+  function takeOver(table: MasterlessTable) {
+    void tableAction(() => adapter.takeOverTable(table.id), "Reprise impossible.",
+      `Reprendre « ${table.name} » ? Vous en deviendrez le créateur et le meneur ; ses joueurs y restent.`);
+  }
+
   function leave(table: Table) {
     void tableAction(() => adapter.leaveTable(table.id), "Impossible de quitter la table.", `Quitter « ${table.name} » ?`);
   }
@@ -316,7 +491,7 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
     }
   }
 
-  if (!user) return null;
+  if (!loaded) return <main className="loading">Chargement…</main>;
   const suggestionsWindow = suggestionsOpen && (
     <Suspense fallback={null}>
       <SuggestionsScreen adapter={adapter} isMaster={memberships.some((membership) => membership.userId === user.id && membership.role === "mj")} onClose={closeSuggestions} />
@@ -366,25 +541,58 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
           {isMaster && <button type="button" aria-label="Combat (essai)" title="Combat (essai des règles, meneurs)" onClick={() => setPage("combat")}>⚔️</button>}
           <a className="profile-link" aria-label="Pêche" title="Pêche" href={`${import.meta.env.BASE_URL}peche-minijeu.html`}>🎣</a>
           {capstickOpen && <a className="profile-link" aria-label="Capstick" title="Capstick" href={`${import.meta.env.BASE_URL}capture-styler-autonome.html`}>🌀</a>}
-          <JournalButton />
+          {/* The journal on the right of the « Boîte à propositions » (decision of the author, 25/12/2026). */}
           <SuggestionsButton />
-          <button type="button" aria-label="Modifier le mot de passe" title="Modifier le mot de passe" aria-expanded={passwordOpen} onClick={() => setPasswordOpen((open) => !open)}>🔐</button>
+          <JournalButton />
+          <button type="button" aria-label="Mon compte" title="Mon compte" aria-expanded={accountOpen} onClick={() => setAccountOpen((open) => !open)}>🪪</button>
           <button type="button" aria-label="Déconnexion" title="Déconnexion" onClick={signOut}>⏻</button>
         </div>
       </header>
 
-      {passwordOpen && (
-        <section className="password-panel panel" aria-labelledby="password-title">
-          <h2 id="password-title">Modifier mon mot de passe</h2>
-          <form onSubmit={changePassword}>
-            <label htmlFor="current-password">Mot de passe actuel</label>
-            <input id="current-password" type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required autoComplete="current-password" />
-            <label htmlFor="new-password">Nouveau mot de passe</label>
-            <input id="new-password" type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required minLength={8} autoComplete="new-password" />
-            <button className="primary" type="submit" disabled={loading}>Modifier</button>
-            {passwordMessage && <p className={passwordMessage.includes("modifié") ? "success" : "error"} role="status">{passwordMessage}</p>}
-          </form>
+      {user.passwordResetRequestedAt && (
+        <PasswordResetWarning
+          requestedAt={user.passwordResetRequestedAt}
+          // The memberships hold every member of the user's tables: is someone else a game master of one of them?
+          anyMaster={!memberships.some((membership) => membership.userId !== user.id && membership.role === "mj")}
+          onCancel={cancelPasswordReset}
+        />
+      )}
+      {renamedFrom && (
+        <section className="account-notice panel" role="status" aria-label="Pseudonyme changé">
+          <p>
+            Votre pseudonyme a changé : vous vous appelez maintenant « {user.pseudonyme} » (avant : « {renamedFrom} »).
+            C'est ce nom qu'il faut écrire pour vous connecter.
+          </p>
+          <button type="button" className="secondary" onClick={() => setRenamedFrom(null)}>Compris</button>
         </section>
+      )}
+      {accountOpen && (
+        <AccountDialog onClose={() => setAccountOpen(false)}>
+          <section className="password-panel panel" aria-labelledby="password-title">
+            <h2 id="password-title">Modifier mon mot de passe</h2>
+            {/* No rule for a password: either may be empty (decision of 25/12/2026). */}
+            <form onSubmit={changePassword}>
+              <label htmlFor="current-password">Mot de passe actuel</label>
+              <input id="current-password" type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} autoComplete="current-password" />
+              <label htmlFor="new-password">Nouveau mot de passe</label>
+              <input id="new-password" type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} autoComplete="new-password" />
+              <button className="primary" type="submit" disabled={loading}>Modifier le mot de passe</button>
+              {passwordMessage && <p className={passwordMessage.includes("modifié") ? "success" : "error"} role="status">{passwordMessage}</p>}
+            </form>
+          </section>
+          <PseudonymePanel
+            adapter={adapter}
+            user={user}
+            onChanged={(changed) => {
+              // Changed here: nothing to tell the user about it later.
+              writeKnownPseudonyme(changed);
+              onUser(changed);
+              refresh().catch(() => undefined);
+            }}
+          />
+          <ExportPanel user={user} tables={tables} memberships={memberships} />
+          <DeleteAccountPanel adapter={adapter} user={user} tables={tables} memberships={memberships} onDeleted={onAccountDeleted} />
+        </AccountDialog>
       )}
 
       <section className="table-grid">
@@ -402,22 +610,35 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
                 const players = tableMembers.filter((item) => item.role === "joueur");
                 const mastersHere = membership?.role === "mj";
                 const owns = table.ownerId === user.id;
+                // Its creator deleted their account: nothing changes in it until a game master takes it over.
+                const frozen = table.ownerId === null;
                 const name = (member: TableMembership) => member.displayName ?? "Joueur inconnu";
                 const phobias = table.phobias ?? [];
                 return (
                   <div className="table-card" key={table.id}>
-                    <button
-                      type="button"
-                      className="table-card-copy"
-                      onClick={() => { void copyInviteCode(table.inviteCode); }}
-                      aria-label={`Copier le code d'invitation de ${table.name}`}
-                    >
-                      <span className="table-icon">⌂</span>
-                      <span className="table-card-details">
-                        <strong>{table.name}</strong>
-                        <small>{mastersHere ? "Meneur" : "Joueur"} · {table.inviteCode}</small>
+                    {frozen ? (
+                      // No code to copy: nobody joins a table without a game master.
+                      <span className="table-card-copy table-card-frozen">
+                        <span className="table-icon">⌂</span>
+                        <span className="table-card-details">
+                          <strong>{table.name}</strong>
+                          <small>Partie sans meneur</small>
+                        </span>
                       </span>
-                    </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="table-card-copy"
+                        onClick={() => { void copyInviteCode(table.inviteCode); }}
+                        aria-label={`Copier le code d'invitation de ${table.name}`}
+                      >
+                        <span className="table-icon">⌂</span>
+                        <span className="table-card-details">
+                          <strong>{table.name}</strong>
+                          <small>{mastersHere ? "Meneur" : "Joueur"} · {table.inviteCode}</small>
+                        </span>
+                      </button>
+                    )}
                     <span className="table-members">
                       <b>Meneurs :</b>
                       {/* A game master of the table makes another one a player again with a click; never its creator. */}
@@ -449,6 +670,15 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
                                 onClick={() => { void promote(table, player); }}
                               >
                                 {name(player)}
+                              </button>
+                              <button
+                                type="button"
+                                className="member-remove"
+                                aria-label={`Renommer le joueur ${name(player)}`}
+                                title={`Renommer ${name(player)} (pseudonyme inapproprié)`}
+                                onClick={() => renameMember(table, player)}
+                              >
+                                ✎
                               </button>
                               <button
                                 type="button"
@@ -515,6 +745,11 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
                       : <button type="button" className="table-action" aria-label={`Quitter ${table.name}`} title="Quitter la table" onClick={() => leave(table)}>🚪</button>}
                     </span>
                     </span>
+                    {frozen && (
+                      <p className="hint table-frozen">
+                        Son créateur a supprimé son compte : cette table est figée jusqu'à ce qu'un meneur la reprenne. Vous pouvez la quitter.
+                      </p>
+                    )}
                   </div>
                 );
               })}
@@ -568,8 +803,12 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
               <button className="secondary" type="submit" disabled={loading}>Rejoindre</button>
             </form>
           </article>
+
+          <MasterlessTables tables={masterless} onTakeOver={takeOver} />
         </aside>
       </section>
+      {/* At the bottom of the page (decision of the author, 25/12/2026). */}
+      <PasswordResetRequests adapter={adapter} requests={resetRequests} onDone={() => { refresh().catch(() => undefined); }} />
       {error && <p className="error dashboard-error" role="alert">{error}</p>}
       {copyMessage && <div className="copy-toast" role="status" aria-live="polite">{copyMessage}</div>}
       <LegalFooter />
@@ -579,27 +818,128 @@ function TableScreen({ onSignOut }: { onSignOut: () => void }) {
   );
 }
 
+type Session =
+  | { status: "loading" }
+  /** The database could not be reached, so nothing says whether a session is open. */
+  | { status: "unreachable"; message: string }
+  | { status: "out"; notice?: string }
+  | { status: "in"; user: AppUser };
+
+function sameAccount(a: AppUser, b: AppUser): boolean {
+  return a.id === b.id && a.pseudonyme === b.pseudonyme && a.displayName === b.displayName
+    && Boolean(a.mustChangePassword) === Boolean(b.mustChangePassword)
+    && (a.passwordResetRequestedAt ?? null) === (b.passwordResetRequestedAt ?? null);
+}
+
 export default function App() {
-  const [connected, setConnected] = useState<boolean | null>(null);
+  const [session, setSession] = useState<Session>({ status: "loading" });
+  const status = useRef(session.status);
+  status.current = session.status;
+  // The password typed to sign in, when it is a temporary one: the next screen does not ask for it again. Kept
+  // in memory only, and dropped as soon as it has been changed.
+  const typedPassword = useRef<string | null>(null);
   const logsOpen = useLogsOpen();
 
-  useEffect(() => {
-    adapter.currentUser().then((user) => setConnected(Boolean(user)));
+  const leave = useCallback((notice?: string) => {
+    typedPassword.current = null;
+    setLogUser(null);
+    endUserSession();
+    writeKnownPseudonyme(null);
+    setSession({ status: "out", notice });
   }, []);
+
+  /** The same account as before is left untouched: the page is not drawn again for nothing. */
+  const setUser = useCallback((user: AppUser) => {
+    setSession((current) => current.status === "in" && sameAccount(current.user, user) ? current : { status: "in", user });
+  }, []);
+
+  /** Reads the account of the session: when the site opens, and when the adapter says that the session changed. */
+  const readSession = useCallback(async (changed: boolean) => {
+    try {
+      const user = await adapter.currentUser();
+      if (user) setUser(user);
+      else if (status.current === "in") leave(changed ? SESSION_ENDED : undefined);
+      else if (status.current !== "out") setSession({ status: "out" });
+    } catch (caught) {
+      // Signed in already: the page stays as it is, and what it reads next will say more.
+      if (status.current !== "in") setSession({ status: "unreachable", message: reason(caught, "Le serveur ne répond pas.") });
+    }
+  }, [leave, setUser]);
+
   useEffect(() => {
-    if (connected !== null) log("info", connected ? "Écran : mes tables" : "Écran : connexion");
-  }, [connected]);
+    void readSession(false);
+    // The session ended elsewhere (expired, closed by a temporary password), or another tab signed in or out.
+    return adapter.subscribeSession(() => { void readSession(true); });
+  }, [readSession]);
+
+  const user = session.status === "in" ? session.user : null;
+  const screen = session.status === "loading" || session.status === "unreachable" ? session.status
+    : !user ? "connexion"
+      : user.mustChangePassword ? "mot de passe temporaire" : "mes tables";
+  useEffect(() => {
+    if (screen !== "loading" && screen !== "unreachable") log("info", `Écran : ${screen}`);
+  }, [screen]);
 
   return (
     <>
       {logsOpen && <LogsScreen />}
       {/* The page under the journal stays as it was: it is only hidden. */}
       <div style={{ display: logsOpen ? "none" : "contents" }}>
-        {connected === null
-          ? <main className="loading">Chargement…</main>
-          : connected
-            ? <TableScreen onSignOut={() => setConnected(false)} />
-            : <AuthScreen onConnected={() => setConnected(true)} />}
+        {session.status === "loading" && <main className="loading">Chargement…</main>}
+        {session.status === "unreachable" && (
+          <main className="loading">
+            <div className="unreachable">
+              <p className="error" role="alert">{session.message}</p>
+              <button
+                type="button"
+                className="primary"
+                onClick={() => {
+                  setSession({ status: "loading" });
+                  void readSession(false);
+                }}
+              >
+                Réessayer
+              </button>
+            </div>
+          </main>
+        )}
+        {session.status === "out" && (
+          <AuthScreen
+            notice={session.notice}
+            onConnected={(connected, password) => {
+              typedPassword.current = connected.mustChangePassword ? password : null;
+              setUser(connected);
+            }}
+          />
+        )}
+        {user && (user.mustChangePassword
+          ? (
+            <TemporaryPasswordScreen
+              adapter={adapter}
+              user={user}
+              knownPassword={typedPassword.current}
+              onChanged={() => {
+                typedPassword.current = null;
+                setUser({ ...user, mustChangePassword: false, passwordResetRequestedAt: null });
+              }}
+              onSignOut={() => leave()}
+            />
+          )
+          : (
+            // Another account (another tab signed in with it): another page, not the one of the account before.
+            <TableScreen
+              key={user.id}
+              user={user}
+              onUser={setUser}
+              onSignOut={() => leave()}
+              onSessionEnd={() => leave(SESSION_ENDED)}
+              onAccountDeleted={() => {
+                // What the account did stays in the journal of this browser, without its pseudonym.
+                forgetLogUser(user.id, user.pseudonyme);
+                leave(ACCOUNT_DELETED);
+              }}
+            />
+          ))}
       </div>
     </>
   );

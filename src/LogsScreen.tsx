@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { clearLogs, closeLogs, formatLogs, useLogs, type LogKind } from "./logger";
+import { clearLogs, closeLogs, formatLogs, logUserName, useLogs, type LogKind } from "./logger";
 
 const KIND_LABELS: Record<LogKind, string> = { action: "Action", erreur: "Erreur", info: "Info" };
 
@@ -57,7 +57,7 @@ export default function LogsScreen() {
             <li className={`log-entry log-${entry.kind}`} key={`${entry.time}-${shown.length - index}`}>
               <time dateTime={entry.time}>{formatTime(entry.time)}</time>
               <b>{KIND_LABELS[entry.kind] ?? entry.kind}</b>
-              <span className="log-user" title="Qui était connecté">{entry.user ?? "Non connecté"}</span>
+              <span className="log-user" title="Qui était connecté">{logUserName(entry) ?? "Non connecté"}</span>
               <span className="log-message">{entry.message}</span>
               {entry.details && <pre>{entry.details}</pre>}
             </li>

@@ -4,13 +4,50 @@ export interface AppUser {
   id: string;
   pseudonyme: string;
   displayName: string;
+  /** True once a game master wrote a temporary password for this account: it is to be changed before anything else. */
+  mustChangePassword?: boolean;
+  /**
+   * Date (ISO) of a « Mot de passe oublié » asked for this account less than a week ago, if any. Anyone may ask
+   * it for any pseudonym: the signed-in user is told, and may cancel it.
+   */
+  passwordResetRequestedAt?: string | null;
+}
+
+/** What the sign-in page learns about what is typed as a pseudonym. */
+export interface PseudonymeLookup {
+  /** The pseudonym of the account that the text names, whatever its capitals and accents; null when there is none. */
+  exact: string | null;
+  /** Five other pseudonyms at most that hold the text, from two characters on (DOCUMENT_CODAGE.md, S22). */
+  suggestions: string[];
+}
+
+/**
+ * An account that clicked « Mot de passe oublié », as a game master who may write it a temporary password sees
+ * it: a member of one of their tables, or an account that has no game master in its tables.
+ */
+export interface PasswordResetRequest {
+  userId: string;
+  pseudonyme: string;
+  displayName: string;
+  /** ISO date; the request is dropped after a week. */
+  requestedAt: string;
+  /**
+   * True when no one else is a game master of a table of the account (it is their only game master, it plays in
+   * a table left without one, or it has no table): any game master of the site may then help it (decision of
+   * 25/12/2026), who may not know whose account it is.
+   */
+  withoutMaster: boolean;
 }
 
 export interface Table {
   id: string;
   name: string;
   inviteCode: string;
-  ownerId: string;
+  /**
+   * Its creator. Null once the creator deleted their account and the table had no other game master: it is then
+   * a table without a game master, frozen until a game master of the site takes it over.
+   */
+  ownerId: string | null;
   updatedAt: string;
   /** « 🌀 Capstick obtenu », ticked by a game master: the players of the table then see the « Capstick » button. */
   capstickObtained: boolean;
@@ -26,6 +63,14 @@ export interface TableMembership {
   userId: string;
   role: Role;
   displayName?: string;
+}
+
+/** A table left without a game master, as the game masters of the site see it in the list of those to take over. */
+export interface MasterlessTable {
+  id: string;
+  name: string;
+  /** The names of its players. */
+  members: string[];
 }
 
 /** What a user chose on the site, and the Pokémon marked as captured. Kept for each account. */

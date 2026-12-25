@@ -191,6 +191,11 @@ export function useUserData(): UserData {
   return useSyncExternalStore(subscribe, () => data);
 }
 
+/** The settings in use, as they are saved for the account: what the export of its data takes. */
+export function currentUserSettings(): UserSettings {
+  return settings;
+}
+
 export function setSpoilers(spoilers: SpoilerMode): void {
   update({ spoilers });
 }

@@ -55,6 +55,10 @@ export const DIVINE_TYPE = "Divin";
 /**
  * What an attack of a type does to a Pokémon of one type: 0, 0.5, 1 or 2 (workbook, 💥Combats, N1:P157).
  * A type the table does not hold ("Stellaire", a type left empty) gives and takes 1.
+ *
+ * TODO (Téracristallisation): "Stellaire" is a real type, the twentieth (DOCUMENT_CODAGE.md, annexe I.6). It
+ * takes 1 from everything, except 1.5 from a Terastallized Pokémon, and gives 1 to everything, except 2 to a
+ * Terastallized Pokémon. Whether a Pokémon is Terastallized is not known here yet: this function will need it.
  */
 export function typeMultiplier(attackingType: string, defendingType: string): number {
   if (attackingType === DIVINE_TYPE) return defendingType in EFFECTS ? 2 : 1;

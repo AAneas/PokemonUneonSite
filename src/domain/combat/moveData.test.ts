@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import capacitesData from "../../data/capacites.json";
+import { workbookPokedex } from "../../data/pokemonData";
 import { DIVINE_TYPE, TYPE_NAMES } from "../../data/typeEffectiveness";
-import { defaultMoves, learntMoves, readInflictedStatus, readPriority, toMove, type Learnset, type MoveData } from "./moveData";
+import {
+  defaultMoves, learnsetOf, learntMoves, movesetOf, otherMoves, readInflictedStatus, readPriority, sexesOf, toMove,
+  type BattleForms, type Learnset, type MoveData, type Sex,
+} from "./moveData";
 
-const { moves, learnsets } = capacitesData as unknown as { moves: MoveData[]; learnsets: Learnset[] };
+const { moves, learnsets, battleForms } = capacitesData as unknown as { moves: MoveData[]; learnsets: Learnset[]; battleForms: BattleForms };
 const named = (name: string) => toMove(moves.find((move) => move.name === name)!);
+/** Every move a Pokémon learns by a level, in the order of its block. */
+const levelled = (pokemonId: string, sex?: Sex, origin?: string) => learntMoves(learnsetOf(learnsets, movesetOf(battleForms, pokemonId, origin), sex), 100);
 
 describe("the moves of the workbook", () => {
   it("are all playable: a type of the table, a category, a power and an accuracy", () => {
@@ -101,5 +107,128 @@ describe("the moves a Pokémon knows", () => {
   it("are all moves of the list", () => {
     const names = new Set(moves.map((move) => move.name));
     for (const learnset of learnsets) for (const learned of learnset.moves) expect(names, `${learnset.pokemon} : ${learned.move}`).toContain(learned.move);
+  });
+
+  it("are those of its own lines, in a block the forms or the stages of a family share", () => {
+    const family: Learnset = {
+      pokemon: "Passerouge",
+      ids: ["a", "b"],
+      moves: [
+        { move: "Charge", level: 1 }, { move: "Cru-Ailes", level: 29, ids: ["a"] }, { move: "Picore", level: 29, ids: ["b"] },
+        { move: "Vol", when: "CT" }, { move: "Roulade" }, { move: "Abri", ids: [] }, { move: "Secret", level: 3, only: "evo ?" },
+      ],
+    };
+    expect(learnsetOf([family], "c")).toBeUndefined();
+    expect(learntMoves(learnsetOf([family], "a"), 100)).toEqual(["Charge", "Cru-Ailes"]);
+    expect(learntMoves(learnsetOf([family], "b"), 28)).toEqual(["Charge"]);
+    expect(learntMoves(learnsetOf([family], "b"), 29)).toEqual(["Charge", "Picore"]);
+    // Without a level: by a CT, or at a level the workbook has still to choose. A line for nobody stays out.
+    expect(otherMoves(learnsetOf([family], "a"))).toEqual(["Vol", "Roulade"]);
+    expect(otherMoves(undefined)).toEqual([]);
+  });
+
+  it("are those of its sex when each sex has a block, and those of its Pokémon for a Méga-evolution", () => {
+    const male: Learnset = { pokemon: "Kid", ids: ["k"], sex: "m", moves: [{ move: "Mimi-Queue", level: 1 }] };
+    const female: Learnset = { pokemon: "Kid", ids: ["k"], sex: "f", moves: [{ move: "Groz'Yeux", level: 1 }] };
+    const plain: Learnset = { pokemon: "Kanga", ids: ["g"], moves: [{ move: "Charge", level: 1 }] };
+    const blocks = [male, female, plain];
+    expect(sexesOf(blocks, "k")).toEqual(["m", "f"]);
+    expect(sexesOf(blocks, "g")).toEqual([]);
+    expect(learntMoves(learnsetOf(blocks, "k", "f"), 100)).toEqual(["Groz'Yeux"]);
+    expect(learntMoves(learnsetOf(blocks, "k"), 100)).toEqual(["Mimi-Queue"]);
+    expect(learntMoves(learnsetOf(blocks, "g", "f"), 100)).toEqual(["Charge"]);
+    // A Méga keeps the moves of the Pokémon that changes form: one of those it may come from, the first by default.
+    const forms = { Mk: ["k", "g"] };
+    expect(movesetOf(forms, "Mk")).toBe("k");
+    expect(movesetOf(forms, "Mk", "g")).toBe("g");
+    expect(movesetOf(forms, "Mk", "x")).toBe("k");
+    expect(movesetOf(forms, "k")).toBe("k");
+    expect(learntMoves(learnsetOf(blocks, movesetOf(forms, "Mk"), "f"), 100)).toEqual(["Groz'Yeux"]);
+  });
+});
+
+describe("the blocks of the workbook", () => {
+  it("name Pokémon of the Pokédex, each one in a single block, or one for each sex", () => {
+    const known = new Set(workbookPokedex.map((pokemon) => pokemon.id));
+    const seen = new Set<string>();
+    for (const learnset of learnsets) {
+      expect(learnset.ids.length, learnset.pokemon).toBeGreaterThan(0);
+      for (const id of learnset.ids) {
+        expect(known, `${learnset.pokemon} : ${id}`).toContain(id);
+        const key = `${id}|${learnset.sex ?? ""}`;
+        expect(seen.has(key), `${id} est dans deux blocs`).toBe(false);
+        seen.add(key);
+        // Decision of the author (25/12/2026): a Méga-evolution or a Gigamax form learns nothing of its own.
+        expect(battleForms[id], `${id} : forme de combat`).toBeUndefined();
+      }
+      for (const learned of learnset.moves) for (const id of learned.ids ?? []) expect(learnset.ids, `${learnset.pokemon} : ${learned.move}`).toContain(id);
+    }
+    // Decisions of the author (25/12/2026): the block « Rien » is left out; the one of the family of Évoli serves
+    // the Pokémon that have no block of their own, and each of them has one.
+    expect(learnsets.map((learnset) => learnset.pokemon)).not.toContain("Rien");
+    expect(learnsets.map((learnset) => learnset.pokemon)).not.toContain("evoli & evolitions");
+  });
+
+  it("give each form of Motisma the moves of its game", () => {
+    // Decision of the author (25/12/2026): the column A of the section says which form a line is for.
+    expect(learnsets.find((learnset) => learnset.pokemon === "Motisma")?.ids).toEqual(["U479", "U479N", "U479F", "U479C", "U479D", "U479A", "U479I", "U479V", "U479S"]);
+    const course = levelled("U479F");
+    expect(course).toEqual(expect.arrayContaining(["Frotte-Frimousse", "Charge", "Danse Flammes", "Vitesse Extrême", "Parabocharge"]));
+    expect(course).not.toContain("Gyroballe");
+    expect(course).not.toContain("Triplattaque");
+    // « Normal, Feu », « Tous sauf Spectre », and « Rien »: Motisma without a game.
+    expect(levelled("U479N")).toContain("Vitesse Extrême");
+    expect(levelled("U479C")).not.toContain("Vitesse Extrême");
+    expect(levelled("U479S")).toContain("Hommage Posthume");
+    expect(levelled("U479S")).not.toContain("Parabocharge");
+    expect(levelled("U479")).toContain("Triplattaque");
+    expect(levelled("U479")).toHaveLength(19);
+  });
+
+  it("give the stages and the forms of a family the block that names them, with the lines kept for one of them", () => {
+    // Passerouge, Braisillon and Flambusard share a block; « <-- » keeps a line for one of them.
+    expect(levelled("U661")).toContain("Cru-Ailes");
+    expect(levelled("U662")).toContain("Picore");
+    expect(levelled("U662")).not.toContain("Cru-Ailes");
+    // Évoli of day and of night: « jour », « nuit ». The Méga-evolution and the Gigamax form keep the moves of the
+    // Pokémon they come from, in a fight.
+    expect(levelled("U133N")).toContain("Provoc");
+    expect(levelled("U133J")).not.toContain("Provoc");
+    expect(battleForms.UM133).toEqual(["U133J"]);
+    expect(levelled("UM133")).toEqual(levelled("U133J"));
+    expect(battleForms.UM6).toEqual(["U6"]);
+    expect(levelled("UM6")).toEqual(levelled("U6"));
+    expect(battleForms.UG130M).toEqual(["U130M"]);
+    // Decisions of the author (25/12/2026): a form may come from several Pokémon, official ones included.
+    expect(battleForms.UG972).toEqual(["U972J", "U972N"]);
+    expect(battleForms.UM493).toEqual(["0493"]);
+    expect(battleForms.UM678f).toEqual(["U678"]);
+    const battleFormCount = workbookPokedex.filter((pokemon) => /^Méga-| Gigamax$/.test(pokemon.nameFr)).length;
+    expect(Object.keys(battleForms)).toHaveLength(battleFormCount);
+    expect(levelled("UG130M")).toEqual(levelled("U130M"));
+    // Kidgourou: one entry of the Pokédex, a block for each sex.
+    expect(sexesOf(learnsets, "U115-1")).toEqual(["m", "f"]);
+    expect(levelled("U115-1", "m")[0]).toBe("Mimi-Queue");
+    expect(levelled("U115-1", "f")[0]).toBe("Groz'Yeux");
+    // Each one has the block that names it the most precisely.
+    expect(learnsetOf(learnsets, "U820")?.pokemon).toBe("Rongrigou");
+    expect(learnsetOf(learnsets, "U129Rm")?.pokemon).toBe("Magicarpe de rivière mâle");
+    expect(learnsetOf(learnsets, "U129M")?.pokemon).toBe("Magicarpe de mer");
+    // A block is for the forms whose talent it writes: Léviator of the sea, not the female of the river.
+    expect(levelled("U130Rm")[0]).toBe("Trempette");
+    expect(levelled("U130M")[0]).toBe("Tourmente");
+    expect(learnsetOf(learnsets, "U130Rf")).toBeUndefined();
+    expect(levelled("U115m")[0]).toBe("Mimi-Queue");
+    expect(levelled("U115f")[0]).toBe("Groz'Yeux");
+  });
+
+  it("keep the moves of Charbi and Wagomine, whose levels are still to be chosen", () => {
+    for (const id of ["U837", "U838"]) {
+      const learnset = learnsetOf(learnsets, id);
+      expect(learnset?.pokemon).toBe("Charbi");
+      expect(otherMoves(learnset)).toContain("Gyroballe");
+      // Kept for Mothracite, which the Pokédex does not have yet.
+      expect(otherMoves(learnset)).not.toContain("Pisto-Poing");
+    }
   });
 });

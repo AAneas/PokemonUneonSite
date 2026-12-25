@@ -13,14 +13,20 @@ export interface LogEntry {
   kind: LogKind;
   message: string;
   details?: string;
-  /** Who was signed in: their pseudonym, or nothing before the sign-in. */
+  /** Who was signed in: their pseudonym at the time, or nothing before the sign-in. */
   user?: string;
+  /** Their account, when it is known: the journal then shows the pseudonym they have now (see `logUserName`). */
+  userId?: string;
 }
 
 /** Also written by `public/peche-minijeu.html`, which is not part of the React application. */
 const STORAGE_KEY = "pokemon-uneon:logs";
 /** The pseudonym of the user signed in, read by `public/peche-minijeu.html` too. */
 const USER_KEY = "pokemon-uneon:log-user";
+/** Their account, read by `public/peche-minijeu.html` too. */
+const USER_ID_KEY = "pokemon-uneon:log-user-id";
+/** The latest pseudonym this browser saw for each account: identifier → pseudonym. */
+const USER_NAMES_KEY = "pokemon-uneon:log-user-names";
 const MAX_ENTRIES = 500;
 const MAX_TEXT = 600;
 const listeners = new Set<() => void>();
@@ -36,25 +42,82 @@ function load(): LogEntry[] {
 
 let entries = load();
 let logsOpen = false;
-let logUser = readLogUser();
+let logUser = readStored(USER_KEY);
+let logUserId = readStored(USER_ID_KEY);
+let userNames = loadUserNames();
 
-function readLogUser(): string | undefined {
+function readStored(key: string): string | undefined {
   try {
-    return localStorage.getItem(USER_KEY) ?? undefined;
+    return localStorage.getItem(key) ?? undefined;
   } catch {
     return undefined;
   }
 }
 
-/** Who the next entries are written for: the pseudonym of the user who signs in, or null once they sign out. */
-export function setLogUser(name: string | null): void {
+function loadUserNames(): Record<string, string> {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(USER_NAMES_KEY) ?? "{}");
+    if (!value || typeof value !== "object") return {};
+    return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Who the next entries are written for: the pseudonym of the user who signs in, with their account once it is
+ * known, or null once they sign out.
+ */
+export function setLogUser(name: string | null, id?: string): void {
   logUser = name ?? undefined;
+  logUserId = name ? id : undefined;
+  const renamed = Boolean(name && id && userNames[id] !== name);
+  if (name && id && renamed) userNames = { ...userNames, [id]: name };
   try {
     if (name) localStorage.setItem(USER_KEY, name);
     else localStorage.removeItem(USER_KEY);
+    if (logUserId) localStorage.setItem(USER_ID_KEY, logUserId);
+    else localStorage.removeItem(USER_ID_KEY);
+    if (renamed) localStorage.setItem(USER_NAMES_KEY, JSON.stringify(userNames));
   } catch {
     // Private browsing: the entries of this page still say who.
   }
+  if (renamed) {
+    // The entries already shown take the new pseudonym.
+    entries = [...entries];
+    notify();
+  }
+}
+
+/**
+ * Who an entry is about, under the pseudonym they have now: an account that changes its pseudonym is renamed
+ * in everything it already did (decision of 25/12/2026). Without a known account, the pseudonym of the time.
+ */
+export function logUserName(entry: LogEntry): string | undefined {
+  return (entry.userId && userNames[entry.userId]) || entry.user;
+}
+
+/** What the journal writes instead of the pseudonym of an account that was deleted. */
+export const DELETED_ACCOUNT = "Compte supprimé";
+
+/**
+ * The account was deleted: what it did stays in the journal, signed « Compte supprimé » instead of its pseudonym
+ * (decision of 25/12/2026). `name` is the pseudonym it had: the entries of its sign-in bear it without the account.
+ */
+export function forgetLogUser(id: string, name: string): void {
+  userNames = { ...userNames, [id]: DELETED_ACCOUNT };
+  entries = entries.map((entry) =>
+    entry.userId === id || (!entry.userId && entry.user === name) ? { ...entry, user: DELETED_ACCOUNT } : entry);
+  if (logUserId === id) logUser = DELETED_ACCOUNT;
+  try {
+    localStorage.setItem(USER_NAMES_KEY, JSON.stringify(userNames));
+    if (logUserId === id) localStorage.setItem(USER_KEY, DELETED_ACCOUNT);
+  } catch {
+    // Private browsing: the entries of this page are signed again all the same.
+  }
+  if (saveTimer !== undefined) window.clearTimeout(saveTimer);
+  save();
+  notify();
 }
 let saveTimer: number | undefined;
 
@@ -80,6 +143,7 @@ export function log(kind: LogKind, message: string, details?: string): void {
     time: new Date().toISOString(), kind, message: shorten(message),
     ...(details ? { details: shorten(details) } : {}),
     ...(logUser ? { user: logUser } : {}),
+    ...(logUser && logUserId ? { userId: logUserId } : {}),
   }]
     .slice(-MAX_ENTRIES);
   // Several entries often come together: written once, shortly after.
@@ -128,7 +192,7 @@ export function formatLogs(list: LogEntry[]): string {
     "",
   ];
   return [...header, ...list.map((entry) =>
-    `${entry.time}  [${entry.kind}]  ${entry.user ?? "(non connecté)"}  ${entry.message}${entry.details ? `\n    ${entry.details.replace(/\n/g, "\n    ")}` : ""}`,
+    `${entry.time}  [${entry.kind}]  ${logUserName(entry) ?? "(non connecté)"}  ${entry.message}${entry.details ? `\n    ${entry.details.replace(/\n/g, "\n    ")}` : ""}`,
   )].join("\n");
 }
 
@@ -186,8 +250,10 @@ export function installGlobalLogging(): void {
     const field = event.target;
     if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) return;
     if (field instanceof HTMLInputElement && (field.type === "checkbox" || field.type === "radio")) return;
-    // A password never goes into the journal.
-    const value = field instanceof HTMLInputElement && field.type === "password" ? "•••" : field.value.slice(0, 80);
+    // A password never goes into the journal: neither the fields of that type, nor a field marked `data-secret`
+    // (the temporary password that a game master writes in clear, to read it out to a player).
+    const secret = (field instanceof HTMLInputElement && field.type === "password") || field.dataset.secret !== undefined;
+    const value = secret ? "•••" : field.value.slice(0, 80);
     log("action", `Saisie : « ${labelOf(field)} » = « ${value} »`);
   }, true);
 
@@ -206,15 +272,21 @@ export function installGlobalLogging(): void {
 
   // What the fishing page or another tab wrote joins the journal shown here.
   window.addEventListener("storage", (event) => {
-    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    if (event.key !== STORAGE_KEY && event.key !== USER_NAMES_KEY && event.key !== null) return;
     entries = load();
+    userNames = loadUserNames();
     notify();
   });
   window.addEventListener("pagehide", () => { if (saveTimer !== undefined) { window.clearTimeout(saveTimer); save(); } });
 }
 
-/** A copy of `target` that records each call given in `labels`, and every call that fails. */
+/**
+ * A copy of `target` that records each call given in `labels`, and every call that fails. A call without a label
+ * is a reading, often repeated (every few seconds, or at each key pressed): while it keeps failing the same way,
+ * one entry is enough.
+ */
 export function withLogging<T extends object>(target: T, labels: Partial<Record<keyof T, string>>): T {
+  const lastFailure = new Map<string, string>();
   return new Proxy(target, {
     get(object, property, receiver) {
       const value: unknown = Reflect.get(object, property, receiver);
@@ -222,12 +294,22 @@ export function withLogging<T extends object>(target: T, labels: Partial<Record<
       const name = String(property);
       const label = labels[property as keyof T];
       return (...parameters: unknown[]) => {
-        const report = (error: unknown) => logError(label ?? `Échec de « ${name} »`, error);
+        const report = (error: unknown) => {
+          if (label) return logError(label, error);
+          const { message } = describe(error);
+          if (lastFailure.get(name) === message) return;
+          lastFailure.set(name, message);
+          logError(`Échec de « ${name} »`, error);
+        };
         try {
           const result: unknown = (value as (...values: unknown[]) => unknown).apply(object, parameters);
           if (result instanceof Promise) {
             return result.then(
-              (resolved: unknown) => { if (label) log("info", `${label} : réussi`); return resolved; },
+              (resolved: unknown) => {
+                lastFailure.delete(name);
+                if (label) log("info", `${label} : réussi`);
+                return resolved;
+              },
               (error: unknown) => { report(error); throw error; },
             );
           }

@@ -59,7 +59,7 @@ describe("App", () => {
     render(<App />);
     await connect("Sacha");
     const profile = within(document.querySelector<HTMLElement>(".profile")!);
-    for (const [name, emoji] of [["Pokédex", "📕"], ["Boîte à propositions", "📥"], ["Modifier le mot de passe", "🔐"], ["Déconnexion", "⏻"]]) {
+    for (const [name, emoji] of [["Pokédex", "📕"], ["Boîte à propositions", "📥"], ["Mon compte", "🪪"], ["Déconnexion", "⏻"]]) {
       const button = profile.getByRole("button", { name });
       expect(button).toHaveTextContent(emoji);
       expect(button).toHaveAttribute("title", name);

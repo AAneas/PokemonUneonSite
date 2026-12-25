@@ -112,6 +112,22 @@ describe("buildPokedex", () => {
     expect(talents([])).toBeNull();
   });
 
+  it("shows the official Arceus with the artworks of the Drive, those of Poképédia as its form « Arceus Normal »", () => {
+    const wiki = { url: "https://www.pokepedia.fr/images/a/a3/Arceus-HGSS.png", width: 1793 };
+    const shinyWiki = { url: "https://www.pokepedia.fr/images/e/ec/Sprite_0493_chromatique_HOME.png", width: 512 };
+    const steel = { name: "Arceus Acier", types: ["Acier"], artwork: null, shinyArtwork: null };
+    const [arceus] = buildPokedex([], [official("0493", "Arceus", { artwork: wiki, shinyArtwork: shinyWiki, forms: [steel] })], {}, {});
+    expect(arceus.images).toMatchObject({
+      drive: "https://drive.google.com/uc?export=view&id=1M0uU0kwRI9E6Lmx156pZhEYjgUFGn8QV",
+      shinyDrive: "https://drive.google.com/uc?export=view&id=1OOUegKDj4gxCl0Eh69sKBZmMwr1vZQLk",
+      wiki, shinyWiki,
+    });
+    expect(arceus.forms?.map((form) => form.name)).toEqual(["Arceus Normal", "Arceus Acier"]);
+    expect(arceus.forms?.[0]).toMatchObject({ wiki, shinyWiki });
+    // Any other official Pokémon keeps the artworks of Poképédia.
+    expect(buildPokedex([], [official("0125", "Élektek")], {}, {})[0].images.drive).toBeNull();
+  });
+
   it("keeps the number of an official Pokémon without its leading zeros for the search, with the marks of its form", () => {
     const sourceIds = Object.fromEntries(build([]).map((pokemon) => [pokemon.id, pokemon.sourceId]));
     expect(sourceIds).toMatchObject({ "0003": "3", M0003: "M3", G0003: "G3", MX0006: "MX6", "0058H": "58H", "0150": "150", "0725": "725" });

@@ -8,7 +8,7 @@ import {
   MAX_MOVES, createBattle, isActive, playTurn, statusesOf, suggestAction, throwBall, withCombatant,
   type BattleAction, type BattleState, type Combatant,
 } from "./domain/combat/battle";
-import { defaultMoves, learntMoves, toMove, type Learnset, type MoveData } from "./domain/combat/moveData";
+import { defaultMoves, learnsetOf as blockOf, learntMoves, movesetOf, otherMoves, sexesOf, toMove, type BattleForms, type Learnset, type MoveData, type Sex } from "./domain/combat/moveData";
 import { BALLS, type Ball } from "./domain/rules/capture";
 import { WEATHERS, type Weather } from "./domain/rules/damage";
 import { MAJOR_STATUSES, VOLATILE_STATUSES, type MajorStatus, type Parity } from "./domain/rules/status";
@@ -16,14 +16,29 @@ import { statsAtLevel } from "./domain/rules/stats";
 import { log } from "./logger";
 import type { PokemonEntry } from "./types/pokemon";
 
-const { moves: MOVES, learnsets: LEARNSETS } = capacitesData as unknown as { moves: MoveData[]; learnsets: Learnset[] };
+const { moves: MOVES, learnsets: LEARNSETS, battleForms: BATTLE_FORMS } = capacitesData as unknown as { moves: MoveData[]; learnsets: Learnset[]; battleForms: BattleForms };
 const MOVES_BY_NAME = new Map(MOVES.map((move) => [move.name, move]));
 // A fight needs statistics: the Pokémon whose base statistics are still to be written are left out.
 const FIGHTERS = workbookPokedex.filter((pokemon) => pokemon.baseStats?.length === 6);
 const FIGHTERS_BY_ID = new Map(FIGHTERS.map((pokemon) => [pokemon.id, pokemon]));
 const labelOf = (pokemon: PokemonEntry) => `${pokemon.nameFr} [${pokemon.id}]`;
 const FIGHTERS_BY_LABEL = new Map(FIGHTERS.map((pokemon) => [labelOf(pokemon), pokemon]));
-const learnsetOf = (pokemonId: string) => LEARNSETS.find((learnset) => learnset.ids.includes(pokemonId));
+const LEARNSET_BY_ID = new Map<string, Learnset | undefined>();
+/**
+ * What the workbook gives a Pokémon to learn, read once: its block, without the lines kept for others of its family;
+ * that of its sex when each sex has one. A Méga-evolution or a Gigamax form keeps the moves of the Pokémon that
+ * changes form: `origin`, one of those it may come from, the first by default.
+ */
+function learnsetOf(pokemonId: string, sex?: Sex, origin?: string) {
+  const id = movesetOf(BATTLE_FORMS, pokemonId, origin);
+  const key = `${id}|${sex ?? ""}`;
+  if (!LEARNSET_BY_ID.has(key)) LEARNSET_BY_ID.set(key, blockOf(LEARNSETS, id, sex));
+  return LEARNSET_BY_ID.get(key);
+}
+const SEX_LABELS: Record<Sex, string> = { m: "Mâle", f: "Femelle" };
+const NAMES_BY_ID = new Map(workbookPokedex.map((pokemon) => [pokemon.id, pokemon.nameFr]));
+/** An official Pokémon ("0493") is not in the workbook: it is named by its number. */
+const originName = (id: string) => NAMES_BY_ID.get(id) ?? `Pokémon officiel n° ${id}`;
 
 const PLAYER = "joueur";
 const WILD = "sauvage";
@@ -34,12 +49,18 @@ interface FighterChoice {
   /** What is typed in the field of the Pokémon, until it names one. */
   query: string;
   level: number;
+  /** Only for a Pokémon whose moves depend on its sex. */
+  sex?: Sex;
+  /** Only for a Méga or a Gigamax: the Pokémon that changed form, whose moves it keeps. */
+  origin?: string;
   moves: string[];
 }
 
 function choiceOf(pokemonId: string, level: number): FighterChoice {
   const pokemon = FIGHTERS_BY_ID.get(pokemonId) ?? FIGHTERS[0];
-  return { pokemonId: pokemon.id, query: labelOf(pokemon), level, moves: defaultMoves(learnsetOf(pokemon.id), level) };
+  const origin = BATTLE_FORMS[pokemon.id]?.[0];
+  const sex = sexesOf(LEARNSETS, movesetOf(BATTLE_FORMS, pokemon.id, origin))[0];
+  return { pokemonId: pokemon.id, query: labelOf(pokemon), level, ...(origin ? { origin } : {}), ...(sex ? { sex } : {}), moves: defaultMoves(learnsetOf(pokemon.id, sex, origin), level) };
 }
 
 /** The first two Pokémon whose moves the workbook gives: a fight is ready as soon as the page opens. */
@@ -53,8 +74,12 @@ function moveSummary(move: MoveData): string {
 
 function FighterForm({ title, choice, onChange }: { title: string; choice: FighterChoice; onChange: (choice: FighterChoice) => void }) {
   const pokemon = FIGHTERS_BY_ID.get(choice.pokemonId)!;
-  const learnset = learnsetOf(pokemon.id);
+  const learnset = learnsetOf(pokemon.id, choice.sex, choice.origin);
+  const origins = BATTLE_FORMS[pokemon.id] ?? [];
+  const origin = origins.length > 0 ? movesetOf(BATTLE_FORMS, pokemon.id, choice.origin) : undefined;
+  const sexes = sexesOf(LEARNSETS, movesetOf(BATTLE_FORMS, pokemon.id, choice.origin));
   const learnt = useMemo(() => learntMoves(learnset, choice.level), [learnset, choice.level]);
+  const others = useMemo(() => otherMoves(learnset), [learnset]);
   const stats = statsAtLevel(pokemon.baseStats!, choice.level);
   const id = title.replace(/\W+/g, "-").toLowerCase();
 
@@ -65,6 +90,13 @@ function FighterForm({ title, choice, onChange }: { title: string; choice: Fight
   function changeLevel(value: string) {
     const level = Math.max(1, Math.min(100, Math.floor(Number(value) || 1)));
     onChange({ ...choice, level, moves: defaultMoves(learnset, level) });
+  }
+  function changeSex(sex: Sex) {
+    onChange({ ...choice, sex, moves: defaultMoves(learnsetOf(pokemon.id, sex, choice.origin), choice.level) });
+  }
+  function changeOrigin(origin: string) {
+    const sex = sexesOf(LEARNSETS, origin)[0];
+    onChange({ ...choice, origin, ...(sex ? { sex } : { sex: undefined }), moves: defaultMoves(learnsetOf(pokemon.id, sex, origin), choice.level) });
   }
   function changeMove(slot: number, name: string) {
     const moves = [...choice.moves];
@@ -83,6 +115,22 @@ function FighterForm({ title, choice, onChange }: { title: string; choice: Fight
           <input id={`${id}-pokemon`} list="combat-pokemon-list" value={choice.query} onChange={(event) => changePokemon(event.target.value)} onBlur={() => onChange({ ...choice, query: labelOf(pokemon) })} />
           <label htmlFor={`${id}-level`}>Niveau</label>
           <input id={`${id}-level`} type="number" min={1} max={100} value={choice.level} onChange={(event) => changeLevel(event.target.value)} />
+          {origins.length > 1 && (
+            <>
+              <label htmlFor={`${id}-origin`}>Pokémon d'origine</label>
+              <select id={`${id}-origin`} value={origin} onChange={(event) => changeOrigin(event.target.value)}>
+                {origins.map((item) => <option key={item} value={item}>{originName(item)}</option>)}
+              </select>
+            </>
+          )}
+          {sexes.length > 0 && (
+            <>
+              <label htmlFor={`${id}-sex`}>Sexe</label>
+              <select id={`${id}-sex`} value={choice.sex ?? sexes[0]} onChange={(event) => changeSex(event.target.value as Sex)}>
+                {sexes.map((sex) => <option key={sex} value={sex}>{SEX_LABELS[sex]}</option>)}
+              </select>
+            </>
+          )}
         </div>
       </div>
       <p className="combat-types">{pokemon.types.map((type) => <TypeIcon key={type} type={type} isMaster />)}</p>
@@ -92,6 +140,7 @@ function FighterForm({ title, choice, onChange }: { title: string; choice: Fight
       <fieldset className="combat-moves">
         <legend>Capacités ({MAX_MOVES} au maximum)</legend>
         {!learnset && <p className="combat-note">Le classeur ne donne pas encore les capacités de ce Pokémon : choisissez-les dans la liste complète.</p>}
+        {origin && <p className="combat-note">Capacités de {originName(origin)} : une Méga-évolution ou une forme Gigamax garde celles du Pokémon qui se transforme.</p>}
         {Array.from({ length: MAX_MOVES }, (_, slot) => {
           const name = choice.moves[slot] ?? "";
           const data = MOVES_BY_NAME.get(name);
@@ -102,6 +151,11 @@ function FighterForm({ title, choice, onChange }: { title: string; choice: Fight
                 {learnt.length > 0 && (
                   <optgroup label={`Apprises au niveau ${choice.level}`}>
                     {learnt.map((move) => <option key={move} value={move}>{move}</option>)}
+                  </optgroup>
+                )}
+                {others.length > 0 && (
+                  <optgroup label="Sans niveau dans le classeur (CT, évolution…)">
+                    {others.map((move) => <option key={move} value={move}>{move}</option>)}
                   </optgroup>
                 )}
                 <optgroup label="Toutes les capacités">

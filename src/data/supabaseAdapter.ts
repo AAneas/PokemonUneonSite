@@ -1,446 +1,443 @@
-import { createClient, type SupabaseClient, type RealtimeChannel } from "@supabase/supabase-js";
-import type { AppUser, Suggestion, SuggestionComment, SuggestionReaction, SuggestionStatus, Table, TableMembership, UserSettings } from "../types";
+import type {
+  AppUser, MasterlessTable, PasswordResetRequest, PseudonymeLookup, Suggestion, SuggestionReaction, SuggestionStatus, Table, TableMembership,
+  UserSettings,
+} from "../types";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
-import { readLocalArtworkDirections, readLocalUserSettings, writeLocalArtworkDirections, writeLocalUserSettings } from "./localAdapter";
+import {
+  localSettingsFor, readLocalArtworkDirections, readLocalUserSettings, removeLocalUserSettings, writeLocalArtworkDirections,
+  writeLocalUserSettings,
+} from "./localAdapter";
+import { RpcError, SESSION_REQUIRED, TEMPORARY_PASSWORD, type Rpc } from "./rpc";
 
-/** The columns of a table read by the site; `capstick_obtained` comes with migration 0002. */
-const TABLE_COLUMNS = "id,name,invite_code,owner_id,updated_at,capstick_obtained";
-const OLD_TABLE_COLUMNS = "id,name,invite_code,owner_id,updated_at";
+/**
+ * Where this browser keeps the token of the session. With it the user stays signed in on this device until they
+ * sign out: the database keeps the session a year, and each visit renews it (migration 0006).
+ */
+export const SESSION_TOKEN_KEY = "pokemon-uneon:session-token";
+/**
+ * How often the tables and the proposals are read again while the tab is shown: the database sends no news by
+ * itself (DOCUMENT_CODAGE.md, annexe I.7). A fight or a game shared by several players will ask for 3 seconds.
+ */
+export const REFRESH_PERIOD = 10_000;
 
-type TableRow = { id: string; name: string; invite_code: string; owner_id: string; updated_at: string; capstick_obtained?: boolean };
+/** What the functions of the database return (supabase/migrations/0005 and 0006). */
+type ProfileRow = { id: string; pseudonyme: string; displayName: string };
+type AccountRow = { user: ProfileRow; mustChangePassword: boolean; passwordResetRequestedAt: string | null };
+type TableRow = {
+  id: string; name: string; inviteCode: string; ownerId: string | null; updatedAt: string; capstickObtained: boolean; phobias?: string[];
+};
+type SuggestionRow = Omit<Suggestion, "reactions"> & { up: number; down: number; mine: SuggestionReaction | null };
+
+function toUser(row: AccountRow): AppUser {
+  return {
+    id: row.user.id,
+    pseudonyme: row.user.pseudonyme,
+    displayName: row.user.displayName,
+    mustChangePassword: row.mustChangePassword === true,
+    passwordResetRequestedAt: row.passwordResetRequestedAt ?? null,
+  };
+}
 
 function toTable(row: TableRow): Table {
   return {
     id: row.id,
     name: row.name,
-    inviteCode: row.invite_code,
-    ownerId: row.owner_id,
-    updatedAt: row.updated_at,
-    capstickObtained: row.capstick_obtained === true,
+    inviteCode: row.inviteCode,
+    ownerId: row.ownerId,
+    updatedAt: row.updatedAt,
+    capstickObtained: row.capstickObtained === true,
+    // Only a game master of the table receives its phobias.
+    ...(row.phobias ? { phobias: row.phobias } : {}),
   };
 }
 
-/** True when the error says that a column, or a function, of a migration not applied yet is missing. */
-function isMissing(error: { code?: string } | null): boolean {
-  return error?.code === "42703" || error?.code === "PGRST204" || error?.code === "PGRST202" || error?.code === "42883";
+function toSuggestion({ up, down, mine, ...suggestion }: SuggestionRow): Suggestion {
+  return { ...suggestion, comments: suggestion.comments ?? [], reactions: { up: Number(up), down: Number(down), mine: mine ?? null } };
 }
 
-/** The server answers a thousand rows at most at a time. */
-const PAGE_SIZE = 1000;
+/** Where the token is kept: the storage of the browser, or another one for the tests (one for each « browser »). */
+export type TokenStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-function normalizePseudonyme(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-zA-Z0-9_-]/g, "")
-    .toLowerCase();
+function browserStorage(): TokenStorage | null {
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    // Storage refused by the browser: the session lasts until the page is closed.
+    return null;
+  }
 }
 
+/** A hidden tab reads nothing: it reads again as soon as it is shown. */
+function isShown(): boolean {
+  return typeof document === "undefined" || document.visibilityState !== "hidden";
+}
+
+/**
+ * The accounts, tables, settings and proposals kept in the database of Supabase. The site reads no table: it
+ * calls functions that receive the token of the session and check what its account may do. Nothing here decides
+ * who may do what; the checks made before a call only spare a request.
+ */
 export class SupabaseAdapter implements GameAdapter {
-  private readonly client: SupabaseClient;
+  private readonly period: number;
+  private readonly storage: TokenStorage | null;
+  private token: string | null;
+  /** The account of the session, as last read. */
+  private user: AppUser | null = null;
+  private readonly sessionListeners = new Set<() => void>();
+  private readonly changeListeners = new Set<() => void>();
+  private timer: ReturnType<typeof setInterval> | undefined;
+  private listening = false;
+  /**
+   * False when the settings of the account could not be read. They are then not written either: what this
+   * browser kept may be older than what another device saved, and would replace it.
+   */
+  private settingsRead = true;
 
-  constructor(url: string, anonKey: string) {
-    this.client = createClient(url, anonKey);
+  constructor(private readonly rpc: Rpc, options: { period?: number; storage?: TokenStorage } = {}) {
+    this.period = options.period ?? REFRESH_PERIOD;
+    this.storage = options.storage ?? browserStorage();
+    this.token = this.readToken();
+  }
+
+  private readToken(): string | null {
+    try {
+      return this.storage?.getItem(SESSION_TOKEN_KEY) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  private writeToken(token: string | null): void {
+    try {
+      if (token) this.storage?.setItem(SESSION_TOKEN_KEY, token);
+      else this.storage?.removeItem(SESSION_TOKEN_KEY);
+    } catch {
+      // Private browsing: the session lasts until the page is closed.
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // Session
+
+  /** Calls a function that needs the session, and learns from its refusal that the session is over. */
+  private async call(name: string, parameters: Record<string, unknown> = {}): Promise<unknown> {
+    const token = this.token;
+    if (!token) throw new RpcError("Connexion requise.", SESSION_REQUIRED);
+    try {
+      return await this.rpc(name, { p_token: token, ...parameters });
+    } catch (error) {
+      if (error instanceof RpcError && this.token === token) {
+        // Expired, closed from another device, or closed by a temporary password: back to the sign-in page.
+        if (error.code === SESSION_REQUIRED) this.forget(true);
+        // A temporary password is to be changed first: the page reads the account again and asks for it.
+        if (error.code === TEMPORARY_PASSWORD) this.tellSession();
+      }
+      throw error;
+    }
+  }
+
+  private open(result: AccountRow & { token: string }): AppUser {
+    this.token = result.token;
+    this.user = toUser(result);
+    this.settingsRead = true;
+    this.writeToken(result.token);
+    return this.user;
+  }
+
+  /** Forgets the session in this browser; `tell` when the page did not ask for it. */
+  private forget(tell: boolean): void {
+    this.token = null;
+    this.user = null;
+    this.settingsRead = true;
+    this.writeToken(null);
+    if (tell) this.tellSession();
+  }
+
+  private tellSession(): void {
+    this.sessionListeners.forEach((listener) => listener());
   }
 
   async signIn(pseudonyme: string, password: string): Promise<AppUser> {
-    const email = `${normalizePseudonyme(pseudonyme)}@capture-styler.local`;
-    const { data, error } = await this.client.auth.signInWithPassword({ email, password });
-    if (error) throw new Error("Pseudonyme ou mot de passe incorrect.");
-    return this.userFromProfile(data.user.id);
+    return this.open((await this.rpc("sign_in", { p_pseudonyme: pseudonyme, p_password: password })) as AccountRow & { token: string });
   }
 
   async signUp(pseudonyme: string, password: string): Promise<AppUser> {
-    const clean = pseudonyme.trim();
-    if (password.length < 8) throw new Error("Le mot de passe doit contenir au moins 8 caractères.");
-    const email = `${normalizePseudonyme(clean)}@capture-styler.local`;
-    const { data, error } = await this.client.auth.signUp({ email, password });
-    if (error) throw error;
-    if (!data.user) throw new Error("Création du compte impossible.");
-    const { error: profileError } = await this.client.from("profiles").insert({
-      id: data.user.id,
-      pseudonyme: clean,
-      display_name: clean,
-    });
-    if (profileError) throw profileError;
-    return { id: data.user.id, pseudonyme: clean, displayName: clean };
+    return this.open((await this.rpc("sign_up", { p_pseudonyme: pseudonyme, p_password: password })) as AccountRow & { token: string });
   }
 
   async signOut(): Promise<void> {
-    const { error } = await this.client.auth.signOut();
-    if (error) throw error;
-  }
-
-  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
-    if (newPassword.length < 8) throw new Error("Le nouveau mot de passe doit contenir au moins 8 caractères.");
-    const { data: sessionData } = await this.client.auth.getSession();
-    if (!sessionData.session?.user.email) throw new Error("Vous devez être connecté.");
-    const { error: verificationError } = await this.client.auth.signInWithPassword({
-      email: sessionData.session.user.email,
-      password: currentPassword,
-    });
-    if (verificationError) throw new Error("Mot de passe actuel incorrect.");
-    const { error } = await this.client.auth.updateUser({ password: newPassword });
-    if (error) throw error;
+    const token = this.token;
+    this.forget(false);
+    // Without a network the session stays open in the database, but this browser no longer has its token.
+    if (token) await this.rpc("sign_out", { p_token: token }).catch(() => undefined);
   }
 
   async currentUser(): Promise<AppUser | null> {
-    const { data } = await this.client.auth.getSession();
-    if (!data.session) return null;
-    return this.userFromProfile(data.session.user.id);
-  }
-
-  async findPseudonymes(query: string): Promise<string[]> {
-    const clean = query.trim();
-    if (!clean) return [];
-    const { data, error } = await this.client
-      .from("profiles")
-      .select("pseudonyme")
-      .ilike("pseudonyme", `%${clean}%`)
-      .limit(8);
-    if (error) return [];
-    return (data ?? []).map((row) => row.pseudonyme as string);
-  }
-
-  async listTables(userId: string): Promise<{ tables: Table[]; memberships: TableMembership[] }> {
-    const { data: ownMemberships, error: membershipError } = await this.client
-      .from("table_memberships")
-      .select("table_id,user_id,role")
-      .eq("user_id", userId);
-    if (membershipError) throw membershipError;
-    const ids = (ownMemberships ?? []).map((row) => row.table_id as string);
-    if (!ids.length) return { tables: [], memberships: [] };
-    const { data: membershipRows, error: allMembershipsError } = await this.client
-      .from("table_memberships")
-      .select("table_id,user_id,role")
-      .in("table_id", ids);
-    if (allMembershipsError) throw allMembershipsError;
-    const memberIds = [...new Set((membershipRows ?? []).map((row) => row.user_id as string))];
-    const { data: profiles, error: profilesError } = await this.client
-      .from("profiles")
-      .select("id,display_name")
-      .in("id", memberIds);
-    if (profilesError) throw profilesError;
-    const displayNames = new Map((profiles ?? []).map((profile) => [profile.id as string, profile.display_name as string]));
-    const memberships: TableMembership[] = (membershipRows ?? []).map((row) => ({
-      tableId: row.table_id,
-      userId: row.user_id,
-      role: row.role as "mj" | "joueur",
-      displayName: displayNames.get(row.user_id) ?? "Joueur inconnu",
-    }));
-    const tables = await this.readTables(ids);
-    // The phobias of a table, for its game masters only; nothing while migration 0004 is not applied.
-    const mastered = new Set((ownMemberships ?? []).filter((row) => row.role === "mj").map((row) => row.table_id as string));
-    await Promise.all(tables.filter((table) => mastered.has(table.id)).map(async (table) => {
-      const { data: phobias, error: phobiaError } = await this.client.rpc("table_phobias", { p_table: table.id });
-      if (!phobiaError) table.phobias = (phobias as string[] | null) ?? [];
-    }));
-    return { tables, memberships };
-  }
-
-  /** The tables asked for, the latest changed first; without the « 🌀 » box while migration 0002 is not applied. */
-  private async readTables(ids: string[]): Promise<Table[]> {
-    const query = (columns: string) => this.client.from("tables").select(columns).in("id", ids).order("updated_at", { ascending: false });
-    let { data, error } = await query(TABLE_COLUMNS);
-    if (isMissing(error)) ({ data, error } = await query(OLD_TABLE_COLUMNS));
-    if (error) throw error;
-    return ((data ?? []) as unknown as TableRow[]).map(toTable);
-  }
-
-  async createTable(ownerId: string, name: string): Promise<Table> {
-    const cleanName = name.trim();
-    if (!cleanName) throw new Error("Le nom de la table est requis.");
-    const inviteCode = crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
-    const { data, error } = await this.client
-      .from("tables")
-      .insert({ name: cleanName, invite_code: inviteCode, owner_id: ownerId })
-      .select(OLD_TABLE_COLUMNS)
-      .single();
-    if (error) throw error;
-    const membershipError = await this.client
-      .from("table_memberships")
-      .insert({ table_id: data.id, user_id: ownerId, role: "mj" });
-    if (membershipError.error) throw membershipError.error;
-    return toTable(data);
-  }
-
-  async joinTable(userId: string, inviteCode: string): Promise<Table> {
-    // The function of the database checks the code and always gives the role « joueur » (migration 0002).
-    const { data: tableId, error: joinError } = await this.client.rpc("join_table", { p_invite_code: inviteCode });
-    if (!joinError) {
-      const [table] = await this.readTables([tableId as string]);
-      if (!table) throw new Error("Code d'invitation introuvable.");
-      return table;
+    const token = this.token;
+    if (!token) return null;
+    const account = (await this.rpc("current_account", { p_token: token })) as AccountRow | null;
+    if (!account) {
+      // The session is over: whoever asked receives null, and decides what to show.
+      if (this.token === token) this.forget(false);
+      return null;
     }
-    if (!isMissing(joinError)) throw new Error(joinError.message || "Impossible de rejoindre la table.");
-    // Migration 0002 not applied yet: as before.
-    const { data, error } = await this.client
-      .from("tables")
-      .select(OLD_TABLE_COLUMNS)
-      .eq("invite_code", inviteCode.trim().toUpperCase())
-      .maybeSingle();
-    if (error) throw error;
-    if (!data) throw new Error("Code d'invitation introuvable.");
-    const { error: membershipError } = await this.client
-      .from("table_memberships")
-      .upsert({ table_id: data.id, user_id: userId, role: "joueur" }, { onConflict: "table_id,user_id" });
-    if (membershipError) throw membershipError;
-    return toTable(data);
+    if (this.token === token) this.user = toUser(account);
+    return toUser(account);
+  }
+
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await this.call("change_password", { p_current: currentPassword, p_new: newPassword });
+    if (this.user) this.user = { ...this.user, mustChangePassword: false, passwordResetRequestedAt: null };
+  }
+
+  async changePseudonyme(pseudonyme: string): Promise<AppUser> {
+    const profile = (await this.call("change_pseudonyme", { p_pseudonyme: pseudonyme })) as ProfileRow;
+    this.user = { ...this.user, id: profile.id, pseudonyme: profile.pseudonyme, displayName: profile.displayName };
+    return this.user;
+  }
+
+  async deleteAccount(): Promise<void> {
+    const userId = this.user?.id;
+    await this.call("delete_account");
+    // Nothing of the account is left in the database: nothing in this browser either.
+    if (userId) removeLocalUserSettings(userId);
+    this.forget(false);
+  }
+
+  async findPseudonymes(query: string): Promise<PseudonymeLookup> {
+    const found = (await this.rpc("find_pseudonymes", { p_query: query })) as Partial<PseudonymeLookup> | null;
+    return { exact: found?.exact ?? null, suggestions: found?.suggestions ?? [] };
+  }
+
+  async requestPasswordReset(pseudonyme: string): Promise<void> {
+    await this.rpc("request_password_reset", { p_pseudonyme: pseudonyme });
+  }
+
+  async cancelPasswordReset(): Promise<void> {
+    await this.call("cancel_password_reset");
+    if (this.user) this.user = { ...this.user, passwordResetRequestedAt: null };
+  }
+
+  async listPasswordResetRequests(): Promise<PasswordResetRequest[]> {
+    return ((await this.call("list_password_reset_requests")) as PasswordResetRequest[] | null) ?? [];
+  }
+
+  async setTemporaryPassword(userId: string, password: string): Promise<void> {
+    await this.call("set_temporary_password", { p_user: userId, p_password: password });
+  }
+
+  subscribeSession(callback: () => void): () => void {
+    this.sessionListeners.add(callback);
+    this.listen();
+    return () => {
+      this.sessionListeners.delete(callback);
+      this.listen();
+    };
+  }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // Tables
+
+  async listTables(): Promise<{ tables: Table[]; memberships: TableMembership[] }> {
+    const result = (await this.call("list_tables")) as { tables: TableRow[]; memberships: TableMembership[] };
+    return {
+      tables: result.tables.map(toTable),
+      memberships: result.memberships.map(({ tableId, userId, role, displayName }) => ({ tableId, userId, role, displayName })),
+    };
+  }
+
+  // The account is the one of the session: the identifier given by the page is not sent.
+  async createTable(_ownerId: string, name: string): Promise<Table> {
+    return toTable((await this.call("create_table", { p_name: cleanTableName(name) })) as TableRow);
+  }
+
+  async joinTable(_userId: string, inviteCode: string): Promise<Table> {
+    return toTable((await this.call("join_table", { p_invite_code: inviteCode })) as TableRow);
   }
 
   async setCapstickObtained(tableId: string, obtained: boolean): Promise<void> {
-    const { data, error } = await this.client
-      .from("tables")
-      .update({ capstick_obtained: obtained, updated_at: new Date().toISOString() })
-      .eq("id", tableId)
-      .select("id");
-    if (isMissing(error)) throw new Error("La base doit d'abord être mise à jour (supabase/migrations/0002_capstick_et_meneurs.sql).");
-    if (error) throw error;
-    // The rules of the database let nothing through for someone who is not a game master of the table.
-    if (!data?.length) throw new Error("Seul un meneur de la table peut cocher « Capstick obtenu ».");
-  }
-
-  async demoteToPlayer(tableId: string, userId: string): Promise<void> {
-    await this.call("demote_to_player", { p_table: tableId, p_user: userId }, "Impossible de faire repasser ce meneur joueur.");
-  }
-
-  async removeMember(tableId: string, userId: string): Promise<void> {
-    await this.call("remove_member", { p_table: tableId, p_user: userId }, "Impossible de retirer ce membre.");
-  }
-
-  async leaveTable(tableId: string): Promise<void> {
-    await this.call("leave_table", { p_table: tableId }, "Impossible de quitter la table.");
-  }
-
-  async renameTable(tableId: string, name: string): Promise<void> {
-    const { data, error } = await this.client
-      .from("tables")
-      .update({ name: cleanTableName(name), updated_at: new Date().toISOString() })
-      .eq("id", tableId)
-      .select("id");
-    if (error) throw error;
-    if (!data?.length) throw new Error("Seul un meneur de la table peut la renommer.");
-  }
-
-  async deleteTable(tableId: string): Promise<void> {
-    const { data, error } = await this.client.from("tables").delete().eq("id", tableId).select("id");
-    if (error) throw error;
-    // Without migration 0004, or for someone else than the creator, the rules of the database delete nothing.
-    if (!data?.length) throw new Error("Seul le créateur de la table peut la supprimer (la base doit avoir la migration 0004).");
-  }
-
-  async regenerateInviteCode(tableId: string): Promise<string> {
-    return (await this.call("regenerate_invite_code", { p_table: tableId }, "Impossible de changer le code d'invitation.")) as string;
-  }
-
-  /** Calls a function of the database added by migration 0004. */
-  private async call(name: string, args: Record<string, unknown>, failure: string): Promise<unknown> {
-    const { data, error } = await this.client.rpc(name, args);
-    if (isMissing(error)) throw new Error("La base doit d'abord être mise à jour (supabase/migrations/0004_gestion_des_tables.sql).");
-    if (error) throw new Error(error.message || failure);
-    return data;
+    await this.call("set_capstick_obtained", { p_table: tableId, p_obtained: obtained });
   }
 
   async promoteToMaster(tableId: string, userId: string): Promise<void> {
-    const { error } = await this.client.rpc("promote_to_master", { p_table: tableId, p_user: userId });
-    if (isMissing(error)) throw new Error("La base doit d'abord être mise à jour (supabase/migrations/0002_capstick_et_meneurs.sql).");
-    if (error) throw new Error(error.message || "Impossible de faire passer ce joueur meneur.");
+    await this.call("promote_to_master", { p_table: tableId, p_user: userId });
   }
 
+  async demoteToPlayer(tableId: string, userId: string): Promise<void> {
+    await this.call("demote_to_player", { p_table: tableId, p_user: userId });
+  }
+
+  async removeMember(tableId: string, userId: string): Promise<void> {
+    await this.call("remove_member", { p_table: tableId, p_user: userId });
+  }
+
+  async renameMember(tableId: string, userId: string, pseudonyme: string): Promise<void> {
+    await this.call("rename_member", { p_table: tableId, p_user: userId, p_pseudonyme: pseudonyme });
+  }
+
+  async leaveTable(tableId: string): Promise<void> {
+    await this.call("leave_table", { p_table: tableId });
+  }
+
+  async listMasterlessTables(): Promise<MasterlessTable[]> {
+    const rows = ((await this.call("list_masterless_tables")) as MasterlessTable[] | null) ?? [];
+    return rows.map(({ id, name, members }) => ({ id, name, members: members ?? [] }));
+  }
+
+  async takeOverTable(tableId: string): Promise<Table> {
+    return toTable((await this.call("take_over_table", { p_table: tableId })) as TableRow);
+  }
+
+  async renameTable(tableId: string, name: string): Promise<void> {
+    await this.call("rename_table", { p_table: tableId, p_name: cleanTableName(name) });
+  }
+
+  async deleteTable(tableId: string): Promise<void> {
+    await this.call("delete_table", { p_table: tableId });
+  }
+
+  async regenerateInviteCode(tableId: string): Promise<string> {
+    return (await this.call("regenerate_invite_code", { p_table: tableId })) as string;
+  }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // Settings and direction of the artworks
+
   /**
-   * Settings follow the account (table `user_settings`, see supabase/schema.sql). This browser keeps a copy,
-   * used when the table cannot be reached, for instance before its script was run.
+   * The settings follow the account. This browser keeps a copy, shown when the database cannot be reached. An
+   * account that has none yet (its first sign-in) takes those that this browser kept while the site saved in the
+   * browser only (decision of 25/12/2026).
    */
   async loadUserSettings(userId: string): Promise<UserSettings | null> {
-    const { data, error } = await this.client
-      .from("user_settings")
-      .select("data")
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (error || !data?.data) return readLocalUserSettings(userId);
-    const settings = data.data as UserSettings;
-    writeLocalUserSettings(userId, settings);
-    return settings;
+    let saved: UserSettings | null;
+    try {
+      saved = (await this.call("load_user_settings")) as UserSettings | null;
+    } catch (error) {
+      this.settingsRead = false;
+      const kept = readLocalUserSettings(userId);
+      if (kept) return kept;
+      throw error;
+    }
+    this.settingsRead = true;
+    if (saved) {
+      writeLocalUserSettings(userId, saved);
+      return saved;
+    }
+    const local = this.user ? localSettingsFor(this.user.pseudonyme) : null;
+    if (!local) return null;
+    await this.call("save_user_settings", { p_data: local.settings });
+    local.mark();
+    writeLocalUserSettings(userId, local.settings);
+    return local.settings;
   }
 
   async saveUserSettings(userId: string, settings: UserSettings): Promise<void> {
     writeLocalUserSettings(userId, settings);
-    const { error } = await this.client
-      .from("user_settings")
-      .upsert({ user_id: userId, data: settings, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
-    if (error) throw error;
+    if (!this.settingsRead) {
+      throw new Error("Les réglages du compte n'ont pas pu être lus : ils ne seront enregistrés qu'après un nouveau chargement de la page.");
+    }
+    await this.call("save_user_settings", { p_data: settings });
   }
 
-  /**
-   * The direction of the artworks is the same for everyone (table `pokemon_artwork_directions`, see
-   * supabase/schema.sql). This browser keeps a copy, used when the table cannot be reached, for instance
-   * before its script was run.
-   */
+  /** The direction of the artworks is the same for everyone. This browser keeps a copy, used when the database cannot be reached. */
   async loadArtworkDirections(): Promise<Record<string, boolean>> {
-    const directions: Record<string, boolean> = {};
-    for (let from = 0; ; from += PAGE_SIZE) {
-      const { data, error } = await this.client
-        .from("pokemon_artwork_directions")
-        .select("pokemon_id,faces_right")
-        .order("pokemon_id")
-        .range(from, from + PAGE_SIZE - 1);
-      if (error) return readLocalArtworkDirections();
-      for (const row of data ?? []) directions[row.pokemon_id as string] = row.faces_right as boolean;
-      if ((data ?? []).length < PAGE_SIZE) break;
+    try {
+      const directions = ((await this.call("load_artwork_directions")) as Record<string, boolean> | null) ?? {};
+      writeLocalArtworkDirections(directions);
+      return directions;
+    } catch {
+      return readLocalArtworkDirections();
     }
-    writeLocalArtworkDirections(directions);
-    return directions;
   }
 
   async saveArtworkDirection(pokemonId: string, facesRight: boolean): Promise<void> {
     writeLocalArtworkDirections({ ...readLocalArtworkDirections(), [pokemonId]: facesRight });
-    const { data } = await this.client.auth.getSession();
-    const { error } = await this.client
-      .from("pokemon_artwork_directions")
-      .upsert(
-        { pokemon_id: pokemonId, faces_right: facesRight, updated_by: data.session?.user.id ?? null, updated_at: new Date().toISOString() },
-        { onConflict: "pokemon_id" },
-      );
-    if (error) throw error;
+    await this.call("save_artwork_direction", { p_pokemon: pokemonId, p_faces_right: facesRight });
   }
 
-  /**
-   * The proposals of the "Boîte à propositions" (table `suggestions`, see supabase/schema.sql): no column says who
-   * wrote or answered them.
-   */
+  // ---------------------------------------------------------------------------------------------------------
+  // « Boîte à propositions » (anonymous: the database keeps neither who writes nor who answers)
+
   async listSuggestions(): Promise<Suggestion[]> {
-    const [suggestions, comments, counts, mine] = await Promise.all([
-      this.readSuggestions(),
-      this.readAll<{ id: string; suggestion_id: string; text: string; created_at: string }>("suggestion_comments", "id,suggestion_id,text,created_at", "created_at", true),
-      // Until migration 0003 is applied, the proposals are listed without comments nor reactions.
-      this.client.rpc("suggestion_reaction_counts").then(({ data, error }) => {
-        if (error && !isMissing(error) && error.code !== "42P01") throw error;
-        return (data ?? []) as Array<{ suggestion_id: string; up: number; down: number }>;
-      }),
-      this.readAll<{ suggestion_id: string; reaction: SuggestionReaction }>("suggestion_reactions", "suggestion_id,reaction", "suggestion_id", true),
-    ]);
-    return suggestions.map((suggestion) => {
-      const count = counts.find((item) => item.suggestion_id === suggestion.id);
-      return {
-        ...suggestion,
-        comments: comments.filter((comment) => comment.suggestion_id === suggestion.id)
-          .map((comment): SuggestionComment => ({ id: comment.id, text: comment.text, createdAt: comment.created_at })),
-        reactions: {
-          up: Number(count?.up ?? 0),
-          down: Number(count?.down ?? 0),
-          mine: mine.find((item) => item.suggestion_id === suggestion.id)?.reaction ?? null,
-        },
-      };
-    });
-  }
-
-  /** Every row of a table, page by page; none when the table does not exist yet (migration not applied). */
-  private async readAll<T>(table: string, columns: string, order: string, ascending: boolean): Promise<T[]> {
-    const rows: T[] = [];
-    for (let from = 0; ; from += PAGE_SIZE) {
-      const { data, error } = await this.client.from(table).select(columns).order(order, { ascending }).range(from, from + PAGE_SIZE - 1);
-      if (error) {
-        if (error.code === "42P01" || error.code === "PGRST205") return rows;
-        throw error;
-      }
-      rows.push(...((data ?? []) as T[]));
-      if ((data ?? []).length < PAGE_SIZE) return rows;
-    }
-  }
-
-  private async readSuggestions(): Promise<Array<Omit<Suggestion, "comments" | "reactions">>> {
-    const suggestions: Array<Omit<Suggestion, "comments" | "reactions">> = [];
-    for (let from = 0; ; from += PAGE_SIZE) {
-      const { data, error } = await this.client
-        .from("suggestions")
-        .select("id,text,created_at,status,answer,answered_at")
-        .order("created_at", { ascending: false })
-        .range(from, from + PAGE_SIZE - 1);
-      if (error) throw error;
-      suggestions.push(...(data ?? []).map((row) => ({
-        id: row.id as string,
-        text: row.text as string,
-        createdAt: row.created_at as string,
-        status: row.status as SuggestionStatus,
-        answer: (row.answer as string | null) ?? null,
-        answeredAt: (row.answered_at as string | null) ?? null,
-      })));
-      if ((data ?? []).length < PAGE_SIZE) return suggestions;
-    }
+    return (((await this.call("list_suggestions")) as SuggestionRow[] | null) ?? []).map(toSuggestion);
   }
 
   async addSuggestion(text: string): Promise<Suggestion> {
-    const { data, error } = await this.client
-      .from("suggestions")
-      .insert({ text: cleanSuggestion(text) })
-      .select("id,text,created_at,status,answer,answered_at")
-      .single();
-    if (error) throw error;
-    return {
-      id: data.id, text: data.text, createdAt: data.created_at, status: data.status, answer: data.answer, answeredAt: data.answered_at,
-      comments: [], reactions: { up: 0, down: 0, mine: null },
-    };
-  }
-
-  async addSuggestionComment(id: string, text: string): Promise<void> {
-    const { error } = await this.client.from("suggestion_comments").insert({ suggestion_id: id, text: cleanComment(text) });
-    if (error) throw error;
-  }
-
-  async reactToSuggestion(id: string, reaction: SuggestionReaction | null): Promise<void> {
-    const { data: auth } = await this.client.auth.getUser();
-    if (!auth.user) throw new Error("Vous devez être connecté.");
-    const { error } = reaction
-      ? await this.client.from("suggestion_reactions").upsert({ suggestion_id: id, user_id: auth.user.id, reaction }, { onConflict: "suggestion_id,user_id" })
-      : await this.client.from("suggestion_reactions").delete().eq("suggestion_id", id).eq("user_id", auth.user.id);
-    if (error) throw error;
-  }
-
-  async deleteSuggestion(id: string): Promise<void> {
-    // Only a game master may: the rules of the table refuse anyone else (migration 0003).
-    const { data, error } = await this.client.from("suggestions").delete().eq("id", id).select("id");
-    if (error) throw error;
-    if (!data?.length) throw new Error("Seul un meneur peut supprimer une proposition.");
+    return toSuggestion((await this.call("add_suggestion", { p_text: cleanSuggestion(text) })) as SuggestionRow);
   }
 
   async answerSuggestion(id: string, status: Exclude<SuggestionStatus, "pending">, answer: string): Promise<void> {
-    // Only a game master may: the rules of the table refuse anyone else (see supabase/schema.sql).
-    const { data, error } = await this.client
-      .from("suggestions")
-      .update({ status, answer: cleanAnswer(answer), answered_at: new Date().toISOString() })
-      .eq("id", id)
-      .select("id");
-    if (error) throw error;
-    if (!data?.length) throw new Error("Seul un meneur peut valider ou refuser une proposition.");
+    await this.call("answer_suggestion", { p_id: id, p_status: status, p_answer: cleanAnswer(answer) });
   }
+
+  async addSuggestionComment(id: string, text: string): Promise<void> {
+    await this.call("add_suggestion_comment", { p_id: id, p_text: cleanComment(text) });
+  }
+
+  async reactToSuggestion(id: string, reaction: SuggestionReaction | null): Promise<void> {
+    await this.call("react_to_suggestion", { p_id: id, p_reaction: reaction });
+  }
+
+  async deleteSuggestion(id: string): Promise<void> {
+    await this.call("delete_suggestion", { p_id: id });
+  }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // Reading again: every ten seconds while the tab is shown, never while it is hidden, and at once when it is
+  // shown again or the network comes back. After its own action, each screen reads again by itself.
 
   subscribe(callback: () => void): () => void {
-    const channel: RealtimeChannel = this.client
-      .channel("capture-styler-tables")
-      .on("postgres_changes", { event: "*", schema: "public", table: "tables" }, callback)
-      .on("postgres_changes", { event: "*", schema: "public", table: "table_memberships" }, callback)
-      .subscribe();
-    return () => { void this.client.removeChannel(channel); };
+    this.changeListeners.add(callback);
+    this.listen();
+    return () => {
+      this.changeListeners.delete(callback);
+      this.listen();
+    };
   }
 
-  /** A channel of its own: until its script is run, the missing table must not stop the news of the tables. */
   subscribeSuggestions(callback: () => void): () => void {
-    const channel: RealtimeChannel = this.client
-      .channel("capture-styler-suggestions")
-      .on("postgres_changes", { event: "*", schema: "public", table: "suggestions" }, callback)
-      .on("postgres_changes", { event: "*", schema: "public", table: "suggestion_comments" }, callback)
-      .subscribe();
-    return () => { void this.client.removeChannel(channel); };
+    return this.subscribe(callback);
   }
 
-  private async userFromProfile(userId: string): Promise<AppUser> {
-    const { data, error } = await this.client
-      .from("profiles")
-      .select("pseudonyme,display_name")
-      .eq("id", userId)
-      .maybeSingle();
-    if (error) throw error;
-    if (!data) throw new Error("Profil utilisateur introuvable.");
-    return { id: userId, pseudonyme: data.pseudonyme, displayName: data.display_name };
+  private readonly readAgain = (): void => {
+    if (this.token && isShown()) this.changeListeners.forEach((listener) => listener());
+  };
+
+  private readonly onVisibility = (): void => {
+    this.schedule();
+    this.readAgain();
+  };
+
+  /** Another tab of this browser signed in or out: this one follows, as they share the token. */
+  private readonly onStorage = (event: StorageEvent): void => {
+    if (event.key !== SESSION_TOKEN_KEY && event.key !== null) return;
+    const token = this.readToken();
+    if (token === this.token) return;
+    this.token = token;
+    this.user = null;
+    this.settingsRead = true;
+    this.tellSession();
+  };
+
+  private schedule(): void {
+    const wanted = this.changeListeners.size > 0 && isShown();
+    if (wanted && this.timer === undefined) this.timer = setInterval(this.readAgain, this.period);
+    if (!wanted && this.timer !== undefined) {
+      clearInterval(this.timer);
+      this.timer = undefined;
+    }
+  }
+
+  /** Listens to the page only while someone listens to the adapter. */
+  private listen(): void {
+    const wanted = this.changeListeners.size + this.sessionListeners.size > 0;
+    if (typeof window !== "undefined" && wanted !== this.listening) {
+      this.listening = wanted;
+      const change = wanted ? "addEventListener" : "removeEventListener";
+      window[change]("storage", this.onStorage as EventListener);
+      window[change]("online", this.readAgain);
+      document[change]("visibilitychange", this.onVisibility);
+    }
+    this.schedule();
   }
 }

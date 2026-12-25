@@ -1,5 +1,9 @@
-import type { AppUser, Suggestion, SuggestionComment, SuggestionReaction, SuggestionStatus, Table, TableMembership, UserSettings } from "../types";
+import type {
+  AppUser, MasterlessTable, PasswordResetRequest, PseudonymeLookup, Suggestion, SuggestionComment, SuggestionReaction, SuggestionStatus, Table,
+  TableMembership, UserSettings,
+} from "../types";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
+import { cleanPseudonyme, pseudonymeKey } from "./pseudonyme";
 
 const USERS_KEY = "capture-styler.users";
 const TABLES_KEY = "capture-styler.tables";
@@ -10,6 +14,10 @@ export const SUGGESTIONS_KEY = "capture-styler.suggestions";
 const CHANNEL_NAME = "capture-styler";
 /** Where this browser keeps the direction of the artworks that a game master turned round. */
 export const ARTWORK_DIRECTIONS_KEY = "capture-styler.artwork-directions";
+/** The local accounts whose settings were already copied into an account of the database that has another name. */
+const GIVEN_SETTINGS_KEY = "capture-styler.settings-given";
+/** A « Mot de passe oublié » is dropped after a week, as in the database. */
+const RESET_VALIDITY = 7 * 24 * 60 * 60 * 1000;
 
 /** Where the settings of one user are kept in this browser. */
 export function userSettingsKey(userId: string): string {
@@ -39,6 +47,15 @@ export function writeLocalUserSettings(userId: string, settings: UserSettings): 
     localStorage.setItem(userSettingsKey(userId), JSON.stringify(settings));
   } catch {
     // Storage full or refused: the settings still apply until the page is closed.
+  }
+}
+
+/** Forgets what this browser kept of the settings of an account: the account was deleted. */
+export function removeLocalUserSettings(userId: string): void {
+  try {
+    localStorage.removeItem(userSettingsKey(userId));
+  } catch {
+    // Storage refused: nothing was kept either.
   }
 }
 
@@ -84,54 +101,140 @@ const channel = typeof BroadcastChannel !== "undefined"
   ? new BroadcastChannel(CHANNEL_NAME)
   : null;
 
-function normalize(value: string): string {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-}
-
 async function digestPassword(password: string): Promise<string> {
   const bytes = new TextEncoder().encode(password);
   const hash = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-interface LocalUser extends AppUser {
+/** The table as the site receives it: with the « 🌀 » box, which tables saved before it existed lack. */
+function toTable(table: Table): Table {
+  return { ...table, capstickObtained: table.capstickObtained === true };
+}
+
+/** An account as this browser keeps it. */
+interface LocalUser {
+  id: string;
+  pseudonyme: string;
+  displayName: string;
   passwordHash: string;
+  /** True once a game master wrote a temporary password, until the user changes it. */
+  mustChangePassword?: boolean;
+  /** Date (ISO) of the click on « Mot de passe oublié », if any. */
+  resetRequestedAt?: string | null;
+}
+
+/** What the session keeps of an account: its identifier is what counts, the names are read again from the account. */
+type LocalSession = Pick<LocalUser, "id" | "pseudonyme" | "displayName">;
+
+function toSession(user: LocalUser): LocalSession {
+  return { id: user.id, pseudonyme: user.pseudonyme, displayName: user.displayName };
+}
+
+/** The date of a « Mot de passe oublié » that still counts: asked less than a week ago. */
+function resetRequestOf(user: LocalUser): string | null {
+  const asked = user.resetRequestedAt;
+  return asked && Date.now() - Date.parse(asked) < RESET_VALIDITY ? asked : null;
+}
+
+function toAccount(user: LocalUser): AppUser {
+  return {
+    ...toSession(user),
+    mustChangePassword: user.mustChangePassword === true,
+    passwordResetRequestedAt: resetRequestOf(user),
+  };
+}
+
+function findUser(users: LocalUser[], pseudonyme: string): LocalUser | undefined {
+  const key = pseudonymeKey(pseudonyme);
+  return key ? users.find((item) => pseudonymeKey(item.pseudonyme) === key) : undefined;
+}
+
+/**
+ * As the database does (`has_master`): whether someone else is a game master of a table of the account, who is
+ * then the one to help it. Not so for the only game master of its tables, for a player of a table left without
+ * a game master, nor for an account without a table.
+ */
+function hasMaster(userId: string, memberships: TableMembership[]): boolean {
+  const own = new Set(memberships.filter((item) => item.userId === userId).map((item) => item.tableId));
+  return memberships.some((item) => item.userId !== userId && item.role === "mj" && own.has(item.tableId));
+}
+
+/**
+ * As the database does (`masters_account_of`): whether a game master may act on an account, that is write it a
+ * temporary password (decisions of 25/12/2026). They master a table of the account, whether they created the
+ * table or took it over while it had no game master; or the account has no game master in its tables, and any
+ * game master of the site (of one table at least) may help it.
+ */
+function mastersAccountOf(masterId: string, memberId: string, memberships: TableMembership[]): boolean {
+  if (masterId === memberId) return false;
+  const mastered = new Set(memberships.filter((item) => item.userId === masterId && item.role === "mj").map((item) => item.tableId));
+  if (memberships.some((item) => item.userId === memberId && mastered.has(item.tableId))) return true;
+  return mastered.size > 0 && !hasMaster(memberId, memberships);
+}
+
+/**
+ * The settings that this browser kept for a local account, for an account of the database that has none yet (its
+ * first sign-in): those of the local account of the same pseudonym; otherwise those of the local account that was
+ * signed in here, or of the only one, given once. Null when there is nothing to copy.
+ */
+export function localSettingsFor(pseudonyme: string): { settings: UserSettings; mark: () => void } | null {
+  const users = read<LocalUser[]>(USERS_KEY, []);
+  const same = findUser(users, pseudonyme);
+  if (same) {
+    const settings = readLocalUserSettings(same.id);
+    return settings ? { settings, mark: () => undefined } : null;
+  }
+  const session = read<LocalSession | null>(SESSION_KEY, null);
+  const other = users.find((item) => item.id === session?.id) ?? (users.length === 1 ? users[0] : undefined);
+  const stored = read<unknown>(GIVEN_SETTINGS_KEY, []);
+  const given = Array.isArray(stored) ? stored.filter((id): id is string => typeof id === "string") : [];
+  if (!other || given.includes(other.id)) return null;
+  const settings = readLocalUserSettings(other.id);
+  if (!settings) return null;
+  return {
+    settings,
+    mark: () => {
+      try {
+        localStorage.setItem(GIVEN_SETTINGS_KEY, JSON.stringify([...given, other.id]));
+      } catch {
+        // Storage full or refused: the settings may be copied once more, into another new account.
+      }
+    },
+  };
 }
 
 export class LocalAdapter implements GameAdapter {
+  // The rules are those of the functions of the database (supabase/migrations/0005 and 0006), with their messages.
+  // A password is hashed before the accounts are read: nothing is awaited between reading them and writing them.
+
   async signIn(pseudonyme: string, password: string): Promise<AppUser> {
-    const users = read<LocalUser[]>(USERS_KEY, []);
     const hash = await digestPassword(password);
-    const user = users.find((item) => normalize(item.pseudonyme) === normalize(pseudonyme));
+    const users = read<LocalUser[]>(USERS_KEY, []);
+    const user = findUser(users, pseudonyme);
     if (!user || user.passwordHash !== hash) {
       throw new Error("Pseudonyme ou mot de passe incorrect.");
     }
-    const publicUser: AppUser = {
-      id: user.id,
-      pseudonyme: user.pseudonyme,
-      displayName: user.displayName,
-    };
-    write(SESSION_KEY, publicUser);
-    return publicUser;
+    // Who finds their password again no longer needs another one.
+    if (user.resetRequestedAt && !user.mustChangePassword) {
+      user.resetRequestedAt = null;
+      write(USERS_KEY, users);
+    }
+    write(SESSION_KEY, toSession(user));
+    return toAccount(user);
   }
 
+  /** The password may be empty: the pseudonym is then enough to sign in. */
   async signUp(pseudonyme: string, password: string): Promise<AppUser> {
+    const clean = cleanPseudonyme(pseudonyme);
+    const passwordHash = await digestPassword(password);
     const users = read<LocalUser[]>(USERS_KEY, []);
-    const existing = users.find((item) => normalize(item.pseudonyme) === normalize(pseudonyme));
-    if (existing) throw new Error("Ce pseudonyme est déjà utilisé.");
-    if (password.length < 8) throw new Error("Le mot de passe doit contenir au moins 8 caractères.");
-    const id = crypto.randomUUID();
-    const user: LocalUser = {
-      id,
-      pseudonyme,
-      displayName: pseudonyme,
-      passwordHash: await digestPassword(password),
-    };
+    if (findUser(users, clean)) throw new Error("Ce pseudonyme est déjà pris.");
+    const user: LocalUser = { id: crypto.randomUUID(), pseudonyme: clean, displayName: clean, passwordHash };
     users.push(user);
     write(USERS_KEY, users);
-    const publicUser: AppUser = { id: user.id, pseudonyme: user.pseudonyme, displayName: user.displayName };
-    write(SESSION_KEY, publicUser);
-    return publicUser;
+    write(SESSION_KEY, toSession(user));
+    return toAccount(user);
   }
 
   async signOut(): Promise<void> {
@@ -139,30 +242,149 @@ export class LocalAdapter implements GameAdapter {
   }
 
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
-    if (newPassword.length < 8) throw new Error("Le nouveau mot de passe doit contenir au moins 8 caractères.");
-    const session = read<AppUser | null>(SESSION_KEY, null);
-    if (!session) throw new Error("Vous devez être connecté.");
+    const [currentHash, newHash] = await Promise.all([digestPassword(currentPassword), digestPassword(newPassword)]);
     const users = read<LocalUser[]>(USERS_KEY, []);
-    const user = users.find((item) => item.id === session.id);
-    if (!user) throw new Error("Utilisateur introuvable.");
-    if (user.passwordHash !== await digestPassword(currentPassword)) {
-      throw new Error("Mot de passe actuel incorrect.");
-    }
-    user.passwordHash = await digestPassword(newPassword);
+    const user = this.sessionUser(users);
+    if (!user) throw new Error("Vous devez être connecté.");
+    if (user.passwordHash !== currentHash) throw new Error("Mot de passe actuel incorrect.");
+    user.passwordHash = newHash;
+    user.mustChangePassword = false;
+    user.resetRequestedAt = null;
     write(USERS_KEY, users);
   }
 
-  async currentUser(): Promise<AppUser | null> {
-    return read<AppUser | null>(SESSION_KEY, null);
+  async changePseudonyme(pseudonyme: string): Promise<AppUser> {
+    const users = read<LocalUser[]>(USERS_KEY, []);
+    const user = this.sessionUser(users);
+    if (!user) throw new Error("Vous devez être connecté.");
+    this.setPseudonyme(users, user, pseudonyme);
+    write(SESSION_KEY, toSession(user));
+    return toAccount(user);
   }
 
-  async findPseudonymes(query: string): Promise<string[]> {
+  /**
+   * As the database does (supabase/migrations/0006, `delete_account`): the account goes with its settings, its
+   * reactions and its place in the tables. The proposals and comments stay: nothing says who wrote them.
+   */
+  async deleteAccount(): Promise<void> {
     const users = read<LocalUser[]>(USERS_KEY, []);
-    const normalizedQuery = normalize(query);
+    const user = this.sessionUser(users);
+    if (!user) throw new Error("Vous devez être connecté.");
+    // As the database: nothing else is allowed until a temporary password has been changed.
+    if (user.mustChangePassword) throw new Error("Changez d'abord votre mot de passe temporaire.");
+    // Kept in the order of arrival: the first game master found has been in the table the longest.
+    const memberships = read<TableMembership[]>(MEMBERSHIPS_KEY, []).filter((item) => item.userId !== user.id);
+    const updatedAt = new Date().toISOString();
+    const tables = read<Table[]>(TABLES_KEY, [])
+      // A table of the account goes to another of its game masters; without one, it has no game master.
+      .map((table) => table.ownerId !== user.id ? table : {
+        ...table,
+        ownerId: memberships.find((item) => item.tableId === table.id && item.role === "mj")?.userId ?? null,
+        updatedAt,
+      })
+      // A table without a creator nor a member is of no use to anyone.
+      .filter((table) => table.ownerId !== null || memberships.some((item) => item.tableId === table.id));
+    const suggestions = read<StoredSuggestion[]>(SUGGESTIONS_KEY, []).map((suggestion) => {
+      if (!suggestion.votes || !(user.id in suggestion.votes)) return suggestion;
+      const { [user.id]: _own, ...votes } = suggestion.votes;
+      return { ...suggestion, votes };
+    });
+    write(USERS_KEY, users.filter((item) => item.id !== user.id));
+    write(MEMBERSHIPS_KEY, memberships);
+    write(TABLES_KEY, tables);
+    write(SUGGESTIONS_KEY, suggestions);
+    removeLocalUserSettings(user.id);
+    localStorage.removeItem(SESSION_KEY);
+  }
+
+  /** Gives its pseudonym to an account, if no other account has it. */
+  private setPseudonyme(users: LocalUser[], user: LocalUser, pseudonyme: string): void {
+    const clean = cleanPseudonyme(pseudonyme);
+    const taken = findUser(users, clean);
+    if (taken && taken.id !== user.id) throw new Error("Ce pseudonyme est déjà pris.");
+    user.pseudonyme = clean;
+    user.displayName = clean;
+    write(USERS_KEY, users);
+  }
+
+  /** The account of the session, read again: it may have been renamed, or asked for a password, elsewhere. */
+  private sessionUser(users: LocalUser[] = read<LocalUser[]>(USERS_KEY, [])): LocalUser | null {
+    const session = read<LocalSession | null>(SESSION_KEY, null);
+    return (session && users.find((item) => item.id === session.id)) || null;
+  }
+
+  async currentUser(): Promise<AppUser | null> {
+    const user = this.sessionUser();
+    return user ? toAccount(user) : null;
+  }
+
+  async findPseudonymes(query: string): Promise<PseudonymeLookup> {
+    const key = pseudonymeKey(query);
+    const names = read<LocalUser[]>(USERS_KEY, []).map((item) => ({ name: item.pseudonyme, key: pseudonymeKey(item.pseudonyme) }));
+    // Suggestions come from two characters on, five at most, those that start with the text first (S22).
+    const suggestions = [...key].length < 2 ? [] : names
+      .filter((item) => item.key !== key && item.key.includes(key))
+      .sort((a, b) => Number(b.key.startsWith(key)) - Number(a.key.startsWith(key)) || a.name.localeCompare(b.name, "fr"))
+      .slice(0, 5)
+      .map((item) => item.name);
+    return { exact: (key && names.find((item) => item.key === key)?.name) || null, suggestions };
+  }
+
+  async requestPasswordReset(pseudonyme: string): Promise<void> {
+    const users = read<LocalUser[]>(USERS_KEY, []);
+    const user = findUser(users, pseudonyme);
+    // An unknown pseudonym is not told apart from a known one.
+    if (!user) return;
+    user.resetRequestedAt = new Date().toISOString();
+    write(USERS_KEY, users);
+  }
+
+  async cancelPasswordReset(): Promise<void> {
+    const users = read<LocalUser[]>(USERS_KEY, []);
+    const user = this.sessionUser(users);
+    if (!user) throw new Error("Vous devez être connecté.");
+    user.resetRequestedAt = null;
+    write(USERS_KEY, users);
+  }
+
+  async listPasswordResetRequests(): Promise<PasswordResetRequest[]> {
+    const users = read<LocalUser[]>(USERS_KEY, []);
+    const master = this.sessionUser(users);
+    if (!master) throw new Error("Vous devez être connecté.");
+    const memberships = read<TableMembership[]>(MEMBERSHIPS_KEY, []);
     return users
-      .map((item) => item.pseudonyme)
-      .filter((name) => normalize(name).includes(normalizedQuery))
-      .slice(0, 8);
+      .filter((user) => mastersAccountOf(master.id, user.id, memberships))
+      .flatMap((user) => {
+        const requestedAt = resetRequestOf(user);
+        return requestedAt ? [{
+          userId: user.id, pseudonyme: user.pseudonyme, displayName: user.displayName, requestedAt,
+          withoutMaster: !hasMaster(user.id, memberships),
+        }] : [];
+      })
+      .sort((a, b) => a.requestedAt.localeCompare(b.requestedAt));
+  }
+
+  /** The password may be empty. In this browser there is one session at most: nobody else to sign out. */
+  async setTemporaryPassword(userId: string, password: string): Promise<void> {
+    const passwordHash = await digestPassword(password);
+    const users = read<LocalUser[]>(USERS_KEY, []);
+    const master = this.sessionUser(users);
+    const user = users.find((item) => item.id === userId);
+    if (!master || !user || !mastersAccountOf(master.id, user.id, read<TableMembership[]>(MEMBERSHIPS_KEY, []))) {
+      throw new Error("Seul un meneur d'une table de ce membre peut lui écrire un mot de passe temporaire (ou n'importe quel meneur, si ce membre n'a aucun meneur dans ses tables).");
+    }
+    if (!resetRequestOf(user)) {
+      throw new Error("Ce membre n'a pas signalé de mot de passe oublié (ou sa demande a plus d'une semaine).");
+    }
+    user.passwordHash = passwordHash;
+    user.mustChangePassword = true;
+    user.resetRequestedAt = null;
+    write(USERS_KEY, users);
+  }
+
+  subscribeSession(callback: () => void): () => void {
+    // Another tab of this browser signed out, or changed the account: the same news as for the tables.
+    return this.subscribe(callback);
   }
 
   async listTables(userId: string): Promise<{ tables: Table[]; memberships: TableMembership[] }> {
@@ -177,14 +399,12 @@ export class LocalAdapter implements GameAdapter {
         ...item,
         displayName: users.find((user) => user.id === item.userId)?.displayName ?? "Joueur inconnu",
       }));
-    // Tables saved before the « 🌀 » box existed do not have it.
     const tables = allTables
       .filter((table) => tableIds.has(table.id))
       .map((table) => {
         const mastered = userMemberships.some((item) => item.tableId === table.id && item.role === "mj");
         return {
-          ...table,
-          capstickObtained: table.capstickObtained === true,
+          ...toTable(table),
           ...(mastered ? { phobias: tablePhobias(allMemberships.filter((item) => item.tableId === table.id).map((item) => item.userId)) } : {}),
         };
       });
@@ -217,11 +437,15 @@ export class LocalAdapter implements GameAdapter {
     const memberships = read<TableMembership[]>(MEMBERSHIPS_KEY, []);
     const table = tables.find((item) => item.inviteCode === inviteCode.trim().toUpperCase());
     if (!table) throw new Error("Code d'invitation introuvable.");
+    // A table without a game master is frozen.
+    if (table.ownerId === null) {
+      throw new Error("Cette partie n'a plus de meneur : personne ne peut la rejoindre avant qu'un meneur la reprenne.");
+    }
     if (!memberships.some((item) => item.tableId === table.id && item.userId === userId)) {
       memberships.push({ tableId: table.id, userId, role: "joueur" });
       write(MEMBERSHIPS_KEY, memberships);
     }
-    return table;
+    return toTable(table);
   }
 
   async setCapstickObtained(tableId: string, obtained: boolean): Promise<void> {
@@ -259,11 +483,71 @@ export class LocalAdapter implements GameAdapter {
     this.dropMembership(tableId, userId, "Ce membre n'est pas dans la table.");
   }
 
+  async renameMember(tableId: string, userId: string, pseudonyme: string): Promise<void> {
+    this.requireMaster(tableId, "Seul un meneur de la table peut renommer un de ses joueurs.");
+    const membership = read<TableMembership[]>(MEMBERSHIPS_KEY, []).find((item) => item.tableId === tableId && item.userId === userId);
+    const users = read<LocalUser[]>(USERS_KEY, []);
+    const user = users.find((item) => item.id === userId);
+    if (!membership || !user) throw new Error("Ce joueur n'est pas dans la table.");
+    if (membership.role !== "joueur") throw new Error("Un meneur ne renomme que les joueurs de sa table, pas les autres meneurs.");
+    this.setPseudonyme(users, user, pseudonyme);
+  }
+
   async leaveTable(tableId: string): Promise<void> {
     const session = read<AppUser | null>(SESSION_KEY, null);
     if (!session) throw new Error("Vous devez être connecté.");
     if (this.ownerOf(tableId) === session.id) throw new Error("Le créateur ne quitte pas sa table : il peut la supprimer.");
     this.dropMembership(tableId, session.id, "Vous n'êtes pas dans cette table.");
+    // The last member of a table without a game master takes it away.
+    const empty = !read<TableMembership[]>(MEMBERSHIPS_KEY, []).some((item) => item.tableId === tableId);
+    if (empty && this.ownerOf(tableId) === null) {
+      write(TABLES_KEY, read<Table[]>(TABLES_KEY, []).filter((item) => item.id !== tableId));
+    }
+  }
+
+  /** As the database does (`list_masterless_tables`): for a game master of the site, of one table at least. */
+  async listMasterlessTables(): Promise<MasterlessTable[]> {
+    const session = read<AppUser | null>(SESSION_KEY, null);
+    if (!session) throw new Error("Vous devez être connecté.");
+    const memberships = read<TableMembership[]>(MEMBERSHIPS_KEY, []);
+    if (!memberships.some((item) => item.userId === session.id && item.role === "mj")) return [];
+    const users = read<LocalUser[]>(USERS_KEY, []);
+    return read<Table[]>(TABLES_KEY, [])
+      .filter((table) => table.ownerId === null)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.name.localeCompare(b.name, "fr") || a.id.localeCompare(b.id))
+      .map((table) => ({
+        id: table.id,
+        name: table.name,
+        members: memberships
+          .filter((item) => item.tableId === table.id)
+          .flatMap((item) => users.find((user) => user.id === item.userId) ?? [])
+          .sort((a, b) => a.pseudonyme.localeCompare(b.pseudonyme, "fr"))
+          .map((user) => user.displayName),
+      }));
+  }
+
+  /**
+   * As the database does (`take_over_table`): a game master of the site becomes the creator and the game master
+   * of a table left without one, whether they were one of its players or not.
+   */
+  async takeOverTable(tableId: string): Promise<Table> {
+    const session = read<AppUser | null>(SESSION_KEY, null);
+    if (!session) throw new Error("Vous devez être connecté.");
+    const memberships = read<TableMembership[]>(MEMBERSHIPS_KEY, []);
+    if (!memberships.some((item) => item.userId === session.id && item.role === "mj")) {
+      throw new Error("Seul un meneur (d'au moins une table) peut reprendre une partie sans meneur.");
+    }
+    const tables = read<Table[]>(TABLES_KEY, []);
+    const table = tables.find((item) => item.id === tableId);
+    if (!table || table.ownerId !== null) throw new Error("Cette partie n'est pas sans meneur.");
+    table.ownerId = session.id;
+    table.updatedAt = new Date().toISOString();
+    const membership = memberships.find((item) => item.tableId === tableId && item.userId === session.id);
+    if (membership) membership.role = "mj";
+    else memberships.push({ tableId, userId: session.id, role: "mj" });
+    write(TABLES_KEY, tables);
+    write(MEMBERSHIPS_KEY, memberships);
+    return toTable(table);
   }
 
   async renameTable(tableId: string, name: string): Promise<void> {
@@ -286,7 +570,7 @@ export class LocalAdapter implements GameAdapter {
     return inviteCode;
   }
 
-  private ownerOf(tableId: string): string | undefined {
+  private ownerOf(tableId: string): string | null | undefined {
     return read<Table[]>(TABLES_KEY, []).find((item) => item.id === tableId)?.ownerId;
   }
 
@@ -414,7 +698,7 @@ export class LocalAdapter implements GameAdapter {
   }
 
   subscribe(callback: () => void): () => void {
-    const listener = (event: StorageEvent) => callback();
+    const listener = () => callback();
     window.addEventListener("storage", listener);
     if (!channel) return () => window.removeEventListener("storage", listener);
     const channelListener = () => callback();

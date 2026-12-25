@@ -118,7 +118,21 @@ function officialForm(form: OfficialForm): PokemonForm {
   };
 }
 
+/**
+ * Official Pokémon drawn anew for Uneon (decision of the author, 25/12/2026): these artworks of the Drive become the
+ * main ones, and those of Poképédia a form of their own, named as here.
+ */
+const DRIVE = (id: string) => `https://drive.google.com/uc?export=view&id=${id}`;
+const OWN_ARTWORKS: Record<string, { drive: string; shinyDrive: string; formName: string }> = {
+  "0493": { drive: DRIVE("1M0uU0kwRI9E6Lmx156pZhEYjgUFGn8QV"), shinyDrive: DRIVE("1OOUegKDj4gxCl0Eh69sKBZmMwr1vZQLk"), formName: "Arceus Normal" },
+};
+
 function officialEntry(official: OfficialPokemon, species: OfficialPokemon): PokemonEntry {
+  const own = OWN_ARTWORKS[official.id];
+  const forms = [
+    ...(own ? [{ name: own.formName, wiki: official.artwork, shinyWiki: official.shinyArtwork }] : []),
+    ...(official.forms ?? []).map(officialForm),
+  ];
   return {
     id: official.id,
     // As in the workbook, without the leading zeros: a search for "011" finds 11 and 111.
@@ -140,7 +154,7 @@ function officialEntry(official: OfficialPokemon, species: OfficialPokemon): Pok
     baseStatsRaw: null,
     images: {
       localFile: null, shinyLocalFile: null, alternateLocalFile: null, shinyAlternateLocalFile: null,
-      drive: null, shinyDrive: null, alternateDrive: null, shinyAlternateDrive: null,
+      drive: own?.drive ?? null, shinyDrive: own?.shinyDrive ?? null, alternateDrive: null, shinyAlternateDrive: null,
       wiki: official.artwork, shinyWiki: official.shinyArtwork,
     },
     sourceRow: 0,
@@ -148,7 +162,7 @@ function officialEntry(official: OfficialPokemon, species: OfficialPokemon): Pok
     phobias: speciesPhobias[String(official.national)] ?? [],
     // What the page of the form itself says: a form is caught and hatches as its species.
     species: speciesData(official, official, species),
-    ...(official.forms?.length ? { formName: official.formName ?? "Forme de base", forms: official.forms.map(officialForm) } : {}),
+    ...(forms.length ? { formName: official.formName ?? "Forme de base", forms } : {}),
   };
 }
 

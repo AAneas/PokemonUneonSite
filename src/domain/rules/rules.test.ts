@@ -89,6 +89,11 @@ describe("type table", () => {
     expect(typeMultiplier("Feu", "Stellaire")).toBe(1);
     expect(typeMultiplier(DIVINE_TYPE, "Stellaire")).toBe(1);
   });
+
+  // The twentieth type (DOCUMENT_CODAGE.md, annexe I.6): to write with the Terastallization, which says whether a
+  // Pokémon is Terastallized. Until then it gives and takes 1, as above.
+  it.todo("gives Stellaire 1.5 from a Terastallized Pokémon, and 1 from any other");
+  it.todo("has Stellaire hit a Terastallized Pokémon twice as hard, and any other at 1");
 });
 
 describe("damage", () => {

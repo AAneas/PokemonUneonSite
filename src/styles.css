@@ -162,10 +162,11 @@ button:disabled { opacity: .55; cursor: wait; }
 .empty-action { display: block; margin: 12px auto 0; }
 .table-list { display: grid; gap: 8px; }
 .table-card {
-  display: grid;
-  /* Name and code, game masters, players, buttons of the table. */
-  grid-template-columns: minmax(206px, 1.5fr) minmax(110px, 1fr) minmax(110px, 1fr) auto;
+  /* Name and code, game masters, players, buttons of the table: on several rows when the panel is narrow, never beyond it. */
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  min-width: 0;
   gap: 12px;
   width: 100%;
   text-align: left;
@@ -206,7 +207,11 @@ button:disabled { opacity: .55; cursor: wait; }
 .table-card strong, .table-card small { display: block; }
 .table-card small { color: var(--muted); margin-top: 3px; }
 .table-card-details { min-width: 0; overflow-wrap: anywhere; }
-.table-members { min-width: 0; overflow-wrap: anywhere; border-left: 1px solid var(--line); padding-left: 12px; }
+.table-members { flex: 1 1 110px; min-width: 0; overflow-wrap: anywhere; border-left: 1px solid var(--line); padding-left: 12px; }
+.table-card > .table-card-copy { flex: 2 1 206px; }
+.table-card > .table-actions { flex: 0 0 auto; margin-left: auto; }
+.table-card > .table-frozen { flex: 1 1 100%; }
+.table-grid > .panel { min-width: 0; }
 .table-members b { color: var(--heading); font-size: 12px; }
 .table-members small { line-height: 1.35; }
 .copy-toast {
@@ -225,7 +230,51 @@ button:disabled { opacity: .55; cursor: wait; }
 .password-panel { max-width: 420px; margin: 0 0 18px auto; }
 .password-panel form { grid-template-columns: 1fr 1fr; }
 .password-panel form label, .password-panel form input, .password-panel form button, .password-panel form p { grid-column: 1 / -1; }
+/* « Mon compte »: a window over the page with the password, the pseudonym, the export and the deletion, side by side when wide enough. */
+.account-overlay { position: fixed; inset: 0; z-index: 50; display: flex; justify-content: center; align-items: flex-start; padding: 24px 16px; background: rgba(10, 10, 20, .55); backdrop-filter: blur(4px); overflow-y: auto; }
+.account-dialog { display: grid; gap: 12px; width: min(860px, 100%); }
+.account-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.account-dialog-header h2 { margin: 0; color: var(--heading); font-size: 22px; }
+.account-dialog-header button { margin: 0; padding: 6px 10px; }
+.account-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; gap: 12px; }
+.account-panels .password-panel { max-width: none; margin: 0; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
+.password-panel h2 { margin-bottom: 10px; }
+.password-panel ul.hint { margin: 8px 0 0; padding-left: 18px; }
+.export-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.export-buttons .secondary { margin-top: 0; }
+.danger-button { margin-top: 8px; padding: 12px 16px; border: 1px solid var(--error); border-radius: 10px; background: var(--error-bg); color: var(--error); font-weight: 800; }
+.danger-button:hover { filter: brightness(.95); }
+/* A table without a game master: no code to copy, and a word about it under the card. */
+.table-card-frozen { cursor: default; }
+.table-frozen { grid-column: 1 / -1; }
+/* The tables without a game master, for the game masters of the site. */
+.masterless h2 { margin-bottom: 10px; }
+.masterless ul { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.masterless li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.masterless li span { min-width: 0; overflow-wrap: anywhere; }
+.masterless li strong, .masterless li small { display: block; }
+.masterless li small { margin-top: 2px; color: var(--muted); }
+.masterless .secondary { flex-shrink: 0; margin-top: 0; }
 .success { color: var(--success); background: var(--success-bg); border-radius: 8px; padding: 9px 11px; margin: 4px 0 0; }
+/* A text to click, as « Mot de passe oublié » under the sign-in form. */
+.link-button { justify-self: start; margin: 2px 0 0; padding: 2px 0; border: 0; background: none; color: var(--heading); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+.link-button:hover { filter: brightness(.85); }
+.hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+/* What the site tells the user without being asked: the session ended, a forgotten password was signalled. */
+.notice { margin: 0 0 4px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: var(--text); }
+.account-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; max-width: 760px; margin: 0 auto 18px; }
+.account-notice p { flex: 1 1 320px; margin: 0; line-height: 1.45; }
+.account-notice .secondary { margin-top: 0; }
+.account-notice .error { flex-basis: 100%; }
+/* For a game master: a temporary password to write for each member who forgot theirs. */
+.reset-requests { max-width: 760px; margin: 0 auto 18px; }
+.reset-requests h2 { margin-bottom: 8px; }
+.reset-requests ul { display: grid; gap: 10px; margin: 10px 0 0; padding: 0; list-style: none; }
+.reset-requests form { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.reset-requests label { grid-column: 1 / -1; }
+.reset-requests label small { color: var(--muted); font-weight: 400; }
+.reset-requests .primary { margin-top: 0; }
+.unreachable { display: grid; justify-items: center; gap: 12px; max-width: 420px; padding: 16px; text-align: center; }
 .dashboard-error { max-width: 640px; margin: 18px auto 0; }
 .loading { min-height: 100vh; display: grid; place-items: center; color: var(--page-heading); }
 /* On a page without a header, the buttons of the site stay in the top right corner. */
@@ -592,10 +641,9 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
   .topbar { align-items: flex-start; gap: 16px; }
   .profile strong { display: none; }
   .table-grid { grid-template-columns: 1fr; }
-  .table-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .table-card-copy { grid-column: 1 / -1; grid-template-columns: 38px minmax(0, 1fr); }
-  .table-actions { grid-column: 1 / -1; }
-  .table-members { grid-column: auto; padding-left: 8px; }
+  .table-card > .table-card-copy { flex-basis: 100%; grid-template-columns: 38px minmax(0, 1fr); }
+  .table-card > .table-actions { flex-basis: 100%; }
+  .table-members { padding-left: 8px; }
   .pokedex-header { align-items: flex-start; flex-direction: column; }
   .pokedex-header-actions { justify-content: flex-start; }
   .pokedex-tabs { overflow-x: auto; }

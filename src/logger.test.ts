@@ -1,6 +1,8 @@
 import { fireEvent } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { clearLogs, formatLogs, getLogs, installGlobalLogging, log, logError, setLogUser, withLogging } from "./logger";
+import {
+  clearLogs, DELETED_ACCOUNT, forgetLogUser, formatLogs, getLogs, installGlobalLogging, log, logError, logUserName, setLogUser, withLogging,
+} from "./logger";
 
 installGlobalLogging();
 const messages = () => getLogs().map((entry) => entry.message);
@@ -88,6 +90,103 @@ describe("journal", () => {
       "Échec de « listTables » — Error : Table illisible",
     ]);
     expect(JSON.stringify(getLogs())).not.toMatch(/mauvais-secret|"bon"/);
+  });
+
+  it("never records what is typed in a field marked as secret, even when it is shown in clear", () => {
+    // The temporary password that a game master writes for a member, to read it out.
+    document.body.innerHTML = `<label for="temporary">Pierre <small>(demande du 25 décembre)</small></label>`
+      + `<input id="temporary" data-secret="" placeholder="Mot de passe temporaire">`;
+    fireEvent.change(document.querySelector("#temporary")!, { target: { value: "provisoire-42" } });
+    expect(messages()).toEqual(["Saisie : « Pierre (demande du 25 décembre) » = « ••• »"]);
+    expect(JSON.stringify(getLogs())).not.toContain("provisoire-42");
+  });
+
+  it("records once a reading that keeps failing the same way, and what the user asked for each time", async () => {
+    let failure: string | null = "Le serveur ne répond pas.";
+    const adapter = withLogging({
+      // Read again every ten seconds: without a network, the journal would hold nothing else.
+      listTables: async () => {
+        if (failure) throw new Error(failure);
+        return [];
+      },
+      signIn: async () => { throw new Error("Pseudonyme ou mot de passe incorrect."); },
+    }, { signIn: "Connexion" });
+
+    for (let index = 0; index < 3; index += 1) await expect(adapter.listTables()).rejects.toThrow("Le serveur ne répond pas.");
+    expect(messages()).toEqual(["Échec de « listTables » — Error : Le serveur ne répond pas."]);
+    // Another failure is another entry; and so is the same one after the reading worked again.
+    failure = "Connexion requise.";
+    await expect(adapter.listTables()).rejects.toThrow();
+    await expect(adapter.listTables()).rejects.toThrow();
+    failure = null;
+    await adapter.listTables();
+    failure = "Connexion requise.";
+    await expect(adapter.listTables()).rejects.toThrow();
+    expect(messages()).toEqual([
+      "Échec de « listTables » — Error : Le serveur ne répond pas.",
+      "Échec de « listTables » — Error : Connexion requise.",
+      "Échec de « listTables » — Error : Connexion requise.",
+    ]);
+
+    clearLogs();
+    await expect(adapter.signIn()).rejects.toThrow();
+    await expect(adapter.signIn()).rejects.toThrow();
+    expect(messages()).toEqual([
+      "Connexion — Error : Pseudonyme ou mot de passe incorrect.",
+      "Connexion — Error : Pseudonyme ou mot de passe incorrect.",
+    ]);
+  });
+
+  it("shows what an account did under the pseudonym it has now", () => {
+    setLogUser("Pierre", "id-pierre");
+    log("action", "Clic : « Pokédex »");
+    setLogUser(null);
+    log("info", "Déconnecté");
+    // Renamed since, by themselves or by a game master of their table: the same account signs in again.
+    setLogUser("Pierrot", "id-pierre");
+    log("action", "Clic : « Journal »");
+    const [first, second, third] = getLogs();
+    expect(first).toMatchObject({ user: "Pierre", userId: "id-pierre" });
+    expect(logUserName(first)).toBe("Pierrot");
+    expect(logUserName(second)).toBeUndefined();
+    expect(logUserName(third)).toBe("Pierrot");
+    expect(formatLogs(getLogs())).toMatch(/\[action\] {2}Pierrot {2}Clic : « Pokédex »/);
+    expect(formatLogs(getLogs())).not.toMatch(/Pierre {2}Clic/);
+    expect(localStorage.getItem("pokemon-uneon:log-user-id")).toBe("id-pierre");
+
+    // Someone who typed a pseudonym without signing in has no account: the pseudonym of the time stays.
+    setLogUser("Inconnu");
+    log("erreur", "Connexion — Error : Pseudonyme ou mot de passe incorrect.");
+    expect(getLogs()[3]).not.toHaveProperty("userId");
+    expect(logUserName(getLogs()[3])).toBe("Inconnu");
+    expect(localStorage.getItem("pokemon-uneon:log-user-id")).toBeNull();
+  });
+
+  it("signs what a deleted account did « Compte supprimé », and leaves the entries of the others as they are", () => {
+    // Before the account is known, the entries of a sign-in bear the pseudonym alone.
+    setLogUser("Dora");
+    log("info", "Connexion : réussi");
+    setLogUser("Dora", "id-dora");
+    log("action", "Clic : « Mon compte »");
+    setLogUser("Pierre", "id-pierre");
+    log("action", "Clic : « Pokédex »");
+    setLogUser("Dora", "id-dora");
+    log("info", "Suppression du compte : réussi");
+
+    forgetLogUser("id-dora", "Dora");
+    expect(getLogs().map(logUserName)).toEqual([DELETED_ACCOUNT, DELETED_ACCOUNT, "Pierre", DELETED_ACCOUNT]);
+    expect(DELETED_ACCOUNT).toBe("Compte supprimé");
+    // Nothing of the journal bears the pseudonym any more, in the browser either.
+    expect(JSON.stringify(getLogs())).not.toContain("Dora");
+    expect(localStorage.getItem("pokemon-uneon:logs")).not.toContain("Dora");
+    expect(localStorage.getItem("pokemon-uneon:log-user-names")).not.toContain("Dora");
+    expect(formatLogs(getLogs())).toMatch(/\[info\] {2}Compte supprimé {2}Suppression du compte : réussi/);
+    // What is written before the page leaves the account is signed the same way.
+    log("info", "Écran : connexion");
+    expect(logUserName(getLogs()[4])).toBe(DELETED_ACCOUNT);
+    setLogUser(null);
+    log("info", "Écran : connexion");
+    expect(logUserName(getLogs()[5])).toBeUndefined();
   });
 
   it("keeps the latest 500 entries, saved in the browser", async () => {
