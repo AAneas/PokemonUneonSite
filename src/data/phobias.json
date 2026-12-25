@@ -1,0 +1,2647 @@
+{
+ "categories": {
+  "araignees": "Araignées et scorpions",
+  "insectes": "Insectes et bestioles",
+  "vers": "Vers, larves, chenilles, mille-pattes",
+  "serpents": "Serpents et anguilles",
+  "clowns": "Clowns et mimes",
+  "faucheuse": "Faucheuse, mort, tombes, âmes",
+  "squelettes": "Squelettes, os, crânes",
+  "poupees": "Poupées, marionnettes, masques",
+  "fantomes": "Fantômes",
+  "yeux": "Yeux isolés ou multiples",
+  "trypophobie": "Trous et alvéoles groupés (trypophobie)",
+  "visqueux": "Visqueux, gluants, informes",
+  "tentacules": "Tentacules, poulpes, méduses",
+  "requins": "Requins et poissons à crocs",
+  "rongeurs": "Rongeurs",
+  "chauvessouris": "Chauves-souris",
+  "renards": "Renards",
+  "sang": "Sang, vampires",
+  "aiguilles": "Aiguilles, dards, piquants",
+  "oiseaux": "Oiseaux",
+  "chiens": "Chiens et loups"
+ },
+ "pokemon": {
+  "UM9": [
+   "fantomes"
+  ],
+  "U10": [
+   "insectes",
+   "vers"
+  ],
+  "U11": [
+   "insectes",
+   "vers"
+  ],
+  "U12f": [
+   "insectes"
+  ],
+  "U12m": [
+   "insectes"
+  ],
+  "UM12f": [
+   "insectes"
+  ],
+  "UM12m": [
+   "insectes"
+  ],
+  "U13": [
+   "insectes",
+   "vers"
+  ],
+  "U14": [
+   "insectes",
+   "vers"
+  ],
+  "U15": [
+   "insectes",
+   "aiguilles"
+  ],
+  "UM15": [
+   "insectes",
+   "aiguilles"
+  ],
+  "U16": [
+   "oiseaux"
+  ],
+  "U17": [
+   "oiseaux"
+  ],
+  "U18": [
+   "oiseaux"
+  ],
+  "UM18": [
+   "oiseaux"
+  ],
+  "U16+1E": [
+   "oiseaux"
+  ],
+  "U16+2E": [
+   "oiseaux"
+  ],
+  "U16+1F": [
+   "oiseaux"
+  ],
+  "U16+2F": [
+   "oiseaux"
+  ],
+  "U16+1G": [
+   "oiseaux"
+  ],
+  "U16+2G": [
+   "oiseaux"
+  ],
+  "U19": [
+   "fantomes",
+   "rongeurs"
+  ],
+  "U20": [
+   "fantomes",
+   "rongeurs"
+  ],
+  "U21": [
+   "oiseaux"
+  ],
+  "U22": [
+   "oiseaux"
+  ],
+  "UM22": [
+   "oiseaux"
+  ],
+  "U23": [
+   "serpents"
+  ],
+  "U24E": [
+   "serpents"
+  ],
+  "U24F": [
+   "serpents"
+  ],
+  "U172": [
+   "rongeurs"
+  ],
+  "U25": [
+   "rongeurs"
+  ],
+  "U25S": [
+   "fantomes",
+   "rongeurs"
+  ],
+  "U26": [
+   "rongeurs"
+  ],
+  "U26R": [
+   "rongeurs"
+  ],
+  "UM26": [
+   "rongeurs"
+  ],
+  "U37-1": [
+   "fantomes",
+   "renards"
+  ],
+  "U37": [
+   "fantomes",
+   "renards"
+  ],
+  "U38": [
+   "fantomes",
+   "renards"
+  ],
+  "UM38": [
+   "fantomes",
+   "renards"
+  ],
+  "UG38": [
+   "fantomes",
+   "renards"
+  ],
+  "U41": [
+   "fantomes",
+   "chauvessouris",
+   "sang"
+  ],
+  "U42": [
+   "fantomes",
+   "chauvessouris",
+   "sang"
+  ],
+  "U169": [
+   "fantomes",
+   "chauvessouris",
+   "sang"
+  ],
+  "U46": [
+   "insectes"
+  ],
+  "U47": [
+   "insectes"
+  ],
+  "U48": [
+   "insectes",
+   "yeux"
+  ],
+  "U49": [
+   "insectes"
+  ],
+  "U49+1": [
+   "insectes"
+  ],
+  "U58m": [
+   "chiens"
+  ],
+  "U58f": [
+   "chiens"
+  ],
+  "U58fG": [
+   "chiens"
+  ],
+  "U59m": [
+   "chiens"
+  ],
+  "U59f": [
+   "chiens"
+  ],
+  "U59fG": [
+   "chiens"
+  ],
+  "UM59m": [
+   "chiens"
+  ],
+  "UM59f": [
+   "chiens"
+  ],
+  "UG59m": [
+   "chiens"
+  ],
+  "UG59f": [
+   "chiens"
+  ],
+  "U72": [
+   "tentacules"
+  ],
+  "U73": [
+   "tentacules"
+  ],
+  "U77S": [
+   "fantomes"
+  ],
+  "U78S": [
+   "fantomes"
+  ],
+  "UM78S": [
+   "fantomes"
+  ],
+  "UG78S": [
+   "fantomes"
+  ],
+  "U80M": [
+   "fantomes"
+  ],
+  "UM80M": [
+   "fantomes"
+  ],
+  "U83": [
+   "oiseaux"
+  ],
+  "U83+1": [
+   "oiseaux"
+  ],
+  "U84": [
+   "oiseaux"
+  ],
+  "U85": [
+   "oiseaux"
+  ],
+  "U88": [
+   "visqueux"
+  ],
+  "U89": [
+   "visqueux"
+  ],
+  "UM89": [
+   "visqueux"
+  ],
+  "U90M": [
+   "fantomes"
+  ],
+  "U91": [
+   "fantomes"
+  ],
+  "U92": [
+   "fantomes"
+  ],
+  "U92G": [
+   "fantomes"
+  ],
+  "U92F": [
+   "fantomes"
+  ],
+  "U92E": [
+   "fantomes"
+  ],
+  "U93": [
+   "fantomes"
+  ],
+  "U93G": [
+   "fantomes"
+  ],
+  "U93F": [
+   "fantomes"
+  ],
+  "U93E": [
+   "fantomes"
+  ],
+  "U94": [
+   "fantomes"
+  ],
+  "U94G": [
+   "fantomes"
+  ],
+  "U94F": [
+   "fantomes"
+  ],
+  "U94E": [
+   "fantomes"
+  ],
+  "UM94": [
+   "fantomes"
+  ],
+  "UM94-megaectoplasmaglace": [
+   "fantomes"
+  ],
+  "UM94-megaectoplasmaenflame": [
+   "fantomes"
+  ],
+  "UM94-megaectoplasmaelectrifie": [
+   "fantomes"
+  ],
+  "UG94": [
+   "fantomes"
+  ],
+  "UG94-ectoplasmagigamaxglace": [
+   "fantomes"
+  ],
+  "UG94-ectoplasmagigamaxenflame": [
+   "fantomes"
+  ],
+  "UG94-ectoplasmagigamaxelectrifie": [
+   "fantomes"
+  ],
+  "U95": [
+   "serpents"
+  ],
+  "U208": [
+   "serpents"
+  ],
+  "UM208": [
+   "serpents"
+  ],
+  "U208+1": [
+   "serpents"
+  ],
+  "U96N": [
+   "fantomes"
+  ],
+  "U97N": [
+   "fantomes"
+  ],
+  "U97+1": [
+   "fantomes"
+  ],
+  "U101f": [
+   "fantomes"
+  ],
+  "U104": [
+   "squelettes"
+  ],
+  "U105": [
+   "squelettes"
+  ],
+  "U104+1": [
+   "squelettes",
+   "fantomes"
+  ],
+  "UM104+1": [
+   "squelettes",
+   "fantomes"
+  ],
+  "U111S": [
+   "fantomes"
+  ],
+  "U111+1": [
+   "fantomes"
+  ],
+  "U112S": [
+   "fantomes"
+  ],
+  "U464S": [
+   "fantomes"
+  ],
+  "U114V": [
+   "tentacules"
+  ],
+  "U114R": [
+   "tentacules"
+  ],
+  "U465V": [
+   "tentacules"
+  ],
+  "U465R": [
+   "tentacules"
+  ],
+  "U115f": [
+   "fantomes"
+  ],
+  "U119": [
+   "fantomes"
+  ],
+  "U439": [
+   "clowns"
+  ],
+  "U122f": [
+   "clowns"
+  ],
+  "U122m": [
+   "clowns",
+   "fantomes"
+  ],
+  "U866f": [
+   "clowns",
+   "fantomes"
+  ],
+  "U866m": [
+   "clowns",
+   "fantomes"
+  ],
+  "UM866": [
+   "clowns",
+   "fantomes"
+  ],
+  "U123": [
+   "insectes"
+  ],
+  "U212": [
+   "insectes"
+  ],
+  "UM212": [
+   "insectes"
+  ],
+  "U900": [
+   "insectes"
+  ],
+  "UM900": [
+   "insectes"
+  ],
+  "U127": [
+   "insectes"
+  ],
+  "U128": [
+   "fantomes"
+  ],
+  "U128+1": [
+   "fantomes"
+  ],
+  "U129M": [
+   "fantomes"
+  ],
+  "U130Rm": [
+   "serpents",
+   "requins"
+  ],
+  "UM130Rm": [
+   "serpents",
+   "requins"
+  ],
+  "U130Rf": [
+   "serpents",
+   "requins"
+  ],
+  "U130M": [
+   "serpents",
+   "fantomes",
+   "requins"
+  ],
+  "UM130M": [
+   "serpents",
+   "fantomes",
+   "requins"
+  ],
+  "UG130M": [
+   "serpents",
+   "fantomes",
+   "requins"
+  ],
+  "U132": [
+   "visqueux"
+  ],
+  "U136": [
+   "fantomes"
+  ],
+  "UM136": [
+   "fantomes"
+  ],
+  "UM196": [
+   "fantomes"
+  ],
+  "U233": [
+   "fantomes"
+  ],
+  "U474": [
+   "fantomes"
+  ],
+  "U140": [
+   "fantomes"
+  ],
+  "U141": [
+   "fantomes"
+  ],
+  "U142": [
+   "oiseaux"
+  ],
+  "U142S": [
+   "oiseaux"
+  ],
+  "UM142S": [
+   "oiseaux"
+  ],
+  "UG142S": [
+   "oiseaux"
+  ],
+  "U147": [
+   "serpents"
+  ],
+  "U148": [
+   "serpents"
+  ],
+  "U161": [
+   "rongeurs"
+  ],
+  "U162": [
+   "rongeurs"
+  ],
+  "U163": [
+   "oiseaux"
+  ],
+  "U164": [
+   "oiseaux"
+  ],
+  "U164+1": [
+   "oiseaux"
+  ],
+  "U165": [
+   "insectes"
+  ],
+  "U166": [
+   "insectes"
+  ],
+  "U166+1": [
+   "insectes"
+  ],
+  "U167": [
+   "araignees",
+   "insectes",
+   "fantomes"
+  ],
+  "U168": [
+   "araignees",
+   "insectes",
+   "fantomes"
+  ],
+  "U170M": [
+   "fantomes"
+  ],
+  "U171M": [
+   "fantomes"
+  ],
+  "U176f": [
+   "oiseaux"
+  ],
+  "U176m": [
+   "oiseaux"
+  ],
+  "U468f": [
+   "oiseaux"
+  ],
+  "U468m": [
+   "oiseaux"
+  ],
+  "U177m": [
+   "oiseaux"
+  ],
+  "U177f": [
+   "oiseaux"
+  ],
+  "U178m": [
+   "oiseaux"
+  ],
+  "U178f": [
+   "oiseaux"
+  ],
+  "UM178": [
+   "oiseaux"
+  ],
+  "U298m": [
+   "rongeurs"
+  ],
+  "U298f": [
+   "rongeurs"
+  ],
+  "U183m": [
+   "rongeurs"
+  ],
+  "U183mS": [
+   "rongeurs"
+  ],
+  "U183f": [
+   "rongeurs"
+  ],
+  "U184m": [
+   "rongeurs"
+  ],
+  "U184mS": [
+   "rongeurs"
+  ],
+  "U184f": [
+   "rongeurs"
+  ],
+  "U190": [
+   "fantomes"
+  ],
+  "U424": [
+   "fantomes"
+  ],
+  "U424+1": [
+   "fantomes"
+  ],
+  "U193": [
+   "insectes",
+   "yeux"
+  ],
+  "U469": [
+   "insectes",
+   "yeux"
+  ],
+  "UM469": [
+   "insectes",
+   "yeux"
+  ],
+  "U198": [
+   "oiseaux"
+  ],
+  "U430": [
+   "oiseaux"
+  ],
+  "U200J": [
+   "fantomes"
+  ],
+  "U200Nm": [
+   "fantomes"
+  ],
+  "U200Nf": [
+   "fantomes"
+  ],
+  "U429J": [
+   "fantomes"
+  ],
+  "U429Nm": [
+   "fantomes"
+  ],
+  "U429Nf": [
+   "fantomes"
+  ],
+  "U201": [
+   "yeux"
+  ],
+  "U201+1": [
+   "yeux"
+  ],
+  "U360": [
+   "fantomes"
+  ],
+  "U202": [
+   "fantomes"
+  ],
+  "U204": [
+   "insectes"
+  ],
+  "U205": [
+   "insectes"
+  ],
+  "U206": [
+   "serpents"
+  ],
+  "U982f": [
+   "serpents"
+  ],
+  "U982m": [
+   "serpents"
+  ],
+  "U982+1": [
+   "serpents"
+  ],
+  "U207": [
+   "araignees"
+  ],
+  "U207R": [
+   "araignees"
+  ],
+  "U472": [
+   "araignees",
+   "chauvessouris"
+  ],
+  "U472R": [
+   "araignees",
+   "chauvessouris"
+  ],
+  "U209": [
+   "chiens"
+  ],
+  "U210": [
+   "chiens"
+  ],
+  "U211": [
+   "aiguilles"
+  ],
+  "U904": [
+   "aiguilles"
+  ],
+  "U213": [
+   "insectes",
+   "trypophobie"
+  ],
+  "U213+1": [
+   "insectes",
+   "fantomes",
+   "trypophobie"
+  ],
+  "U214": [
+   "insectes"
+  ],
+  "U216": [
+   "fantomes"
+  ],
+  "U216N": [
+   "fantomes"
+  ],
+  "U217": [
+   "fantomes"
+  ],
+  "U217N": [
+   "fantomes"
+  ],
+  "U901": [
+   "fantomes"
+  ],
+  "U901N": [
+   "fantomes"
+  ],
+  "UM901": [
+   "fantomes"
+  ],
+  "UM901N": [
+   "fantomes"
+  ],
+  "U218": [
+   "visqueux"
+  ],
+  "U218G": [
+   "visqueux"
+  ],
+  "U218P": [
+   "visqueux"
+  ],
+  "U219": [
+   "visqueux"
+  ],
+  "U219G": [
+   "visqueux"
+  ],
+  "U219P": [
+   "visqueux"
+  ],
+  "U222": [
+   "trypophobie"
+  ],
+  "U224": [
+   "tentacules"
+  ],
+  "U227": [
+   "oiseaux"
+  ],
+  "U227+1": [
+   "oiseaux"
+  ],
+  "UM227+1": [
+   "oiseaux"
+  ],
+  "U228": [
+   "squelettes",
+   "chiens"
+  ],
+  "U229": [
+   "squelettes",
+   "fantomes",
+   "chiens"
+  ],
+  "U244": [
+   "fantomes"
+  ],
+  "U246": [
+   "fantomes"
+  ],
+  "U247": [
+   "fantomes"
+  ],
+  "U248": [
+   "fantomes"
+  ],
+  "UM248": [
+   "fantomes"
+  ],
+  "UG248": [
+   "fantomes"
+  ],
+  "U258": [
+   "fantomes"
+  ],
+  "U259": [
+   "fantomes"
+  ],
+  "U260": [
+   "fantomes"
+  ],
+  "UM260": [
+   "fantomes"
+  ],
+  "U261": [
+   "chiens"
+  ],
+  "U262": [
+   "chiens"
+  ],
+  "U262+1": [
+   "chiens"
+  ],
+  "U265": [
+   "insectes",
+   "vers"
+  ],
+  "U266": [
+   "insectes",
+   "vers"
+  ],
+  "U267": [
+   "insectes"
+  ],
+  "U268": [
+   "insectes",
+   "vers"
+  ],
+  "U269": [
+   "insectes",
+   "fantomes"
+  ],
+  "U270": [
+   "fantomes"
+  ],
+  "U271": [
+   "fantomes"
+  ],
+  "U272m": [
+   "fantomes"
+  ],
+  "U272f": [
+   "fantomes"
+  ],
+  "U276": [
+   "oiseaux"
+  ],
+  "U277": [
+   "oiseaux"
+  ],
+  "U277+1": [
+   "oiseaux"
+  ],
+  "U278": [
+   "oiseaux"
+  ],
+  "U279": [
+   "oiseaux"
+  ],
+  "U279+1": [
+   "oiseaux"
+  ],
+  "U283": [
+   "insectes"
+  ],
+  "U284": [
+   "insectes"
+  ],
+  "U286": [
+   "fantomes"
+  ],
+  "U290": [
+   "insectes",
+   "vers"
+  ],
+  "U291": [
+   "insectes"
+  ],
+  "U292": [
+   "insectes",
+   "fantomes"
+  ],
+  "UM292": [
+   "insectes",
+   "fantomes"
+  ],
+  "UG292": [
+   "insectes",
+   "fantomes"
+  ],
+  "U302": [
+   "poupees",
+   "fantomes",
+   "yeux"
+  ],
+  "UM302": [
+   "poupees",
+   "fantomes",
+   "yeux"
+  ],
+  "U309": [
+   "fantomes",
+   "chiens"
+  ],
+  "U310": [
+   "fantomes",
+   "chiens"
+  ],
+  "U311": [
+   "rongeurs"
+  ],
+  "U312": [
+   "rongeurs"
+  ],
+  "U313F": [
+   "insectes"
+  ],
+  "U313A": [
+   "insectes"
+  ],
+  "UM313": [
+   "insectes"
+  ],
+  "U313+1": [
+   "insectes"
+  ],
+  "U314I": [
+   "insectes"
+  ],
+  "U314T": [
+   "insectes"
+  ],
+  "UM314": [
+   "insectes"
+  ],
+  "U314+1": [
+   "insectes"
+  ],
+  "U316": [
+   "visqueux"
+  ],
+  "U316G": [
+   "visqueux"
+  ],
+  "U317": [
+   "visqueux"
+  ],
+  "U317G": [
+   "visqueux"
+  ],
+  "U318": [
+   "fantomes",
+   "requins"
+  ],
+  "U319": [
+   "fantomes",
+   "requins"
+  ],
+  "UM319": [
+   "fantomes",
+   "requins"
+  ],
+  "U327": [
+   "fantomes"
+  ],
+  "U328": [
+   "vers"
+  ],
+  "U328K": [
+   "insectes",
+   "vers"
+  ],
+  "U329": [
+   "vers"
+  ],
+  "U329K": [
+   "insectes",
+   "vers"
+  ],
+  "U330K": [
+   "insectes"
+  ],
+  "UM330K": [
+   "insectes"
+  ],
+  "U331": [
+   "fantomes"
+  ],
+  "U332": [
+   "fantomes"
+  ],
+  "U333": [
+   "fantomes",
+   "oiseaux"
+  ],
+  "U333E": [
+   "oiseaux"
+  ],
+  "U334": [
+   "fantomes",
+   "oiseaux"
+  ],
+  "U334E": [
+   "oiseaux"
+  ],
+  "UM334": [
+   "oiseaux"
+  ],
+  "U336": [
+   "serpents"
+  ],
+  "U337": [
+   "fantomes"
+  ],
+  "UM337": [
+   "fantomes"
+  ],
+  "UG337": [
+   "fantomes"
+  ],
+  "U343": [
+   "poupees"
+  ],
+  "U344": [
+   "poupees"
+  ],
+  "U345": [
+   "tentacules"
+  ],
+  "U346": [
+   "tentacules"
+  ],
+  "U347": [
+   "insectes"
+  ],
+  "U348": [
+   "insectes"
+  ],
+  "U349M": [
+   "fantomes"
+  ],
+  "U350R": [
+   "serpents"
+  ],
+  "U350M": [
+   "serpents",
+   "fantomes"
+  ],
+  "UM350R": [
+   "serpents"
+  ],
+  "UM350M": [
+   "serpents",
+   "fantomes"
+  ],
+  "UG350M": [
+   "serpents",
+   "fantomes"
+  ],
+  "U352": [
+   "fantomes"
+  ],
+  "U353": [
+   "poupees",
+   "fantomes"
+  ],
+  "U354": [
+   "poupees",
+   "fantomes"
+  ],
+  "U353+1": [
+   "poupees",
+   "fantomes"
+  ],
+  "UM354": [
+   "poupees",
+   "fantomes"
+  ],
+  "UG354": [
+   "poupees",
+   "fantomes"
+  ],
+  "UM353+1": [
+   "poupees",
+   "fantomes"
+  ],
+  "U355": [
+   "faucheuse",
+   "squelettes",
+   "fantomes",
+   "yeux"
+  ],
+  "U356": [
+   "faucheuse",
+   "squelettes",
+   "fantomes",
+   "yeux"
+  ],
+  "U477": [
+   "faucheuse",
+   "squelettes",
+   "fantomes",
+   "yeux"
+  ],
+  "U478": [
+   "fantomes"
+  ],
+  "UM478": [
+   "fantomes"
+  ],
+  "U367": [
+   "serpents",
+   "requins"
+  ],
+  "U383": [
+   "fantomes"
+  ],
+  "U384": [
+   "serpents"
+  ],
+  "U384+890": [
+   "serpents"
+  ],
+  "U385C": [
+   "fantomes"
+  ],
+  "UM385": [
+   "fantomes"
+  ],
+  "U386": [
+   "tentacules"
+  ],
+  "UM386": [
+   "tentacules"
+  ],
+  "UG386": [
+   "tentacules"
+  ],
+  "U396": [
+   "oiseaux"
+  ],
+  "U397": [
+   "oiseaux"
+  ],
+  "U398": [
+   "oiseaux"
+  ],
+  "U399": [
+   "rongeurs"
+  ],
+  "U400": [
+   "rongeurs"
+  ],
+  "U401": [
+   "insectes",
+   "vers",
+   "fantomes"
+  ],
+  "U402": [
+   "insectes",
+   "fantomes"
+  ],
+  "U402+1": [
+   "insectes",
+   "fantomes"
+  ],
+  "UG405": [
+   "fantomes"
+  ],
+  "U408S": [
+   "fantomes"
+  ],
+  "U409S": [
+   "fantomes"
+  ],
+  "UM409S": [
+   "fantomes"
+  ],
+  "U412": [
+   "insectes",
+   "vers"
+  ],
+  "U413": [
+   "insectes"
+  ],
+  "UM413": [
+   "insectes"
+  ],
+  "U414": [
+   "insectes"
+  ],
+  "U415": [
+   "insectes",
+   "trypophobie"
+  ],
+  "U416": [
+   "insectes",
+   "trypophobie"
+  ],
+  "U415+1": [
+   "insectes",
+   "trypophobie"
+  ],
+  "UM416": [
+   "insectes",
+   "trypophobie"
+  ],
+  "U417": [
+   "rongeurs"
+  ],
+  "U422S": [
+   "visqueux"
+  ],
+  "U422N": [
+   "visqueux"
+  ],
+  "U423S": [
+   "visqueux"
+  ],
+  "U423N": [
+   "visqueux"
+  ],
+  "UM423N": [
+   "visqueux"
+  ],
+  "UG423N": [
+   "visqueux"
+  ],
+  "U425": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "U426": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "U427S": [
+   "fantomes"
+  ],
+  "U428S": [
+   "fantomes"
+  ],
+  "UM428S": [
+   "fantomes"
+  ],
+  "U441": [
+   "oiseaux"
+  ],
+  "U441+1": [
+   "oiseaux"
+  ],
+  "UM441+1": [
+   "oiseaux"
+  ],
+  "U442": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "UM442": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "UG442": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "U443R": [
+   "fantomes",
+   "requins"
+  ],
+  "U443M": [
+   "requins"
+  ],
+  "U444R": [
+   "fantomes",
+   "requins"
+  ],
+  "U444M": [
+   "requins"
+  ],
+  "U445R": [
+   "fantomes",
+   "requins"
+  ],
+  "U445M": [
+   "requins"
+  ],
+  "UM445M": [
+   "fantomes",
+   "requins"
+  ],
+  "UM445R": [
+   "requins"
+  ],
+  "U447": [
+   "chiens"
+  ],
+  "U448": [
+   "chiens"
+  ],
+  "UM448": [
+   "fantomes",
+   "chiens"
+  ],
+  "UG448": [
+   "fantomes",
+   "chiens"
+  ],
+  "U451": [
+   "araignees",
+   "insectes"
+  ],
+  "U452": [
+   "araignees",
+   "insectes"
+  ],
+  "UM452": [
+   "araignees",
+   "insectes",
+   "fantomes"
+  ],
+  "U455": [
+   "fantomes"
+  ],
+  "U479": [
+   "fantomes"
+  ],
+  "U479N": [
+   "fantomes"
+  ],
+  "U479F": [
+   "fantomes"
+  ],
+  "U479C": [
+   "fantomes"
+  ],
+  "U479D": [
+   "fantomes"
+  ],
+  "U479A": [
+   "fantomes"
+  ],
+  "U479I": [
+   "insectes",
+   "fantomes"
+  ],
+  "U479V": [
+   "fantomes"
+  ],
+  "U479S": [
+   "fantomes"
+  ],
+  "U487": [
+   "fantomes"
+  ],
+  "UM487": [
+   "fantomes"
+  ],
+  "U487+890": [
+   "fantomes"
+  ],
+  "U487O+890": [
+   "fantomes"
+  ],
+  "U491": [
+   "fantomes"
+  ],
+  "UM491": [
+   "fantomes"
+  ],
+  "UG491": [
+   "fantomes"
+  ],
+  "U495": [
+   "serpents"
+  ],
+  "U496": [
+   "serpents"
+  ],
+  "U497": [
+   "serpents"
+  ],
+  "UM497": [
+   "serpents"
+  ],
+  "U501": [
+   "fantomes"
+  ],
+  "U502": [
+   "fantomes"
+  ],
+  "U503": [
+   "fantomes"
+  ],
+  "UM503": [
+   "insectes",
+   "fantomes"
+  ],
+  "U504": [
+   "rongeurs"
+  ],
+  "U505": [
+   "rongeurs"
+  ],
+  "U506": [
+   "chiens"
+  ],
+  "U507": [
+   "chiens"
+  ],
+  "U508": [
+   "chiens"
+  ],
+  "U519": [
+   "oiseaux"
+  ],
+  "U520": [
+   "oiseaux"
+  ],
+  "U521": [
+   "oiseaux"
+  ],
+  "UM521": [
+   "oiseaux"
+  ],
+  "UG521": [
+   "oiseaux"
+  ],
+  "U527": [
+   "chauvessouris"
+  ],
+  "U528": [
+   "chauvessouris"
+  ],
+  "U528+1": [
+   "chauvessouris"
+  ],
+  "U540P": [
+   "insectes",
+   "vers"
+  ],
+  "U540E": [
+   "insectes",
+   "vers"
+  ],
+  "U540A": [
+   "insectes",
+   "vers"
+  ],
+  "U540H": [
+   "insectes",
+   "vers"
+  ],
+  "U541P": [
+   "insectes",
+   "vers"
+  ],
+  "U541E": [
+   "insectes",
+   "vers"
+  ],
+  "U541A": [
+   "insectes",
+   "vers"
+  ],
+  "U541H": [
+   "insectes",
+   "vers"
+  ],
+  "U542P": [
+   "insectes"
+  ],
+  "U542E": [
+   "insectes"
+  ],
+  "U542A": [
+   "insectes"
+  ],
+  "U542H": [
+   "insectes"
+  ],
+  "U543": [
+   "insectes",
+   "vers"
+  ],
+  "U544": [
+   "insectes",
+   "vers"
+  ],
+  "U545": [
+   "insectes",
+   "vers"
+  ],
+  "U550": [
+   "requins"
+  ],
+  "U902": [
+   "fantomes",
+   "requins"
+  ],
+  "U556": [
+   "fantomes"
+  ],
+  "U556+1": [
+   "fantomes"
+  ],
+  "U557": [
+   "insectes"
+  ],
+  "U558": [
+   "insectes"
+  ],
+  "U561-1": [
+   "yeux",
+   "oiseaux"
+  ],
+  "U561": [
+   "yeux",
+   "oiseaux"
+  ],
+  "U562": [
+   "faucheuse",
+   "poupees",
+   "fantomes"
+  ],
+  "U563": [
+   "faucheuse",
+   "poupees",
+   "fantomes"
+  ],
+  "U566": [
+   "oiseaux"
+  ],
+  "U567": [
+   "fantomes",
+   "oiseaux"
+  ],
+  "U568": [
+   "visqueux"
+  ],
+  "U568M": [
+   "visqueux"
+  ],
+  "U569": [
+   "visqueux"
+  ],
+  "U569M": [
+   "visqueux"
+  ],
+  "U570": [
+   "renards"
+  ],
+  "U570F": [
+   "renards"
+  ],
+  "U571": [
+   "renards"
+  ],
+  "U571F": [
+   "renards"
+  ],
+  "UM571F": [
+   "renards"
+  ],
+  "U572": [
+   "rongeurs"
+  ],
+  "U573": [
+   "rongeurs"
+  ],
+  "U577": [
+   "visqueux"
+  ],
+  "U578": [
+   "visqueux"
+  ],
+  "U579": [
+   "visqueux"
+  ],
+  "U580": [
+   "oiseaux"
+  ],
+  "U581": [
+   "oiseaux"
+  ],
+  "U581+1": [
+   "oiseaux"
+  ],
+  "UM586m": [
+   "fantomes"
+  ],
+  "U587-1": [
+   "rongeurs"
+  ],
+  "U587": [
+   "rongeurs"
+  ],
+  "U587+1": [
+   "rongeurs"
+  ],
+  "U588": [
+   "insectes",
+   "vers"
+  ],
+  "U589": [
+   "insectes"
+  ],
+  "U592m": [
+   "fantomes",
+   "visqueux",
+   "tentacules"
+  ],
+  "U592f": [
+   "fantomes",
+   "visqueux",
+   "tentacules"
+  ],
+  "U593m": [
+   "fantomes",
+   "visqueux",
+   "tentacules"
+  ],
+  "U593f": [
+   "fantomes",
+   "visqueux",
+   "tentacules"
+  ],
+  "U595": [
+   "araignees",
+   "insectes"
+  ],
+  "U596": [
+   "araignees",
+   "insectes"
+  ],
+  "U597": [
+   "aiguilles"
+  ],
+  "U598": [
+   "aiguilles"
+  ],
+  "U602": [
+   "serpents"
+  ],
+  "U603": [
+   "serpents"
+  ],
+  "U604": [
+   "serpents"
+  ],
+  "UM604": [
+   "serpents"
+  ],
+  "UG604": [
+   "serpents",
+   "fantomes"
+  ],
+  "U605": [
+   "yeux"
+  ],
+  "U606": [
+   "yeux"
+  ],
+  "U607": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "U608": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "U609": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "U616": [
+   "insectes",
+   "vers"
+  ],
+  "U617": [
+   "insectes",
+   "visqueux"
+  ],
+  "U622": [
+   "fantomes"
+  ],
+  "S622": [
+   "fantomes"
+  ],
+  "U623": [
+   "fantomes"
+  ],
+  "S623": [
+   "fantomes"
+  ],
+  "UM623": [
+   "fantomes"
+  ],
+  "SM623": [
+   "fantomes"
+  ],
+  "U627": [
+   "oiseaux"
+  ],
+  "U628": [
+   "oiseaux"
+  ],
+  "U629": [
+   "oiseaux"
+  ],
+  "U630": [
+   "oiseaux"
+  ],
+  "U632": [
+   "insectes"
+  ],
+  "UM632": [
+   "insectes"
+  ],
+  "U636": [
+   "insectes",
+   "vers"
+  ],
+  "U637": [
+   "insectes"
+  ],
+  "UM637": [
+   "insectes"
+  ],
+  "U646": [
+   "fantomes"
+  ],
+  "U649": [
+   "insectes"
+  ],
+  "U649F": [
+   "insectes"
+  ],
+  "U649E": [
+   "insectes"
+  ],
+  "U649G": [
+   "insectes"
+  ],
+  "U653": [
+   "renards"
+  ],
+  "U654": [
+   "renards"
+  ],
+  "U655": [
+   "renards"
+  ],
+  "UM655": [
+   "fantomes",
+   "renards"
+  ],
+  "UG655": [
+   "fantomes",
+   "renards"
+  ],
+  "U661": [
+   "oiseaux"
+  ],
+  "U662": [
+   "oiseaux"
+  ],
+  "U663": [
+   "oiseaux"
+  ],
+  "U664": [
+   "insectes",
+   "vers"
+  ],
+  "U665": [
+   "insectes",
+   "vers"
+  ],
+  "U666": [
+   "insectes"
+  ],
+  "UM666": [
+   "insectes"
+  ],
+  "U676": [
+   "fantomes",
+   "chiens"
+  ],
+  "UM676": [
+   "chiens"
+  ],
+  "UG676": [
+   "fantomes",
+   "chiens"
+  ],
+  "U678": [
+   "fantomes"
+  ],
+  "UM678f": [
+   "fantomes"
+  ],
+  "UM678m": [
+   "fantomes"
+  ],
+  "U679": [
+   "fantomes"
+  ],
+  "U680": [
+   "fantomes"
+  ],
+  "U681": [
+   "fantomes"
+  ],
+  "UM681": [
+   "fantomes"
+  ],
+  "U686M": [
+   "tentacules"
+  ],
+  "U686R": [
+   "tentacules"
+  ],
+  "U687M": [
+   "fantomes",
+   "tentacules"
+  ],
+  "U687R": [
+   "tentacules"
+  ],
+  "U688N": [
+   "fantomes"
+  ],
+  "U689N": [
+   "fantomes"
+  ],
+  "UM689": [
+   "fantomes"
+  ],
+  "U692": [
+   "fantomes"
+  ],
+  "U693": [
+   "fantomes"
+  ],
+  "UM693": [
+   "fantomes"
+  ],
+  "U696S": [
+   "fantomes"
+  ],
+  "U697S": [
+   "fantomes"
+  ],
+  "U701": [
+   "oiseaux"
+  ],
+  "UM701": [
+   "oiseaux"
+  ],
+  "U702": [
+   "rongeurs"
+  ],
+  "U702+1": [
+   "rongeurs"
+  ],
+  "U704": [
+   "visqueux"
+  ],
+  "S704": [
+   "visqueux"
+  ],
+  "U705": [
+   "visqueux"
+  ],
+  "S705": [
+   "visqueux"
+  ],
+  "U706": [
+   "visqueux"
+  ],
+  "UM706": [
+   "visqueux"
+  ],
+  "S706": [
+   "visqueux"
+  ],
+  "U707+1": [
+   "fantomes"
+  ],
+  "U708": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "U709": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "U710": [
+   "fantomes"
+  ],
+  "U711": [
+   "fantomes"
+  ],
+  "U711F": [
+   "fantomes"
+  ],
+  "U714": [
+   "chauvessouris"
+  ],
+  "U715": [
+   "chauvessouris"
+  ],
+  "UM715": [
+   "chauvessouris"
+  ],
+  "UG715": [
+   "chauvessouris"
+  ],
+  "U716": [
+   "fantomes"
+  ],
+  "UM716": [
+   "fantomes"
+  ],
+  "UG716": [
+   "fantomes"
+  ],
+  "U717": [
+   "faucheuse"
+  ],
+  "UM717": [
+   "faucheuse"
+  ],
+  "UG717": [
+   "faucheuse"
+  ],
+  "U718M": [
+   "fantomes"
+  ],
+  "U718+717": [
+   "faucheuse"
+  ],
+  "U718+716+717": [
+   "faucheuse"
+  ],
+  "U720": [
+   "fantomes"
+  ],
+  "U720D": [
+   "fantomes"
+  ],
+  "U722": [
+   "oiseaux"
+  ],
+  "U723": [
+   "oiseaux"
+  ],
+  "U724": [
+   "fantomes",
+   "oiseaux"
+  ],
+  "U728": [
+   "fantomes"
+  ],
+  "U729": [
+   "fantomes"
+  ],
+  "U730": [
+   "fantomes"
+  ],
+  "UM730": [
+   "fantomes"
+  ],
+  "UG730": [
+   "fantomes"
+  ],
+  "U731": [
+   "oiseaux"
+  ],
+  "U732": [
+   "oiseaux"
+  ],
+  "U733": [
+   "oiseaux"
+  ],
+  "U736": [
+   "insectes",
+   "vers"
+  ],
+  "U737": [
+   "insectes"
+  ],
+  "U738": [
+   "insectes"
+  ],
+  "U741": [
+   "oiseaux"
+  ],
+  "U742": [
+   "insectes"
+  ],
+  "U743": [
+   "insectes"
+  ],
+  "U744": [
+   "chiens"
+  ],
+  "U745": [
+   "chiens"
+  ],
+  "U747": [
+   "tentacules"
+  ],
+  "U748": [
+   "trypophobie",
+   "tentacules"
+  ],
+  "U751": [
+   "araignees",
+   "insectes"
+  ],
+  "U752": [
+   "araignees",
+   "insectes"
+  ],
+  "U759": [
+   "fantomes"
+  ],
+  "U760": [
+   "fantomes"
+  ],
+  "U767": [
+   "insectes"
+  ],
+  "U768": [
+   "insectes"
+  ],
+  "UM768": [
+   "insectes"
+  ],
+  "U769S": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "U769G": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "U770S": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "U770G": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "U771M": [
+   "fantomes",
+   "visqueux"
+  ],
+  "U771R": [
+   "visqueux"
+  ],
+  "U777": [
+   "rongeurs"
+  ],
+  "U778": [
+   "poupees",
+   "fantomes"
+  ],
+  "U778+1": [
+   "poupees",
+   "fantomes"
+  ],
+  "U779": [
+   "requins"
+  ],
+  "U781": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "U781+1": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "U781+2": [
+   "faucheuse",
+   "fantomes"
+  ],
+  "U786": [
+   "insectes"
+  ],
+  "U792": [
+   "fantomes"
+  ],
+  "U791+792": [
+   "fantomes"
+  ],
+  "UM792": [
+   "fantomes"
+  ],
+  "U793": [
+   "yeux",
+   "tentacules"
+  ],
+  "U794": [
+   "insectes"
+  ],
+  "U795": [
+   "insectes"
+  ],
+  "U801": [
+   "poupees"
+  ],
+  "UM801": [
+   "poupees"
+  ],
+  "U802": [
+   "insectes",
+   "fantomes"
+  ],
+  "U805": [
+   "fantomes"
+  ],
+  "U806": [
+   "fantomes"
+  ],
+  "U819": [
+   "rongeurs"
+  ],
+  "U820": [
+   "rongeurs"
+  ],
+  "U821": [
+   "oiseaux"
+  ],
+  "U822": [
+   "oiseaux"
+  ],
+  "U823": [
+   "oiseaux"
+  ],
+  "U824": [
+   "insectes",
+   "vers"
+  ],
+  "U825": [
+   "insectes",
+   "vers"
+  ],
+  "U826": [
+   "insectes",
+   "yeux"
+  ],
+  "UM826": [
+   "insectes",
+   "yeux"
+  ],
+  "U827": [
+   "renards"
+  ],
+  "U828P": [
+   "renards"
+  ],
+  "U828T": [
+   "renards"
+  ],
+  "U835m": [
+   "chiens"
+  ],
+  "U835f": [
+   "chiens"
+  ],
+  "U836m": [
+   "chiens"
+  ],
+  "U836f": [
+   "chiens"
+  ],
+  "U840": [
+   "fantomes"
+  ],
+  "U841": [
+   "fantomes"
+  ],
+  "U842": [
+   "fantomes"
+  ],
+  "UM842": [
+   "fantomes"
+  ],
+  "UG842": [
+   "fantomes"
+  ],
+  "U1011": [
+   "fantomes"
+  ],
+  "U1019": [
+   "fantomes"
+  ],
+  "UG841/842": [
+   "fantomes"
+  ],
+  "UG1019": [
+   "fantomes"
+  ],
+  "U843": [
+   "serpents"
+  ],
+  "U844": [
+   "serpents"
+  ],
+  "U845": [
+   "oiseaux"
+  ],
+  "U846": [
+   "requins"
+  ],
+  "U847": [
+   "requins"
+  ],
+  "UM847": [
+   "requins"
+  ],
+  "U850": [
+   "insectes",
+   "vers"
+  ],
+  "U851": [
+   "insectes",
+   "vers"
+  ],
+  "UM851": [
+   "insectes",
+   "vers"
+  ],
+  "U852": [
+   "tentacules"
+  ],
+  "U853": [
+   "tentacules"
+  ],
+  "U854m": [
+   "fantomes"
+  ],
+  "U854f": [
+   "fantomes"
+  ],
+  "U855m": [
+   "fantomes"
+  ],
+  "U855f": [
+   "fantomes"
+  ],
+  "U870": [
+   "insectes"
+  ],
+  "U871": [
+   "trypophobie",
+   "aiguilles"
+  ],
+  "U872": [
+   "insectes"
+  ],
+  "U873": [
+   "insectes"
+  ],
+  "U876": [
+   "fantomes"
+  ],
+  "UM876": [
+   "fantomes"
+  ],
+  "U882": [
+   "requins"
+  ],
+  "U885": [
+   "fantomes"
+  ],
+  "U886": [
+   "fantomes"
+  ],
+  "U887": [
+   "fantomes"
+  ],
+  "UM887": [
+   "fantomes"
+  ],
+  "U888": [
+   "chiens"
+  ],
+  "U889": [
+   "chiens"
+  ],
+  "UG888/889": [
+   "chiens"
+  ],
+  "U897": [
+   "fantomes"
+  ],
+  "U896+897": [
+   "fantomes"
+  ],
+  "UG898+": [
+   "fantomes"
+  ],
+  "U909": [
+   "fantomes"
+  ],
+  "U910": [
+   "fantomes"
+  ],
+  "U911": [
+   "squelettes",
+   "fantomes"
+  ],
+  "UM911": [
+   "squelettes",
+   "fantomes"
+  ],
+  "UG911": [
+   "squelettes",
+   "fantomes"
+  ],
+  "U912": [
+   "oiseaux"
+  ],
+  "U913": [
+   "oiseaux"
+  ],
+  "U914": [
+   "oiseaux"
+  ],
+  "U917": [
+   "araignees",
+   "insectes"
+  ],
+  "U918": [
+   "araignees",
+   "insectes"
+  ],
+  "U919": [
+   "insectes"
+  ],
+  "U920H": [
+   "insectes"
+  ],
+  "U920N": [
+   "insectes"
+  ],
+  "UM920H": [
+   "insectes"
+  ],
+  "U921": [
+   "rongeurs"
+  ],
+  "U922": [
+   "rongeurs"
+  ],
+  "U923": [
+   "rongeurs"
+  ],
+  "U924J": [
+   "rongeurs"
+  ],
+  "U924N": [
+   "fantomes",
+   "rongeurs"
+  ],
+  "U925J": [
+   "rongeurs"
+  ],
+  "UM925J": [
+   "fantomes",
+   "rongeurs"
+  ],
+  "U925N": [
+   "fantomes",
+   "rongeurs"
+  ],
+  "U926": [
+   "chiens"
+  ],
+  "U927": [
+   "chiens"
+  ],
+  "U927+1": [
+   "chiens"
+  ],
+  "UM927+1": [
+   "chiens"
+  ],
+  "U931": [
+   "oiseaux"
+  ],
+  "U931P": [
+   "oiseaux"
+  ],
+  "U931F": [
+   "oiseaux"
+  ],
+  "U931E": [
+   "oiseaux"
+  ],
+  "U931+1": [
+   "oiseaux"
+  ],
+  "U931+1P": [
+   "oiseaux"
+  ],
+  "U931+1F": [
+   "oiseaux"
+  ],
+  "U931+1E": [
+   "oiseaux"
+  ],
+  "U936E": [
+   "fantomes"
+  ],
+  "U937": [
+   "insectes"
+  ],
+  "U937S": [
+   "faucheuse"
+  ],
+  "UM936/937-megamalvalame": [
+   "fantomes"
+  ],
+  "UM936/937-megaetinsecte": [
+   "insectes"
+  ],
+  "UM936/937-megachevaliectre": [
+   "fantomes"
+  ],
+  "UG936/938-malvalamegigamax": [
+   "fantomes"
+  ],
+  "UG936/938-etinsectegigamax": [
+   "insectes"
+  ],
+  "UG936/938-chevaliectregigamax": [
+   "fantomes"
+  ],
+  "U935+1&078": [
+   "fantomes"
+  ],
+  "S937": [
+   "fantomes"
+  ],
+  "U940": [
+   "oiseaux"
+  ],
+  "U941": [
+   "oiseaux"
+  ],
+  "UM941": [
+   "oiseaux"
+  ],
+  "U942": [
+   "chiens"
+  ],
+  "U943": [
+   "chiens"
+  ],
+  "UM943": [
+   "chiens"
+  ],
+  "U946-1": [
+   "fantomes"
+  ],
+  "U946": [
+   "fantomes"
+  ],
+  "U947": [
+   "fantomes"
+  ],
+  "U948": [
+   "tentacules"
+  ],
+  "U949": [
+   "tentacules"
+  ],
+  "U953": [
+   "insectes"
+  ],
+  "U954": [
+   "insectes"
+  ],
+  "U955": [
+   "fantomes",
+   "oiseaux"
+  ],
+  "U956": [
+   "fantomes",
+   "oiseaux"
+  ],
+  "U957N": [
+   "fantomes"
+  ],
+  "U958J": [
+   "fantomes"
+  ],
+  "U959N": [
+   "fantomes"
+  ],
+  "U962-1": [
+   "oiseaux"
+  ],
+  "U962f": [
+   "oiseaux"
+  ],
+  "U962m": [
+   "oiseaux"
+  ],
+  "UM962f": [
+   "oiseaux"
+  ],
+  "UM962m": [
+   "oiseaux"
+  ],
+  "U968": [
+   "vers"
+  ],
+  "U971J": [
+   "faucheuse",
+   "fantomes",
+   "chiens"
+  ],
+  "U971N": [
+   "faucheuse",
+   "fantomes",
+   "chiens"
+  ],
+  "U972J": [
+   "faucheuse",
+   "fantomes",
+   "chiens"
+  ],
+  "U972N": [
+   "faucheuse",
+   "fantomes",
+   "chiens"
+  ],
+  "UM972": [
+   "faucheuse",
+   "fantomes",
+   "chiens"
+  ],
+  "UG972": [
+   "faucheuse",
+   "fantomes",
+   "chiens"
+  ],
+  "U973": [
+   "oiseaux"
+  ],
+  "U973+1": [
+   "oiseaux"
+  ],
+  "U976S": [
+   "fantomes"
+  ],
+  "U978": [
+   "insectes"
+  ],
+  "U987": [
+   "fantomes"
+  ],
+  "U988": [
+   "insectes"
+  ],
+  "U994": [
+   "insectes"
+  ],
+  "U999": [
+   "fantomes"
+  ],
+  "U999N": [
+   "fantomes"
+  ],
+  "U1000": [
+   "fantomes"
+  ],
+  "UG967+1": [
+   "fantomes"
+  ],
+  "U1012": [
+   "fantomes"
+  ],
+  "U1013": [
+   "fantomes"
+  ],
+  "U1017": [
+   "poupees"
+  ],
+  "U1017D": [
+   "poupees"
+  ],
+  "U1017G": [
+   "poupees"
+  ],
+  "U1017P": [
+   "poupees"
+  ],
+  "U1017V": [
+   "poupees"
+  ],
+  "U1017S": [
+   "poupees",
+   "fantomes"
+  ],
+  "UM1017S": [
+   "poupees",
+   "fantomes"
+  ],
+  "UG1017S": [
+   "poupees",
+   "fantomes"
+  ],
+  "U1017+1025": [
+   "poupees",
+   "fantomes"
+  ],
+  "U1025": [
+   "fantomes"
+  ],
+  "U937S-megafauchevalier": [
+   "faucheuse"
+  ],
+  "U937S-fauchevaliergigamax": [
+   "faucheuse"
+  ]
+ }
+}

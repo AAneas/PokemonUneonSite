@@ -905,6 +905,10 @@ def main():
     mark_mirrored_artworks(records)
     infer_form_english_names(records)
     add_habitat_encounters(records, workbook)
+    phobias_path = Path(__file__).resolve().parent.parent / "src" / "data" / "phobias.json"
+    phobias = json.loads(phobias_path.read_text(encoding="utf-8"))["pokemon"] if phobias_path.exists() else {}
+    for record in records:
+        record["phobias"] = phobias.get(record["id"], [])
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(records, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
