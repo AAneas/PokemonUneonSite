@@ -2479,6 +2479,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Capstick (Capture Styler), questionnaire 116 (26/12) | Fond : imposé par la zone, modifiable par le meneur ; gardé par zone. Obstacles : générés au hasard à chaque rencontre. Sur téléphone, rien de changé (le doigt peut cacher la cible). Comptage des boucles fait par le navigateur du joueur, sans vérification par le serveur (jeu entre amis). |
 | Classeur des protagonistes, questionnaire 115 (26/12) | Noms : Judith = Capucine, Manoris = Manora ; garder le nom de l'onglet (Capucine, Manora). Images d'objets venant de sites externes (colonne A de 🎁Objets) : liens gardés tels quels, emoji si le lien casse. Contacts de départ du Smartphone, en campagne seulement (pas en one-shot) : Professeur Cerise, Tomate Cerise, M. Framboisier et les autres joueurs de la table. Âge du dresseur : texte libre. |
 | Scénario, questionnaire 114 (26/12) | Plaine Conscience : Nord = Coin Plante-au-feu, Est = Forêt Alizé (premier panneau). Formes spéciales du Scénario (Zigzaton femelle empoisonné, Gloupti glacé, Doudouvet, Cryptidaim, Panfaon, Shinobscur…) : déjà dans le Pokédex, rien à ajouter. |
 | Scénario, questionnaire 113 (26/12) | Niveau 38 des Pokémon d'un champion contre un dresseur à 2 badges : voulu, pas une coquille. Leurres : les badges peuvent servir de leurre permanent (pas d'objet « leurre de Sherman » séparé). Capacités de terrain (quête du prologue 2) : en V1, le meneur juge, sauf Nageur et Volant déjà listés en colonne K de la feuille Pokédex du tableur https://docs.google.com/spreadsheets/d/1uqTzXTIWeFPLipXLtBAQGKkMZc3L_ZtcQV7634HwAp8 (gid 0) ; plus tard, étiquettes automatiques selon l'espèce. Équipe d'Athéna (validée) : celle de `Pokemon_idees.txt` : [Méga-]Gardevoir fusionné (ténèbres/psy, formes fée/vol et fée/ténèbres au choix pendant le combat), [Méga-]Feuvalier (feu ; feu/électrique ; Gigamax), [Méga-]Munja (insecte/roche ; roche/spectre), [Méga-]Exagide (acier/fée), [Méga-]Aphrodisc (fée/eau), Dogrino (normal) ; remplaçant possible : Arcanin femelle ou un autre gros quadrupède qu'elle peut chevaucher, pas forcément de type Eau. Elle combat à dos de Dogrino, Aphrodisc en arc, Exagide en épée et bouclier. |
@@ -2594,7 +2595,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 **Écarts relevés** : les points cardinaux de la Plaine Conscience se contredisent d'un panneau à l'autre ; plusieurs noms de PNJ varient (Joëlle, Noëlle, Joëllie ; Robert, Roger ; Crys, Crystal) ; trois blocs de statistiques ne suivent pas la formule (Zigzaton « enfants », Sabelette, Blizzi) ; les statistiques du scénario sont dans l'ordre PV / Atq / Atq Spé / Déf / Déf Spé / Vit, différent de `pokedex.json`.
 
-**Questions ouvertes** : 22 (rapport `docs/lectures/scenario.md`, partie 4), dont les textes de scène dans le site, les 6 arènes non décrites, la consigne secrète d'un meneur à un joueur, les noms par défaut modifiables (Professeur Cerise, M. Framboisier).
+**Questions ouvertes** (toutes tranchées au 26/12/2026, questionnaires 112 à 114 et I.7) : 22 (rapport `docs/lectures/scenario.md`, partie 4), dont les textes de scène dans le site, les 6 arènes non décrites, la consigne secrète d'un meneur à un joueur, les noms par défaut modifiables (Professeur Cerise, M. Framboisier).
 
 <a id="annexe-i2"></a>
 ## I.2 — Pokemon_idees.txt
@@ -2629,7 +2630,7 @@ Zones : V1 5, R1 8 puis 13, V2 10, R2 18, V3 22, R3 26, V4 30, R4 34, D1 45, V5 
 
 **Ajouts proposés au plan** : dé à N faces avec **1000 par défaut** et les alias « s », « sh », « shiny », « * », « chroma », « ch », « chr », « chromatique » ; capacités **masquées** que le meneur dévoile (non envoyées au navigateur) ; précision par défaut de 90 pour une capacité adverse inconnue ; capacité à deux types (Flying Press) ; capacité du même type que le Pokémon surlignée ; invite d'apprentissage à la montée de niveau ; un Pokémon à 0 PV perd son statut ; deux vues du Pokédex (Pokémon d'une zone choisie par le meneur, répartition par type) ; champs calculés en lecture seule et grisés ; **tutoriel intégré** au site (visite guidée à la première connexion, aide par écran).
 
-**Questions ouvertes** : 13 (rapport `docs/lectures/tutoriel.md`, partie 5), dont le mode de calcul manuel (le joueur saisit la défense de la cible), le choix du sexe par le joueur ou le meneur, le bouton « monter toute l'équipe » réservé au meneur.
+**Questions ouvertes** (toutes tranchées au 26/12/2026, questionnaires 111-112 et I.7) : 13 (rapport `docs/lectures/tutoriel.md`, partie 5), dont le mode de calcul manuel (le joueur saisit la défense de la cible), le choix du sexe par le joueur ou le meneur, le bouton « monter toute l'équipe » réservé au meneur.
 
 <a id="annexe-i4"></a>
 ## I.4 — Protagonistes.xlsx
@@ -2645,7 +2646,7 @@ Zones : V1 5, R1 8 puis 13, V2 10, R2 18, V3 22, R3 26, V4 30, R4 34, D1 45, V5 
 
 **Ajouts proposés au plan** : titres absents (Statik, Fou, Maudit, Touriste, Richard, Fidèle, Maître Pokémon) et titres au féminin ; effets de baies renforcés pour le titre Cuisinier ; **objets tenus** avec leurs effets (Restes 1/16 des PV max en fin de tour, Loupe précision × 1,1, Griffe Rasoir critique élargi, Grelot Coque 1/8 des dégâts infligés, minimum 1) ; répartition du nombre de coups des capacités multiples (d20 : 19-20 cinq coups, 17-18 quatre, 9-16 trois, 1-8 deux) ; types de précision (toujours, selon la météo, dégressive comme Abri) ; zones V11 (Hameau de lait), V12 (Repère φ2) et Casino ; PtdR de départ proposés à 2 000 (double pour le titre Richard) ; âge en texte libre.
 
-**Questions ouvertes** : 16 (rapport `docs/lectures/protagonistes.md`, partie 5) ; les questions 3, 4, 5, 8, 10 et 11 sont tranchées ci-dessus.
+**Questions ouvertes** (toutes tranchées au 26/12/2026, questionnaire 115 et I.7) : 16 (rapport `docs/lectures/protagonistes.md`, partie 5) ; les questions 3, 4, 5, 8, 10 et 11 sont tranchées ci-dessus.
 
 <a id="annexe-i5"></a>
 ## I.5 — Prototypes Capture Styler et pêche
@@ -2654,7 +2655,7 @@ Zones : V1 5, R1 8 puis 13, V2 10, R2 18, V3 22, R3 26, V4 30, R4 34, D1 45, V5 
 
 **Pêche** (`public/peche-minijeu.html`) : le meneur héberge et calcule la simulation (fil de 44 points, pas de 1/60 s) et diffuse l'écran à environ 30 Hz ; les joueurs tirent à l'opposé du Pokémon (7,4 appuis par seconde au plus, bonus d'alternance plafonné à +6 %) ; un Pokémon tiré jusqu'aux algues est perdu ; le leurre pèse 4, attire jusqu'à 280 px et réduit la poussée de 45 % ; un bouton Boss ajoute un combat avec 18 attaques selon le type. Le prototype s'arrête à chaque prise et ne garde rien d'une partie à l'autre.
 
-**Questions ouvertes** : 10 pour le Capture Styler et 14 pour la pêche (rapport `docs/lectures/prototypes.md`, parties A6 et B6), dont PeerJS ou Supabase Realtime, le bonus de capture donné par le Capstick, qui calcule la pêche (le pêcheur ou le meneur), le poids du leurre (4 ou 2), la reprise automatique après une prise. Les questions B6.1 et B6.2 sont tranchées par la réponse à S35.
+**Questions ouvertes** (toutes tranchées au 26/12/2026, questionnaire 116 et I.7) : 10 pour le Capture Styler et 14 pour la pêche (rapport `docs/lectures/prototypes.md`, parties A6 et B6), dont PeerJS ou Supabase Realtime, le bonus de capture donné par le Capstick, qui calcule la pêche (le pêcheur ou le meneur), le poids du leurre (4 ou 2), la reprise automatique après une prise. Les questions B6.1 et B6.2 sont tranchées par la réponse à S35.
 
 <a id="annexe-i6"></a>
 ## I.6 — Réponses aux questions ouvertes (25/12/2026)
