@@ -1,6 +1,6 @@
 import type {
-  AppUser, MasterlessTable, PasswordResetRequest, PseudonymeLookup, Suggestion, SuggestionReaction, SuggestionStatus, Table, TableMembership,
-  UserSettings,
+  AppUser, Character, CharacterChanges, CharacterSheet, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokemonChanges, PseudonymeLookup,
+  Scenario, Suggestion, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableMembership, UserSettings,
 } from "../types";
 
 /** The longest proposal, and the longest answer of a game master, in characters. */
@@ -82,8 +82,41 @@ export interface GameAdapter {
   deleteTable(tableId: string): Promise<void>;
   /** For a game master of the table: gives it a new invitation code, and returns it; the old one no longer works. */
   regenerateInviteCode(tableId: string): Promise<string>;
+  /** For a game master of the table: its scenario, which gives the starting level of the characters made for it. */
+  setTableScenario(tableId: string, scenario: Scenario): Promise<void>;
   /** Calls `callback` when the tables may have changed elsewhere; gives what stops it. */
   subscribe(callback: () => void): () => void;
+  // Characters (DOCUMENT_CODAGE.md, §14; migration 0007). Before that migration, each of these fails with the
+  // message of a database that is not up to date (see `isMissingFunction`).
+  /** The characters of the account, NPCs included, the oldest first. */
+  listCharacters(): Promise<Character[]>;
+  /** Starts a character, as a draft: one at a time. An NPC is for a game master. */
+  createCharacter(options: { npc?: boolean; tableId?: string | null }): Promise<Character>;
+  /** Saves the sheet of one's character: everything during the creation, then its texts and its look. */
+  saveCharacter(id: string, sheet: CharacterSheet): Promise<Character>;
+  /**
+   * Ends the creation: the name and the first Pokémon are required. The database draws the d1000 of the Pokémon
+   * (777: shiny) and gives it the level of the scenario of the table chosen; `movesByLevel` gives its moves for each
+   * possible level (src/domain/character.ts, `movesByLevel`).
+   */
+  completeCharacter(id: string, movesByLevel: Record<number, string[]>): Promise<Character>;
+  /** The player gives up the shiny colours of one of their Pokémon. */
+  refuseShiny(pokemonId: string): Promise<void>;
+  /** Deletes one's character everywhere, with its Pokémon; or gives up a draft. */
+  deleteCharacter(id: string): Promise<void>;
+  /** Puts one's character in one of one's tables (one led by the user, for an NPC), or takes it out of it. */
+  setCharacterTable(characterId: string, tableId: string, inTable: boolean): Promise<void>;
+  /** The character the user plays in a table, among theirs that play there; null: none. */
+  setActiveCharacter(tableId: string, characterId: string | null): Promise<void>;
+  /** The characters playing in a table: whole for its game masters and for their player, a summary for the others. */
+  listTableCharacters(tableId: string): Promise<TableCharacter[]>;
+  /** For a game master of a table where the character plays: changes it, numbers included. */
+  updateCharacter(tableId: string, id: string, changes: CharacterChanges): Promise<Character>;
+  /**
+   * Changes a Pokémon of a character: its player, the nickname and the moves; a game master of a table where the
+   * character plays (`tableId`), the rest too.
+   */
+  updatePokemon(tableId: string | null, pokemonId: string, changes: PokemonChanges): Promise<OwnedPokemon>;
   /** The settings and captured Pokémon of a user; null when nothing was saved yet. */
   loadUserSettings(userId: string): Promise<UserSettings | null>;
   saveUserSettings(userId: string, settings: UserSettings): Promise<void>;

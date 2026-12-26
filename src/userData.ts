@@ -26,6 +26,8 @@ export interface UserData {
   revealed: ReadonlySet<string>;
   /** Other fears written down by the user, in the order they were added. */
   customPhobias: readonly string[];
+  /** True once the user answered the invitation to make a first character, or put it off. */
+  characterIntroDone: boolean;
 }
 
 /** Longest fear that the user may write down. */
@@ -65,6 +67,7 @@ function clean(value: unknown): UserSettings {
     ...(Array.isArray(raw.phobias) ? { phobias: raw.phobias.filter((key): key is string => typeof key === "string") } : {}),
     ...(Array.isArray(raw.revealed) ? { revealed: raw.revealed.filter((id): id is string => typeof id === "string") } : {}),
     ...(Array.isArray(raw.customPhobias) ? { customPhobias: raw.customPhobias.filter((text): text is string => typeof text === "string") } : {}),
+    ...(raw.characterIntroDone === true ? { characterIntroDone: true } : {}),
   };
 }
 
@@ -76,6 +79,7 @@ function toData(value: UserSettings): UserData {
     phobias: new Set(value.phobias ?? []),
     revealed: new Set(value.revealed ?? []),
     customPhobias: value.customPhobias ?? [],
+    characterIntroDone: value.characterIntroDone === true,
   };
 }
 
@@ -194,6 +198,11 @@ export function useUserData(): UserData {
 /** The settings in use, as they are saved for the account: what the export of its data takes. */
 export function currentUserSettings(): UserSettings {
   return settings;
+}
+
+/** The invitation to make a first character is answered: it is no longer shown to this account. */
+export function setCharacterIntroDone(): void {
+  if (!settings.characterIntroDone) update({ characterIntroDone: true });
 }
 
 export function setSpoilers(spoilers: SpoilerMode): void {

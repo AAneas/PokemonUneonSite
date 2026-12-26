@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { workbookPokedex } from "./data/pokemonData";
 import { accountExport, accountSheets, exportFile, saveFile, type AccountData } from "./exportData";
-import type { Table } from "./types";
+import type { Character, Table } from "./types";
 
 // What the export of an account holds, and the two files made of it. The .xlsx format itself: xlsx.test.ts.
 
@@ -10,6 +10,28 @@ const table = (id: string, name: string, ownerId: string | null): Table =>
 
 const [first, second] = workbookPokedex;
 const NOW = new Date("2026-12-25T18:04:05.000Z");
+
+// A character with two Pokémon, one of them in the PC; it plays at a table the user left since (t9).
+const character: Character = {
+  id: "c1", userId: "u1", ownerName: "Élodie d'Uneon !", npc: false, draft: false,
+  sheet: {
+    name: "Iris", age: "12 ans", height: "1,40 m", gender: "fille", story: "Née au bord de la mer.", encounter: "Dans les hautes herbes.",
+    origin: "R1", illustration: "https://exemple.org/iris.png", shell: "v2",
+  },
+  ptdr: 2150, expertise: "confirme", nuzlocke: true, title: "Gamine", tableIds: ["t1", "t3", "t9"], activeIn: ["t1"],
+  pokemon: [
+    {
+      id: "p1", formId: first.id, nickname: "", sex: "f", level: 5, hp: null, status: null, shiny: true, moves: ["Charge", "Rugissement"],
+      heldItem: null, slot: 1, starter: true, region: "Uneon", createdAt: "2026-12-25T11:00:00.000Z",
+    },
+    {
+      id: "p2", formId: "0025", nickname: "Brindille", sex: null, level: 7, hp: 12, status: "Paralysie", shiny: false,
+      moves: ["Éclair", "Vive-Attaque", "Mimi-Queue", "Cage-Éclair"], heldItem: "Baie Oran", slot: null, starter: false, region: "Classique",
+      createdAt: "2026-12-25T11:30:00.000Z",
+    },
+  ],
+  createdAt: "2026-12-25T11:00:00.000Z", updatedAt: "2026-12-25T12:00:00.000Z",
+};
 
 const account: AccountData = {
   user: { id: "u1", pseudonyme: "Élodie d'Uneon !", displayName: "Élodie d'Uneon !" },
@@ -41,7 +63,7 @@ describe("the export of the data of an account", () => {
     const data = await accountExport(account, NOW);
     expect(data).toEqual({
       site: "Pokémon Uneon",
-      version: 2,
+      version: 3,
       exporteLe: "2026-12-25T18:04:05.000Z",
       compte: { pseudonyme: "Élodie d'Uneon !", identifiant: "u1", motDePasseTemporaire: false, motDePasseOublieLe: null },
       tables: [
@@ -71,6 +93,7 @@ describe("the export of the data of an account", () => {
       pokemonCaptures: [],
       illustrationsDevoilees: [],
     });
+    expect(data.personnages).toEqual([]);
     expect(accountSheets(data).map((sheet) => sheet.rows)).toEqual([
       expect.arrayContaining([["Pseudonyme", "Élodie d'Uneon !"]]),
       [["Table", "Rôle", "Créateur", "Sans meneur", "Capstick obtenu"]],
@@ -80,18 +103,21 @@ describe("the export of the data of an account", () => {
       ],
       [["Identifiant", "Pokémon"]],
       [["Identifiant", "Pokémon"]],
-      [["Personnage"]],
+      [expect.arrayContaining(["Personnage", "PNJ", "En création"])],
+      [["Personnage", "Table", "Personnage actif"]],
+      [expect.arrayContaining(["Personnage", "Identifiant", "Espèce"])],
     ]);
     expect(accountSheets(await accountExport({ ...account, settings: {} }, NOW))[2].rows.slice(2, 4)).toEqual([["Couleur du site", "(choix du site)"], ["Nom de la couleur", "(choix du site)"]]);
   });
 
   it("writes it as sheets for a reader", async () => {
     const sheets = accountSheets(await accountExport(account, NOW));
-    expect(sheets.map((sheet) => sheet.name)).toEqual(["Compte", "Tables", "Réglages", "Pokémon capturés", "Illustrations dévoilées", "Personnages"]);
+    expect(sheets.map((sheet) => sheet.name)).toEqual(["Compte", "Tables", "Réglages", "Pokémon capturés", "Illustrations dévoilées", "Personnages", "Tables des personnages", "Pokémon des personnages",
+    ]);
     expect(sheets[0].rows).toEqual([
       ["Donnée", "Valeur"],
       ["Site", "Pokémon Uneon"],
-      ["Version du fichier", 2],
+      ["Version du fichier", 3],
       ["Exporté le", "2026-12-25T18:04:05.000Z"],
       ["Pseudonyme", "Élodie d'Uneon !"],
       ["Identifiant du compte", "u1"],
@@ -127,6 +153,7 @@ describe("the export of the data of an account", () => {
       ...account,
       user: { ...account.user, mustChangePassword: true, passwordResetRequestedAt: "2026-12-24T08:00:00.000Z" },
       tables: account.tables.map((item) => ({ ...item, capstickObtained: item.id === "t1" })),
+      characters: [character, { ...character, id: "c2", npc: true, draft: true, title: null, pokemon: [], tableIds: [], activeIn: [] }],
     }, NOW);
     const cells = accountSheets(data).flatMap((sheet) => sheet.rows.flat());
     const leaves = (value: unknown, path: string): Array<[string, unknown]> =>
@@ -137,6 +164,37 @@ describe("the export of the data of an account", () => {
     // And every table, in one row: its values side by side.
     const rows = accountSheets(data)[1].rows.slice(1);
     expect(rows).toEqual(data.tables.map((item) => Object.values(item)));
+  });
+
+  it("holds the characters of the account, with their Pokémon and the tables they play in", async () => {
+    const data = await accountExport({ ...account, characters: [character] }, NOW);
+    expect(data.personnages).toEqual([{
+      nom: "Iris", pnj: false, enCreation: false, age: "12 ans", taille: "1,40 m", genre: "Fille", histoire: "Née au bord de la mer.",
+      rencontre: "Dans les hautes herbes.", origine: "Plaine Conscience", illustration: "https://exemple.org/iris.png", coque: "Apparence v2",
+      titre: "Gamine", expertise: "Confirmé", pointsDeReputation: 2150, nuzlocke: true,
+      // Not the table it played in before the user left it.
+      tables: [{ nom: "La Table", actif: true }, { nom: "Chez Chen", actif: false }],
+      creeLe: "2026-12-25T11:00:00.000Z", modifieLe: "2026-12-25T12:00:00.000Z",
+      pokemon: [
+        {
+          identifiant: first.id, espece: first.nameFr, surnom: null, sexe: "femelle", niveau: 5, pv: null, statut: null, chromatique: true,
+          capacites: ["Charge", "Rugissement"], objet: null, place: 1, region: "Uneon", premierPokemon: true,
+        },
+        {
+          identifiant: "0025", espece: "Pikachu", surnom: "Brindille", sexe: null, niveau: 7, pv: 12, statut: "Paralysie", chromatique: false,
+          capacites: ["Éclair", "Vive-Attaque", "Mimi-Queue", "Cage-Éclair"], objet: "Baie Oran", place: null, region: "Classique", premierPokemon: false,
+        },
+      ],
+    }]);
+    const sheets = accountSheets(data);
+    expect(sheets[6].rows.slice(1)).toEqual([["Iris", "La Table", true], ["Iris", "Chez Chen", false]]);
+    expect(sheets[7].rows.slice(1)).toEqual([
+      ["Iris", first.id, first.nameFr, "(aucun)", "femelle", 5, "(au maximum)", "(aucun)", true, "Charge", "Rugissement", "", "", "(aucun)", 1, "Uneon", true],
+      ["Iris", "0025", "Pikachu", "Brindille", "(asexué)", 7, 12, "Paralysie", false, "Éclair", "Vive-Attaque", "Mimi-Queue", "Cage-Éclair", "Baie Oran", "(PC)", "Classique", false],
+    ]);
+    // An origin out of Uneon, and nothing said.
+    const elsewhere = await accountExport({ ...account, characters: [{ ...character, sheet: { ...character.sheet, origin: "etrangere" } }, { ...character, sheet: { ...character.sheet, origin: "", illustration: "" } }] }, NOW);
+    expect(elsewhere.personnages.map((item) => [item.origine, item.illustration])).toEqual([["Une région étrangère", "https://exemple.org/iris.png"], [null, null]]);
   });
 
   it("makes a JSON file or a spreadsheet of it, named after the account and the day", async () => {

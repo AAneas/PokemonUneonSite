@@ -20,15 +20,17 @@ type Listed = { tables: TableRow[]; memberships: Array<{ tableId: string; userId
 /** Every function that the site calls: the only ones that the public key may run. */
 const SITE_FUNCTIONS = [
   "add_suggestion", "add_suggestion_comment", "answer_suggestion", "cancel_password_reset", "change_password",
-  "change_pseudonyme", "create_table", "current_account", "delete_account", "delete_suggestion", "delete_table", "demote_to_player",
-  "find_pseudonymes", "join_table", "leave_table", "list_masterless_tables", "list_password_reset_requests", "list_suggestions", "list_tables",
-  "load_artwork_directions", "load_user_settings", "promote_to_master", "react_to_suggestion", "regenerate_invite_code",
-  "remove_member", "rename_member", "rename_table", "request_password_reset", "save_artwork_direction",
-  "save_user_settings", "set_capstick_obtained", "set_temporary_password", "sign_in", "sign_out", "sign_up", "take_over_table",
+  "change_pseudonyme", "complete_character", "create_character", "create_table", "current_account", "delete_account", "delete_character",
+  "delete_suggestion", "delete_table", "demote_to_player", "find_pseudonymes", "join_table", "leave_table", "list_characters",
+  "list_masterless_tables", "list_password_reset_requests", "list_suggestions", "list_table_characters", "list_tables",
+  "load_artwork_directions", "load_user_settings", "master_update_character", "promote_to_master", "react_to_suggestion", "refuse_shiny",
+  "regenerate_invite_code", "remove_member", "rename_member", "rename_table", "request_password_reset", "save_artwork_direction",
+  "save_character", "save_user_settings", "set_active_character", "set_capstick_obtained", "set_character_table", "set_table_scenario",
+  "set_temporary_password", "sign_in", "sign_out", "sign_up", "take_over_table", "update_pokemon",
 ];
 const TABLES = [
   "profiles", "tables", "table_memberships", "user_settings", "pokemon_artwork_directions", "suggestions",
-  "suggestion_comments", "suggestion_reactions", "account_secrets", "sessions",
+  "suggestion_comments", "suggestion_reactions", "account_secrets", "sessions", "characters", "character_pokemon", "table_characters",
 ];
 const DAY = 24 * 60 * 60 * 1000;
 

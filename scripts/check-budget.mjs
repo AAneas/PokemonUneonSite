@@ -30,6 +30,7 @@ const budgets = [
   { label: "JavaScript de la page de connexion et de « Mes tables »", prefix: "index-", max: 200 * KB },
   { label: "Pokédex (code et données de l'atelier)", prefix: "PokedexScreen-", max: 1024 * KB },
   { label: "Combat d'essai (code, capacités et données de l'atelier)", prefix: "CombatScreen-", max: 1024 * KB },
+  { label: "Personnages (création, fiches, capacités et données de l'atelier)", prefix: "CharactersScreen-", max: 1024 * KB },
 ];
 
 let failed = false;
@@ -50,7 +51,7 @@ for (const { label, prefix, max } of budgets) {
 
 // Les gros fichiers de données ne doivent jamais être chargés d'office par la première page.
 const html = readFileSync(new URL("index.html", dist), "utf8");
-for (const prefix of ["PokedexScreen-", "CombatScreen-", "officiels-"]) {
+for (const prefix of ["PokedexScreen-", "CombatScreen-", "CharactersScreen-", "officiels-"]) {
   if (html.includes(`assets/${prefix}`)) {
     console.error(`✗ dist/index.html charge d'office ${prefix}*.js : il doit rester chargé à la demande.`);
     failed = true;

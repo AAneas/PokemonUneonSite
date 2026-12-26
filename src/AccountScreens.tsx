@@ -3,7 +3,7 @@ import { LegalFooter } from "./components/LegalFooter";
 import { SiteControls } from "./components/SiteControls";
 import type { GameAdapter } from "./data/gameAdapter";
 import type { ExportFormat } from "./exportData";
-import type { AppUser, MasterlessTable, PasswordResetRequest, Table, TableMembership } from "./types";
+import type { AppUser, Character, MasterlessTable, PasswordResetRequest, Table, TableMembership } from "./types";
 import { currentUserSettings } from "./userData";
 
 /**
@@ -128,7 +128,13 @@ export function PseudonymePanel({ adapter, user, onChanged }: {
  * The user takes away what the site keeps about their account, in one click: as a JSON file or as a spreadsheet
  * (decision of 25/12/2026). What writes the file is only downloaded then.
  */
-export function ExportPanel({ user, tables, memberships }: { user: AppUser; tables: Table[]; memberships: TableMembership[] }) {
+export function ExportPanel({ user, tables, memberships, characters }: {
+  user: AppUser;
+  tables: Table[];
+  memberships: TableMembership[];
+  /** The characters of the account, as last read. */
+  characters: Character[];
+}) {
   const [message, setMessage] = useState<{ text: string; failed: boolean } | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -137,7 +143,7 @@ export function ExportPanel({ user, tables, memberships }: { user: AppUser; tabl
     setLoading(true);
     try {
       const { accountExport, exportFile, saveFile } = await import("./exportData");
-      const file = exportFile(format, await accountExport({ user, tables, memberships, settings: currentUserSettings() }));
+      const file = exportFile(format, await accountExport({ user, tables, memberships, settings: currentUserSettings(), characters }));
       saveFile(file);
       setMessage({ text: `Fichier « ${file.name} » envoyé dans vos téléchargements.`, failed: false });
     } catch (caught) {
@@ -151,8 +157,8 @@ export function ExportPanel({ user, tables, memberships }: { user: AppUser; tabl
     <section className="password-panel panel" aria-labelledby="export-title">
       <h2 id="export-title">Exporter mes données</h2>
       <p className="hint">
-        Votre compte, vos tables, vos réglages et vos Pokémon capturés, dans un fichier. Les personnages et leurs
-        Pokémon s'y ajouteront quand le site les enregistrera.
+        Votre compte, vos tables, vos réglages, vos Pokémon capturés, et vos personnages avec leurs Pokémon, dans un
+        fichier.
       </p>
       <div className="export-buttons">
         <button type="button" className="secondary" onClick={() => { void download("json"); }} disabled={loading}>Exporter en JSON</button>

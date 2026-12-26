@@ -3,22 +3,25 @@ import {
   DeleteAccountPanel, ExportPanel, MasterlessTables, PasswordResetRequests, PasswordResetWarning, PseudonymePanel, TemporaryPasswordScreen,
 } from "./AccountScreens";
 import { LocalAdapter } from "./data/localAdapter";
-import { httpRpc } from "./data/rpc";
+import { httpRpc, isMissingFunction } from "./data/rpc";
 import { SupabaseAdapter } from "./data/supabaseAdapter";
 import { startArtworkDirections } from "./artworkDirections";
+import { CharacterIntro, CharacterLabel, TableCharacterChooser, type CharacterView } from "./characters/CharacterPrompts";
 import { LegalFooter } from "./components/LegalFooter";
 import { PHOBIA_CATEGORIES } from "./data/phobias";
 import { JournalButton, SiteControls, SuggestionsButton } from "./components/SiteControls";
 import type { GameAdapter } from "./data/gameAdapter";
+import { DEFAULT_SCENARIO, SCENARIOS } from "./domain/character";
 import { forgetLogUser, log, setLogUser, useLogsOpen, withLogging } from "./logger";
 import LogsScreen from "./LogsScreen";
 import { closeSuggestions, setSuggestionProposer, useSuggestionsOpen } from "./suggestionsDialog";
-import type { AppUser, MasterlessTable, PasswordResetRequest, PseudonymeLookup, Table, TableMembership } from "./types";
+import type { AppUser, Character, MasterlessTable, PasswordResetRequest, PseudonymeLookup, Scenario, Table, TableMembership } from "./types";
 import { endUserSession, startUserSession } from "./userData";
 
 const PokedexScreen = lazy(() => import("./PokedexScreen"));
 const CombatScreen = lazy(() => import("./CombatScreen"));
 const SuggestionsScreen = lazy(() => import("./SuggestionsScreen"));
+const CharactersScreen = lazy(() => import("./characters/CharactersScreen"));
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -55,8 +58,20 @@ const adapter: GameAdapter = withLogging<GameAdapter>(
     addSuggestionComment: "Commentaire d'une proposition",
     reactToSuggestion: "Réaction à une proposition",
     deleteSuggestion: "Suppression d'une proposition",
+    setTableScenario: "Choix du scénario d'une table",
+    createCharacter: "Début de la création d'un personnage",
+    completeCharacter: "Fin de la création d'un personnage",
+    refuseShiny: "Refus d'un chromatique",
+    deleteCharacter: "Suppression d'un personnage",
+    setCharacterTable: "Changement des tables d'un personnage",
+    setActiveCharacter: "Choix du personnage actif d'une table",
+    updateCharacter: "Modification d'une fiche par un meneur",
+    updatePokemon: "Modification d'un Pokémon d'une équipe",
   },
 );
+
+/** For a game master, when the database does not know the characters yet (DOCUMENT_CODAGE.md, §14). */
+const CHARACTERS_MISSING = "Mise à jour de la base à faire : les personnages ne sont pas encore disponibles (migration 0007).";
 
 /** One lookup of the pseudonym typed every 300 ms at most (DOCUMENT_CODAGE.md, S22). */
 const LOOKUP_PERIOD = 300;
@@ -295,7 +310,16 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
   // The table whose phobias are shown to its game master, if any.
   const [phobiasOf, setPhobiasOf] = useState<string | null>(null);
   // The page shown instead of the tables, if any.
-  const [page, setPage] = useState<"tables" | "pokedex" | "combat">("tables");
+  const [page, setPage] = useState<"tables" | "pokedex" | "combat" | "characters">("tables");
+  // The characters of the account (DOCUMENT_CODAGE.md, §14), and the page of them to show.
+  const [characters, setCharacters] = useState<Character[]>([]);
+  const [characterView, setCharacterView] = useState<CharacterView>({ kind: "list" });
+  // True when the database does not have the functions of the characters yet: the rest of the site works without them.
+  const [charactersMissing, setCharactersMissing] = useState(false);
+  const missingRef = useRef(false);
+  // The table whose character is to choose (on joining it, or from its card), if any.
+  const [chooserFor, setChooserFor] = useState<string | null>(null);
+  const [characterBusy, setCharacterBusy] = useState(false);
   // The "Boîte à propositions" opens over whatever page is shown.
   const suggestionsOpen = useSuggestionsOpen();
   // Once signed in, the site may send proposals for the user (another phobia to create).
@@ -316,11 +340,63 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
     onUser(account);
     // Only a game master has passwords to give back, and tables without a game master to take over.
     const masters = result.memberships.some((membership) => membership.userId === account.id && membership.role === "mj");
-    const [requests, orphans] = masters
-      ? await Promise.all([adapter.listPasswordResetRequests(), adapter.listMasterlessTables()])
-      : [[], []];
+    const [[requests, orphans]] = await Promise.all([
+      masters
+        ? Promise.all([adapter.listPasswordResetRequests(), adapter.listMasterlessTables()])
+        : Promise.resolve<[PasswordResetRequest[], MasterlessTable[]]>([[], []]),
+      readCharacters(),
+    ]);
     setResetRequests(requests);
     setMasterless(orphans);
+  }
+
+  /** Reads the characters of the account, unless the database has none to give (migration 0007 not applied). */
+  async function readCharacters() {
+    if (missingRef.current) return;
+    try {
+      setCharacters(await adapter.listCharacters());
+    } catch (caught) {
+      if (!isMissingFunction(caught)) throw caught;
+      missingRef.current = true;
+      setCharactersMissing(true);
+    }
+  }
+
+  /** Begins a character (or an NPC), maybe for a table: its creation then takes the page until it ends. */
+  async function startCharacter(npc: boolean, tableId: string | null) {
+    setError("");
+    setCharacterBusy(true);
+    try {
+      await adapter.createCharacter({ npc, tableId });
+      await readCharacters();
+      setChooserFor(null);
+      setCharacterView({ kind: "wizard" });
+      setPage("characters");
+    } catch (caught) {
+      setError(reason(caught, "Création impossible."));
+    } finally {
+      setCharacterBusy(false);
+    }
+  }
+
+  /** One of the user's characters plays at a table from now on. */
+  async function pickCharacter(tableId: string, character: Character) {
+    setError("");
+    setCharacterBusy(true);
+    try {
+      await adapter.setCharacterTable(character.id, tableId, true);
+      setChooserFor(null);
+      await readCharacters();
+    } catch (caught) {
+      setError(reason(caught, "Choix du personnage impossible."));
+    } finally {
+      setCharacterBusy(false);
+    }
+  }
+
+  function openCharacters(view: CharacterView) {
+    setCharacterView(view);
+    setPage("characters");
   }
 
   // The journal says who does what, under the pseudonym they have now.
@@ -335,11 +411,12 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
   }, [user.id, user.pseudonyme]);
 
   useEffect(() => {
-    // The colour, theme and captured Pokémon of this account.
-    void startUserSession(adapter, user.id);
+    // The colour, theme and captured Pokémon of this account; the page waits for them, as they say whether the
+    // invitation to make a first character was answered.
+    const settings = startUserSession(adapter, user.id);
     // The artworks that game masters turned round in the Pokédex.
     void startArtworkDirections(adapter);
-    refresh()
+    Promise.all([refresh(), settings])
       .catch((caught: unknown) => setError(reason(caught, "Lecture des tables impossible.")))
       .finally(() => setLoaded(true));
     // The adapter says when to read again: a change in another tab, or every ten seconds with the database.
@@ -366,9 +443,11 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
     setError("");
     setLoading(true);
     try {
-      await adapter.joinTable(user.id, inviteCode);
+      const joined = await adapter.joinTable(user.id, inviteCode);
       setInviteCode("");
       await refresh();
+      // Which character plays there (decision of 25/12/2026): one of the user's, or a new one.
+      if (!missingRef.current) setChooserFor(joined.id);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Impossible de rejoindre la table.");
     } finally {
@@ -476,6 +555,11 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
     void tableAction(() => adapter.renameTable(table.id, name), "Changement de nom impossible.");
   }
 
+  /** The scenario of a table sets the level of the first Pokémon of the characters made for it. */
+  function changeScenario(table: Table, scenario: Scenario) {
+    void tableAction(() => adapter.setTableScenario(table.id, scenario), "Changement de scénario impossible.");
+  }
+
   function newInviteCode(table: Table) {
     void tableAction(() => adapter.regenerateInviteCode(table.id), "Impossible de changer le code d'invitation.",
       `Donner un nouveau code d'invitation à « ${table.name} » ? L'ancien ne marchera plus.`);
@@ -499,8 +583,35 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
   );
   // The memberships hold every member of the user's tables: only their own role counts.
   const isMaster = memberships.some((membership) => membership.userId === user.id && membership.role === "mj");
+  // A user with tables who plays at none of them is not offered a character.
+  const ownMemberships = memberships.filter((membership) => membership.userId === user.id);
+  const onlyMaster = ownMemberships.length > 0 && ownMemberships.every((membership) => membership.role === "mj");
   // The Capstick: every game master; a player once a game master of one of their tables ticked « 🌀 ».
   const capstickOpen = isMaster || tables.some((table) => table.capstickObtained);
+  const charactersPage = (view: CharacterView, back: boolean) => (
+    <>
+      <Suspense fallback={<main className="loading">Chargement des personnages…</main>}>
+        <CharactersScreen
+          adapter={adapter}
+          user={user}
+          tables={tables}
+          memberships={memberships}
+          characters={characters}
+          view={view}
+          onView={openCharacters}
+          onChanged={readCharacters}
+          onBack={back ? () => setPage("tables") : undefined}
+          onSignOut={() => { void signOut(); }}
+        />
+      </Suspense>
+      {suggestionsWindow}
+    </>
+  );
+  // A creation begun takes the page until it ends (decision of 25/12/2026); signing out stays possible.
+  if (characters.some((character) => character.draft)) return charactersPage({ kind: "wizard" }, false);
+  if (page === "characters" && !charactersMissing) return charactersPage(characterView, true);
+  const chooserTable = chooserFor ? tables.find((table) => table.id === chooserFor) : undefined;
+
   if (page === "pokedex") {
     return (
       <>
@@ -538,6 +649,7 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
           {/* Emoji buttons: their name is in the tooltip, and read out by screen readers. */}
           <SiteControls journal={false} />
           <button type="button" aria-label="Pokédex" title="Pokédex" onClick={() => setPage("pokedex")}>📕</button>
+          {!charactersMissing && <button type="button" aria-label="Mes personnages" title="Mes personnages" onClick={() => openCharacters({ kind: "list" })}>📇</button>}
           {isMaster && <button type="button" aria-label="Combat (essai)" title="Combat (essai des règles, meneurs)" onClick={() => setPage("combat")}>⚔️</button>}
           <a className="profile-link" aria-label="Pêche" title="Pêche" href={`${import.meta.env.BASE_URL}peche-minijeu.html`}>🎣</a>
           {capstickOpen && <a className="profile-link" aria-label="Capstick" title="Capstick" href={`${import.meta.env.BASE_URL}capture-styler-autonome.html`}>🌀</a>}
@@ -566,6 +678,10 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
           <button type="button" className="secondary" onClick={() => setRenamedFrom(null)}>Compris</button>
         </section>
       )}
+      {!charactersMissing && characters.length === 0 && !onlyMaster && (
+        <CharacterIntro busy={characterBusy} onCreate={() => { void startCharacter(false, null); }} />
+      )}
+      {charactersMissing && isMaster && <p className="account-notice panel" role="status">{CHARACTERS_MISSING}</p>}
       {accountOpen && (
         <AccountDialog onClose={() => setAccountOpen(false)}>
           <section className="password-panel panel" aria-labelledby="password-title">
@@ -590,7 +706,7 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
               refresh().catch(() => undefined);
             }}
           />
-          <ExportPanel user={user} tables={tables} memberships={memberships} />
+          <ExportPanel user={user} tables={tables} memberships={memberships} characters={characters} />
           <DeleteAccountPanel adapter={adapter} user={user} tables={tables} memberships={memberships} onDeleted={onAccountDeleted} />
         </AccountDialog>
       )}
@@ -614,6 +730,9 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
                 const frozen = table.ownerId === null;
                 const name = (member: TableMembership) => member.displayName ?? "Joueur inconnu";
                 const phobias = table.phobias ?? [];
+                // The user's characters at this table: the active one first.
+                const playing = characters.filter((character) => !character.draft && character.tableIds.includes(table.id))
+                  .sort((a, b) => Number(b.activeIn.includes(table.id)) - Number(a.activeIn.includes(table.id)));
                 return (
                   <div className="table-card" key={table.id}>
                     {frozen ? (
@@ -694,6 +813,49 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
                           : players.map(name).join(", ")}
                       </small>
                     </span>
+                    {!charactersMissing && (
+                      <span className="table-members">
+                        <b>{playing.length > 1 ? "Personnages :" : "Personnage :"}</b>
+                        <small>
+                          {playing.length === 0 ? "Aucun" : playing.map((character, index) => (
+                            <span key={character.id}>
+                              {index > 0 && ", "}
+                              <button
+                                type="button"
+                                className="member-promote"
+                                title="Voir la fiche"
+                                onClick={() => openCharacters({ kind: "sheet", characterId: character.id, tableId: table.id })}
+                              >
+                                <CharacterLabel character={character} />
+                              </button>
+                              {character.activeIn.includes(table.id) && playing.length > 1 && " (actif)"}
+                            </span>
+                          ))}
+                          {!frozen && (
+                            <button type="button" className="link-button table-character-choose" onClick={() => setChooserFor(table.id)}>
+                              {playing.length === 0 ? "Choisir" : "Ajouter"}
+                            </button>
+                          )}
+                        </small>
+                      </span>
+                    )}
+                    {!charactersMissing && mastersHere && !frozen && (
+                      <span className="table-members">
+                        <b>Scénario :</b>
+                        <small>
+                          {/* Short names in the card; the level of the first Pokémon in the tooltip. */}
+                          <select
+                            className="table-scenario"
+                            aria-label={`Scénario de ${table.name}`}
+                            title={SCENARIOS.find((scenario) => scenario.value === (table.scenario ?? DEFAULT_SCENARIO))?.label}
+                            value={table.scenario ?? DEFAULT_SCENARIO}
+                            onChange={(event) => changeScenario(table, event.target.value as Scenario)}
+                          >
+                            {SCENARIOS.map((scenario) => <option key={scenario.value} value={scenario.value}>{scenario.label.replace(/ \(.*\)$/, "")}</option>)}
+                          </select>
+                        </small>
+                      </span>
+                    )}
                     {/* Two rows: the phobias and the Capstick, then renaming, the invitation code and leaving. */}
                     <span className="table-actions">
                     <span className="table-actions-row">
@@ -734,6 +896,17 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
                     )}
                     </span>
                     <span className="table-actions-row">
+                    {!charactersMissing && (
+                      <button
+                        type="button"
+                        className="table-action"
+                        aria-label={`Personnages de la table (${table.name})`}
+                        title="Personnages de la table"
+                        onClick={() => openCharacters({ kind: "table", tableId: table.id })}
+                      >
+                        👥
+                      </button>
+                    )}
                     {mastersHere && (
                       <>
                         <button type="button" className="table-action" aria-label={`Renommer ${table.name}`} title="Renommer la table" onClick={() => rename(table)}>✏️</button>
@@ -813,6 +986,17 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
       {copyMessage && <div className="copy-toast" role="status" aria-live="polite">{copyMessage}</div>}
       <LegalFooter />
     </main>
+    {chooserTable && (
+      <TableCharacterChooser
+        table={chooserTable}
+        characters={characters}
+        mastered={memberships.some((item) => item.tableId === chooserTable.id && item.userId === user.id && item.role === "mj")}
+        busy={characterBusy}
+        onPick={(character) => { void pickCharacter(chooserTable.id, character); }}
+        onCreate={() => { void startCharacter(false, chooserTable.id); }}
+        onClose={() => setChooserFor(null)}
+      />
+    )}
     {suggestionsWindow}
     </>
   );

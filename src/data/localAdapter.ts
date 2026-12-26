@@ -1,6 +1,10 @@
+import {
+  cleanMoves, cleanSheet, cleanText, DEFAULT_SCENARIO, EXPERTISES, rollD1000, SCENARIOS, SHEET_LIMITS, SHINY_ROLL, startingLevel,
+} from "../domain/character";
 import type {
-  AppUser, MasterlessTable, PasswordResetRequest, PseudonymeLookup, Suggestion, SuggestionComment, SuggestionReaction, SuggestionStatus, Table,
-  TableMembership, UserSettings,
+  AppUser, Character, CharacterChanges, CharacterSheet, CharacterSummary, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokemonChanges,
+  PseudonymeLookup, Scenario, Suggestion, SuggestionComment, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableMembership,
+  UserSettings,
 } from "../types";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
 import { cleanPseudonyme, pseudonymeKey } from "./pseudonyme";
@@ -18,6 +22,10 @@ export const ARTWORK_DIRECTIONS_KEY = "capture-styler.artwork-directions";
 const GIVEN_SETTINGS_KEY = "capture-styler.settings-given";
 /** A « Mot de passe oublié » is dropped after a week, as in the database. */
 const RESET_VALIDITY = 7 * 24 * 60 * 60 * 1000;
+/** The characters of every account of this browser, with their Pokémon and their tables. */
+export const CHARACTERS_KEY = "capture-styler.characters";
+/** "table:account" → the character the account plays in the table. */
+const ACTIVE_CHARACTERS_KEY = "capture-styler.active-characters";
 
 /** Where the settings of one user are kept in this browser. */
 export function userSettingsKey(userId: string): string {
@@ -107,9 +115,34 @@ async function digestPassword(password: string): Promise<string> {
   return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** The table as the site receives it: with the « 🌀 » box, which tables saved before it existed lack. */
+/** The table as the site receives it: with the « 🌀 » box and the scenario, which tables saved before them lack. */
 function toTable(table: Table): Table {
-  return { ...table, capstickObtained: table.capstickObtained === true };
+  return { ...table, capstickObtained: table.capstickObtained === true, scenario: table.scenario ?? DEFAULT_SCENARIO };
+}
+
+/** A character as this browser keeps it: its tables with the date it joined each. */
+interface StoredCharacter extends Omit<Character, "ownerName" | "tableIds" | "activeIn"> {
+  tables: Array<{ tableId: string; addedAt: string }>;
+}
+
+function readCharacters(): StoredCharacter[] {
+  return read<StoredCharacter[]>(CHARACTERS_KEY, []);
+}
+
+function writeCharacters(characters: StoredCharacter[]): void {
+  write(CHARACTERS_KEY, characters);
+}
+
+function activeKey(tableId: string, userId: string): string {
+  return `${tableId}:${userId}`;
+}
+
+function readActive(): Record<string, string> {
+  return read<Record<string, string>>(ACTIVE_CHARACTERS_KEY, {});
+}
+
+function byCreation(a: { createdAt: string; id: string }, b: { createdAt: string; id: string }): number {
+  return a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
 }
 
 /** An account as this browser keeps it. */
@@ -293,6 +326,8 @@ export class LocalAdapter implements GameAdapter {
     write(MEMBERSHIPS_KEY, memberships);
     write(TABLES_KEY, tables);
     write(SUGGESTIONS_KEY, suggestions);
+    // Its characters and their Pokémon go with it.
+    writeCharacters(readCharacters().filter((character) => character.userId !== user.id));
     removeLocalUserSettings(user.id);
     localStorage.removeItem(SESSION_KEY);
   }
@@ -424,6 +459,7 @@ export class LocalAdapter implements GameAdapter {
       ownerId,
       updatedAt: new Date().toISOString(),
       capstickObtained: false,
+      scenario: DEFAULT_SCENARIO,
     };
     tables.push(table);
     memberships.push({ tableId: table.id, userId: ownerId, role: "mj" });
@@ -596,6 +632,260 @@ export class LocalAdapter implements GameAdapter {
     const isMaster = Boolean(session) && read<TableMembership[]>(MEMBERSHIPS_KEY, [])
       .some((item) => item.tableId === tableId && item.userId === session?.id && item.role === "mj");
     if (!isMaster) throw new Error(message);
+  }
+
+  async setTableScenario(tableId: string, scenario: Scenario): Promise<void> {
+    this.requireMaster(tableId, "Seul un meneur de la table peut choisir son scénario.");
+    if (!SCENARIOS.some((item) => item.value === scenario)) throw new Error("Scénario inconnu.");
+    this.updateTable(tableId, (table) => { table.scenario = scenario; });
+  }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // Characters: as the functions of supabase/migrations/0007_personnages.sql do, with their messages.
+
+  /** The account of the session, which may act: nothing is allowed until a temporary password has been changed. */
+  private actingUser(): LocalUser {
+    const user = this.sessionUser();
+    if (!user) throw new Error("Vous devez être connecté.");
+    if (user.mustChangePassword) throw new Error("Changez d'abord votre mot de passe temporaire.");
+    return user;
+  }
+
+  /**
+   * The character an account plays in a table: the one it chose, if it still plays there and the account is still
+   * a member of the table; otherwise none.
+   */
+  private activeCharacterOf(tableId: string, userId: string, characters = readCharacters()): string | null {
+    const id = readActive()[activeKey(tableId, userId)];
+    const member = read<TableMembership[]>(MEMBERSHIPS_KEY, []).some((item) => item.tableId === tableId && item.userId === userId);
+    const playing = characters.some((character) => character.id === id && character.userId === userId && !character.npc
+      && character.tables.some((item) => item.tableId === tableId));
+    return member && playing ? id : null;
+  }
+
+  private setActive(tableId: string, userId: string, characterId: string | null): void {
+    const active = readActive();
+    if (characterId) active[activeKey(tableId, userId)] = characterId;
+    else delete active[activeKey(tableId, userId)];
+    write(ACTIVE_CHARACTERS_KEY, active);
+  }
+
+  private toCharacter(stored: StoredCharacter, characters = readCharacters()): Character {
+    const { tables, ...character } = stored;
+    const owner = read<LocalUser[]>(USERS_KEY, []).find((user) => user.id === stored.userId);
+    const tableIds = [...tables].sort((a, b) => a.addedAt.localeCompare(b.addedAt) || a.tableId.localeCompare(b.tableId)).map((item) => item.tableId);
+    return {
+      ...character,
+      ownerName: owner?.displayName ?? "Joueur inconnu",
+      tableIds,
+      activeIn: tableIds.filter((tableId) => this.activeCharacterOf(tableId, stored.userId, characters) === stored.id).sort(),
+      pokemon: [...stored.pokemon].sort((a, b) => (a.slot ?? 7) - (b.slot ?? 7) || byCreation(a, b)),
+    };
+  }
+
+  private toSummary(stored: StoredCharacter): CharacterSummary {
+    const owner = read<LocalUser[]>(USERS_KEY, []).find((user) => user.id === stored.userId);
+    return {
+      id: stored.id, userId: stored.userId, ownerName: owner?.displayName ?? "Joueur inconnu", npc: stored.npc, draft: stored.draft,
+      title: stored.title, name: stored.sheet.name, gender: stored.sheet.gender, illustration: stored.sheet.illustration,
+    };
+  }
+
+  /** As `masters_character`: a game master of the table, where the character plays and its player is still a member. */
+  private mastersCharacter(userId: string, tableId: string, characterId: string, characters = readCharacters()): boolean {
+    const memberships = read<TableMembership[]>(MEMBERSHIPS_KEY, []);
+    const character = characters.find((item) => item.id === characterId);
+    return Boolean(character)
+      && memberships.some((item) => item.tableId === tableId && item.userId === userId && item.role === "mj")
+      && memberships.some((item) => item.tableId === tableId && item.userId === character?.userId)
+      && Boolean(character?.tables.some((item) => item.tableId === tableId));
+  }
+
+  /**
+   * As `add_character_to_table`: the player must be a member of the table (a game master, for an NPC), and the table
+   * have a game master. The character becomes the active one of its player there if they have none yet.
+   */
+  private joinCharacter(userId: string, character: StoredCharacter, tableId: string, characters: StoredCharacter[]): void {
+    const role = read<TableMembership[]>(MEMBERSHIPS_KEY, []).find((item) => item.tableId === tableId && item.userId === userId)?.role;
+    if (!role) throw new Error("Vous n'êtes pas dans cette table.");
+    if (character.npc && role !== "mj") throw new Error("Un PNJ ne joue que dans les tables que vous menez.");
+    if (this.ownerOf(tableId) === null) {
+      throw new Error("Cette partie n'a plus de meneur : elle est figée jusqu'à ce qu'un meneur la reprenne.");
+    }
+    if (!character.tables.some((item) => item.tableId === tableId)) character.tables.push({ tableId, addedAt: new Date().toISOString() });
+    if (!character.npc && !this.activeCharacterOf(tableId, userId, characters)) this.setActive(tableId, userId, character.id);
+  }
+
+  /** Changes a character of the account, and saves it. */
+  private changeOwn(id: string, change: (character: StoredCharacter, characters: StoredCharacter[]) => void): Character {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const character = characters.find((item) => item.id === id && item.userId === user.id);
+    if (!character) throw new Error("Personnage introuvable.");
+    change(character, characters);
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    return this.toCharacter(character, characters);
+  }
+
+  async listCharacters(): Promise<Character[]> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    return characters.filter((character) => character.userId === user.id).sort(byCreation).map((character) => this.toCharacter(character, characters));
+  }
+
+  async createCharacter({ npc = false, tableId = null }: { npc?: boolean; tableId?: string | null }): Promise<Character> {
+    const user = this.actingUser();
+    if (npc && !read<TableMembership[]>(MEMBERSHIPS_KEY, []).some((item) => item.userId === user.id && item.role === "mj")) {
+      throw new Error("Seul un meneur peut créer un PNJ.");
+    }
+    const characters = readCharacters();
+    if (characters.some((character) => character.userId === user.id && character.draft)) {
+      throw new Error("Terminez d'abord le personnage en cours de création.");
+    }
+    const now = new Date().toISOString();
+    const character: StoredCharacter = {
+      id: crypto.randomUUID(), userId: user.id, npc, draft: true, sheet: cleanSheet({ tableId }, true), ptdr: 2000, expertise: "debutant",
+      nuzlocke: false, title: null, createdAt: now, updatedAt: now, pokemon: [], tables: [],
+    };
+    writeCharacters([...characters, character]);
+    return this.toCharacter(character);
+  }
+
+  async saveCharacter(id: string, sheet: CharacterSheet): Promise<Character> {
+    return this.changeOwn(id, (character) => { character.sheet = cleanSheet(sheet, character.draft); });
+  }
+
+  async completeCharacter(id: string, movesByLevel: Record<number, string[]>): Promise<Character> {
+    return this.changeOwn(id, (character, characters) => {
+      if (!character.draft) throw new Error("Ce personnage est déjà créé.");
+      if (!character.sheet.name) throw new Error("Le nom du dresseur est obligatoire.");
+      const starter = character.sheet.starter;
+      if (!starter) throw new Error("Le premier Pokémon est obligatoire.");
+      const tableId = character.sheet.tableId ?? null;
+      const level = startingLevel(read<Table[]>(TABLES_KEY, []).find((table) => table.id === tableId)?.scenario);
+      if (tableId) this.joinCharacter(character.userId, character, tableId, characters);
+      character.pokemon = [{
+        id: crypto.randomUUID(), formId: starter.pokemonId, nickname: starter.nickname, sex: starter.sex, level, hp: null, status: null,
+        // The d1000 of the creation (decision of 25/12/2026): 777 makes the Pokémon shiny.
+        shiny: rollD1000() === SHINY_ROLL, moves: cleanMoves(movesByLevel[level]), heldItem: null, slot: 1, starter: true,
+        region: starter.region, createdAt: new Date().toISOString(),
+      }];
+      character.nuzlocke = character.sheet.nuzlocke === true;
+      character.sheet = cleanSheet(character.sheet, false);
+      character.draft = false;
+    });
+  }
+
+  async refuseShiny(pokemonId: string): Promise<void> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const pokemon = characters.filter((character) => character.userId === user.id).flatMap((character) => character.pokemon)
+      .find((item) => item.id === pokemonId);
+    if (!pokemon) throw new Error("Pokémon introuvable.");
+    pokemon.shiny = false;
+    writeCharacters(characters);
+  }
+
+  async deleteCharacter(id: string): Promise<void> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    if (!characters.some((character) => character.id === id && character.userId === user.id)) throw new Error("Personnage introuvable.");
+    writeCharacters(characters.filter((character) => character.id !== id));
+  }
+
+  async setCharacterTable(characterId: string, tableId: string, inTable: boolean): Promise<void> {
+    this.changeOwn(characterId, (character, characters) => {
+      if (character.draft) throw new Error("Terminez d'abord la création de ce personnage.");
+      if (inTable) {
+        this.joinCharacter(character.userId, character, tableId, characters);
+        return;
+      }
+      character.tables = character.tables.filter((item) => item.tableId !== tableId);
+    });
+  }
+
+  async setActiveCharacter(tableId: string, characterId: string | null): Promise<void> {
+    const user = this.actingUser();
+    if (characterId !== null && !readCharacters().some((character) => character.id === characterId && character.userId === user.id
+      && !character.npc && character.tables.some((item) => item.tableId === tableId))) {
+      throw new Error("Ce personnage ne joue pas dans cette table.");
+    }
+    if (!read<TableMembership[]>(MEMBERSHIPS_KEY, []).some((item) => item.tableId === tableId && item.userId === user.id)) {
+      throw new Error("Vous n'êtes pas dans cette table.");
+    }
+    this.setActive(tableId, user.id, characterId);
+  }
+
+  async listTableCharacters(tableId: string): Promise<TableCharacter[]> {
+    const user = this.actingUser();
+    const memberships = read<TableMembership[]>(MEMBERSHIPS_KEY, []);
+    if (!memberships.some((item) => item.tableId === tableId && item.userId === user.id)) throw new Error("Vous n'êtes pas dans cette table.");
+    const master = memberships.some((item) => item.tableId === tableId && item.userId === user.id && item.role === "mj");
+    const users = read<LocalUser[]>(USERS_KEY, []);
+    const ownerKey = (character: StoredCharacter) => pseudonymeKey(users.find((item) => item.id === character.userId)?.pseudonyme ?? "");
+    const characters = readCharacters();
+    return characters
+      .filter((character) => character.tables.some((item) => item.tableId === tableId)
+        && memberships.some((item) => item.tableId === tableId && item.userId === character.userId))
+      .sort((a, b) => Number(a.npc) - Number(b.npc) || ownerKey(a).localeCompare(ownerKey(b)) || byCreation(a, b))
+      .map((character): TableCharacter => {
+        const active = this.activeCharacterOf(tableId, character.userId, characters) === character.id;
+        return master || character.userId === user.id
+          ? { ...this.toCharacter(character, characters), full: true, active }
+          : { ...this.toSummary(character), full: false, active };
+      });
+  }
+
+  async updateCharacter(tableId: string, id: string, changes: CharacterChanges): Promise<Character> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const character = characters.find((item) => item.id === id);
+    if (!character || !this.mastersCharacter(user.id, tableId, id, characters)) {
+      throw new Error("Seul un meneur d'une table où joue ce personnage peut changer ses chiffres.");
+    }
+    if (changes.ptdr !== undefined && (!Number.isInteger(changes.ptdr) || Math.abs(changes.ptdr) > 1_000_000_000)) {
+      throw new Error("Les PtdR doivent être un nombre entier.");
+    }
+    if (changes.expertise !== undefined && !EXPERTISES.some((item) => item.value === changes.expertise)) throw new Error("Palier d'expertise inconnu.");
+    if (changes.sheet) character.sheet = cleanSheet(changes.sheet, false);
+    if (changes.ptdr !== undefined) character.ptdr = changes.ptdr;
+    if (changes.expertise !== undefined) character.expertise = changes.expertise;
+    if (changes.nuzlocke !== undefined) character.nuzlocke = changes.nuzlocke === true;
+    if (changes.title !== undefined) character.title = cleanText(changes.title, SHEET_LIMITS.title) || null;
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    return this.toCharacter(character, characters);
+  }
+
+  async updatePokemon(tableId: string | null, pokemonId: string, changes: PokemonChanges): Promise<OwnedPokemon> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const character = characters.find((item) => item.pokemon.some((pokemon) => pokemon.id === pokemonId));
+    const pokemon = character?.pokemon.find((item) => item.id === pokemonId);
+    if (!character || !pokemon) throw new Error("Pokémon introuvable.");
+    const master = tableId !== null && this.mastersCharacter(user.id, tableId, character.id, characters);
+    if (!master && character.userId !== user.id) throw new Error("Seul le dresseur de ce Pokémon, ou un meneur d'une table où il joue, peut le changer.");
+    const changed = (Object.keys(changes) as Array<keyof PokemonChanges>).filter((key) => changes[key] !== undefined);
+    if (!master && changed.some((key) => key !== "nickname" && key !== "moves")) {
+      throw new Error("Seul un meneur de la table change le niveau, les PV, le statut, le sexe ou la chromaticité d'un Pokémon.");
+    }
+    if (changes.level !== undefined && (!Number.isInteger(changes.level) || changes.level < 1 || changes.level > 1000)) {
+      throw new Error("Le niveau doit être un nombre entier de 1 à 1000.");
+    }
+    if (changes.hp !== undefined && changes.hp !== null && (!Number.isInteger(changes.hp) || changes.hp < 0 || changes.hp > 100_000)) {
+      throw new Error("Les PV doivent être un nombre entier positif.");
+    }
+    if (changes.nickname !== undefined) pokemon.nickname = cleanText(changes.nickname, SHEET_LIMITS.nickname);
+    if (changes.moves !== undefined) pokemon.moves = cleanMoves(changes.moves);
+    if (changes.level !== undefined) pokemon.level = changes.level;
+    if (changes.hp !== undefined) pokemon.hp = changes.hp;
+    if (changes.status !== undefined) pokemon.status = cleanText(changes.status, 30) || null;
+    if (changes.sex !== undefined) pokemon.sex = changes.sex === "m" || changes.sex === "f" ? changes.sex : null;
+    if (changes.shiny !== undefined) pokemon.shiny = changes.shiny === true;
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    return { ...pokemon };
   }
 
   async loadUserSettings(userId: string): Promise<UserSettings | null> {

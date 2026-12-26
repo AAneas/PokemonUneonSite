@@ -1,6 +1,6 @@
 import type {
-  AppUser, MasterlessTable, PasswordResetRequest, PseudonymeLookup, Suggestion, SuggestionReaction, SuggestionStatus, Table, TableMembership,
-  UserSettings,
+  AppUser, Character, CharacterChanges, CharacterSheet, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokemonChanges, PseudonymeLookup,
+  Scenario, Suggestion, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableMembership, UserSettings,
 } from "../types";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
 import {
@@ -37,6 +37,8 @@ type ProfileRow = { id: string; pseudonyme: string; displayName: string };
 type AccountRow = { user: ProfileRow; mustChangePassword: boolean; passwordResetRequestedAt: string | null };
 type TableRow = {
   id: string; name: string; inviteCode: string; ownerId: string | null; updatedAt: string; capstickObtained: boolean; phobias?: string[];
+  /** From migration 0007 on. */
+  scenario?: Scenario;
 };
 type SuggestionRow = Omit<Suggestion, "reactions"> & { up: number; down: number; mine: SuggestionReaction | null };
 
@@ -60,7 +62,20 @@ function toTable(row: TableRow): Table {
     capstickObtained: row.capstickObtained === true,
     // Only a game master of the table receives its phobias.
     ...(row.phobias ? { phobias: row.phobias } : {}),
+    ...(row.scenario ? { scenario: row.scenario } : {}),
   };
+}
+
+function toPokemon(row: OwnedPokemon): OwnedPokemon {
+  return { ...row, nickname: row.nickname ?? "", moves: row.moves ?? [], region: row.region ?? "" };
+}
+
+function toCharacter(row: Character): Character {
+  return { ...row, tableIds: row.tableIds ?? [], activeIn: row.activeIn ?? [], pokemon: (row.pokemon ?? []).map(toPokemon) };
+}
+
+function toTableCharacter(row: TableCharacter): TableCharacter {
+  return row.full ? { ...toCharacter(row), full: true, active: row.active === true } : { ...row, active: row.active === true };
 }
 
 function toSuggestion({ up, down, mine, ...suggestion }: SuggestionRow): Suggestion {
@@ -404,6 +419,57 @@ export class SupabaseAdapter implements GameAdapter {
 
   async regenerateInviteCode(tableId: string): Promise<string> {
     return (await this.call("regenerate_invite_code", { p_table: tableId })) as string;
+  }
+
+  async setTableScenario(tableId: string, scenario: Scenario): Promise<void> {
+    await this.call("set_table_scenario", { p_table: tableId, p_scenario: scenario });
+  }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // Characters (migration 0007)
+
+  async listCharacters(): Promise<Character[]> {
+    return (((await this.call("list_characters")) as Character[] | null) ?? []).map(toCharacter);
+  }
+
+  async createCharacter({ npc = false, tableId = null }: { npc?: boolean; tableId?: string | null }): Promise<Character> {
+    return toCharacter((await this.call("create_character", { p_npc: npc, p_table: tableId })) as Character);
+  }
+
+  async saveCharacter(id: string, sheet: CharacterSheet): Promise<Character> {
+    return toCharacter((await this.call("save_character", { p_id: id, p_sheet: sheet })) as Character);
+  }
+
+  async completeCharacter(id: string, movesByLevel: Record<number, string[]>): Promise<Character> {
+    return toCharacter((await this.call("complete_character", { p_id: id, p_moves: movesByLevel })) as Character);
+  }
+
+  async refuseShiny(pokemonId: string): Promise<void> {
+    await this.call("refuse_shiny", { p_pokemon: pokemonId });
+  }
+
+  async deleteCharacter(id: string): Promise<void> {
+    await this.call("delete_character", { p_id: id });
+  }
+
+  async setCharacterTable(characterId: string, tableId: string, inTable: boolean): Promise<void> {
+    await this.call("set_character_table", { p_character: characterId, p_table: tableId, p_in: inTable });
+  }
+
+  async setActiveCharacter(tableId: string, characterId: string | null): Promise<void> {
+    await this.call("set_active_character", { p_table: tableId, p_character: characterId });
+  }
+
+  async listTableCharacters(tableId: string): Promise<TableCharacter[]> {
+    return (((await this.call("list_table_characters", { p_table: tableId })) as TableCharacter[] | null) ?? []).map(toTableCharacter);
+  }
+
+  async updateCharacter(tableId: string, id: string, changes: CharacterChanges): Promise<Character> {
+    return toCharacter((await this.call("master_update_character", { p_table: tableId, p_id: id, p_changes: changes })) as Character);
+  }
+
+  async updatePokemon(tableId: string | null, pokemonId: string, changes: PokemonChanges): Promise<OwnedPokemon> {
+    return toPokemon((await this.call("update_pokemon", { p_table: tableId, p_pokemon: pokemonId, p_changes: changes })) as OwnedPokemon);
   }
 
   // ---------------------------------------------------------------------------------------------------------

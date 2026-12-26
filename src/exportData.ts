@@ -1,13 +1,15 @@
 import { PHOBIA_CATEGORIES } from "./data/phobias";
 import { workbookPokedex } from "./data/pokemonData";
+import zones from "./data/zones.json";
+import { expertiseLabel, FOREIGN_ORIGIN, genderOf, SHELLS } from "./domain/character";
 import { RAINBOW, SITE_COLORS } from "./palette";
-import type { AppUser, Table, TableMembership, UserSettings } from "./types";
+import type { AppUser, Character, Table, TableMembership, UserSettings } from "./types";
 import { buildXlsx, XLSX_TYPE, type Sheet } from "./xlsx";
 
 /**
  * What the site keeps about an account, for its user to take away in one click, as a JSON file or as a
- * spreadsheet (decision of 25/12/2026): the account, its tables, its settings and its captured Pokémon. The
- * characters and their Pokémon will join them once the site keeps them. This file is only loaded when asked for.
+ * spreadsheet (decision of 25/12/2026): the account, its tables, its settings, its captured Pokémon, and its
+ * characters with their Pokémon. This file is only loaded when asked for.
  */
 
 export type ExportFormat = "json" | "xlsx";
@@ -18,10 +20,56 @@ export interface ExportedPokemon {
   nom: string | null;
 }
 
+/** A Pokémon of a character. */
+export interface ExportedTeamPokemon {
+  identifiant: string;
+  /** The name of its species; null when it could not be found. */
+  espece: string | null;
+  /** Null: it goes by the name of its species. */
+  surnom: string | null;
+  sexe: "mâle" | "femelle" | null;
+  niveau: number;
+  /** Null: at their maximum. */
+  pv: number | null;
+  statut: string | null;
+  chromatique: boolean;
+  capacites: string[];
+  objet: string | null;
+  /** Its place in the team, from 1 to 6; null: in the PC. */
+  place: number | null;
+  region: string;
+  premierPokemon: boolean;
+}
+
+/** A character of the account, or one of its NPCs. */
+export interface ExportedCharacter {
+  nom: string;
+  pnj: boolean;
+  /** Its creation is not finished. */
+  enCreation: boolean;
+  age: string;
+  taille: string;
+  genre: string;
+  histoire: string;
+  rencontre: string;
+  /** Where its first Pokémon lives; null when not said. */
+  origine: string | null;
+  illustration: string | null;
+  coque: string;
+  titre: string | null;
+  expertise: string;
+  pointsDeReputation: number;
+  nuzlocke: boolean;
+  tables: Array<{ nom: string; actif: boolean }>;
+  creeLe: string;
+  modifieLe: string;
+  pokemon: ExportedTeamPokemon[];
+}
+
 export interface AccountExport {
   site: "Pokémon Uneon";
-  /** The version of this file: it changes with what is exported. */
-  version: 2;
+  /** The version of this file: it changes with what is exported (3: the characters). */
+  version: 3;
   /** ISO date. */
   exporteLe: string;
   compte: {
@@ -48,8 +96,7 @@ export interface AccountExport {
   pokemonCaptures: ExportedPokemon[];
   /** The Pokémon whose artwork, blurred for a phobia, the user cleared. */
   illustrationsDevoilees: ExportedPokemon[];
-  /** Not kept by the site yet. */
-  personnages: never[];
+  personnages: ExportedCharacter[];
 }
 
 export interface AccountData {
@@ -57,6 +104,8 @@ export interface AccountData {
   tables: Table[];
   memberships: TableMembership[];
   settings: UserSettings;
+  /** The characters of the account; none when the database does not keep them yet. */
+  characters?: Character[];
 }
 
 export interface ExportFile {
@@ -82,13 +131,63 @@ async function pokemonNames(ids: string[]): Promise<Map<string, string>> {
   return names;
 }
 
-export async function accountExport({ user, tables, memberships, settings }: AccountData, now = new Date()): Promise<AccountExport> {
-  const names = await pokemonNames([...(settings.captured ?? []), ...(settings.revealed ?? [])]);
+const ZONE_NAMES = new Map((zones as Array<{ id: string; name: string }>).map((zone) => [zone.id, zone.name]));
+
+function originName(origin: string): string | null {
+  if (!origin) return null;
+  return origin === FOREIGN_ORIGIN ? "Une région étrangère" : ZONE_NAMES.get(origin) ?? origin;
+}
+
+function exportedCharacter(character: Character, tables: Table[], names: Map<string, string>): ExportedCharacter {
+  const { sheet } = character;
+  return {
+    nom: sheet.name,
+    pnj: character.npc,
+    enCreation: character.draft,
+    age: sheet.age,
+    taille: sheet.height,
+    genre: genderOf(sheet.gender).label,
+    histoire: sheet.story,
+    rencontre: sheet.encounter,
+    origine: originName(sheet.origin),
+    illustration: sheet.illustration || null,
+    coque: SHELLS.find((shell) => shell.value === sheet.shell)?.label ?? sheet.shell,
+    titre: character.title,
+    expertise: expertiseLabel(character.expertise),
+    pointsDeReputation: character.ptdr,
+    nuzlocke: character.nuzlocke,
+    // Only the tables of the account: those it left are no longer listed.
+    tables: tables.filter((table) => character.tableIds.includes(table.id))
+      .map((table) => ({ nom: table.name, actif: character.activeIn.includes(table.id) })),
+    creeLe: character.createdAt,
+    modifieLe: character.updatedAt,
+    pokemon: character.pokemon.map((pokemon) => ({
+      identifiant: pokemon.formId,
+      espece: names.get(pokemon.formId) ?? null,
+      surnom: pokemon.nickname || null,
+      sexe: pokemon.sex === "m" ? "mâle" : pokemon.sex === "f" ? "femelle" : null,
+      niveau: pokemon.level,
+      pv: pokemon.hp,
+      statut: pokemon.status,
+      chromatique: pokemon.shiny,
+      capacites: pokemon.moves,
+      objet: pokemon.heldItem,
+      place: pokemon.slot,
+      region: pokemon.region,
+      premierPokemon: pokemon.starter,
+    })),
+  };
+}
+
+export async function accountExport({ user, tables, memberships, settings, characters = [] }: AccountData, now = new Date()): Promise<AccountExport> {
+  const names = await pokemonNames([
+    ...(settings.captured ?? []), ...(settings.revealed ?? []), ...characters.flatMap((character) => character.pokemon.map((pokemon) => pokemon.formId)),
+  ]);
   const named = (ids: string[] = []): ExportedPokemon[] => ids.map((id) => ({ identifiant: id, nom: names.get(id) ?? null }));
   const color = settings.color ?? null;
   return {
     site: "Pokémon Uneon",
-    version: 2,
+    version: 3,
     exporteLe: now.toISOString(),
     compte: {
       pseudonyme: user.pseudonyme,
@@ -114,7 +213,7 @@ export async function accountExport({ user, tables, memberships, settings }: Acc
     },
     pokemonCaptures: named(settings.captured),
     illustrationsDevoilees: named(settings.revealed),
-    personnages: [],
+    personnages: characters.map((character) => exportedCharacter(character, tables, names)),
   };
 }
 
@@ -125,6 +224,9 @@ export async function accountExport({ user, tables, memberships, settings }: Acc
 export function accountSheets(data: AccountExport): Sheet[] {
   const chosen = (value: string | null) => value ?? "(choix du site)";
   const pokemon = (list: ExportedPokemon[]) => list.map((item) => [item.identifiant, item.nom ?? "(nom inconnu)"]);
+  const named = (character: ExportedCharacter) => character.nom || "(sans nom)";
+  // Four columns of moves: each in its own cell.
+  const moves = (list: string[]) => [0, 1, 2, 3].map((index) => list[index] ?? "");
   return [
     {
       name: "Compte",
@@ -161,8 +263,41 @@ export function accountSheets(data: AccountExport): Sheet[] {
     },
     { name: "Pokémon capturés", rows: [["Identifiant", "Pokémon"], ...pokemon(data.pokemonCaptures)] },
     { name: "Illustrations dévoilées", rows: [["Identifiant", "Pokémon"], ...pokemon(data.illustrationsDevoilees)] },
-    // Empty until the site keeps characters: the JSON file has the same empty list.
-    { name: "Personnages", rows: [["Personnage"]] },
+    {
+      name: "Personnages",
+      rows: [
+        [
+          "Personnage", "PNJ", "En création", "Âge", "Taille", "Genre", "Histoire", "Rencontre avec son premier Pokémon", "Où vit ce Pokémon",
+          "Illustration", "Coque du Smartphone", "Titre", "Expertise", "Points de réputation", "Nuzlocke", "Créé le", "Modifié le",
+        ],
+        ...data.personnages.map((character) => [
+          named(character), character.pnj, character.enCreation, character.age, character.taille, character.genre, character.histoire,
+          character.rencontre, character.origine ?? "(non précisé)", character.illustration ?? "(aucune)", character.coque,
+          character.titre ?? "(aucun)", character.expertise, character.pointsDeReputation, character.nuzlocke, character.creeLe, character.modifieLe,
+        ]),
+      ],
+    },
+    {
+      name: "Tables des personnages",
+      rows: [
+        ["Personnage", "Table", "Personnage actif"],
+        ...data.personnages.flatMap((character) => character.tables.map((table) => [named(character), table.nom, table.actif])),
+      ],
+    },
+    {
+      name: "Pokémon des personnages",
+      rows: [
+        [
+          "Personnage", "Identifiant", "Espèce", "Surnom", "Sexe", "Niveau", "PV", "Statut", "Chromatique", "Capacité 1", "Capacité 2", "Capacité 3",
+          "Capacité 4", "Objet tenu", "Place", "Région d'origine", "Premier Pokémon",
+        ],
+        ...data.personnages.flatMap((character) => character.pokemon.map((item) => [
+          named(character), item.identifiant, item.espece ?? "(nom inconnu)", item.surnom ?? "(aucun)", item.sexe ?? "(asexué)", item.niveau,
+          item.pv ?? "(au maximum)", item.statut ?? "(aucun)", item.chromatique, ...moves(item.capacites), item.objet ?? "(aucun)",
+          item.place ?? "(PC)", item.region, item.premierPokemon,
+        ])),
+      ],
+    },
   ];
 }
 

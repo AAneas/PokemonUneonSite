@@ -56,6 +56,135 @@ export interface Table {
    * who ticked them (DOCUMENT_CODAGE.md, §13). Absent for a player.
    */
   phobias?: string[];
+  /** Chosen by its game masters: it gives the starting level of the characters made for it. Absent before migration 0007. */
+  scenario?: Scenario;
+}
+
+/** The scenario of a table: prologue 2 (starting level 1), prologue 1 (level 2) or the campaign (level 5). */
+export type Scenario = "prologue2" | "prologue1" | "campagne";
+
+export type CharacterGender = "fille" | "garcon" | "indetermine";
+/** How much a trainer knows (DOCUMENT_CODAGE.md, S14): chosen by the game master. */
+export type Expertise = "debutant" | "confirme" | "avance" | "expert";
+export type PokemonSex = "m" | "f";
+
+/** The first Pokémon chosen during the creation of a character. */
+export interface StarterChoice {
+  /** Its identifier in the Pokédex. */
+  pokemonId: string;
+  /** Empty: the name of the species, which follows the evolution. */
+  nickname: string;
+  sex: PokemonSex | null;
+  /** Where it comes from (Uneon, Classique, Alola…): a mere origin, written on the sheet. */
+  region: string;
+}
+
+/** What the player writes about their character (DOCUMENT_CODAGE.md, §14). */
+export interface CharacterSheet {
+  name: string;
+  /** Free text: « environ 12 ans » is fine. */
+  age: string;
+  height: string;
+  gender: CharacterGender;
+  story: string;
+  /** How they met their first Pokémon. */
+  encounter: string;
+  /** The zone of Uneon where that Pokémon lives (identifier of src/data/zones.json), "etrangere", or empty. */
+  origin: string;
+  /** Address of an artwork of the character; empty when there is none. */
+  illustration: string;
+  /** The look of their Smartphone (decision of 26/12/2026: chosen for each character). */
+  shell: string;
+  /** During the creation only: the first Pokémon, the table and the Nuzlocke mode chosen. */
+  starter?: StarterChoice | null;
+  tableId?: string | null;
+  nuzlocke?: boolean;
+}
+
+/** A Pokémon of a character. */
+export interface OwnedPokemon {
+  id: string;
+  /** Its form, by its identifier in the Pokédex. */
+  formId: string;
+  /** Empty: the name of the species. */
+  nickname: string;
+  sex: PokemonSex | null;
+  level: number;
+  /** Current HP; null: at their maximum. */
+  hp: number | null;
+  status: string | null;
+  shiny: boolean;
+  /** The moves it uses, four at most. */
+  moves: string[];
+  heldItem: string | null;
+  /** Its place in the team, from 1 to 6; null: in the PC. */
+  slot: number | null;
+  /** The first Pokémon of its trainer. */
+  starter: boolean;
+  region: string;
+  createdAt: string;
+}
+
+/** A character of an account, or an NPC of a game master (DOCUMENT_CODAGE.md, §14 and annexe J.2). */
+export interface Character {
+  id: string;
+  /** Its player, or the game master who made the NPC. */
+  userId: string;
+  ownerName: string;
+  npc: boolean;
+  /** True until its creation is finished: the rest of the site waits until then. */
+  draft: boolean;
+  sheet: CharacterSheet;
+  /** Points de réputation, which may be negative. */
+  ptdr: number;
+  expertise: Expertise;
+  nuzlocke: boolean;
+  /** Trainer class, given by the game master. */
+  title: string | null;
+  /** The tables it plays in, and those where it is the active character of its player. */
+  tableIds: string[];
+  activeIn: string[];
+  /** The team in order, then the PC. */
+  pokemon: OwnedPokemon[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** What the other members of a table see of a character who plays in it. */
+export interface CharacterSummary {
+  id: string;
+  userId: string;
+  ownerName: string;
+  npc: boolean;
+  draft: boolean;
+  title: string | null;
+  name: string;
+  gender: CharacterGender;
+  illustration: string;
+}
+
+/** A character of a table: whole for its game masters and its player, the summary for the others. */
+export type TableCharacter = (Character & { full: true; active: boolean }) | (CharacterSummary & { full: false; active: boolean });
+
+/** What a game master of a table may change in a character playing there; what is left out stays. */
+export interface CharacterChanges {
+  sheet?: CharacterSheet;
+  ptdr?: number;
+  expertise?: Expertise;
+  nuzlocke?: boolean;
+  title?: string | null;
+}
+
+/** What may change in a Pokémon: its player gives a nickname and moves; a game master of the table, the rest too. */
+export interface PokemonChanges {
+  nickname?: string;
+  moves?: string[];
+  level?: number;
+  /** null: back to the maximum. */
+  hp?: number | null;
+  status?: string | null;
+  sex?: PokemonSex | null;
+  shiny?: boolean;
 }
 
 export interface TableMembership {
@@ -92,6 +221,8 @@ export interface UserSettings {
   revealed?: string[];
   /** Other fears the user wrote down themselves, listed as "Autre : …" with the phobias. */
   customPhobias?: string[];
+  /** True once the user answered the invitation to make a first character (or put it off). */
+  characterIntroDone?: boolean;
 }
 
 /**

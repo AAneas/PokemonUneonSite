@@ -363,7 +363,7 @@ describe("LocalAdapter", () => {
     // The site receives what a table is for it, and nothing of what this adapter keeps besides.
     expect(listed.tables.find((table) => table.id === orphan.id)).toEqual({
       id: orphan.id, name: "Orpheline", inviteCode: orphan.inviteCode, ownerId: fanny.id, updatedAt: expect.any(String), capstickObtained: false,
-      phobias: [],
+      phobias: [], scenario: "campagne",
     });
     expect(listed.memberships.filter((member) => member.tableId === orphan.id).map((member) => `${member.displayName} ${member.role}`).sort())
       .toEqual(["Eliott joueur", "Fanny mj", "Hugo joueur"]);

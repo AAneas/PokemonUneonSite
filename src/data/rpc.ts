@@ -16,6 +16,11 @@ export const UNREACHABLE = "unreachable";
 /** A function of the database is missing: its latest migrations are not applied. */
 const MISSING_FUNCTION = ["PGRST202", "42883"];
 
+/** True for the failure of a function the database does not have yet: its latest migrations are to be applied. */
+export function isMissingFunction(error: unknown): boolean {
+  return error instanceof RpcError && MISSING_FUNCTION.includes(error.code);
+}
+
 /** A refusal of the database, or a failure to reach it; `code` is the one of PostgreSQL or of the API. */
 export class RpcError extends Error {
   constructor(message: string, readonly code: string) {
