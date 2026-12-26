@@ -460,6 +460,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Concours et Pokéathlon (questionnaire 125) | Costume : noté par le meneur seul, sans proposition du site. Performance : une attaque combinée, notée une fois. Titres Star et Athlète : ×1,2 pour commencer, puis simulations. Participation du dresseur : bonus de mise en scène donné par le meneur en V1 ; mini-jeu de rythme à voir ensuite. |
 | Échanges et quêtes (questionnaire 124) | Titre Échangeur : tolérance ± 30 % au lieu de ± 15 % (Crystal et PNJ). Évolution par échange : les Pokémon officiels concernés (Kadabra, Machopeur, Gravalanch, Spectrum…) évoluent à l’échange, pas ceux de Uneon. Inventaire limité du PNJ qui rejoint l’équipe : conseil au meneur, rien à coder. Récompenses de quête : PtdR obligatoires (proposés par le site, ajustés et validés par le meneur), puis au choix du meneur objets, amitié PNJ, œuf de Pokémon. |
 | Camping et cuisine (questionnaire 123) | PV rendus selon le score de cuisine (jusqu’à 50 % des PV max, une fois par jour de jeu). Titres Campeur (PV rendus) et Cuisinier (effet des baies) : ×1,5. Tente : partout, le meneur valide. Aide à la marmite : les Pokémon de l’équipe de chaque joueur qui aide (plusieurs joueurs sur le même mini-jeu) ; autant de boutons que d’effets, par exemple « Chauffer » (Feu, Électrique) et « Refroidir » (Vol, Eau, Glace), soit deux boutons. |
 | Pêche et plantation (questionnaire 122) | Objets du fond : tirés dans les Drops de la zone. Titre Pêcheur : plage de tirage en plus, qui donne des Pokémon rares de l’eau. Un Pokémon remonté coupe le mini-jeu pour que le joueur choisisse de l’affronter (d’office si la case est cochée) ; la pêche se relance sans limite dès qu’on a la Canne ; sans Canne, cliquer sur l’eau lance le dialogue avec Sherman. Remplace « le mini-jeu ne s’arrête qu’avec le bouton d’arrêt » pour les Pokémon. Plantation : un emplacement de sol meuble par joueur de la table dans chaque zone. |
@@ -937,7 +938,7 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | PNJ qui rejoint l'équipe | Par défaut, joué par un joueur sans fiche de personnage ; un meneur peut le prendre et le passer en PNJ Auto. |
 | Minage : fréquence | Une fois par jour de jeu et par personnage. |
 | Fossile : « mal ressuscité » | Tirage caché au retrait du Pokémon, pas au dépôt. |
-| Concours : note des juges | Calculée par le site (costume et performance) ; le meneur peut la changer avant de valider. |
+| Concours : note des juges | Performance calculée par le site, costume noté par le meneur seul (questionnaire 125) ; le meneur peut la changer avant de valider. |
 | Concours : costume en V1 | Accessoires de la base posés en calques sur l'illustration ; dessin libre et import d'image plus tard. |
 | Quiz : plafond | 10 questions rémunérées par jour de jeu pour toute la table. |
 | Quiz : lieu | Dans un lieu précis du jeu, défini par le Scénario. |
