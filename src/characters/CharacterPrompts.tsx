@@ -26,7 +26,7 @@ export function CharacterLabel({ character }: { character: Character }) {
 
 /**
  * At the first sign-in, and as long as the user has no character: the creation is offered (decision of 25/12/2026).
- * Not offered to a user who only masters tables (decision of 26/12/2026); once begun, it blocks the rest of the site.
+ * Not offered to a user who only masters tables (decision of 26/12/2026); a creation begun blocks nothing.
  */
 export function CharacterIntro({ busy, onCreate }: { busy: boolean; onCreate: () => void }) {
   return (

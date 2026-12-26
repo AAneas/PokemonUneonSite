@@ -67,6 +67,7 @@ const adapter: GameAdapter = withLogging<GameAdapter>(
     setActiveCharacter: "Choix du personnage actif d'une table",
     updateCharacter: "Modification d'une fiche par un meneur",
     updatePokemon: "Modification d'un Pokémon d'une équipe",
+    addTrainerTitle: "Ajout d'un titre de dresseur",
   },
 );
 
@@ -362,12 +363,13 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
     }
   }
 
-  /** Begins a character (or an NPC), maybe for a table: its creation then takes the page until it ends. */
+  /** Begins a character (or an NPC), maybe for a table: a creation begun is taken up again. */
   async function startCharacter(npc: boolean, tableId: string | null) {
     setError("");
     setCharacterBusy(true);
     try {
-      await adapter.createCharacter({ npc, tableId });
+      // One creation at a time: a creation begun is taken up again.
+      if (!characters.some((character) => character.draft)) await adapter.createCharacter({ npc, tableId });
       await readCharacters();
       setChooserFor(null);
       setCharacterView({ kind: "wizard" });
@@ -607,8 +609,8 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
       {suggestionsWindow}
     </>
   );
-  // A creation begun takes the page until it ends (decision of 25/12/2026); signing out stays possible.
-  if (characters.some((character) => character.draft)) return charactersPage({ kind: "wizard" }, false);
+  // A creation begun blocks nothing: a notice recalls it (questionnaire 62, 26/12/2026).
+  const draft = characters.find((character) => character.draft);
   if (page === "characters" && !charactersMissing) return charactersPage(characterView, true);
   const chooserTable = chooserFor ? tables.find((table) => table.id === chooserFor) : undefined;
 
@@ -680,6 +682,12 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
       )}
       {!charactersMissing && characters.length === 0 && !onlyMaster && (
         <CharacterIntro busy={characterBusy} onCreate={() => { void startCharacter(false, null); }} />
+      )}
+      {draft && (
+        <section className="account-notice panel" role="status" aria-label="Création en cours">
+          <p>{draft.npc ? "Votre PNJ" : "Votre personnage"} n'est pas terminé.</p>
+          <button type="button" className="secondary" onClick={() => openCharacters({ kind: "wizard" })}>Reprendre la création</button>
+        </section>
       )}
       {charactersMissing && isMaster && <p className="account-notice panel" role="status">{CHARACTERS_MISSING}</p>}
       {accountOpen && (

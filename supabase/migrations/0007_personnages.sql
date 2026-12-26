@@ -7,8 +7,8 @@
 --   1. chaque table a un scénario, choisi par ses meneurs : prologue 2 (niveau de départ 1), prologue 1 (niveau 2)
 --      ou campagne (niveau 5, par défaut) ;
 --   2. un compte a autant de personnages qu'il veut. Un personnage est d'abord un brouillon, enregistré à chaque
---      champ ; il est créé quand il a un nom et un premier Pokémon. Un seul brouillon à la fois : il bloque le reste
---      du site jusqu'à ce qu'il soit terminé (ou abandonné) ;
+--      champ ; il est créé quand il a un nom et un premier Pokémon. Un seul brouillon à la fois ; il ne bloque rien,
+--      le site rappelle seulement qu'il n'est pas terminé (questionnaire 62) ;
 --   3. à la fin de la création, la base tire le d1000 du premier Pokémon (777 = chromatique, le joueur peut refuser)
 --      et lui donne le niveau du scénario de la table choisie (5 sans table). Le site envoie les capacités du
 --      Pokémon pour chacun des niveaux possibles : la base garde celles du niveau qu'elle a donné ;

@@ -8,6 +8,7 @@ import type {
 } from "../types";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
 import { cleanPseudonyme, pseudonymeKey } from "./pseudonyme";
+import TRAINER_TITLES from "./trainerTitles.json";
 
 const USERS_KEY = "capture-styler.users";
 const TABLES_KEY = "capture-styler.tables";
@@ -26,6 +27,8 @@ const RESET_VALIDITY = 7 * 24 * 60 * 60 * 1000;
 export const CHARACTERS_KEY = "capture-styler.characters";
 /** "table:account" → the character the account plays in the table. */
 const ACTIVE_CHARACTERS_KEY = "capture-styler.active-characters";
+/** The titles added by game masters, after those of the rules (migration 0008). */
+const TRAINER_TITLES_KEY = "capture-styler.trainer-titles";
 
 /** Where the settings of one user are kept in this browser. */
 export function userSettingsKey(userId: string): string {
@@ -856,6 +859,25 @@ export class LocalAdapter implements GameAdapter {
     character.updatedAt = new Date().toISOString();
     writeCharacters(characters);
     return this.toCharacter(character, characters);
+  }
+
+  async listTrainerTitles(): Promise<string[]> {
+    this.actingUser();
+    return [...TRAINER_TITLES, ...read<string[]>(TRAINER_TITLES_KEY, [])];
+  }
+
+  async addTrainerTitle(name: string): Promise<string> {
+    const user = this.actingUser();
+    if (!read<TableMembership[]>(MEMBERSHIPS_KEY, []).some((item) => item.userId === user.id && item.role === "mj")) {
+      throw new Error("Seul un meneur ajoute un titre.");
+    }
+    const clean = name.replace(/\s+/g, " ").trim();
+    if (clean.length < 1 || clean.length > 60) throw new Error("Un titre fait de 1 à 60 caractères.");
+    const all = await this.listTrainerTitles();
+    const found = all.find((title) => title.toLowerCase() === clean.toLowerCase());
+    if (found) return found;
+    write(TRAINER_TITLES_KEY, [...read<string[]>(TRAINER_TITLES_KEY, []), clean]);
+    return clean;
   }
 
   async updatePokemon(tableId: string | null, pokemonId: string, changes: PokemonChanges): Promise<OwnedPokemon> {

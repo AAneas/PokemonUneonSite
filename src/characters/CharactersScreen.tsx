@@ -30,7 +30,7 @@ interface Props {
   onView: (view: CharacterView) => void;
   /** The characters changed: they are to be read again. */
   onChanged: () => Promise<void> | void;
-  /** Back to « Mes tables »; absent while a creation blocks the rest of the site. */
+  /** Back to « Mes tables ». */
   onBack?: () => void;
   onSignOut: () => void;
 }
@@ -53,6 +53,7 @@ function CharacterList({ adapter, user, tables, memberships, characters, onView,
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const isMaster = memberships.some((item) => item.userId === user.id && item.role === "mj");
+  const draft = characters.find((character) => character.draft);
   const leads = (tableId: string) => memberships.some((item) => item.tableId === tableId && item.userId === user.id && item.role === "mj");
 
   async function act(action: () => Promise<unknown>, failure: string) {
@@ -85,21 +86,25 @@ function CharacterList({ adapter, user, tables, memberships, characters, onView,
       <header className="sheet-header">
         <h2 id="characters-title">Mes personnages</h2>
         <div className="sheet-actions">
-          <button type="button" className="primary" disabled={busy} onClick={() => create(false)}>Créer un personnage</button>
-          {isMaster && <button type="button" className="secondary" disabled={busy} onClick={() => create(true)}>Créer un PNJ</button>}
+          {draft
+            ? <button type="button" className="primary" onClick={() => onView({ kind: "wizard" })}>Reprendre la création</button>
+            : <button type="button" className="primary" disabled={busy} onClick={() => create(false)}>Créer un personnage</button>}
+          {isMaster && !draft && <button type="button" className="secondary" disabled={busy} onClick={() => create(true)}>Créer un PNJ</button>}
         </div>
       </header>
       {characters.length === 0 && <p className="empty">Aucun personnage pour le moment.</p>}
       <ul className="character-cards">
         {characters.map((character) => {
           // The tables it may play in: those of the user that have a game master; for an NPC, those the user leads.
-          const eligible = tables.filter((table) => (table.ownerId !== null || character.tableIds.includes(table.id)) && (!character.npc || leads(table.id)));
+          const eligible = character.draft ? [] : tables.filter((table) => (table.ownerId !== null || character.tableIds.includes(table.id)) && (!character.npc || leads(table.id)));
           return (
             <li key={character.id} className="character-card">
               <div className="character-card-head">
                 <strong><CharacterLabel character={character} /></strong>
                 <FirstPokemon character={character} />
-                <button type="button" className="secondary" onClick={() => onView({ kind: "sheet", characterId: character.id, tableId: null })}>Voir la fiche</button>
+                {character.draft
+                  ? <button type="button" className="secondary" onClick={() => onView({ kind: "wizard" })}>Reprendre la création</button>
+                  : <button type="button" className="secondary" onClick={() => onView({ kind: "sheet", characterId: character.id, tableId: null })}>Voir la fiche</button>}
               </div>
               {eligible.length > 0 && (
                 <ul className="character-tables" aria-label={`Tables de ${characterName(character)}`}>

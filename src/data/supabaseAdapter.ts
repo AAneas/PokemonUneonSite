@@ -472,6 +472,14 @@ export class SupabaseAdapter implements GameAdapter {
     return toPokemon((await this.call("update_pokemon", { p_table: tableId, p_pokemon: pokemonId, p_changes: changes })) as OwnedPokemon);
   }
 
+  async listTrainerTitles(): Promise<string[]> {
+    return (await this.call("list_trainer_titles", {})) as string[];
+  }
+
+  async addTrainerTitle(name: string): Promise<string> {
+    return (await this.call("add_trainer_title", { p_name: name })) as string;
+  }
+
   // ---------------------------------------------------------------------------------------------------------
   // Settings and direction of the artworks
 

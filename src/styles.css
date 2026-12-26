@@ -873,3 +873,7 @@ dd.missing { color: var(--error); font-weight: 800; }
   .characters-page .panel, .team-card { border-color: #999; background: #fff; color: #000; break-inside: avoid; }
   .learnable:not([open]) { display: none; }
 }
+
+/* The title of a trainer: a list searched by its field, one choice. */
+.title-picker { display: grid; gap: 0.5rem; }
+.title-picker .title-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.15rem 0.75rem; max-height: 14rem; overflow-y: auto; }

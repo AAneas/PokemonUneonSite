@@ -11,6 +11,7 @@ import { log } from "../logger";
 import type { Character, CharacterChanges, CharacterSheet, Expertise, OwnedPokemon, PokemonChanges, PokemonSex, Table } from "../types";
 import type { PokemonEntry } from "../types/pokemon";
 import { characterName } from "./CharacterPrompts";
+import { TitlePicker } from "./TitlePicker";
 import { ZONES } from "./CharacterWizard";
 import { equipableMoves, learnableMoves, learnedHow, moveData, starterOf, talentOf, usePokemonEntries } from "./pokemonInfo";
 
@@ -240,7 +241,8 @@ function DiceBox({ who }: { who: string }) {
   );
 }
 
-function SheetEditor({ character, master, onCancel, onSave }: {
+function SheetEditor({ adapter, character, master, onCancel, onSave }: {
+  adapter: GameAdapter;
   character: Character;
   master: boolean;
   onCancel: () => void;
@@ -309,9 +311,9 @@ function SheetEditor({ character, master, onCancel, onSave }: {
                 {EXPERTISES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
               </select>
             </label>
-            <label>Titre<input value={title} maxLength={SHEET_LIMITS.title} onChange={(event) => setTitle(event.target.value)} /></label>
             <label className="checkbox"><input type="checkbox" checked={nuzlocke} onChange={(event) => setNuzlocke(event.target.checked)} /> Mode Nuzlocke</label>
           </div>
+          <TitlePicker adapter={adapter} value={title} onChange={setTitle} />
         </fieldset>
       )}
       {error && <p className="error" role="alert">{error}</p>}
@@ -407,7 +409,7 @@ export function CharacterSheetView({ adapter, character, own, masterTable, table
         {error && <p className="error" role="alert">{error}</p>}
       </section>
 
-      {editing && <SheetEditor character={character} master={master} onCancel={() => setEditing(false)} onSave={saveSheet} />}
+      {editing && <SheetEditor adapter={adapter} character={character} master={master} onCancel={() => setEditing(false)} onSave={saveSheet} />}
 
       <section className="panel" aria-labelledby="sheet-story">
         <h2 id="sheet-story">Histoire</h2>

@@ -117,6 +117,10 @@ export interface GameAdapter {
    * character plays (`tableId`), the rest too.
    */
   updatePokemon(tableId: string | null, pokemonId: string, changes: PokemonChanges): Promise<OwnedPokemon>;
+  /** The titles a game master gives a trainer (migration 0008): those of the rules, then those added. */
+  listTrainerTitles(): Promise<string[]>;
+  /** A game master adds a title missing from the list; a title already there (case aside) is not doubled. */
+  addTrainerTitle(name: string): Promise<string>;
   /** The settings and captured Pokémon of a user; null when nothing was saved yet. */
   loadUserSettings(userId: string): Promise<UserSettings | null>;
   saveUserSettings(userId: string, settings: UserSettings): Promise<void>;

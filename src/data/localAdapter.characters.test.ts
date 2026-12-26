@@ -117,6 +117,8 @@ describe("the characters of the local adapter", () => {
       return adapter.completeCharacter(draft.id, MOVES);
     };
     const iris = await make("Iris");
+    // Made in the same millisecond, the two would come in the order of their random ids.
+    await new Promise((resolve) => setTimeout(resolve, 5));
     const ondine = await make("Ondine");
     await adapter.setCharacterTable(iris.id, table.id, true);
     await adapter.setCharacterTable(ondine.id, table.id, true);
@@ -159,5 +161,21 @@ describe("the characters of the local adapter", () => {
     await expect(adapter.deleteCharacter(own.id)).rejects.toThrow("Personnage introuvable.");
     await adapter.deleteCharacter(npc.id);
     expect(await adapter.listCharacters()).toEqual([]);
+  });
+});
+
+describe("the titles of trainers of the local adapter", () => {
+  it("lists those of the rules, and lets a game master only add a missing one", async () => {
+    const adapter = new LocalAdapter();
+    const master = await adapter.signUp("Meneuse", "");
+    const table = await adapter.createTable(master.id, "Uneon");
+    expect((await adapter.listTrainerTitles())[0]).toBe("Combattant");
+    expect(await adapter.addTrainerTitle(" Gamine  des bois ")).toBe("Gamine des bois");
+    expect(await adapter.addTrainerTitle("combattant")).toBe("Combattant");
+    await adapter.signOut();
+    const player = await adapter.signUp("Joueur", "");
+    await adapter.joinTable(player.id, table.inviteCode);
+    await expect(adapter.addTrainerTitle("Autre")).rejects.toThrow("Seul un meneur ajoute un titre.");
+    expect((await adapter.listTrainerTitles()).at(-1)).toBe("Gamine des bois");
   });
 });

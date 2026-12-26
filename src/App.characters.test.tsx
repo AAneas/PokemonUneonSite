@@ -85,7 +85,7 @@ describe("The characters", () => {
     await waitFor(() => expect(screen.queryByRole("region", { name: "Votre premier personnage" })).not.toBeInTheDocument());
   }, 20000);
 
-  it("makes a character on joining a table, blocking the site until it ends, at the level of the scenario", async () => {
+  it("makes a character on joining a table, without blocking the site, at the level of the scenario", async () => {
     const { table } = await tableOfChen();
     render(<App />);
     await connect("Iris");
@@ -95,10 +95,12 @@ describe("The characters", () => {
     fireEvent.click(within(chooser).getByRole("button", { name: "Créer un nouveau personnage" }));
 
     expect(await screen.findByRole("heading", { name: "Nouveau personnage" }, SLOW)).toBeInTheDocument();
-    // Nothing else of the site until it ends, but signing out.
-    expect(screen.queryByRole("heading", { name: "Mes tables" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Retour aux tables" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Déconnexion" })).toBeInTheDocument();
+    // Nothing is blocked: back to the tables, a notice recalls the creation begun.
+    fireEvent.click(screen.getByRole("button", { name: "Retour aux tables" }));
+    const notice = await screen.findByRole("status", { name: "Création en cours" }, SLOW);
+    expect(notice).toHaveTextContent("Votre personnage n'est pas terminé.");
+    fireEvent.click(within(notice).getByRole("button", { name: "Reprendre la création" }));
+    expect(await screen.findByRole("heading", { name: "Nouveau personnage" }, SLOW)).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Table de Chen — Prologue 1 (niveau 2)" })).toBeChecked();
 
     // The name and the first Pokémon are required: marked, with a negative sound.
@@ -144,9 +146,10 @@ describe("The characters", () => {
     const card = screen.getByRole("button", { name: "Copier le code d'invitation de Table de Chen" }).closest(".table-card") as HTMLElement;
     expect(within(card).getByRole("button", { name: /Iris/ })).toHaveAttribute("title", "Voir la fiche");
     expect(screen.queryByRole("region", { name: "Votre premier personnage" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Création en cours" })).not.toBeInTheDocument();
   }, 30000);
 
-  it("takes the user back to a creation begun, until it is finished or given up", async () => {
+  it("recalls a creation begun on the tables, until it is finished or given up", async () => {
     const adapter = new LocalAdapter();
     await adapter.signUp("Iris", "motdepasse-123");
     const draft = await adapter.createCharacter({});
@@ -155,7 +158,9 @@ describe("The characters", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
 
     render(<App />);
-    await submit("Iris");
+    await connect("Iris");
+    expect(screen.queryByRole("region", { name: "Votre premier personnage" })).not.toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("status", { name: "Création en cours" })).getByRole("button", { name: "Reprendre la création" }));
     expect(await screen.findByRole("heading", { name: "Nouveau personnage" }, SLOW)).toBeInTheDocument();
     step("Dresseur");
     expect(screen.getByLabelText("Nom du dresseur (obligatoire)")).toHaveValue("Iris la Brave");
@@ -165,6 +170,7 @@ describe("The characters", () => {
     expect(storedCharacters()).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Retour aux tables" }));
     expect(await screen.findByRole("heading", { name: "Mes tables" })).toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Création en cours" })).not.toBeInTheDocument();
   }, 20000);
 
   it("keeps the site working when the database does not know the characters yet, and tells its game masters", async () => {
@@ -203,7 +209,14 @@ describe("The characters", () => {
     fireEvent.click(screen.getByRole("button", { name: "Modifier la fiche" }));
     const editor = screen.getByRole("form", { name: "Modifier la fiche" });
     fireEvent.change(within(editor).getByLabelText("PtdR"), { target: { value: "2500" } });
-    fireEvent.change(within(editor).getByLabelText("Titre"), { target: { value: "Gamine" } });
+    // The title: picked from the list, or added to it by the game master.
+    const titles = within(editor).getByRole("group", { name: "Titre" });
+    expect(await within(titles).findByRole("radio", { name: "Combattant" })).toBeInTheDocument();
+    fireEvent.change(within(titles).getByLabelText("Rechercher ou ajouter un titre"), { target: { value: "Gamine" } });
+    expect(within(titles).queryByRole("radio", { name: "Combattant" })).not.toBeInTheDocument();
+    fireEvent.click(within(titles).getByRole("button", { name: "Ajouter" }));
+    expect(await within(titles).findByRole("radio", { name: "Gamine" })).toBeChecked();
+    expect(await new LocalAdapter().listTrainerTitles()).toContain("Gamine");
     fireEvent.click(within(editor).getByRole("button", { name: "Enregistrer" }));
     expect(await screen.findByText(/^2\s?500$/)).toBeInTheDocument();
     expect(screen.getByText("Gamine")).toBeInTheDocument();
