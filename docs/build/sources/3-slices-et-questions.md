@@ -70,17 +70,17 @@ Faire tenir les dominos, récupérer rapidement, puis ouvrir le combat.
 - Les Pokémon qui passent près du fil le font vaciller. Un Pokémon ferré tire pour s'échapper (barre de vie), puis repart bien plus vite qu'il n'est arrivé ; résistance et fuite sont plus faibles s'il a le type du leurre.
 - Remonter : clic dans le sens inverse de celui du Pokémon, ou espace + flèche horizontale inverse, sans aller trop vite : la silhouette devient rouge.
 - Avec l'amélioration amphibie, le Capstick s'utilise sous l'eau.
-- Un objet remonté est récupéré ; un Pokémon remonté peut être affronté, et le pêcheur attaque en premier (sans le malus du Surf).
-- Le mini-jeu ne s'arrête qu'avec le bouton d'arrêt. Plus tard : Pokémon assist. Le titre Pêcheur ajoute une plage bonus.
+- Les objets du fond sont tirés dans les Drops de la zone (questionnaire 122). Un objet remonté est récupéré ; un Pokémon remonté peut être affronté, et le pêcheur attaque en premier (sans le malus du Surf).
+- Un Pokémon remonté coupe le mini-jeu, pour que le joueur choisisse de l'affronter (combat lancé d'office si la case est cochée) ; sinon le mini-jeu ne s'arrête qu'avec le bouton d'arrêt. Le joueur relance la pêche autant de fois qu'il veut dès qu'il a la Canne ; avant, cliquer sur l'eau déclenche le dialogue avec Sherman (questionnaire 122). Plus tard : Pokémon assist. Le titre Pêcheur ajoute une plage bonus de tirage qui donne des Pokémon rares de l'eau, comme le Pokéfan pour les hautes herbes.
 - Base de départ : `public/peche-minijeu.html`.
 
 **Tests supplémentaires**
 
-- Sans Canne à Pêche, un point d'eau ne propose pas la pêche.
+- Sans Canne à Pêche, un point d'eau ne lance pas la pêche mais le dialogue avec Sherman.
 - Le leurre reste attaché à la canne d'une partie à l'autre.
 - Sur une simulation à graine fixe, un leurre Eau augmente la part des Pokémon Eau.
 - Le combat qui suit une prise commence par l'action du pêcheur.
-- Après une prise, le mini-jeu continue tant que le bouton d'arrêt n'est pas pressé.
+- Après un objet remonté, le mini-jeu continue ; après un Pokémon remonté, il s'arrête et propose le combat.
 
 <a id="s35-peche"></a>
 #### S35 — Moteur de pêche

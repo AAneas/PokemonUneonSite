@@ -320,7 +320,7 @@ Certaines mécaniques utilisent une horloge de jeu et des données partagées pa
 
 **Jardinage**
 
-- Planter une baie dans un sol meuble (emplacements limités par zone) la retire du sac ou d'un Pokémon choisi.
+- Planter une baie dans un sol meuble (un emplacement par joueur de la table dans chaque zone, questionnaire 122) la retire du sac ou d'un Pokémon choisi.
 - Engrais et arrosage (capacité Eau ou pluie) accélèrent la pousse : l'arbre pousse d'abord, puis les baies, pas forcément en même temps, jusqu'à 3 par arbre (2 pour Sitrus et Prine, qui mettent 1,5 fois plus de temps).
 - Cueillir retire les baies mûres de l'arbre et les met dans le sac ou sur le Pokémon voulu ; l'arbre reste. Les baies mûres finissent par tomber, puis par pourrir.
 - Les arbres et l'état des baies sont communs à tous les groupes. L'onglet 🌱Plantation donne la zone, la baie (Oran, Sitrus, Nanab, Fraive, Ceriz, Prine), l'engrais et le jour de plantation (« J » + numéro du jour de jeu depuis la première session) ; la colonne E est indicative.

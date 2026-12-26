@@ -656,7 +656,7 @@ Certaines mécaniques utilisent une horloge de jeu et des données partagées pa
 
 **Jardinage**
 
-- Planter une baie dans un sol meuble (emplacements limités par zone) la retire du sac ou d'un Pokémon choisi.
+- Planter une baie dans un sol meuble (un emplacement par joueur de la table dans chaque zone, questionnaire 122) la retire du sac ou d'un Pokémon choisi.
 - Engrais et arrosage (capacité Eau ou pluie) accélèrent la pousse : l'arbre pousse d'abord, puis les baies, pas forcément en même temps, jusqu'à 3 par arbre (2 pour Sitrus et Prine, qui mettent 1,5 fois plus de temps).
 - Cueillir retire les baies mûres de l'arbre et les met dans le sac ou sur le Pokémon voulu ; l'arbre reste. Les baies mûres finissent par tomber, puis par pourrir.
 - Les arbres et l'état des baies sont communs à tous les groupes. L'onglet 🌱Plantation donne la zone, la baie (Oran, Sitrus, Nanab, Fraive, Ceriz, Prine), l'engrais et le jour de plantation (« J » + numéro du jour de jeu depuis la première session) ; la colonne E est indicative.
@@ -1140,17 +1140,17 @@ Faire tenir les dominos, récupérer rapidement, puis ouvrir le combat.
 - Les Pokémon qui passent près du fil le font vaciller. Un Pokémon ferré tire pour s'échapper (barre de vie), puis repart bien plus vite qu'il n'est arrivé ; résistance et fuite sont plus faibles s'il a le type du leurre.
 - Remonter : clic dans le sens inverse de celui du Pokémon, ou espace + flèche horizontale inverse, sans aller trop vite : la silhouette devient rouge.
 - Avec l'amélioration amphibie, le Capstick s'utilise sous l'eau.
-- Un objet remonté est récupéré ; un Pokémon remonté peut être affronté, et le pêcheur attaque en premier (sans le malus du Surf).
-- Le mini-jeu ne s'arrête qu'avec le bouton d'arrêt. Plus tard : Pokémon assist. Le titre Pêcheur ajoute une plage bonus.
+- Les objets du fond sont tirés dans les Drops de la zone (questionnaire 122). Un objet remonté est récupéré ; un Pokémon remonté peut être affronté, et le pêcheur attaque en premier (sans le malus du Surf).
+- Un Pokémon remonté coupe le mini-jeu, pour que le joueur choisisse de l'affronter (combat lancé d'office si la case est cochée) ; sinon le mini-jeu ne s'arrête qu'avec le bouton d'arrêt. Le joueur relance la pêche autant de fois qu'il veut dès qu'il a la Canne ; avant, cliquer sur l'eau déclenche le dialogue avec Sherman (questionnaire 122). Plus tard : Pokémon assist. Le titre Pêcheur ajoute une plage bonus de tirage qui donne des Pokémon rares de l'eau, comme le Pokéfan pour les hautes herbes.
 - Base de départ : `public/peche-minijeu.html`.
 
 **Tests supplémentaires**
 
-- Sans Canne à Pêche, un point d'eau ne propose pas la pêche.
+- Sans Canne à Pêche, un point d'eau ne lance pas la pêche mais le dialogue avec Sherman.
 - Le leurre reste attaché à la canne d'une partie à l'autre.
 - Sur une simulation à graine fixe, un leurre Eau augmente la part des Pokémon Eau.
 - Le combat qui suit une prise commence par l'action du pêcheur.
-- Après une prise, le mini-jeu continue tant que le bouton d'arrêt n'est pas pressé.
+- Après un objet remonté, le mini-jeu continue ; après un Pokémon remonté, il s'arrête et propose le combat.
 
 <a id="s35-peche"></a>
 #### S35 — Moteur de pêche
@@ -2479,6 +2479,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Pêche et plantation (questionnaire 122) | Objets du fond : tirés dans les Drops de la zone. Titre Pêcheur : plage de tirage en plus, qui donne des Pokémon rares de l’eau. Un Pokémon remonté coupe le mini-jeu pour que le joueur choisisse de l’affronter (d’office si la case est cochée) ; la pêche se relance sans limite dès qu’on a la Canne ; sans Canne, cliquer sur l’eau lance le dialogue avec Sherman. Remplace « le mini-jeu ne s’arrête qu’avec le bouton d’arrêt » pour les Pokémon. Plantation : un emplacement de sol meuble par joueur de la table dans chaque zone. |
 | Compte rendu de Code du 26/12 au soir et relecture de la 0011 | Codé (non commité) : export .xlsx d’une table pour ses meneurs (code Konami, bouton 📊 ; onglets 💻PC, un par personnage, Lisez-moi ; aucun pseudonyme) ; bouton « Appliquer » des propositions d’espèce (types, talent, description, statistiques ; détail lu des seuls meneurs ; plus refusable une fois appliquée ; vaut pour tout le site) ; points de restauration (50 par table, avant évolution, arrivée/départ/suppression de personnage et avant chaque retour ; bouton ⏪ meneur ; rend scénario, découvertes, personnages présents, personnage actif, montée de niveau, jamais fiches, équipes ni PtdR ; filtre « ⏪ Retours » du journal) ; message « Serveur en veille » ; taille du texte et volume dans 🎨 ; liste du 26/12 (spoiler Emoji, origine Tous entrelacée, recherche par chaîne d’évolution, plus d’asexué, dés, chromatique, carte des zones refaite). Reste à faire : Q111 (nom du Pokémon → fiche du Pokédex ; illustration en grand au clic), langue (§12) et disposition (§10). Relecture de la 0011 par Doc : RLS activée et droits retirés sur species_overrides et restore_points, 18 fonctions : 17 en security definer avec search_path fixé, plus clean_species_changes, fonction pure immutable sans security definer (comme les fonctions de nettoyage des migrations précédentes) ; les 18 révoquées, 12 accordées à anon et authenticated, les 6 internes non, contrôle meneur sur export, propositions, restauration ; pas de remarque bloquante. À coller par l’utilisateur après sauvegarde, avant publication. |
 | Rencontres : niveau, déclenchement, disponibilité (questionnaire 121) | Niveau du sauvage : celui décrit dans l’onglet de la zone du tableur Uneon Pokemon, modifiable ensuite par le meneur. Hautes herbes : chaque joueur y entre quand il veut ; soit la rencontre est obligatoire et se déclenche, soit un bouton « Fouiller les hautes herbes » lui est montré, qui lance sa rencontre individuellement. Disponibilité : un Pokémon visible reste jusqu’à la sortie du groupe de la zone ; un Pokémon des hautes herbes lance un combat immédiat, mais si l’on fuit il reste sur le terrain, visible jusqu’à la sortie ; un Pokémon pêché est remonté à la surface (posé sur la rive, visible) et peut resauter dans l’eau au bout d’un moment (et disparaît aussi à la sortie). Une coche du jeu de pêche lance le combat directement après la remontée, sans le poser sur la rive. Dans tous ces cas, le joueur a l’initiative de l’attaque. |
 | PC et atelier, questionnaire 120 (26/12) | PC d'un personnage : une liste unique (filtres et tri), avec un affichage « free roam » facultatif où les Pokémon se promènent (emoji ou images, selon le réglage coché). Atelier portable : donné par Crystal à la Métropole Igone (Scenario.docx). PC d'un PNJ : visible des meneurs seulement (remplace le test de la slice 4 qui l'affichait aux joueurs). |
