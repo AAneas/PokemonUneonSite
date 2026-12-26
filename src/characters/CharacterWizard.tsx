@@ -12,6 +12,7 @@ import { log } from "../logger";
 import { playNegative, playPositive } from "../sounds";
 import type { Character, CharacterSheet, PokemonSex, Table, TableMembership } from "../types";
 import type { PokemonEntry } from "../types/pokemon";
+import { IllustrationPicker, illustrationSource } from "./Illustration";
 import { STARTER_CATEGORIES, STARTERS, starterOf, startingMoves, talentOf, usePokemonEntries, type StarterEntry } from "./pokemonInfo";
 
 /**
@@ -41,7 +42,6 @@ function reason(caught: unknown, fallback: string): string {
   return caught instanceof Error ? caught.message : fallback;
 }
 
-const isAddress = (text: string) => /^https?:\/\/\S+$/i.test(text.trim());
 
 /** Without accents nor capitals: « evoli » finds Évoli. */
 function searchKey(text: string): string {
@@ -199,7 +199,7 @@ export function CharacterWizard({ adapter, draft, tables, memberships, userId, o
   const saving = useRef<Promise<void>>(Promise.resolve());
 
   /** What is saved: an address of artwork only once it is one, the rest as typed. */
-  const toSave = (value: CharacterSheet): CharacterSheet => ({ ...value, illustration: isAddress(value.illustration) ? value.illustration.trim() : "" });
+  const toSave = (value: CharacterSheet): CharacterSheet => ({ ...value, illustration: illustrationSource(value.illustration) ? value.illustration.trim() : "" });
 
   /** Saves the sheet as it is now, after the saves already asked; resolves once done (or failed). */
   const save = useCallback((): Promise<void> => {
@@ -431,17 +431,12 @@ export function CharacterWizard({ adapter, draft, tables, memberships, userId, o
       {step === "apparence" && (
         <div className="wizard-section">
           <h2>Apparence</h2>
-          <label htmlFor="trainer-illustration">Illustration du dresseur (adresse web, facultatif)</label>
-          <input
-            id="trainer-illustration"
-            type="url"
+          <IllustrationPicker
+            adapter={adapter}
             value={sheet.illustration}
-            maxLength={SHEET_LIMITS.illustration}
-            placeholder="https://…"
-            onChange={(event) => field("illustration")(event.target.value)}
+            onChange={field("illustration")}
+            master={memberships.some((item) => item.userId === userId && item.role === "mj")}
           />
-          {sheet.illustration.trim() && !isAddress(sheet.illustration) && <p className="error">L'adresse doit commencer par https://.</p>}
-          {isAddress(sheet.illustration) && <img className="trainer-illustration" src={sheet.illustration.trim()} alt="Illustration du dresseur" referrerPolicy="no-referrer" />}
           <label htmlFor="trainer-shell">Coque du Smartphone</label>
           <select id="trainer-shell" value={sheet.shell} onChange={(event) => field("shell")(event.target.value)}>
             {SHELLS.map((shell) => <option key={shell.value} value={shell.value}>{shell.label}</option>)}

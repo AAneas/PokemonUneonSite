@@ -95,7 +95,11 @@ export function cleanSheet(value: unknown, draft: boolean): CharacterSheet {
   const sheet = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
   const gender = text(sheet.gender, 20);
   const illustration = text(sheet.illustration, SHEET_LIMITS.illustration);
-  if (illustration && !/^https?:\/\//i.test(illustration)) throw new Error("L'illustration doit être une adresse web (https://…).");
+  // A web address, an image of the Drive folder or a file sent (migration 0009).
+  if (illustration && !/^https?:\/\//i.test(illustration) && !/^drive:[A-Za-z0-9_-]{10,80}$/.test(illustration)
+    && !/^fichier:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(illustration)) {
+    throw new Error("L'illustration doit être une adresse web (https://…), une illustration proposée ou un fichier envoyé.");
+  }
   const cleaned: CharacterSheet = {
     name: text(sheet.name, SHEET_LIMITS.name),
     age: text(sheet.age, SHEET_LIMITS.age),

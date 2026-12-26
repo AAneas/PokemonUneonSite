@@ -166,6 +166,24 @@ export interface CharacterSummary {
 /** A character of a table: whole for its game masters and its player, the summary for the others. */
 export type TableCharacter = (Character & { full: true; active: boolean }) | (CharacterSummary & { full: false; active: boolean });
 
+/** A file sent as the illustration of a character (migration 0009); its data is missing when it is hidden. */
+export interface IllustrationFile {
+  /** The image in base64 (WebP or JPEG). */
+  data: string | null;
+  mine: boolean;
+  /** In the list of the proposed illustrations, seen by everyone. */
+  shared: boolean;
+  /** Hidden by a game master. */
+  hidden: boolean;
+}
+
+/** The proposed illustrations sent by players, the hidden ones, and for a game master the count of reports. */
+export interface IllustrationList {
+  shared: Array<{ ref: string; mine: boolean }>;
+  hidden: string[];
+  reports: Record<string, number>;
+}
+
 /** What a game master of a table may change in a character playing there; what is left out stays. */
 export interface CharacterChanges {
   sheet?: CharacterSheet;

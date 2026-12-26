@@ -877,3 +877,20 @@ dd.missing { color: var(--error); font-weight: 800; }
 /* The title of a trainer: a list searched by its field, one choice. */
 .title-picker { display: grid; gap: 0.5rem; }
 .title-picker .title-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.15rem 0.75rem; max-height: 14rem; overflow-y: auto; }
+
+/* The illustration of a trainer: proposed ones, a file of the device or a web address (migration 0009). */
+.illustration-picker { display: grid; gap: 0.6rem; }
+.illustration-modes { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; }
+.proposed-illustrations { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 0.5rem; max-height: 22rem; overflow-y: auto; }
+.proposed-illustration { position: relative; }
+.proposed-illustration > button:first-child { width: 100%; aspect-ratio: 1; padding: 2px; border-radius: 8px; border: 2px solid transparent; background: var(--surface-2, rgba(127, 127, 127, 0.12)); display: grid; place-items: center; overflow: hidden; }
+.proposed-illustration > button:first-child img { width: 100%; height: 100%; object-fit: contain; border-radius: 6px; }
+.proposed-illustration.selected > button:first-child { border-color: var(--accent, #3b82f6); }
+.proposed-illustration .phobia-remove { position: absolute; top: 2px; right: 2px; }
+.illustration-reports { position: absolute; bottom: 2px; left: 4px; font-size: 0.75rem; background: rgba(0, 0, 0, 0.65); color: #fff; border-radius: 4px; padding: 0 4px; }
+.illustration-chosen { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.75rem; }
+.illustration-chosen-actions, .illustration-moderation { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; }
+.illustration-figure { margin: 0; }
+.illustration-figure figcaption { font-size: 0.8rem; opacity: 0.8; }
+.hidden-illustration img { opacity: 0.4; }
+@media print { .illustration-moderation { display: none; } }

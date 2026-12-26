@@ -1,5 +1,5 @@
 import type {
-  AppUser, Character, CharacterChanges, CharacterSheet, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokemonChanges, PseudonymeLookup,
+  AppUser, Character, CharacterChanges, CharacterSheet, IllustrationFile, IllustrationList, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokemonChanges, PseudonymeLookup,
   Scenario, Suggestion, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableMembership, UserSettings,
 } from "../types";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
@@ -478,6 +478,30 @@ export class SupabaseAdapter implements GameAdapter {
 
   async addTrainerTitle(name: string): Promise<string> {
     return (await this.call("add_trainer_title", { p_name: name })) as string;
+  }
+
+  async listIllustrations(): Promise<IllustrationList> {
+    return (await this.call("list_illustrations", {})) as IllustrationList;
+  }
+
+  async uploadIllustration(data: string): Promise<string> {
+    return (await this.call("upload_illustration", { p_data: data })) as string;
+  }
+
+  async loadIllustration(id: string): Promise<IllustrationFile> {
+    return (await this.call("load_illustration", { p_id: id })) as IllustrationFile;
+  }
+
+  async shareIllustration(id: string): Promise<void> {
+    await this.call("share_illustration", { p_id: id });
+  }
+
+  async reportIllustration(ref: string): Promise<void> {
+    await this.call("report_illustration", { p_ref: ref });
+  }
+
+  async hideIllustration(ref: string, hidden: boolean): Promise<void> {
+    await this.call("hide_illustration", { p_ref: ref, p_hidden: hidden });
   }
 
   // ---------------------------------------------------------------------------------------------------------

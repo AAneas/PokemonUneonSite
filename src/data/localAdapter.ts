@@ -2,7 +2,7 @@ import {
   cleanMoves, cleanSheet, cleanText, DEFAULT_SCENARIO, EXPERTISES, rollD1000, SCENARIOS, SHEET_LIMITS, SHINY_ROLL, startingLevel,
 } from "../domain/character";
 import type {
-  AppUser, Character, CharacterChanges, CharacterSheet, CharacterSummary, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokemonChanges,
+  AppUser, Character, CharacterChanges, CharacterSheet, CharacterSummary, IllustrationFile, IllustrationList, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokemonChanges,
   PseudonymeLookup, Scenario, Suggestion, SuggestionComment, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableMembership,
   UserSettings,
 } from "../types";
@@ -29,6 +29,13 @@ export const CHARACTERS_KEY = "capture-styler.characters";
 const ACTIVE_CHARACTERS_KEY = "capture-styler.active-characters";
 /** The titles added by game masters, after those of the rules (migration 0008). */
 const TRAINER_TITLES_KEY = "capture-styler.trainer-titles";
+/** The illustrations sent as files, their reports and those hidden (migration 0009). */
+const ILLUSTRATION_FILES_KEY = "capture-styler.illustration-files";
+const ILLUSTRATION_REPORTS_KEY = "capture-styler.illustration-reports";
+const HIDDEN_ILLUSTRATIONS_KEY = "capture-styler.hidden-illustrations";
+const ILLUSTRATION_REF = /^(drive:[A-Za-z0-9_-]{10,80}|fichier:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+
+interface StoredIllustration { id: string; ownerId: string | null; data: string; shared: boolean; sharedAt: string | null }
 
 /** Where the settings of one user are kept in this browser. */
 export function userSettingsKey(userId: string): string {
@@ -864,6 +871,97 @@ export class LocalAdapter implements GameAdapter {
   async listTrainerTitles(): Promise<string[]> {
     this.actingUser();
     return [...TRAINER_TITLES, ...read<string[]>(TRAINER_TITLES_KEY, [])];
+  }
+
+  /** As can_see_illustration_file: its author, everyone once shared, else the tables of a character of its author wearing it. */
+  private seesIllustration(userId: string, file: StoredIllustration): boolean {
+    if (file.ownerId === userId || file.shared) return true;
+    const memberOf = new Set(read<TableMembership[]>(MEMBERSHIPS_KEY, []).filter((item) => item.userId === userId).map((item) => item.tableId));
+    return readCharacters().some((character) => character.userId === file.ownerId && character.sheet.illustration === `fichier:${file.id}`
+      && character.tables.some((table) => memberOf.has(table.tableId)));
+  }
+
+  private mastersAny(userId: string): boolean {
+    return read<TableMembership[]>(MEMBERSHIPS_KEY, []).some((item) => item.userId === userId && item.role === "mj");
+  }
+
+  async listIllustrations(): Promise<IllustrationList> {
+    const user = this.actingUser();
+    const hidden = read<string[]>(HIDDEN_ILLUSTRATIONS_KEY, []);
+    const reports: Record<string, number> = {};
+    if (this.mastersAny(user.id)) {
+      read<Array<{ ref: string; userId: string }>>(ILLUSTRATION_REPORTS_KEY, []).forEach(({ ref }) => { reports[ref] = (reports[ref] ?? 0) + 1; });
+    }
+    return {
+      shared: read<StoredIllustration[]>(ILLUSTRATION_FILES_KEY, [])
+        .filter((file) => file.shared && !hidden.includes(`fichier:${file.id}`))
+        .sort((a, b) => (a.sharedAt ?? "").localeCompare(b.sharedAt ?? ""))
+        .map((file) => ({ ref: `fichier:${file.id}`, mine: file.ownerId === user.id })),
+      hidden: [...hidden].sort(),
+      reports,
+    };
+  }
+
+  async uploadIllustration(data: string): Promise<string> {
+    const user = this.actingUser();
+    let bytes: string;
+    try {
+      bytes = atob(data);
+    } catch {
+      throw new Error("Image illisible.");
+    }
+    if (bytes.length > 307_200) throw new Error("Image trop lourde (300 Ko au plus).");
+    const webp = bytes.length >= 12 && bytes.startsWith("RIFF") && bytes.slice(8, 12) === "WEBP";
+    const jpeg = bytes.length >= 12 && bytes.startsWith("\xff\xd8\xff");
+    if (!webp && !jpeg) throw new Error("L'image doit être au format WebP ou JPEG.");
+    const files = read<StoredIllustration[]>(ILLUSTRATION_FILES_KEY, []);
+    if (files.filter((file) => file.ownerId === user.id).length >= 100) throw new Error("Vous avez déjà envoyé 100 images.");
+    const id = crypto.randomUUID();
+    write(ILLUSTRATION_FILES_KEY, [...files, { id, ownerId: user.id, data, shared: false, sharedAt: null }]);
+    return `fichier:${id}`;
+  }
+
+  async loadIllustration(id: string): Promise<IllustrationFile> {
+    const user = this.actingUser();
+    const file = read<StoredIllustration[]>(ILLUSTRATION_FILES_KEY, []).find((item) => item.id === id);
+    if (!file || !this.seesIllustration(user.id, file)) throw new Error("Image introuvable.");
+    const hidden = read<string[]>(HIDDEN_ILLUSTRATIONS_KEY, []).includes(`fichier:${id}`);
+    return {
+      data: !hidden || file.ownerId === user.id || this.mastersAny(user.id) ? file.data : null,
+      mine: file.ownerId === user.id,
+      shared: file.shared,
+      hidden,
+    };
+  }
+
+  async shareIllustration(id: string): Promise<void> {
+    const user = this.actingUser();
+    const files = read<StoredIllustration[]>(ILLUSTRATION_FILES_KEY, []);
+    const file = files.find((item) => item.id === id && item.ownerId === user.id);
+    if (!file) throw new Error("Seul l'auteur d'une image la propose à tous.");
+    file.shared = true;
+    file.sharedAt ??= new Date().toISOString();
+    write(ILLUSTRATION_FILES_KEY, files);
+  }
+
+  async reportIllustration(ref: string): Promise<void> {
+    const user = this.actingUser();
+    if (!ILLUSTRATION_REF.test(ref)) throw new Error("Illustration inconnue.");
+    if (ref.startsWith("fichier:")) {
+      const file = read<StoredIllustration[]>(ILLUSTRATION_FILES_KEY, []).find((item) => `fichier:${item.id}` === ref);
+      if (!file || !this.seesIllustration(user.id, file)) throw new Error("Image introuvable.");
+    }
+    const reports = read<Array<{ ref: string; userId: string }>>(ILLUSTRATION_REPORTS_KEY, []);
+    if (!reports.some((item) => item.ref === ref && item.userId === user.id)) write(ILLUSTRATION_REPORTS_KEY, [...reports, { ref, userId: user.id }]);
+  }
+
+  async hideIllustration(ref: string, hidden: boolean): Promise<void> {
+    const user = this.actingUser();
+    if (!this.mastersAny(user.id)) throw new Error("Seul un meneur masque une illustration.");
+    if (!ILLUSTRATION_REF.test(ref)) throw new Error("Illustration inconnue.");
+    const all = read<string[]>(HIDDEN_ILLUSTRATIONS_KEY, []).filter((item) => item !== ref);
+    write(HIDDEN_ILLUSTRATIONS_KEY, hidden ? [...all, ref] : all);
+    if (!hidden) write(ILLUSTRATION_REPORTS_KEY, read<Array<{ ref: string }>>(ILLUSTRATION_REPORTS_KEY, []).filter((item) => item.ref !== ref));
   }
 
   async addTrainerTitle(name: string): Promise<string> {

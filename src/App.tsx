@@ -68,6 +68,10 @@ const adapter: GameAdapter = withLogging<GameAdapter>(
     updateCharacter: "Modification d'une fiche par un meneur",
     updatePokemon: "Modification d'un Pokémon d'une équipe",
     addTrainerTitle: "Ajout d'un titre de dresseur",
+    uploadIllustration: "Envoi d'une illustration",
+    shareIllustration: "Ajout d'une illustration aux illustrations proposées",
+    reportIllustration: "Signalement d'une illustration",
+    hideIllustration: "Masquage d'une illustration",
   },
 );
 

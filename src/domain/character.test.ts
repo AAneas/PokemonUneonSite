@@ -40,7 +40,7 @@ describe("the rules of the characters", () => {
   });
 
   it("refuses an artwork that is not a web address", () => {
-    expect(() => cleanSheet({ illustration: "javascript:alert(1)" }, false)).toThrow("L'illustration doit être une adresse web (https://…).");
+    expect(() => cleanSheet({ illustration: "javascript:alert(1)" }, false)).toThrow("L'illustration doit être une adresse web (https://…), une illustration proposée ou un fichier envoyé.");
     expect(() => cleanSheet({ illustration: "C:/images/iris.png" }, true)).toThrow("adresse web");
     expect(cleanSheet({ illustration: "http://exemple.org/iris.png" }, false).illustration).toBe("http://exemple.org/iris.png");
   });

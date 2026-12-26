@@ -11,6 +11,7 @@ import { log } from "../logger";
 import type { Character, CharacterChanges, CharacterSheet, Expertise, OwnedPokemon, PokemonChanges, PokemonSex, Table } from "../types";
 import type { PokemonEntry } from "../types/pokemon";
 import { characterName } from "./CharacterPrompts";
+import { IllustrationImage, IllustrationModeration, IllustrationPicker, illustrationSource } from "./Illustration";
 import { TitlePicker } from "./TitlePicker";
 import { ZONES } from "./CharacterWizard";
 import { equipableMoves, learnableMoves, learnedHow, moveData, starterOf, talentOf, usePokemonEntries } from "./pokemonInfo";
@@ -293,7 +294,7 @@ function SheetEditor({ adapter, character, master, onCancel, onSave }: {
           <option value={FOREIGN_ORIGIN}>Une région étrangère</option>
         </select>
       </label>
-      <label>Illustration (adresse web)<input type="url" value={sheet.illustration} maxLength={SHEET_LIMITS.illustration} onChange={(event) => field("illustration")(event.target.value)} /></label>
+      <IllustrationPicker adapter={adapter} value={sheet.illustration} onChange={field("illustration")} master={master} label="Illustration" />
       <label>
         Coque du Smartphone
         <select value={sheet.shell} onChange={(event) => field("shell")(event.target.value)}>
@@ -380,7 +381,7 @@ export function CharacterSheetView({ adapter, character, own, masterTable, table
         <header className="sheet-header">
           <h2 id="sheet-name">
             <span aria-label={gender.label} title={gender.label}>{gender.emoji}</span>{" "}
-            {illustration ? <a href={illustration} target="_blank" rel="noreferrer noopener">{name}</a> : name}
+            {illustrationSource(illustration) === "web" ? <a href={illustration} target="_blank" rel="noreferrer noopener">{name}</a> : name}
             {character.npc && <small> (PNJ)</small>}
           </h2>
           <div className="sheet-actions">
@@ -391,7 +392,12 @@ export function CharacterSheetView({ adapter, character, own, masterTable, table
         </header>
         {!own && <p className="hint">Personnage de {character.ownerName}.</p>}
         <div className="sheet-identity-body">
-          {illustration && <img className="trainer-illustration" src={illustration} alt={`Illustration de ${name}`} referrerPolicy="no-referrer" />}
+          {illustrationSource(illustration) && (
+            <div className="sheet-illustration">
+              <IllustrationImage adapter={adapter} illustration={illustration} alt={`Illustration de ${name}`} />
+              <IllustrationModeration adapter={adapter} illustration={illustration} master={master} />
+            </div>
+          )}
           <dl className="character-facts">
             <dt>Âge</dt><dd>{character.sheet.age || "—"}</dd>
             <dt>Taille</dt><dd>{character.sheet.height || "—"}</dd>

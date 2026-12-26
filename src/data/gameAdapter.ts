@@ -1,5 +1,5 @@
 import type {
-  AppUser, Character, CharacterChanges, CharacterSheet, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokemonChanges, PseudonymeLookup,
+  AppUser, Character, CharacterChanges, CharacterSheet, IllustrationFile, IllustrationList, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokemonChanges, PseudonymeLookup,
   Scenario, Suggestion, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableMembership, UserSettings,
 } from "../types";
 
@@ -121,6 +121,17 @@ export interface GameAdapter {
   listTrainerTitles(): Promise<string[]>;
   /** A game master adds a title missing from the list; a title already there (case aside) is not doubled. */
   addTrainerTitle(name: string): Promise<string>;
+  /** The illustrations (migration 0009): the proposed ones sent by players, those hidden, the reports. */
+  listIllustrations(): Promise<IllustrationList>;
+  /** Keeps a file (WebP or JPEG in base64, 300 KB at most); gives its reference, « fichier:<id> ». */
+  uploadIllustration(data: string): Promise<string>;
+  /** A file sent, for its author and the tables of their characters that wear it, or for everyone once shared. */
+  loadIllustration(id: string): Promise<IllustrationFile>;
+  /** Its author puts a file in the list of the proposed illustrations, for good. */
+  shareIllustration(id: string): Promise<void>;
+  reportIllustration(ref: string): Promise<void>;
+  /** A game master hides an illustration, or shows it again. */
+  hideIllustration(ref: string, hidden: boolean): Promise<void>;
   /** The settings and captured Pokémon of a user; null when nothing was saved yet. */
   loadUserSettings(userId: string): Promise<UserSettings | null>;
   saveUserSettings(userId: string, settings: UserSettings): Promise<void>;
