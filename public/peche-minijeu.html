@@ -183,7 +183,7 @@ const SURF=152,GROUND=H-110,YMIN=SURF+Math.round((GROUND-SURF)*.4),YMAX=GROUND-7
 const SC=(GROUND-SURF)/448,TGY=Math.round(H*.55);   // échelle des distances (réglages calés pour 448 px d’eau) ; hauteur de départ de l’hameçon
 const GAIN=Math.round(14*SC);   // px de fil remontés par appui
 const SLACK0=Math.round(70*SC); // px de mou laissés dans le fil juste après la touche (le « ferrage » reprend le reste)
-const rageLow=()=>{const d=+$("diff").value;return d>=5?1:1+(5-d)*.3};   // pénalité du fil rouge renforcée aux bas niveaux (niveaux 5 et plus inchangés)
+const rageLow=()=>{const d=+$("diff").value;return d>=5?1:1+1.8*Math.pow((5-d)/4,1.8)};   // pénalité du fil rouge renforcée aux bas niveaux (niveaux 5 et plus inchangés)
 const RAGE_ADD=.35,RAGE_MAX=1.2,RAGE_PULL=2.5,RAGE_REEL=1;   // pénalité des clics pendant que le fil est rouge : durée ajoutée par clic, durée max, multiplicateur de traction du boss, efficacité du clic
 const BOSS_PULL=55*SC,RN=GAIN*7.14;   // poussée de base du boss ; débit de remontée de référence (≈ 1 bouton à ~7 appuis/s)
 let PK4=.3135,PK8=.575,PK9=.655,PK10=.68;   // poussée du Pokémon aux niveaux 4, 8, 9 et 10 (géométrique entre 4 et 8 ; sous le 4 : ×0,78 par niveau)
