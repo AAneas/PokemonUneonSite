@@ -460,6 +460,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Sac, questionnaire 106 (26/12) | Catégories du sac : d'après les cadres et couleurs de la feuille 🎁Objets, puis le jugement de Claude en s'inspirant des jeux. PtdR affichés uniquement sur la fiche et dans la section « réseaux sociaux » du Smartphone, pas dans le sac. Objets rares (Capstick, Bracelet Téra-Méga…) : peuvent être donnés, si le personnage qui reçoit ne l'a pas déjà. |
 | Sac, questionnaire 105 (26/12) | Emoji de chaque objet : colonne A de la feuille « 🎁Objets » du tableur https://docs.google.com/spreadsheets/d/1uqTzXTIWeFPLipXLtBAQGKkMZc3L_ZtcQV7634HwAp8 (onglet gid 1224338525). Image au survol : l'hyperlien de cette même colonne A. Le sac d'un PNJ est visible de toute la table. |
 | Sac, questionnaire 104 (26/12) | Liste des objets : onglet 🎁Objets du tableur (réimportable). Affichage d'un objet : emoji, puis quantité, puis nom ; image au survol ; effet au clic. Tri dans chaque catégorie au choix du joueur (bouton de tri : alphabétique, quantité, récent). |
 | Sac, questionnaire 103 (26/12) | Hors combat, le joueur utilise librement un objet de soin de son sac sur ses Pokémon depuis la fiche (PV rendus selon l'objet, noté au journal). Le meneur peut retirer des objets du sac d'un joueur (noté au journal). Un objet donné à un autre joueur doit être accepté par le receveur, qui peut refuser. |
