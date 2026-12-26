@@ -15,7 +15,7 @@ Finir équipe, surnoms, stockage, niveau, type, talents, objets et PC.
 **Tests supplémentaires**
 
 - Échanger un Pokémon de l'équipe avec un Pokémon du PC au Centre Pokémon ne coûte aucun PtdR.
-- Le PC d'un PNJ s'affiche sur sa fiche, mais un joueur ne peut pas le modifier.
+- Le PC d'un PNJ n'est visible que des meneurs (questionnaire 120) ; un joueur ne le voit pas.
 - Un Pokémon « De jour » change de type et d'illustration à la tombée de la nuit.
 <!--/docx-->
 
