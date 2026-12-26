@@ -116,7 +116,8 @@ Recettes, repas, épice temporaire, passage jour/nuit et soins.
 - Cuisiner fait regagner quelques PV aux Pokémon (si les joueurs n'abusent pas de la mécanique) et donne une Épice bonus, qui confère un bonus momentané (gain d'XP, attaque, défense, etc.).
 - L'Épice bonus ne se donne pas directement : il faut consommer un objet comestible (baies, champignons, miel, lait), dont l'effet s'applique. Chaque joueur fait son propre repas : un aliment par joueur donne une épice pour tous ses Pokémon.
 - Mini-jeu : gérer le feu de la marmite et faire tourner la mixture. Les capacités des Pokémon aident (Feu, vent, Eau et Glace pour la température). Le bonus de l'épice dépend du résultat.
-- Le titre Campeur redonne plus de PV en camping.
+- Le titre Campeur redonne plus de PV en camping (×1,5) ; le titre Cuisinier renforce l'effet des baies (×1,5).
+- Précisions (questionnaire 123) : PV rendus selon le score de cuisine (0 à 100 → jusqu'à 50 % des PV max, une fois par jour de jeu) ; la Tente se plante partout (le meneur valide) ; plusieurs joueurs peuvent aider sur le même mini-jeu de cuisine, avec les Pokémon de leur équipe : un bouton par effet (« Chauffer » si un Pokémon connaît une capacité Feu ou Électrique, « Refroidir » pour Vol, Eau ou Glace), et non un bouton par capacité.
 
 **Tests supplémentaires**
 
