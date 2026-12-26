@@ -257,7 +257,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Rareté selon les PV restants du mur quand le joueur arrête de miner (à rapprocher du minage de Diamant/Perle une fois le mini-jeu codé) : 1 = Porygon ou Porygon2 chromatique ; 2 à 10 = objet d'évolution de Charbambin (Lance électrique, Armure enflammée, Casque kabuto, Shuriken sombres) ; 11 à 20 = fossile (Dôme, Nautile, Vieil Ambre, Racine, Griffe, Crâne, Armure, Plume, Plaque, Mâchoire, Nageoire, Oiseau, Aileron, Poisson, Dragon) ; 21 à 50 = pierre évolutive (les 18 objets de la colonne J) ; 51 à 60 = Morceau de Comète ; 61 à 70 = Maxi Pépite ; 71 à 80 = Pépite ; 81 à 90 = Morceau d'Étoile ; 91 à 100 = Os Rare ; partie perdue = Poussière d'Étoile.
 - Revitalisation : on donne le fossile au laboratoire du musée et on attend une demi-journée. Le Pokémon est de Uneon s'il vient de la Mine de rien, officiel s'il vient de Sinnoh. Certains ont une petite chance d'être « mal ressuscités » ; Tyranocif de Uneon peut aussi y être ressuscité.
 - Le titre Mineur connaît exactement les PV restants du mur.
-- Précisions (questionnaire 128, 27/12) : une partie par personnage et par jour de jeu ; fossile « mal ressuscité » : 10 % ; revitalisation gratuite (seulement la demi-journée d'attente). Coups du mur en V1 : proposition reprise de `Scenario.docx`, à confirmer (voir I.7).
+- Précisions (questionnaire 128, 27/12) : une partie par personnage et par jour de jeu ; fossile « mal ressuscité » : 10 % ; revitalisation sans autre coût que le fossile lui-même, rendu au musée, et la demi-journée d'attente. Coups du mur en V1 : proposition reprise de `Scenario.docx`, à confirmer (voir I.7).
 
 **Tests**
 
