@@ -144,7 +144,10 @@ Contacts, amitié, publications, revanches, quêtes et échanges.
 - Crystal : sa liste de Pokémon dépend du nombre de badges du joueur (onglet 🪧Lieu, case C10). Les équivalences sont à fixer par simulation, et l'échange doit sembler équitable. Il se fait en personne, par le PC ou par le Capstick (amélioration future).
 - Réseau social et amitié (`Mecaniques.docx`) : publications, appels de contacts, conseils, propositions d'échange et de revanche. Un PNJ peut rejoindre momentanément l'équipe sur une route, avec un inventaire limité. Le meneur note le niveau d'amitié, qui décide de la présence des PNJ au combat final ; chaque rival a deux voies possibles selon les interactions.
 - Quêtes secondaires : services facultatifs contre récompense ; elles renforcent les liens et peuvent simplifier le jeu (apparition d'un Pokémon rare, par exemple).
-- Le titre Échangeur permet d'obtenir de meilleurs Pokémon par échange.
+- Le titre Échangeur permet d'obtenir de meilleurs Pokémon par échange : Crystal et les PNJ acceptent ± 30 % au lieu de ± 15 % (questionnaire 124).
+- Évolution par échange : les Pokémon officiels qui évoluent par échange (Kadabra, Machopeur, Gravalanch, Spectrum…) évoluent à l'échange, avec un joueur comme avec un PNJ ; pas ceux de Uneon.
+- PNJ qui rejoint l'équipe : l'« inventaire limité » est un simple conseil au meneur (lui donner quelques objets), rien à coder.
+- Récompenses de quête : PtdR obligatoires (proposés par le site, ajustés et validés par le meneur) ; en plus, au choix du meneur : objets, amitié avec le PNJ, œuf de Pokémon.
 
 **Tests supplémentaires**
 
