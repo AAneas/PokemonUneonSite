@@ -1715,6 +1715,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - Poké-tactiques (S51), Dynamax et Gigamax (et peut-être les capacités Z), EV et IV, nouvelles langues d'interface, recoloration des chromatiques (S32), Pokémon assist pour la pêche, améliorations permanentes du Tower Defense.
+- Après-jeu (post-game), éventuellement, dans une version finale du site : combats contre les fusions de Necrozma et/ou de Zygarde (27/12).
 
 **Tests**
 
@@ -2485,6 +2486,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Après-jeu (précision de l’utilisateur, 27/12) | Un post-game est éventuellement à prévoir dans une version finale du site, avec les fusions de Necrozma et/ou de Zygarde à affronter. Hors V1. |
 | Campagne complète (questionnaire 126, 27/12) | Drapeaux : posés d’office par les actions suivies, le meneur peut en poser ou en retirer. Titres : le site propose, le meneur attribue ; un seul titre, le nouveau remplace l’ancien et doit être plus mérité. Ligue : événement aux Colonnes Lance, puis Conseil 4 et Athéna ; membres non décidés (probablement Sherman ; Professeur Cerise ou Monsieur Framboisier au choix du dresseur ; Beladonis ou Cathy ; Rose ou Luther, autre option sans rival présent) ; « Conseil des 4 » du classeur Protagonistes n’est qu’un nom de table ; soins entre combats à décider par simulation. Sauvegarde finale : Panthéon (équipe et fiches gardées à la victoire, consultables). |
 | Concours et Pokéathlon (questionnaire 125) | Costume : noté par le meneur seul, sans proposition du site. Performance : une attaque combinée, notée une fois. Titres Star et Athlète : ×1,2 pour commencer, puis simulations. Participation du dresseur : bonus de mise en scène donné par le meneur en V1 ; mini-jeu de rythme à voir ensuite. |
 | Échanges et quêtes (questionnaire 124) | Titre Échangeur : tolérance ± 30 % au lieu de ± 15 % (Crystal et PNJ). Évolution par échange : les Pokémon officiels concernés (Kadabra, Machopeur, Gravalanch, Spectrum…) évoluent à l’échange, pas ceux de Uneon. Inventaire limité du PNJ qui rejoint l’équipe : conseil au meneur, rien à coder. Récompenses de quête : PtdR obligatoires (proposés par le site, ajustés et validés par le meneur), puis au choix du meneur objets, amitié PNJ, œuf de Pokémon. |
