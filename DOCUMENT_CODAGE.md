@@ -2479,6 +2479,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Gestion d'arène, questionnaire 97 (26/12, slice 36) | Défi par un joueur d'une autre table : le Champion joue s'il est connecté ; sinon le meneur joue à sa place, avec un bouton « auto » qui laisse le site jouer. Le Champion gagne des PtdR quand il défend son arène (barème des combats, dresseur). Décoration de l'arène : choix libres (thème, couleurs, type), sans coût. |
 | Nuzlocke, questionnaire 96 (26/12, slice 36) | Un Pokémon K.O. va au « cimetière », visible sur la fiche, grisé. Le meneur peut annuler un K.O. définitif (erreur, bug), noté au journal. Au début, le joueur choisit si les clauses « doublon » (rejouer la rencontre d'une espèce déjà possédée) et « chromatique » (un chromatique se capture toujours, hors limite) s'appliquent. Pas de surnom obligatoire. |
 | Barème des PtdR après combat, questionnaire 95 (26/12) | Base selon l'adversaire : sauvage 20, dresseur 100, champion 500, boss ou Conseil 1 000. Écart de niveau : +5 % par niveau d'avance de l'adversaire, −5 % par niveau de retard (au moins 10 % de la base). Défaite : perte proposée = la moitié de ce qu'aurait rapporté la victoire. Le meneur confirme ou change. |
 | Migration 0010 : prête (26/12) | Retouche du questionnaire 94 faite : Statik numeric_effect type_damage_multiplier « Électrique » (nom du type dans le site) × 1,2 ; effet de Fidèle reformulé. 60 titres identiques entre la 0010 et trainerTitleForms.json. test:db 66/66. Prête à coller par l'utilisateur. |
