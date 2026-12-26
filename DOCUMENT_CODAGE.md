@@ -1336,6 +1336,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Mini-jeu de football avec un nombre maximal de Pokémon footballeurs variable : 2 contre 2 au Bourg Saint Fines-Herbes, 6 contre 6 au Pokéathlon de la Côte Eau.
 - Vitesse, Attaque et Défense des Pokémon influencent le jeu ; les capacités servent d'actions spéciales.
+- Précisions (questionnaire 129, 27/12) : chaque joueur aligne des Pokémon de son équipe ; un tour se résout quand tous ont choisi, sans limite de temps, et le meneur peut choisir pour un joueur ; le camp vainqueur gagne des PtdR (proposés par le site, validés par le meneur). Fin du match : `Scenario.docx` (Bourg Saint Fines-Herbes, 2 contre 2) donne une règle complète, en attente de confirmation (voir I.7).
 
 **Tests**
 
@@ -2488,6 +2489,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Football (questionnaire 129, 27/12) | Pokémon de l’équipe de chaque joueur. Un tour se résout quand tous ont choisi ; le meneur peut choisir pour un joueur. Vainqueurs : PtdR. Règle de `Scenario.docx` (terrain du Bourg Saint Fines-Herbes, 2 contre 2) proposée à l’utilisateur : un gardien et un buteur/défenseur par camp ; le plus rapide des défenseurs devient buteur ; dribble = Vitesse + d20 contre Vitesse + d20 du défenseur (raté : le défenseur adverse devient buteur) ; tir = une capacité + Attaque (ou Attaque Spé selon la capacité) + d50 contre une capacité du gardien + Défense (ou Défense Spé) + d50 ; puis le ballon passe à l’autre camp ; 2 buts gagnent. Perdants : pas de perte de PtdR ; tous les Pokémon gagnent de l’expérience (au plus un niveau par jour) ; des PNJ peuvent prêter leurs Pokémon au match. Au-delà de 2 contre 2 : « gameplay à définir ». En attente de confirmation. |
 | Minage et fossiles (questionnaire 128, 27/12) | Limite : une partie par personnage et par jour de jeu. Fossile « mal ressuscité » : 10 %. Revitalisation : ne coûte que le fossile, qui est consommé (précision de l’utilisateur). Coups en V1 : proposition reprise de `Scenario.docx` (pioche d5, un 5 fait 10 ; marteau d10 + 15 ; état de la roche décrit en texte ; PV de départ du mur non précisés dans le scénario) : confirmée par l’utilisateur le 27/12, avec un mur de 100 PV. |
 | Capstick avancé (questionnaire 127, 27/12) | Fin du contrôle d’un Pokémon capstické : la première de ces trois choses (sortie de la zone, une action faite, « Libérer » par le meneur). Actions hors combat : proposées d’après les capacités et les mentions « Nageur » et « Volant », le meneur coche ou décoche des actions possibles puis valide. Appel à l’aide : le meneur décide de la suite. Ranch : `Pokemon_idees.txt` (lignes 376 et 1259) le place à Val Sahérienne (ville de l’arène Vol/Dragon, niveau 49), pas au Centre Ranger (Désert aux ions, ligne 379) ; aucun autre détail (ni règle ni récompense) ; lieu confirmé par l’utilisateur le 27/12 : Val Sahérienne. |
 | Après-jeu (précision de l’utilisateur, 27/12) | Un post-game est éventuellement à prévoir dans une version finale du site, avec les fusions de Necrozma et/ou de Zygarde à affronter. Hors V1. |

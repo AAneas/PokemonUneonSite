@@ -276,6 +276,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Mini-jeu de football avec un nombre maximal de Pokémon footballeurs variable : 2 contre 2 au Bourg Saint Fines-Herbes, 6 contre 6 au Pokéathlon de la Côte Eau.
 - Vitesse, Attaque et Défense des Pokémon influencent le jeu ; les capacités servent d'actions spéciales.
+- Précisions (questionnaire 129, 27/12) : chaque joueur aligne des Pokémon de son équipe ; un tour se résout quand tous ont choisi, sans limite de temps, et le meneur peut choisir pour un joueur ; le camp vainqueur gagne des PtdR (proposés par le site, validés par le meneur). Fin du match : `Scenario.docx` (Bourg Saint Fines-Herbes, 2 contre 2) donne une règle complète, en attente de confirmation (voir I.7).
 
 **Tests**
 
