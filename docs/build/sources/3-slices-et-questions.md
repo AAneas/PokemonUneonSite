@@ -225,6 +225,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Appel à l'aide : si toute l'équipe est K.O., le Capstick envoie la géolocalisation aux Rangers.
 - Lumière qui clignote quand un Pokémon peut évoluer (§15) ; numérisation au-delà de 6 Pokémon.
 - Pokémon de soutien (Poké assist) selon l'équipe du joueur et ses capacités.
+- Précisions (questionnaire 127, 27/12) : le contrôle d'un Pokémon capstické prend fin à la première de ces trois choses : sortie de la zone, une action faite (hors combat ou combat), ou « Libérer » cliqué par le meneur. Ses actions hors combat sont proposées d'après ses capacités et ses mentions « Nageur » et « Volant » ; le meneur peut cocher ou décocher des actions possibles, puis valide. Appel à l'aide : le bouton prévient le meneur, qui décide de la suite.
 - Ranch « rameuter le troupeau » : nouveau mode du Capture Styler, où l'on guide un troupeau vers une zone du terrain avec un Poké assist et le Capstick.
 
 **Tests**
