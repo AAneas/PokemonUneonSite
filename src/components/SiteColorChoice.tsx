@@ -30,6 +30,20 @@ function numberColor(color: string): string {
   return contrast("#ffffff", color) >= contrast("#1a1a1a", color) ? "#ffffff" : "#1a1a1a";
 }
 
+/** The pipette of the browser (Edge, Chrome, Opera); absent elsewhere, and then so is its button. */
+type EyeDropperClass = new () => { open(): Promise<{ sRGBHex: string }> };
+const eyeDropper = (): EyeDropperClass | undefined => (globalThis as { EyeDropper?: EyeDropperClass }).EyeDropper;
+/** Stands for the colour under the pipette, until the browser gives it. */
+const PIPETTE = "pipette";
+
+/** The colour the pipette gives, "#rrggbb" or "rgb(r, g, b)" depending on the browser, as "#rrggbb". */
+export function pickedHex(value: string): string | null {
+  if (isHex(value)) return value.toLowerCase();
+  const rgb = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(value);
+  if (!rgb) return null;
+  return "#" + rgb.slice(1, 4).map((part) => Math.min(255, Number(part)).toString(16).padStart(2, "0")).join("");
+}
+
 function hueDistance(first: number, second: number): number {
   const distance = Math.abs(first - second) % 360;
   return Math.min(distance, 360 - distance);
@@ -223,6 +237,29 @@ export function SiteColorChoice() {
   });
   const squareGestures = gestures(squareAt, chooseCustom);
 
+  /**
+   * The pipette: the next click on the page gives the colour of its pixel. The browser shows it, with a round
+   * magnifier and the pixel aimed at in a square; Escape gives up. Its gesture says what the colour becomes: a plain
+   * click alone, the others in a gradient, as on the circles.
+   */
+  function pipette(direction: GradientDirection | null) {
+    const Dropper = eyeDropper();
+    if (!Dropper) return;
+    new Dropper().open().then(
+      ({ sRGBHex }) => {
+        const picked = pickedHex(sRGBHex);
+        if (!picked) return;
+        const { h, s, v } = hexToHsv(picked);
+        if (s > 0.02 && v > 0.02) setHue(Math.round(h));
+        chooseCustom(picked, direction);
+      },
+      () => {
+        // Escape, or the page left: nothing chosen.
+      },
+    );
+  }
+  const pipetteHandlers = gestures(() => PIPETTE, (_, direction) => pipette(direction));
+
   return (
     <div className="color-choices">
       <div className="color-swatches" role="group" aria-label="Couleur du site">
@@ -297,17 +334,30 @@ export function SiteColorChoice() {
             aria-valuetext={`${hue}°`}
             onChange={(event) => setHue(Number(event.target.value))}
           />
-          <input
-            type="text"
-            className="color-code"
-            aria-label="Code de la couleur personnalisée"
-            placeholder="#rrggbb"
-            maxLength={7}
-            spellCheck={false}
-            value={code}
-            onChange={(event) => typed(event.target.value.trim())}
-            onKeyDown={typedKey}
-          />
+          <div className="color-code-row">
+            <input
+              type="text"
+              className="color-code"
+              aria-label="Code de la couleur personnalisée"
+              placeholder="#rrggbb"
+              maxLength={7}
+              spellCheck={false}
+              value={code}
+              onChange={(event) => typed(event.target.value.trim())}
+              onKeyDown={typedKey}
+            />
+            {eyeDropper() && (
+              <button
+                type="button"
+                className="color-eyedropper"
+                aria-label="Pipette"
+                title={"Pipette : la couleur du pixel du prochain clic sur le site" + GRADIENT_HINT}
+                {...pipetteHandlers}
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m2 22 1-1h3l9-9" /><path d="M3 21v-3l9-9" /><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z" /></svg>
+              </button>
+            )}
+          </div>
           <div className="color-help">
             <p><b>Dégradé</b> : plusieurs couleurs, numérotées dans l'ordre des clics, dans le sens de la flèche ; l'arc-en-ciel aussi :</p>
             <ul>

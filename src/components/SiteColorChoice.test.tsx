@@ -274,4 +274,30 @@ describe("SiteColorChoice", () => {
     fireEvent.keyDown(code, { key: "Enter", shiftKey: true });
     expect(currentSiteColor()).toBe("gradient:horizontal:#12ab9f");
   });
+
+  it("takes the colour of a pixel of the page with the pipette of the browser, where there is one", async () => {
+    const { unmount } = render(<SiteColorChoice />);
+    fireEvent.click(swatch("Couleur personnalisée"));
+    // No pipette in this browser: no button.
+    expect(screen.queryByRole("button", { name: "Pipette" })).toBeNull();
+    unmount();
+
+    const picks = ["#12AB9F", "rgb(255, 0, 0)"];
+    vi.stubGlobal("EyeDropper", class {
+      open() {
+        return Promise.resolve({ sRGBHex: picks.shift()! });
+      }
+    });
+    render(<SiteColorChoice />);
+    fireEvent.click(swatch("Couleur personnalisée"));
+    fireEvent.click(screen.getByRole("button", { name: "Pipette" }));
+    await vi.waitFor(() => expect(currentSiteColor()).toBe("#12ab9f"));
+    expect(screen.getByRole("textbox", { name: "Code de la couleur personnalisée" })).toHaveValue("#12ab9f");
+    expect(screen.getByRole("slider", { name: "Teinte" })).toHaveValue("175");
+    // Its gesture says what the colour becomes, as on the circles: Shift + click begins a gradient with it.
+    fireEvent.click(screen.getByRole("button", { name: "Pipette" }), { shiftKey: true });
+    await vi.waitFor(() => expect(currentSiteColor()).toBe("gradient:horizontal:#ff0000"));
+    vi.unstubAllGlobals();
+    vi.stubGlobal("PointerEvent", TestPointerEvent);
+  });
 });
