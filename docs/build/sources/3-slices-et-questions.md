@@ -276,18 +276,27 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Mini-jeu de football avec un nombre maximal de Pokémon footballeurs variable : 2 contre 2 au Bourg Saint Fines-Herbes, 6 contre 6 au Pokéathlon de la Côte Eau.
 - Vitesse, Attaque et Défense des Pokémon influencent le jeu ; les capacités servent d'actions spéciales.
-- Précisions (questionnaire 129, 27/12) : chaque joueur aligne des Pokémon de son équipe ; un tour se résout quand tous ont choisi, sans limite de temps, et le meneur peut choisir pour un joueur ; le camp vainqueur gagne des PtdR (proposés par le site, validés par le meneur). Fin du match : `Scenario.docx` (Bourg Saint Fines-Herbes, 2 contre 2) donne une règle complète, en attente de confirmation (voir I.7).
+- Précisions (questionnaire 129, 27/12) : chaque joueur aligne des Pokémon de son équipe ; un tour se résout quand tous ont choisi, sans limite de temps, et le meneur peut choisir pour un joueur ; le camp vainqueur gagne des PtdR (proposés par le site, validés par le meneur).
+- Règle retenue (décision de l'utilisateur, 27/12, après simulations, voir I.7) : le « dé de la valeur ». Chaque camp lance un dé qui a autant de faces que sa valeur ; le plus haut gagne ; l'égalité va au camp qui défend (défenseur ou gardien).
+- 2 contre 2 (Bourg Saint Fines-Herbes) : la règle de `Scenario.docx`, avec ce dé à la place des d20 et d50. Un gardien et un joueur de champ (buteur ou défenseur) par camp. Coup d'envoi au joueur de champ le plus rapide. Dribble : d(Vitesse) contre d(Vitesse) du défenseur ; raté, le défenseur prend le ballon. Tir : d(Puissance d'une capacité + Attaque, ou Attaque Spé selon la capacité) contre d(Puissance d'une capacité du gardien + Défense, ou Défense Spé selon la capacité du tireur). Après chaque tir, le ballon passe à l'autre camp. 2 buts gagnent. Pas de passe en 2 contre 2. Perdants : pas de perte de PtdR ; tous les Pokémon gagnent de l'expérience (au plus un niveau par jour) ; des PNJ peuvent prêter leurs Pokémon.
+- 6 contre 6 (Pokéathlon de la Côte Eau) : le jeu à trois lignes. Chaque camp a un gardien et 5 joueurs répartis en Défense, Milieu et Attaque, au moins un par ligne (par exemple 2-2-1). Chaque ligne fait face à la ligne opposée : l'Attaque d'un camp contre la Défense de l'autre, Milieu contre Milieu.
+- 6 contre 6, un tour : le camp qui a le ballon choisit le porteur dans la ligne du ballon et son action, dribble (d(Vitesse) contre d(Vitesse)) ou passe (d(Attaque Spé) contre d(Défense Spé)) ; en même temps, l'autre camp choisit qui intervient dans la ligne d'en face. Réussite : le ballon avance d'une ligne ; depuis l'Attaque, c'est le tir contre le gardien, comme en 2 contre 2. Échec : le vainqueur du duel prend le ballon dans sa ligne.
+- 6 contre 6, remises en jeu et durée : après un but, le camp qui l'a encaissé engage au Milieu ; après un arrêt, le camp du gardien relance depuis sa Défense. 2 mi-temps de 16 tours, puis 5 tirs au but chacun et mort subite en cas d'égalité. Coup d'envoi du match (proposition, comme dans les simulations) : au camp qui a le Pokémon le plus rapide au Milieu.
+- Un seul moteur : le 2 contre 2 est le même jeu avec une seule ligne ; un 4 contre 4 aurait trois lignes d'un joueur.
+- À l'étude : un multiplicateur de type sur le tir et l'arrêt du gardien (simulations du 27/12 dans I.7), en attente de la décision de l'utilisateur.
 
 **Tests**
 
 - Les équipes de 1 contre 1 à 6 contre 6 sont jouables.
 - Un but est compté une seule fois et affiché aux deux camps.
 - Un match rejoué avec la même graine et les mêmes actions donne le même score.
+- Dé de la valeur : un Pokémon deux fois plus rapide gagne environ 3 dribbles sur 4, à tout niveau ; une égalité va au camp qui défend.
+- 6 contre 6 : le match dure 2 × 16 tours ; à égalité, 5 tirs au but chacun puis mort subite ; après un but, le camp qui l'a encaissé engage au Milieu ; après un arrêt, le camp du gardien relance depuis sa Défense.
 
 <a id="s40-football"></a>
 #### S40 — Football au tour par tour simultané
 
-**Suggestion** : terrain en grille vu de dessus. Toutes les 5 secondes, chaque joueur choisit l'action de son Pokémon (se déplacer, passer, tirer, tacler, capacité spéciale une fois par mi-temps), puis tout se résout en même temps. Ce format supporte la latence du réseau et colle au jeu de rôle ; l'ordinateur contrôle les Pokémon sans joueur. **Réponse (24/12/2026)** : on commence en tour par tour, le gameplay pourra évoluer ensuite.
+**Suggestion** : terrain en grille vu de dessus. Toutes les 5 secondes, chaque joueur choisit l'action de son Pokémon (se déplacer, passer, tirer, tacler, capacité spéciale une fois par mi-temps), puis tout se résout en même temps. Ce format supporte la latence du réseau et colle au jeu de rôle ; l'ordinateur contrôle les Pokémon sans joueur. **Réponse (24/12/2026)** : on commence en tour par tour, le gameplay pourra évoluer ensuite. **Mise à jour (27/12/2026)** : la grille et le choix toutes les 5 secondes sont remplacés par le jeu à trois lignes de la slice 16, et un tour se résout quand tous ont choisi (questionnaire 129).
 
 ## Slice 17 — Apparitions massives
 
