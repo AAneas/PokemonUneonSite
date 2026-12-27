@@ -453,6 +453,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Emprunter un Lokhlass mâle de Uneon ralentit la jauge. Il est prêté à Val Sahérienne, au début du désert, suit une route fixe et se rend au Centre Ranger de la fin du désert (Route 6), comme dans `Pokemon_idees.txt` (questionnaire 134, 27/12). Pour aller au Volcan Fer, il faut le quitter : il continue d'avancer sur sa route ; si les joueurs ne sont pas restés trop longtemps dans le volcan, ils le retrouvent plus loin dans la zone. Proposition : il avance au même rythme qu'avec les joueurs ; arrivé au Centre Ranger, il y est rendu.
 - Une jauge pleine n'a pas d'effet automatique : le meneur décide de la conséquence (réponse du 25/12/2026).
 - Précision (questionnaire 133, 27/12) : la soif monte selon la distance parcourue dans la zone.
+- Précision (questionnaire 149, 28/12) : une jauge de soif par personnage.
 
 **Tests**
 
@@ -465,7 +466,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - Rejoindre la Team des Teams est un choix. Il faut faire des missions déguisé pour monter en rang, ce qui fait perdre des PtdR et lance la police aux trousses du joueur (titre Policier pour l'autre camp). Montée en rang : selon le scénario, par des missions précises (questionnaire 133, 27/12).
-- Accès au repaire caché du Casino et emprunt gratuit de Pokémon au Repère φ2 selon le rang : listes « Empruntable Nv 1 », « Nv 2 », « Nv 3 » et « Nv Max » de `a_coder.pdf`, plus Mew de Uneon pour un scénario précis (extraites en données, annexe G). Proposition : le Pokémon est rendu à la fin de la mission.
+- Accès au repaire caché du Casino et emprunt gratuit de Pokémon au Repère φ2 selon le rang : listes « Empruntable Nv 1 », « Nv 2 », « Nv 3 » et « Nv Max » de `a_coder.pdf`, plus Mew de Uneon pour un scénario précis (extraites en données, annexe G). Le Pokémon emprunté est rendu quand le joueur le rend ; autant d'emprunts que souhaité ; le meneur peut demander de rendre chaque Pokémon (réponse déjà donnée, la proposition « rendu à la fin de la mission » est abandonnée).
 - Dès le rang 2 : Métamorph de Uneon vole le Pokémon adverse en le paralysant, comme un symbiote. L'hybride garde un des types du Pokémon parasité, plus le type Poison si ce n'est pas déjà son seul type ; le possesseur du Métamorph le contrôle. Certains hybrides ont déjà une illustration et des types dans le dossier Drive ; ils ne sont pas recherchables dans le Pokédex, mais restent scannables tant qu'ils sont visibles. Le parasitage fait aussi perdre des PtdR.
 
 **Tests**
@@ -508,6 +509,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - Pendant le surf, plonger pour récupérer des trésors, avec des combats contre les Pokémon « Dans l'eau » de la zone. Un Pokémon en Plongée n'est ni ciblable ni scannable. Le titre Surfer réduit le malus du Pokémon qui porte le dresseur (valeurs au §8).
+- Précisions (questionnaire 149, 28/12) : en V1, les trésors de plongée sont d'abord tirés au hasard à chaque plongée, puis trouvés par un mini-jeu sur le principe de la pêche ; en V2, un mini-jeu d'exploration. Une jauge d'air limite le temps sous l'eau (vide : remontée forcée ; durée à fixer par simulation). Le Bateau fantôme réapparaît avec une chance à chaque passage, ou quand le meneur le décide, et il est forcément visible si une horde s'y trouve.
 - Bateau fantôme : depuis le Canal Terre, à la première visite, en s'éloignant du chemin habituel (en descendant du Tropius femelle de Uneon prêté). Il disparaît quand on le quitte et réapparaît parfois. Trésors tirés au hasard parmi la liste de `a_coder.pdf` (Balls, soins, objets tenus, trésors, Leurres des 18 types), avec une rareté à peu près proportionnelle au prix, sauf les étoiles, comètes et leurres, plus rares que leur prix ne l'indique.
 - Épave Enture (détour D2, niveau 60, d'après `Pokemon_idees.txt`, questionnaire 135, 27/12) : aventure avec des pirates qui se révèlent être des fantômes ; boss Mosamort niveau 60 ; en cas de réussite, ils révèlent leur trésor caché, des pépites vendues ×1,5 au musée (comme les fossiles) ; passages réservés selon la taille et les mentions Nageur ou Volant (les petits se faufilent, d'autres volent ou nagent), validés par le meneur.
 
