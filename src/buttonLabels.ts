@@ -16,7 +16,9 @@ const NO_WORD = /^[^\p{L}\p{N}]*$/u;
 function mark(root: ParentNode): void {
   root.querySelectorAll<HTMLElement>("button, a.profile-link").forEach((element) => {
     if (element.matches(KEPT)) return;
-    const name = element.getAttribute("aria-label") || element.getAttribute("title");
+    // The buttons of a table carry its name for screen readers (« Renommer Table de Chen »): written out, the
+    // tooltip says the same without it (« Renommer la table »).
+    const name = (element.matches(".table-action") && element.getAttribute("title")) || element.getAttribute("aria-label") || element.getAttribute("title");
     const text = (element.textContent ?? "").trim();
     if (name && text && NO_WORD.test(text)) {
       if (element.dataset.label !== name) element.dataset.label = name;

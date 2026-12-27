@@ -28,7 +28,7 @@ async function openPokedex() {
 
 /** Opens the menu of the look of the site, unless it is already open. */
 const openLook = () => {
-  const button = screen.getByRole("button", { name: "Choisir la couleur du site" });
+  const button = screen.getByRole("button", { name: "Apparence du site" });
   if (button.getAttribute("aria-expanded") !== "true") fireEvent.click(button);
 };
 const pickColor = (label: string) => {
@@ -184,7 +184,7 @@ describe("App", () => {
 
   it("offers the theme in the menu of colours on the sign-in page, and keeps the theme on the next page", async () => {
     const { container } = render(<App />);
-    await screen.findByRole("button", { name: "Choisir la couleur du site" });
+    await screen.findByRole("button", { name: "Apparence du site" });
     // Outside the menu, no theme switch.
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     pickTheme("sombre");

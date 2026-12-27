@@ -89,10 +89,10 @@ export function ColorPicker({ className }: { className?: string }) {
       <button
         className={className}
         type="button"
-        aria-label="Choisir la couleur du site"
+        aria-label="Apparence du site"
         aria-expanded={open}
         aria-haspopup="true"
-        title="Couleur, thème, taille du texte et volume"
+        title="Apparence du site"
         onClick={() => setOpen((current) => !current)}
       >
         🎨

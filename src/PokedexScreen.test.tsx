@@ -821,7 +821,7 @@ describe("PokedexScreen", () => {
     // The theme belongs to the whole site: it is set on the root element, not on the Pokédex page.
     // Its switch is in the menu of the colours of the site: off on the sun, at the top; on once down on the moon.
     expect(header().queryByRole("switch")).not.toBeInTheDocument();
-    fireEvent.click(header().getByRole("button", { name: "Choisir la couleur du site" }));
+    fireEvent.click(header().getByRole("button", { name: "Apparence du site" }));
     const themeSwitch = header().getByRole("switch", { name: "Thème sombre" });
     expect([...themeSwitch.children].map((child) => child.textContent)).toEqual(["🔅", "🌛"]);
     expect(themeSwitch).toHaveAttribute("aria-checked", "false");
@@ -1329,7 +1329,7 @@ describe("PokedexScreen", () => {
 
   it("offers the colours of the site as small circles without names, and the journal as a newspaper", () => {
     render(<PokedexScreen onBack={vi.fn()} />);
-    fireEvent.click(header().getByRole("button", { name: "Choisir la couleur du site" }));
+    fireEvent.click(header().getByRole("button", { name: "Apparence du site" }));
     const colors = within(header().getByRole("group", { name: "Couleur du site" }));
     const circles = colors.getAllByRole("button").filter((circle) => !circle.classList.contains("color-custom"));
     expect(circles).toHaveLength(17);

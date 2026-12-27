@@ -26,7 +26,7 @@ describe("SiteControls", () => {
 
   it("makes the texts bigger or smaller with a slider, from the menu of the look of the site", () => {
     render(<SiteControls />);
-    fireEvent.click(screen.getByRole("button", { name: "Choisir la couleur du site" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apparence du site" }));
     const size = screen.getByRole("slider", { name: "Taille du texte" });
     expect(size).toHaveValue("100");
     expect(size).toHaveAttribute("min", "80");
@@ -53,7 +53,7 @@ describe("SiteControls", () => {
 
   it("puts the theme on the left of the colours, and the buttons as emoji or names on the row of « Réinitialiser »", () => {
     render(<SiteControls />);
-    fireEvent.click(screen.getByRole("button", { name: "Choisir la couleur du site" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apparence du site" }));
     const menu = document.querySelector(".color-picker-menu")!;
     const [first, second] = Array.from(menu.children);
     expect(first).toBe(screen.getByRole("switch", { name: "Thème sombre" }));
@@ -72,7 +72,7 @@ describe("SiteControls", () => {
 
   it("sets the volume of the sounds, down to none", () => {
     render(<SiteControls />);
-    fireEvent.click(screen.getByRole("button", { name: "Choisir la couleur du site" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apparence du site" }));
     const volume = screen.getByRole("slider", { name: "Volume des sons" });
     expect(volume).toHaveValue("100");
     expect(volume).toHaveAttribute("aria-valuetext", "100 %");
@@ -88,7 +88,7 @@ describe("SiteControls", () => {
 
   it("puts the look and the sound back as the site first shows them", () => {
     render(<SiteControls />);
-    fireEvent.click(screen.getByRole("button", { name: "Choisir la couleur du site" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apparence du site" }));
     const reset = screen.getByRole("button", { name: "Réinitialiser" });
     // Nothing was changed yet.
     expect(reset).toBeDisabled();
