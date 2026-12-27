@@ -30,7 +30,7 @@ describe("the buttons in emoji or written with their name", () => {
     expect(document.documentElement.dataset.buttonLabels).toBeUndefined();
 
     fireEvent.click(toggle);
-    expect(screen.getByRole("button", { name: "Boutons en libellés" })).toHaveTextContent(/^A$/);
+    expect(screen.getByRole("button", { name: "Boutons en libellés" })).toHaveTextContent(/^Intitulés des boutons$/);
     expect(currentUserSettings().buttonLabels).toBe("label");
     expect(document.documentElement.dataset.buttonLabels).toBe("label");
     await waitFor(() => expect(screen.getByRole("button", { name: "Déconnexion" })).toHaveAttribute("data-label", "Déconnexion"));

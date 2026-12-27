@@ -143,7 +143,7 @@ export function ColorPicker({ className }: { className?: string }) {
                 title={labels ? "Boutons écrits en toutes lettres : cliquer pour les emoji" : "Boutons en emoji : cliquer pour les écrire en toutes lettres"}
                 onClick={() => setButtonLabels(labels ? "emoji" : "label")}
               >
-                {labels ? "A" : "🔧"}
+                {labels ? "Intitulés des boutons" : "🔧"}
               </button>
               <button
                 type="button"

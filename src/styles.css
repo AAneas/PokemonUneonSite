@@ -845,7 +845,9 @@ html[data-button-labels="label"] [data-label]::after { content: attr(data-label)
 .display-setting > span:first-child { flex: 1; white-space: nowrap; }
 .display-setting output { min-width: 4.2ch; text-align: right; font-variant-numeric: tabular-nums; }
 .display-setting input[type="range"] { flex: 1; min-width: 70px; width: 90px; margin: 0; padding: 0; }
-.display-settings-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.display-settings-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+/* Written out, the buttons keep their words on one line: the row wraps rather than them. */
+html[data-button-labels="label"] .display-settings-actions [data-label]::after, .display-settings-actions .button-labels-toggle { white-space: nowrap; }
 .display-settings .link-button { margin: 0 0 0 auto; }
 /* The buttons as emoji or names, and the colour at random: quiet buttons of the site, pushed in only while clicked. */
 .display-settings-actions .button-labels-toggle, .display-settings-actions .random-look { min-width: 36px; margin: 0; padding: 4px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); color: var(--heading); font-weight: 800; line-height: 1.2; }
