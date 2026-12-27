@@ -372,6 +372,7 @@ Les applications peuvent être implémentées comme composants indépendants dan
 
 - Un Smartphone par personnage (collectif par groupe dans le tableur, individuel dans le site), utilisable à tout moment, en combat ou non. En combat, une icône l'ouvre directement sur les Pokémon de la section, en commençant par le Pokémon du joueur et son adversaire.
 - Apparences au choix : v1 et v2 du dossier Objets, et les trois modèles Drive cités dans `a_coder.pdf`.
+- Scanner (précision du questionnaire 138, 27/12) : le scan indique aussi si le Pokémon est plutôt fort ou plutôt faible par rapport à l'équipe, sur plusieurs degrés. Sur la fiche d'un Pokémon, un bouton en forme de carte ouvre la carte de la région : zones où il ne se trouve pas grisées, zones où il se trouve colorées avec son emoji ou son illustration selon le mode spoiler.
 - Scanner : un Pokémon est scannable s'il est visible (en combat : hors Plongée, Vol ou Tunnel ; hors combat : Pokémon visibles, et plus tard suiveurs). Toucher le champ de recherche affiche le terrain derrière le téléphone comme un appareil photo ; passer le téléphone sur un Pokémon affiche sa fiche.
 - Contacts : emoji (lien vers l'illustration), nom (lien vers la fiche) et courte description des personnages dont le contact a été obtenu ; par défaut au moins tous les joueurs du groupe, sans le personnage lui-même ; recherche par nom et par critères.
 - Centre Ranger / PC / Pension : ID, surnom, dresseur, niveau, espèce, illustration (ou emoji si trop lourd), sexe ; groupe d'œufs caché.
