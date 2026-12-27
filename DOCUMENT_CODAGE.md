@@ -1503,13 +1503,15 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Traverser un train en mouvement par l'intérieur et par le toit pour rattraper un sbire qui s'enfuit (précision de l'utilisateur, 27/12 : ce sont les joueurs qui poursuivent le sbire ; les Pokémon sauvages courent à côté du train, ils ne poursuivent personne).
 - Les joueurs peuvent chevaucher leurs Pokémon chevauchables pour aller plus vite : une liste à établir, où les Pokémon volants qui portent sans difficulté figurent d'office. Ils peuvent aussi capsticker un Pokémon sauvage qui court à côté du train pour le chevaucher.
 - Le sbire peut lui aussi chevaucher ses Pokémon, et en envoyer pour dresser des obstacles ; les joueurs utilisent leurs Pokémon ou des Pokémon capstickés pour briser ou franchir ces obstacles.
+- Précisions (questionnaire 150, 28/12) : tous les joueurs sont ensemble dans la même scène, et le premier qui touche le sbire réussit pour tous. Rattrapé, le sbire est affronté en combat de dresseur. S'il n'est pas rattrapé à temps, il s'échappe et le scénario continue autrement.
 
 **Tests**
 
 - Tomber du toit ramène au début du wagon.
 - Un Pokémon sauvage capstické à côté du train peut être chevauché.
 - Un obstacle envoyé par le sbire bloque la progression jusqu'à ce qu'un Pokémon le brise ou le fasse franchir.
-- Rattraper le sbire termine la scène avec succès.
+- Rattraper le sbire lance un combat de dresseur contre lui.
+- Si personne ne le rattrape, il s'échappe.
 
 ## Slice 25 — Chaleur du désert
 
@@ -2553,6 +2555,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Course-poursuite en train (questionnaire 150, 28/12) | Tous ensemble dans la même scène ; le premier qui touche le sbire réussit pour tous ; combat de dresseur contre le sbire ensuite ; s'il n'est pas rattrapé, il s'échappe. | Validé |
 | Désert, plongée, Bateau fantôme (questionnaire 149, 28/12) | Soif : une jauge par personnage. Plongée : V1 tirage par plongée, puis mini-jeu comme la pêche ; V2 mini-jeu d'exploration ; jauge d'air. Bateau fantôme : chance à chaque passage, ou décision du meneur ; forcément visible si une horde s'y trouve. Slice 26 corrigée : la proposition « Pokémon emprunté rendu à la fin de la mission » remplacée par la réponse déjà donnée (rendu quand le joueur le rend, emprunts à volonté, le meneur peut le réclamer). | Validé |
 | Troc et vol (questionnaire 148, 28/12) | Troc : un échange par Baie Nanab, le joueur arrête ; le Pokémon reste tant qu'un joueur est dans la zone (troc relancé, combat, capture ou Capstick possibles). Vol : un « Volant » par personnage, sauf accord du meneur pour le groupe ; une partie du mini-jeu par joueur, les autres regardent (aide en V2 peut-être). | Validé |
 | Décisions du 27/12 tard, transmises par Code (codées, non commitées) | 0014 collée par l'utilisateur. Pas de captures d'écran pour prouver le travail, seulement pour des propositions visuelles. Sac de la ligne du personnage : texte ↔ emojis instantané au redimensionnement. Modification des capacités : logo rond (Home) du type avant le nom, infobulle avec le reste. Compacte très étroite : sous l'illustration tout ce qui peut y aller ; plus de cases de capacité vides quand il en manque plus de deux. Badges de la fiche : un clic les montre en grand. Fenêtre des CT : hauteur réglable par son bord haut. 🌟 en modification : aperçu chromatique pour cet utilisateur seulement jusqu'à l'enregistrement. Filtres Puissance/Précision : tout tiret = capacités écrites « — ». « Faire tenir… » devient 🎀 en mode emoji. Clé USB confirmée : type principal de Silvallié robot, pas de transformation de Silvallié primordial. | Validé |
