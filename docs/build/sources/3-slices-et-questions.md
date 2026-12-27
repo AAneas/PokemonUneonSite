@@ -533,12 +533,14 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - Allumer le feu de la lanterne pour qu'elle décolle sans exploser, la diriger par un fil comme un cerf-volant pour éviter les Pokémon volants visibles de la zone ; la partie est gagnée à une certaine hauteur.
+- Toutes les phases de `Pokemon_idees.txt` (questionnaire 136, 27/12) : après la montée, on attrape une lanterne au lasso, en lançant la ficelle autour d'un objet qui bouge (comme le palet du jeu Klask) ; la lanterne attrapée devient un cerf-volant offert à un enfant, contre des PtdR.
 
 **Tests**
 
 - Une flamme au-dessus du seuil fait exploser la lanterne.
 - Une collision avec un Pokémon volant fait perdre de la hauteur.
-- Atteindre la hauteur cible termine la partie avec succès.
+- Atteindre la hauteur cible lance la phase du lasso.
+- Une lanterne attrapée au lasso donne un cerf-volant et des PtdR.
 
 <a id="s46-lanternes"></a>
 #### S46 — Idées pour enrichir les lanternes
@@ -558,9 +560,13 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 **Travail**
 
-- Des indices écrits en Zarbi demandent de faire méga-évoluer un Xatu dans un temple du Désert aux ions, ce qui débloque l'évolution de Zarbi. Après le jeu, Hoopa et son Vase Scellé s'y trouvent : l'affronter et tenter de le capturer relance les apparitions massives.
+- Des indices écrits en Zarbi demandent de faire méga-évoluer un Xatu de Uneon dans un temple du Désert aux ions (seule condition pour l'instant, d'autres pourront s'ajouter plus tard, questionnaire 136), ce qui débloque l'évolution de Zarbi. Après le jeu, Hoopa et son Vase Scellé s'y trouvent : l'affronter et tenter de le capturer relance les apparitions massives.
 - Monde Distorsion : plateformes volantes, parfois retournées à 90° ; les évolutions de Zarbi et les Pokémon capturés ou capstickés aident à le traverser (nager, voler, briser des obstacles).
 - Combat final contre Giratina-Éthernatos : Arceus prend sa forme divine. Le protagoniste mène et coordonne le combat en rassemblant 18 Pokémon des 18 types pour renforcer les attaques d'Arceus (ses plaques) ; les personnes présentes peuvent prêter leurs Pokémon. Il faut combattre des Ultra-Chimères en progressant.
+- Table de rencontres « Monde Distorsion » (niveau 90, questionnaire 136, 27/12) : les 37 Pokémon « distordus » de `Pokemon_idees.txt` (Créhelf, Créfollet, Créfadet, Giratina affaibli, Cresselia, Ultra-Chimères, Paradoxes), importée comme les autres et modifiable par le meneur.
+- Étapes du combat final, d'après `Pokemon_idees.txt` (questionnaire 136) ; chacune est une scène avec ses drapeaux : montée des Colonnes Lances avec des combats contre les antagonistes et des alliés, plus ou moins nombreux selon l'amitié avec les PNJ, jugée par le meneur ; joueurs séparés dans le Monde Distorsion, qui doivent se réunir ; combats contre Hoopa, Celebi, Kyogre, Groudon, Palkia et Dialga, puis Giratina-Éthernatos (moteur commun) ; Loupblanc capture Arceus, choix entre Xerneas (forme mortelle) et Yveltal (retour à la forme vitale pour soigner les alliés) ; combat « raid » contre Arceus : à chaque tour, Arceus perd un pourcentage fixe de ses PV max par allié présent (le site propose, par exemple 2 %, le meneur valide ; chiffre à simuler), seul si les rivaux sont fâchés, à plusieurs sinon ; épilogue et crédits.
+- Récompenses d'après-jeu (questionnaire 136) : Orbes Perlé et Adamant et Plaque Légende aux Colonnes Lances, Orbe Platiné au Monde Distorsion, avec leurs effets des jeux (renforcer Dialga, Palkia et Giratina et changer leur forme ; changer le type d'Arceus).
+- Combat des Légendes (questionnaire 136) : le Maître de la Ligue de Uneon (Athéna) contre un Maître étranger (Cynthia ou Dianthéa) dont le Pokémon est Gigamaxé par Éthernatos ; Loupblanc sort d'un anneau de Hoopa pour capturer Éthernatos. Scène regardée : le site la rejoue en mode Auto avec le moteur de combat, sans action des joueurs ; plus tard, une vidéo YouTube pourra servir de cinématique.
 - Après la victoire, Arceus reprend sa forme normale, ramène tout le monde dans le monde réel (sauf les Ultra-Chimères et les Pokémon Paradoxes) et ferme l'accès au Monde Distorsion.
 
 **Tests**
@@ -568,6 +574,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Zarbi n'évolue pas tant que le drapeau « Xatu méga-évolué au temple » n'est pas posé.
 - Chaque type apporté renforce l'attaque correspondante d'Arceus.
 - Après le combat, Ultra-Chimères et Paradoxes restent dans le Monde Distorsion.
+- Pendant le raid, Arceus perd à chaque tour le pourcentage validé multiplié par le nombre d'alliés présents.
 
 ## Slice 32 — Forêt Donjon Mystère (Marais Veur)
 
@@ -575,6 +582,8 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Tant que le groupe n'a pas atteint la Cité Les Viseurs, le Marais Veur se joue à la façon de Pokémon Donjon Mystère : seul le Pokémon de plus haut niveau de l'équipe est joué par le joueur.
 - Ensuite le gameplay redevient classique ; le donjon ne revient que si l'on utilise du Miel ou Doux Parfum dans le Marais Veur.
+- « Bois Perdus » (questionnaire 136) : pas en V1 ; en V2, certains étages ont plusieurs sorties, la mauvaise ramène à l'étage précédent, des indices montrent le bon chemin.
+- Nectar Plumeline (objet du Marais Veur, questionnaire 136) : un seul nectar ; donné à Plumeline de Uneon, il l'échange contre la forme officielle de Plumeline choisie par le joueur (Flamenco, Pom-Pom, Hula, Buyō), et inversement.
 
 **Tests**
 
@@ -593,6 +602,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Gameplay qui mélange RPG Maker, Détective Pikachu, Zero Escape et Phoenix Wright : Ace Attorney. Les joueurs cherchent des indices pour découvrir comment un vol a eu lieu, en tenant compte des capacités des Pokémon des suspects, de leurs alibis et motifs, des témoignages et des rapports de police.
 - L'enquête mène à un décor de cinéma sur fond vert : le combat est enregistré, des événements surviennent entre les tours, puis le film est projeté avec un décor à la place du fond vert et des effets.
 - Films suivants sur d'autres thèmes, dont les Mechas : versions robots de Pokémon classiques (dossier `a_confirmer\mecha` et Drive), avec +10 à chaque statistique de base et le type Acier en plus.
+- Où trouver les Mechas (questionnaire 136, 27/12) : dans les films et, en rencontre décidée par le meneur, amenés par une Team ennemie (Mecha-Dialga, Mecha-Palkia, Mecha-Arceus). Les Légendaires robotisés sont moins forts que les vrais : proposition, statistiques de base du Légendaire ×0,9 au lieu de +10, chiffre à simuler. La robotisation reste réservée à Pikachu fantôme et Type:0.
 
 **Tests**
 

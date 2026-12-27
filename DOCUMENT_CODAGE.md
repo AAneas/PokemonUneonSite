@@ -1597,12 +1597,14 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - Allumer le feu de la lanterne pour qu'elle décolle sans exploser, la diriger par un fil comme un cerf-volant pour éviter les Pokémon volants visibles de la zone ; la partie est gagnée à une certaine hauteur.
+- Toutes les phases de `Pokemon_idees.txt` (questionnaire 136, 27/12) : après la montée, on attrape une lanterne au lasso, en lançant la ficelle autour d'un objet qui bouge (comme le palet du jeu Klask) ; la lanterne attrapée devient un cerf-volant offert à un enfant, contre des PtdR.
 
 **Tests**
 
 - Une flamme au-dessus du seuil fait exploser la lanterne.
 - Une collision avec un Pokémon volant fait perdre de la hauteur.
-- Atteindre la hauteur cible termine la partie avec succès.
+- Atteindre la hauteur cible lance la phase du lasso.
+- Une lanterne attrapée au lasso donne un cerf-volant et des PtdR.
 
 <a id="s46-lanternes"></a>
 #### S46 — Idées pour enrichir les lanternes
@@ -1622,9 +1624,13 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 **Travail**
 
-- Des indices écrits en Zarbi demandent de faire méga-évoluer un Xatu dans un temple du Désert aux ions, ce qui débloque l'évolution de Zarbi. Après le jeu, Hoopa et son Vase Scellé s'y trouvent : l'affronter et tenter de le capturer relance les apparitions massives.
+- Des indices écrits en Zarbi demandent de faire méga-évoluer un Xatu de Uneon dans un temple du Désert aux ions (seule condition pour l'instant, d'autres pourront s'ajouter plus tard, questionnaire 136), ce qui débloque l'évolution de Zarbi. Après le jeu, Hoopa et son Vase Scellé s'y trouvent : l'affronter et tenter de le capturer relance les apparitions massives.
 - Monde Distorsion : plateformes volantes, parfois retournées à 90° ; les évolutions de Zarbi et les Pokémon capturés ou capstickés aident à le traverser (nager, voler, briser des obstacles).
 - Combat final contre Giratina-Éthernatos : Arceus prend sa forme divine. Le protagoniste mène et coordonne le combat en rassemblant 18 Pokémon des 18 types pour renforcer les attaques d'Arceus (ses plaques) ; les personnes présentes peuvent prêter leurs Pokémon. Il faut combattre des Ultra-Chimères en progressant.
+- Table de rencontres « Monde Distorsion » (niveau 90, questionnaire 136, 27/12) : les 37 Pokémon « distordus » de `Pokemon_idees.txt` (Créhelf, Créfollet, Créfadet, Giratina affaibli, Cresselia, Ultra-Chimères, Paradoxes), importée comme les autres et modifiable par le meneur.
+- Étapes du combat final, d'après `Pokemon_idees.txt` (questionnaire 136) ; chacune est une scène avec ses drapeaux : montée des Colonnes Lances avec des combats contre les antagonistes et des alliés, plus ou moins nombreux selon l'amitié avec les PNJ, jugée par le meneur ; joueurs séparés dans le Monde Distorsion, qui doivent se réunir ; combats contre Hoopa, Celebi, Kyogre, Groudon, Palkia et Dialga, puis Giratina-Éthernatos (moteur commun) ; Loupblanc capture Arceus, choix entre Xerneas (forme mortelle) et Yveltal (retour à la forme vitale pour soigner les alliés) ; combat « raid » contre Arceus : à chaque tour, Arceus perd un pourcentage fixe de ses PV max par allié présent (le site propose, par exemple 2 %, le meneur valide ; chiffre à simuler), seul si les rivaux sont fâchés, à plusieurs sinon ; épilogue et crédits.
+- Récompenses d'après-jeu (questionnaire 136) : Orbes Perlé et Adamant et Plaque Légende aux Colonnes Lances, Orbe Platiné au Monde Distorsion, avec leurs effets des jeux (renforcer Dialga, Palkia et Giratina et changer leur forme ; changer le type d'Arceus).
+- Combat des Légendes (questionnaire 136) : le Maître de la Ligue de Uneon (Athéna) contre un Maître étranger (Cynthia ou Dianthéa) dont le Pokémon est Gigamaxé par Éthernatos ; Loupblanc sort d'un anneau de Hoopa pour capturer Éthernatos. Scène regardée : le site la rejoue en mode Auto avec le moteur de combat, sans action des joueurs ; plus tard, une vidéo YouTube pourra servir de cinématique.
 - Après la victoire, Arceus reprend sa forme normale, ramène tout le monde dans le monde réel (sauf les Ultra-Chimères et les Pokémon Paradoxes) et ferme l'accès au Monde Distorsion.
 
 **Tests**
@@ -1632,6 +1638,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Zarbi n'évolue pas tant que le drapeau « Xatu méga-évolué au temple » n'est pas posé.
 - Chaque type apporté renforce l'attaque correspondante d'Arceus.
 - Après le combat, Ultra-Chimères et Paradoxes restent dans le Monde Distorsion.
+- Pendant le raid, Arceus perd à chaque tour le pourcentage validé multiplié par le nombre d'alliés présents.
 
 ## Slice 32 — Forêt Donjon Mystère (Marais Veur)
 
@@ -1639,6 +1646,8 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Tant que le groupe n'a pas atteint la Cité Les Viseurs, le Marais Veur se joue à la façon de Pokémon Donjon Mystère : seul le Pokémon de plus haut niveau de l'équipe est joué par le joueur.
 - Ensuite le gameplay redevient classique ; le donjon ne revient que si l'on utilise du Miel ou Doux Parfum dans le Marais Veur.
+- « Bois Perdus » (questionnaire 136) : pas en V1 ; en V2, certains étages ont plusieurs sorties, la mauvaise ramène à l'étage précédent, des indices montrent le bon chemin.
+- Nectar Plumeline (objet du Marais Veur, questionnaire 136) : un seul nectar ; donné à Plumeline de Uneon, il l'échange contre la forme officielle de Plumeline choisie par le joueur (Flamenco, Pom-Pom, Hula, Buyō), et inversement.
 
 **Tests**
 
@@ -1657,6 +1666,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Gameplay qui mélange RPG Maker, Détective Pikachu, Zero Escape et Phoenix Wright : Ace Attorney. Les joueurs cherchent des indices pour découvrir comment un vol a eu lieu, en tenant compte des capacités des Pokémon des suspects, de leurs alibis et motifs, des témoignages et des rapports de police.
 - L'enquête mène à un décor de cinéma sur fond vert : le combat est enregistré, des événements surviennent entre les tours, puis le film est projeté avec un décor à la place du fond vert et des effets.
 - Films suivants sur d'autres thèmes, dont les Mechas : versions robots de Pokémon classiques (dossier `a_confirmer\mecha` et Drive), avec +10 à chaque statistique de base et le type Acier en plus.
+- Où trouver les Mechas (questionnaire 136, 27/12) : dans les films et, en rencontre décidée par le meneur, amenés par une Team ennemie (Mecha-Dialga, Mecha-Palkia, Mecha-Arceus). Les Légendaires robotisés sont moins forts que les vrais : proposition, statistiques de base du Légendaire ×0,9 au lieu de +10, chiffre à simuler. La robotisation reste réservée à Pikachu fantôme et Type:0.
 
 **Tests**
 
@@ -2529,6 +2539,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Lanternes, combat final, Marais Veur, Mechas (questionnaire 136, 27/12) | Lanternes : toutes les phases (montée, lasso autour d'un objet mobile, cerf-volant offert contre des PtdR). Temple des Zarbi : Méga-Xatu de Uneon seul pour l'instant. Table « Monde Distorsion » propre. Combat final : toutes les étapes de `Pokemon_idees.txt` ; raid = perte fixe de PV max par allié et par tour, proposée par le site, validée par le meneur. Orbes Perlé, Adamant, Platiné et Plaque Légende en après-jeu. Combat des Légendes : scène regardée (mode Auto), Pokémon étranger Gigamaxé par Éthernatos ; vidéo YouTube plus tard. Bois Perdus : V2. Nectar Plumeline unique : échange Plumeline de Uneon contre la forme officielle choisie. Mechas : films et Team ennemie ; Légendaires robotisés moins forts que les vrais. |
 | Hameau de lait, Épave, porteur (questionnaire 135, 27/12) | Hameau sur une terre nouvelle (la Côte Eau reste à part). Les 8 lieux comptent comme des zones (investis pareil, comptés pour Jirachi). Effets de toutes les zones sauf la Prison (note au meneur), avec les propositions validées et corrigées : Ferme = œuf d'un Pokémon sauvage accessible au Hameau ; Cabanes à oiseaux = parcours aérien ; École = leçons, quiz et attaques du titre Écolier ; Sources thermales = couveuse et bain revigorant ; Cimetière = vaut le Cimetière Rance pour les évolutions, variante Tower Defense à voir ; Temple = purification et bénédiction. CT du magasin selon les zones construites. Parc Safari : Safari Balls, appâts et autres objets à simuler, bonus du Capstick. Épave Enture : tout d'après la source (boss Mosamort, pépites ×1,5 au musée, passages selon la taille). Porteur : ×0,75, ×0,9 avec Surfer ou Dresseur Aérien, à simuler. Pas d'amitié des Pokémon en V1 dans tout le jeu (le meneur juge). |
 | Contradictions des sources (questionnaire 134, 27/12) | Capacités en plusieurs coups : probabilités des jeux (2 coups 35 %, 3 coups 35 %, 4 coups 15 %, 5 coups 15 %). Méga-évolution : le Bracelet suffit. Lokhlass du désert : prêté à Val Sahérienne, rendu au Centre Ranger de la Route 6 ; au Volcan Fer, les joueurs le quittent, il continue sa route et on le retrouve dans la zone si l'on n'a pas trop tardé. Abo au Nv22 : type de la dernière attaque du combat (Glace ou Eau → noble, Poison ou Feu → aventurier), sinon tirage. Osselait : mis K.O. au Cimetière Rance, il peut évoluer en Ossatué, ce qui le relève avec la moitié de ses PV max. Miel ou Doux Parfum : questionnaire 53 gardé. Un seul « Combat des Légendes ». Tour de combat : récompense par étage et par série pour l'instant, simulations à faire. Pokémon suiveur : plus tard. |
 | Braquage, désert, Team des Teams (questionnaire 133, 27/12) | Braquage : PtdR proposés par le site selon le résultat, validés par le meneur. Soif au désert : monte selon la distance parcourue dans la zone. Team des Teams : rangs gagnés par des missions précises du scénario. Train, précision de l'utilisateur : les joueurs poursuivent un sbire qui s'enfuit dans le train ; les Pokémon sauvages courent à côté, ils ne poursuivent personne. On chevauche ses Pokémon chevauchables (liste à établir, les volants qui portent sans difficulté y figurent d'office) ou un Pokémon sauvage capstické à côté du train. Le sbire chevauche aussi ses Pokémon et en envoie pour faire obstacle ; les joueurs brisent ou franchissent les obstacles avec leurs Pokémon ou des capstickés. |
