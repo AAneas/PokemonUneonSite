@@ -693,7 +693,7 @@ Firebase avec Auth/Firestore/Storage offre une intégration simple, mais rend mo
 <!--docx after="Q : Voulez-vous autoriser plusieurs sauvegardes concurrentes"-->
 **Explication (24/12/2026)** : une « sauvegarde concurrente » serait une deuxième version de la même partie qui avance en parallèle (par exemple, rejouer un combat d'une autre façon sans perdre la première). Ma proposition : **une seule sauvegarde vivante par table**, enregistrée en continu et synchronisée en temps réel ; le meneur peut créer des **points de restauration** (avant un combat de champion, en fin de séance) et revenir à l'un d'eux, ce qui remplace la sauvegarde vivante après confirmation. Un joueur qui veut une autre aventure rejoint ou crée une **autre table**, puisque plusieurs tables simultanées sont autorisées, chacune avec sa propre sauvegarde. Les éléments du monde partagé (arbres à baies, Centre Ranger) ne sont pas concernés par la restauration. **Choix retenu : Supabase (PostgreSQL), relationnel.**
 
-**Mise à jour (questionnaire complet du 24/12/2026)** : un même personnage peut jouer à plusieurs tables, avec la même équipe, le même sac et les mêmes PtdR. La sauvegarde est donc séparée en deux : les données du **compte** (personnage, équipe, sac, PtdR) et celles de la **table** (position, heure, Hameau, apparitions massives, journal, points de restauration). Un retour à un point de restauration ne touche que les données de la table. Un meneur ne peut annuler ou modifier que les actions faites à sa propre table. Voir les [décisions du questionnaire complet](#questionnaire-complet).
+**Mise à jour (questionnaire complet du 24/12/2026)** : un même personnage peut jouer à plusieurs tables, avec la même équipe, le même sac et les mêmes PtdR. La sauvegarde est donc séparée en deux : les données du **compte** (personnage, équipe, sac, PtdR) et celles de la **table** (position, heure, Hameau, apparitions massives, journal, points de restauration). Un retour à un point de restauration remet les données de la table et les personnages qui y jouaient (fiche, équipe, PC, PtdR ; un personnage supprimé revient si son joueur est encore membre de la table) : demande de l'utilisateur à « Code », 27/12/2026, qui remplace « ne touche que les données de la table ». Un meneur ne peut annuler ou modifier que les actions faites à sa propre table ; un retour fait exception, puisqu'il change aussi un personnage commun dans ses autres tables (conséquence rappelée à l'utilisateur, voir I.7). Voir les [décisions du questionnaire complet](#questionnaire-complet).
 <!--/docx-->
 
 <a id="s2-donnees"></a>
@@ -969,19 +969,19 @@ Questionnaire posé après les 15 questions précédentes, en s'inspirant d'autr
 |---|---|
 | Fiche de personnage | Imprimable (PDF par le navigateur). |
 | Sauvegarde de la table | Fichier téléchargeable par le meneur. |
-| Export vers le tableur | Fichier `.xlsx` à télécharger, organisé comme le tableur actuel (pas d'écriture directe dans Google Sheets, qui demanderait l'API Google). Le bouton est caché : il n'apparaît qu'à un meneur qui a tapé le Konami code (↑ ↑ ↓ ↓ ← → ← → B A). Le serveur vérifie quand même que la personne est meneur. |
+| Export vers le tableur | Fichier `.xlsx` à télécharger, organisé comme le tableur actuel (pas d'écriture directe dans Google Sheets, qui demanderait l'API Google). Option « Exporter mes tables » dans le cadre « Exporter mes données » de « Mon compte » : on coche la ou les tables à exporter ; l'option n'apparaît pas sans table où l'on est meneur (demande de l'utilisateur à « Code », 27/12/2026, qui remplace le Konami code). Le serveur vérifie quand même que la personne est meneur de chaque table. |
 
 ## Conséquences sur le reste du document
 
-- **Modèle de sauvegarde** ([S1](#s1-architecture)) : les données sont séparées entre le compte (personnage, équipe, sac, PtdR) et la table (position, heure, Hameau, apparitions massives, journal, points de restauration). Une restauration ne touche que les données de la table.
+- **Modèle de sauvegarde** ([S1](#s1-architecture)) : les données sont séparées entre le compte (personnage, équipe, sac, PtdR) et la table (position, heure, Hameau, apparitions massives, journal, points de restauration). Une restauration remet aussi les personnages qui jouaient à la table (fiche, équipe, PC, PtdR), depuis le 27/12/2026.
 - **Tirages** ([S17](#s17-tirages)) : le journal de partie affiche les résultats, jamais les valeurs des dés.
 - **Comptes** (§13) : pas d'e-mail ; les phobies, données sensibles surtout pour des mineurs, ne sont visibles que du joueur et, sous forme de récapitulatif par table, de son meneur.
 
 **Tests ajoutés**
 
-- Un meneur de la table B ne peut ni annuler ni modifier une action faite à la table A, même sur un personnage commun.
+- Un meneur de la table B ne peut ni annuler ni modifier une action faite à la table A, même sur un personnage commun (sauf par un retour à un point de restauration de sa table, depuis le 27/12/2026).
 - Un Pokémon au-dessus du niveau conseillé de la table B ne gagne pas de niveau à cette table.
-- Le bouton d'export vers le tableur reste absent pour un joueur qui tape le Konami code, et l'appel direct au serveur est refusé.
+- L'option « Exporter mes tables » n'apparaît pas pour un compte qui ne mène aucune table, et l'appel direct au serveur est refusé.
 - Avec les badges des deux champions de la 1re arène et d'un champion de la 2e, le site recommande l'obéissance jusqu'au niveau 33.
 - Aucune réponse du serveur ne contient la valeur d'un dé.
 <!--/docx-->
