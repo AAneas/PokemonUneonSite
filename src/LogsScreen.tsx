@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { clearLogs, closeLogs, formatLogs, logUserName, useLogs, type LogKind } from "./logger";
+import { clearLogs, closeLogs, formatLogs, logUserName, useLogs, type LogEntry, type LogKind } from "./logger";
+import { addDraftAttachment, useDraftAccount } from "./suggestions/draft";
+import { journalExtract } from "./suggestions/journal";
+import { openSuggestions } from "./suggestionsDialog";
 
 const KIND_LABELS: Record<LogKind, string> = { action: "Action", erreur: "Erreur", info: "Info" };
 
@@ -15,6 +18,20 @@ export default function LogsScreen() {
   const [message, setMessage] = useState("");
   const errorCount = entries.filter((entry) => entry.kind === "erreur").length;
   const shown = (errorsOnly ? entries.filter((entry) => entry.kind === "erreur") : entries).slice().reverse();
+  // Signed in, an error of the account (or from before any sign-in) goes into the « Boîte à propositions » with the
+  // entries before it (questionnaire 130).
+  const account = useDraftAccount();
+  const proposable = (entry: LogEntry) => Boolean(account) && entry.kind === "erreur" && (entry.userId ? entry.userId === account : !entry.user);
+
+  function propose(entry: LogEntry) {
+    const error = addDraftAttachment(journalExtract(entries, entries.indexOf(entry)));
+    if (error) {
+      setMessage(error);
+      return;
+    }
+    closeLogs();
+    openSuggestions();
+  }
 
   async function copy() {
     try {
@@ -59,6 +76,16 @@ export default function LogsScreen() {
               <b>{KIND_LABELS[entry.kind] ?? entry.kind}</b>
               <span className="log-user" title="Qui était connecté">{logUserName(entry) ?? "Non connecté"}</span>
               <span className="log-message">{entry.message}</span>
+              {proposable(entry) && (
+                <button
+                  type="button"
+                  className="secondary log-propose"
+                  title="Joindre cette erreur et les entrées qui la précèdent à une proposition"
+                  onClick={() => propose(entry)}
+                >
+                  <span aria-hidden="true">📥 </span>Proposer
+                </button>
+              )}
               {entry.details && <pre>{entry.details}</pre>}
             </li>
           ))}

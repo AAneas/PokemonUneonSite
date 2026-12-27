@@ -17,14 +17,15 @@ import { charactersEmoji, DEFAULT_SCENARIO, SCENARIOS } from "./domain/character
 import { forgetLogUser, log, setLogUser, useLogsOpen, withLogging } from "./logger";
 import LogsScreen from "./LogsScreen";
 import { startSpeciesChanges } from "./speciesChanges";
-import { closeSuggestions, setSpeciesEditor, setSpeciesProposer, setSuggestionProposer, useSuggestionsOpen } from "./suggestionsDialog";
+import { setSpeciesEditor, setSpeciesProposer, setSuggestionProposer } from "./suggestionsDialog";
+// The "Boîte à propositions" opens over whatever page is shown.
+import SuggestionsLayer from "./suggestions/SuggestionsLayer";
 import type { AppUser, Character, MasterlessTable, PasswordResetRequest, PseudonymeLookup, Scenario, Table, TableMembership } from "./types";
 import { TableEventToasts, useTableEvents } from "./tableEvents";
 import { endUserSession, startUserSession } from "./userData";
 
 const PokedexScreen = lazy(() => import("./PokedexScreen"));
 const CombatScreen = lazy(() => import("./CombatScreen"));
-const SuggestionsScreen = lazy(() => import("./SuggestionsScreen"));
 const CharactersScreen = lazy(() => import("./characters/CharactersScreen"));
 const RestorePointsDialog = lazy(() => import("./RestorePoints"));
 
@@ -338,8 +339,6 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
   // The table whose character is to choose (on joining it, or from its card), if any.
   const [chooserFor, setChooserFor] = useState<string | null>(null);
   const [characterBusy, setCharacterBusy] = useState(false);
-  // The "Boîte à propositions" opens over whatever page is shown.
-  const suggestionsOpen = useSuggestionsOpen();
   // The journal of the tables, read again every few seconds: what the others do is announced on every page.
   const journal = useTableEvents(adapter, user.id, tables,
     (tableId) => memberships.some((item) => item.tableId === tableId && item.userId === user.id && item.role === "mj"),
@@ -622,10 +621,14 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
 
   if (!loaded) return <main className="loading">Chargement…</main>;
   const eventToasts = <TableEventToasts toasts={journal.toasts} onDismiss={journal.dismiss} />;
-  const suggestionsWindow = suggestionsOpen && (
-    <Suspense fallback={null}>
-      <SuggestionsScreen adapter={adapter} isMaster={memberships.some((membership) => membership.userId === user.id && membership.role === "mj")} onClose={closeSuggestions} />
-    </Suspense>
+  // The box, its draft and its mode of inspection (questionnaire 130): the names a block must not show without asking.
+  const suggestionsWindow = (
+    <SuggestionsLayer
+      adapter={adapter}
+      userId={user.id}
+      names={[user.pseudonyme, user.displayName, ...characters.map((character) => character.sheet.name)]}
+      isMaster={memberships.some((membership) => membership.userId === user.id && membership.role === "mj")}
+    />
   );
   // The memberships hold every member of the user's tables: only their own role counts.
   const isMaster = memberships.some((membership) => membership.userId === user.id && membership.role === "mj");

@@ -117,9 +117,11 @@ describe("migration 0011", () => {
       status: "pending", appliedAt: null,
       speciesChange: { pokemonId: "U1", changes: { types: ["Plante", "Fée"], ability: "Chlorophylle", baseStats: [60, 49, 49, 65, 65, 45] } },
     });
-    // Anonymous, as every proposal: no column keeps who wrote it.
+    // Anonymous, as every proposal: no column keeps who wrote it (author_key_hash is the print of a key that only the
+    // author's browser knows, questionnaire 130).
     const columns = await base.admin("select column_name from information_schema.columns where table_schema = 'public' and table_name = 'suggestions'");
-    expect(columns.map((column) => column.column_name).sort()).toEqual(["answer", "answered_at", "applied_at", "created_at", "id", "species_change", "status", "text"]);
+    expect(columns.map((column) => column.column_name).sort()).toEqual(["answer", "answered_at", "applied_at", "attachments", "author_key_hash",
+      "category", "created_at", "edited_at", "id", "species_change", "status", "text"]);
   });
 
   it("shows what a change of a species says to game masters only", async () => {

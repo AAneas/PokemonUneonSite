@@ -3,6 +3,8 @@ import { PHOBIA_CATEGORIES } from "../data/phobias";
 import { openLogs } from "../logger";
 import { logError } from "../logger";
 import { openSuggestions, proposeSuggestion } from "../suggestionsDialog";
+import { useHasDraft } from "../suggestions/draft";
+import { useUnseenAnswers } from "../suggestions/mine";
 import { randomSiteColor } from "../colorChoice";
 import { DEFAULT_SITE_COLOR } from "../palette";
 import { DEFAULT_FONT_SIZE, DEFAULT_VOLUME, FONT_SIZE_STEP, MAX_FONT_SIZE, MIN_FONT_SIZE, setFontSize, setVolume, useFontSize, useVolume } from "../preferences";
@@ -280,6 +282,20 @@ export function JournalButton({ className }: { className?: string }) {
   return <button className={className} type="button" aria-label="Journal" title="Journal" onClick={openLogs}>📰</button>;
 }
 
+/**
+ * 📥, with a mark (questionnaire 130): the number of proposals of this browser that a game master answered since it
+ * last looked, or a dot while a proposal is being written.
+ */
 export function SuggestionsButton({ className }: { className?: string }) {
-  return <button className={className} type="button" aria-label="Boîte à propositions" title="Boîte à propositions" onClick={openSuggestions}>📥</button>;
+  const answers = useUnseenAnswers();
+  const draft = useHasDraft();
+  const label = ["Boîte à propositions", answers ? `${answers} nouvelle${answers > 1 ? "s" : ""} réponse${answers > 1 ? "s" : ""}` : "", draft ? "brouillon en cours" : ""]
+    .filter(Boolean).join(" — ");
+  return (
+    <button className={`${className ?? ""} suggestions-button`.trim()} type="button" aria-label={label} title={label} onClick={openSuggestions}>
+      📥
+      {answers > 0 ? <span className="suggestions-mark count" aria-hidden="true">{answers}</span>
+        : draft && <span className="suggestions-mark" aria-hidden="true" />}
+    </button>
+  );
 }

@@ -353,8 +353,57 @@ export interface SpeciesChange {
   changes: SpeciesChanges;
 }
 
-/** Where a proposal stands: waiting for a game master, validated or refused by one. */
-export type SuggestionStatus = "pending" | "accepted" | "refused";
+/** Where a proposal stands: waiting for a game master, validated, done (S24) or refused by one. */
+export type SuggestionStatus = "pending" | "accepted" | "done" | "refused";
+
+/** The optional category of a proposal (§13, questionnaire 130). */
+export type SuggestionCategory = "bug" | "site" | "regle" | "pokedex" | "autre";
+
+/** Where the page was when a block of HTML was taken: what the game masters read to find it again. */
+export interface CaptureContext {
+  theme?: string;
+  color?: string;
+  window?: string;
+  language?: string;
+  version?: string;
+  /** The classes and the style of the root element at that moment (theme, palette), for the preview. */
+  rootClass?: string;
+  rootStyle?: string;
+}
+
+/** An entry of the journal joined to a proposal: what the user did, without who they are. */
+export interface JournalExtractEntry {
+  time?: string;
+  kind: "action" | "erreur" | "info";
+  message: string;
+  details?: string;
+}
+
+/**
+ * What a proposal carries (questionnaire 130): an image by its address, an image sent as a file (`file`: its
+ * identifier once saved; `data`: its WebP or JPEG in base64 before), a block of HTML taken in the mode of inspection,
+ * or an extract of the journal. The players read only the images.
+ */
+export type SuggestionAttachment =
+  | { kind: "image"; url: string }
+  | { kind: "image"; file: string; hidden?: boolean; reports?: number }
+  | { kind: "image"; data: string }
+  | { kind: "html"; html: string; page?: string; address?: string; context?: CaptureContext; capturedAt?: string }
+  | { kind: "journal"; entries: JournalExtractEntry[] };
+
+/** An image sent with a proposal, as the base gives it: nothing but to the game masters once hidden. */
+export interface SuggestionImage {
+  data: string | null;
+  hidden: boolean;
+  reports: number;
+}
+
+/** What the box sends besides the text: the category, the attachments and the key of the author's browser. */
+export interface SuggestionExtras {
+  category: SuggestionCategory | null;
+  attachments: SuggestionAttachment[];
+  authorKey: string | null;
+}
 
 /**
  * A proposal of the "Boîte à propositions". It is anonymous: it keeps neither who wrote it nor who answered it
@@ -376,6 +425,11 @@ export interface Suggestion {
   speciesChange?: SpeciesChange | null;
   /** When a game master applied its change of a species to the whole site; null: not applied. */
   appliedAt?: string | null;
+  category?: SuggestionCategory | null;
+  /** When its author (their browser, by its key) last changed it; null: never. */
+  editedAt?: string | null;
+  /** Its attachments: the images for everyone, the blocks of HTML and the extracts of the journal for game masters. */
+  attachments?: SuggestionAttachment[];
 }
 
 export interface SuggestionComment {

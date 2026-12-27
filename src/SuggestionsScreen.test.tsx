@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import SuggestionsScreen from "./SuggestionsScreen";
 import { LocalAdapter, SUGGESTIONS_KEY } from "./data/localAdapter";
 import { appliedSpeciesChanges, setAppliedSpeciesChanges } from "./speciesChanges";
+import { clearDraft, setDraftAccount } from "./suggestions/draft";
+import { setMineAccount } from "./suggestions/mine";
 
 /** Signs up a user in this browser; a game master once they create a table. */
 async function signUp(name: string, master: boolean) {
@@ -21,6 +23,9 @@ describe("SuggestionsScreen", () => {
     localStorage.clear();
     vi.restoreAllMocks();
     setAppliedSpeciesChanges({});
+    clearDraft();
+    setDraftAccount(null);
+    setMineAccount(null);
   });
 
   it("opens as a window over the page, where anyone writes a proposal, saved without its author", async () => {
@@ -30,7 +35,7 @@ describe("SuggestionsScreen", () => {
     expect(screen.getByRole("dialog", { name: "Boîte à propositions" })).toHaveAttribute("aria-modal", "true");
     expect(await screen.findByText("Aucune proposition pour le moment.")).toBeInTheDocument();
 
-    const field = screen.getByLabelText("Votre proposition");
+    const field = screen.getByLabelText(/^Votre proposition/);
     const send = screen.getByRole("button", { name: "Envoyer" });
     expect(send).toBeDisabled();
     fireEvent.change(field, { target: { value: "  Un mini-jeu de pêche à la ligne  " } });

@@ -1,6 +1,6 @@
 import type {
   AppUser, Character, CharacterChanges, CharacterSheet, IllustrationFile, IllustrationList, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokemonChanges, PseudonymeLookup,
-  RestorePoint, Scenario, SpeciesChanges, Suggestion, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableMembership, UserSettings,
+  RestorePoint, Scenario, SpeciesChanges, Suggestion, SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableMembership, UserSettings,
 } from "../types";
 
 /** The longest proposal, and the longest answer of a game master, in characters. */
@@ -194,8 +194,21 @@ export interface GameAdapter {
   saveArtworkDirection(pokemonId: string, facesRight: boolean): Promise<void>;
   /** The proposals of the "Boîte à propositions", the latest first. */
   listSuggestions(): Promise<Suggestion[]>;
-  /** Saves a proposal, without its author. */
-  addSuggestion(text: string): Promise<Suggestion>;
+  /**
+   * Saves a proposal, without its author. From the box (questionnaire 130), with a category, attachments and the key
+   * of the author's browser, by which it edits or withdraws the proposal later.
+   */
+  addSuggestion(text: string, extras?: SuggestionExtras): Promise<Suggestion>;
+  /** The author's browser, by its key: changes the text and the category of a proposal no game master answered. */
+  editMySuggestion(id: string, authorKey: string, text: string, category: SuggestionCategory | null): Promise<void>;
+  /** The author's browser, by its key: withdraws a proposal, with its comments, reactions and images. */
+  withdrawMySuggestion(id: string, authorKey: string): Promise<void>;
+  /** An image sent with a proposal; hidden, nothing but to the game masters. */
+  loadSuggestionImage(id: string): Promise<SuggestionImage>;
+  /** Reports an image sent with a proposal (once per account). */
+  reportSuggestionImage(id: string): Promise<void>;
+  /** For a game master: hides an image sent with a proposal, or shows it again (its reports are then forgotten). */
+  hideSuggestionImage(id: string, hidden: boolean): Promise<void>;
   /**
    * For a game master: validates or refuses a proposal, with an answer that may be empty. A change of a species is
    * validated by `applySpeciesChange` only; refused once applied, it is taken out of the species again.

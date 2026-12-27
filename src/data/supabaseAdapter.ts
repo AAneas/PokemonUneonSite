@@ -1,13 +1,14 @@
 import type {
   AppUser, Character, CharacterChanges, CharacterSheet, IllustrationFile, IllustrationList, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokemonChanges, PseudonymeLookup,
-  RestorePoint, Scenario, SpeciesChanges, Suggestion, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableMembership, UserSettings,
+  RestorePoint, Scenario, SpeciesChanges, Suggestion, SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableMembership, UserSettings,
 } from "../types";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
 import {
   localSettingsFor, readLocalArtworkDirections, readLocalUserSettings, removeLocalUserSettings, writeLocalArtworkDirections,
   writeLocalUserSettings,
 } from "./localAdapter";
-import { RpcError, SESSION_REQUIRED, TEMPORARY_PASSWORD, type Rpc } from "./rpc";
+import { isMissingFunction, RpcError, SESSION_REQUIRED, TEMPORARY_PASSWORD, type Rpc } from "./rpc";
+import { cleanAttachments, cleanCategory } from "../suggestions/attachments";
 
 /**
  * Where this browser keeps the token of the session. With it the user stays signed in on this device until they
@@ -634,8 +635,40 @@ export class SupabaseAdapter implements GameAdapter {
     return (((await this.call("list_suggestions")) as SuggestionRow[] | null) ?? []).map(toSuggestion);
   }
 
-  async addSuggestion(text: string): Promise<Suggestion> {
-    return toSuggestion((await this.call("add_suggestion", { p_text: cleanSuggestion(text) })) as SuggestionRow);
+  async addSuggestion(text: string, extras?: SuggestionExtras): Promise<Suggestion> {
+    if (!extras) return toSuggestion((await this.call("add_suggestion", { p_text: cleanSuggestion(text) })) as SuggestionRow);
+    try {
+      return toSuggestion((await this.call("send_suggestion", {
+        p_text: cleanSuggestion(text), p_category: cleanCategory(extras.category), p_attachments: cleanAttachments(extras.attachments),
+        p_author_key: extras.authorKey,
+      })) as SuggestionRow);
+    } catch (caught) {
+      // Before the migration 0011: a proposal without anything else goes as before.
+      if (!isMissingFunction(caught)) throw caught;
+      if (extras.attachments.length || extras.category) throw new Error("La base n'est pas encore à jour (migration 0011) : envoyez la proposition sans pièce jointe ni catégorie.");
+      return toSuggestion((await this.call("add_suggestion", { p_text: cleanSuggestion(text) })) as SuggestionRow);
+    }
+  }
+
+  async editMySuggestion(id: string, authorKey: string, text: string, category: SuggestionCategory | null): Promise<void> {
+    await this.call("edit_my_suggestion", { p_id: id, p_author_key: authorKey, p_text: cleanSuggestion(text), p_category: cleanCategory(category) });
+  }
+
+  async withdrawMySuggestion(id: string, authorKey: string): Promise<void> {
+    await this.call("withdraw_my_suggestion", { p_id: id, p_author_key: authorKey });
+  }
+
+  async loadSuggestionImage(id: string): Promise<SuggestionImage> {
+    const image = (await this.call("load_suggestion_image", { p_id: id })) as SuggestionImage;
+    return { data: image.data ?? null, hidden: Boolean(image.hidden), reports: Number(image.reports ?? 0) };
+  }
+
+  async reportSuggestionImage(id: string): Promise<void> {
+    await this.call("report_suggestion_image", { p_id: id });
+  }
+
+  async hideSuggestionImage(id: string, hidden: boolean): Promise<void> {
+    await this.call("hide_suggestion_image", { p_id: id, p_hidden: hidden });
   }
 
   async answerSuggestion(id: string, status: Exclude<SuggestionStatus, "pending">, answer: string): Promise<void> {

@@ -4,10 +4,11 @@ import {
 import { cleanSpeciesChanges } from "../speciesChanges";
 import type {
   AppUser, Character, CharacterChanges, CharacterSheet, CharacterSummary, IllustrationFile, IllustrationList, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokemonChanges,
-  PseudonymeLookup, RestorePoint, RestoreReason, Scenario, SpeciesChanges, Suggestion, SuggestionComment, SuggestionReaction, SuggestionStatus, Table, TableCharacter,
+  PseudonymeLookup, RestorePoint, RestoreReason, Scenario, SpeciesChanges, Suggestion, SuggestionAttachment, SuggestionCategory, SuggestionComment, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter,
   TableEvent, TableExport, TableMembership, UserSettings,
 } from "../types";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
+import { attachmentsFor, cleanAttachments, cleanCategory } from "../suggestions/attachments";
 import { cleanPseudonyme, pseudonymeKey } from "./pseudonyme";
 import { baseHpOf, evolvesByLevel } from "./localRules";
 import TITLE_FORMS_DATA from "./trainerTitleForms.json";
@@ -159,6 +160,21 @@ export function writeLocalArtworkDirections(directions: Record<string, boolean>)
 interface StoredSuggestion extends Omit<Suggestion, "comments" | "reactions"> {
   comments?: SuggestionComment[];
   votes?: Record<string, SuggestionReaction>;
+  /** The print (SHA-256, hexadecimal) of the key of the author's browser, as the database keeps it (questionnaire 130). */
+  authorKeyHash?: string;
+}
+
+/** The images sent with proposals, as the database keeps them: without owner, hidden or not, reported by whom. */
+export const SUGGESTION_IMAGES_KEY = "pokemon-uneon:suggestion-images";
+interface StoredSuggestionImage {
+  data: string;
+  hidden: boolean;
+  reportedBy: string[];
+}
+
+async function keyPrint(key: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function read<T>(key: string, fallback: T): T {
@@ -1436,13 +1452,23 @@ export class LocalAdapter implements GameAdapter {
     const userId = read<AppUser | null>(SESSION_KEY, null)?.id;
     // As the database (0011): only game masters read what a change of a species says.
     const master = Boolean(userId) && this.mastersAny(userId as string);
-    return read<StoredSuggestion[]>(SUGGESTIONS_KEY, []).map(({ votes = {}, comments = [], ...suggestion }) => {
+    const images = read<Record<string, StoredSuggestionImage>>(SUGGESTION_IMAGES_KEY, {});
+    return read<StoredSuggestion[]>(SUGGESTIONS_KEY, []).map(({ votes = {}, comments = [], authorKeyHash: _key, ...suggestion }) => {
       const reactions = Object.values(votes);
       return {
         ...suggestion,
         text: suggestion.speciesChange && !master ? MASKED_SPECIES_CHANGE : suggestion.text,
         speciesChange: master ? suggestion.speciesChange ?? null : null,
         appliedAt: suggestion.appliedAt ?? null,
+        category: suggestion.category ?? null,
+        editedAt: suggestion.editedAt ?? null,
+        // As the database (0011, section 11): the images only for the players; whether a file is hidden, and for a
+        // game master how many reported it.
+        attachments: attachmentsFor(suggestion.attachments, master).map((item) => {
+          if (!("file" in item)) return item;
+          const image = images[item.file];
+          return master ? { ...item, hidden: image?.hidden ?? true, reports: image?.reportedBy.length ?? 0 } : { ...item, hidden: image?.hidden ?? true };
+        }),
         comments,
         reactions: {
           up: reactions.filter((reaction) => reaction === "up").length,
@@ -1453,19 +1479,104 @@ export class LocalAdapter implements GameAdapter {
     }).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
-  async addSuggestion(text: string): Promise<Suggestion> {
-    if (!read<AppUser | null>(SESSION_KEY, null)) throw new Error("Vous devez être connecté.");
-    // Neither the account nor anything about it: the proposal is anonymous.
+  async addSuggestion(text: string, extras?: SuggestionExtras): Promise<Suggestion> {
+    const session = read<AppUser | null>(SESSION_KEY, null);
+    if (!session) throw new Error("Vous devez être connecté.");
+    const clean = cleanSuggestion(text);
+    const category = cleanCategory(extras?.category);
+    const attachments = cleanAttachments(extras?.attachments ?? []);
+    if (extras?.authorKey != null && (extras.authorKey.length < 20 || extras.authorKey.length > 200)) throw new Error("Clé de proposition invalide.");
+    // Neither the account nor anything about it: the proposal is anonymous. The images sent are kept apart, without owner.
+    const images = read<Record<string, StoredSuggestionImage>>(SUGGESTION_IMAGES_KEY, {});
+    const kept = attachments.map((item): SuggestionAttachment => {
+      if (!("data" in item)) return item;
+      const id = crypto.randomUUID();
+      images[id] = { data: item.data, hidden: false, reportedBy: [] };
+      return { kind: "image", file: id };
+    });
     const stored: StoredSuggestion = {
       id: crypto.randomUUID(),
-      text: cleanSuggestion(text),
+      text: clean,
       createdAt: new Date().toISOString(),
       status: "pending",
       answer: null,
       answeredAt: null,
+      ...(extras ? { category, attachments: kept, editedAt: null } : {}),
+      ...(extras?.authorKey ? { authorKeyHash: await keyPrint(extras.authorKey) } : {}),
     };
+    if (kept.some((item) => "file" in item)) write(SUGGESTION_IMAGES_KEY, images);
     write(SUGGESTIONS_KEY, [...read<StoredSuggestion[]>(SUGGESTIONS_KEY, []), stored]);
-    return { ...stored, comments: [], reactions: { up: 0, down: 0, mine: null } };
+    const { authorKeyHash: _key, ...shown } = stored;
+    const master = this.mastersAny(session.id);
+    return {
+      ...shown, category: shown.category ?? null, editedAt: null,
+      attachments: attachmentsFor(kept, master).map((item) => ("file" in item ? { ...item, hidden: false, ...(master ? { reports: 0 } : {}) } : item)),
+      comments: [], reactions: { up: 0, down: 0, mine: null },
+    };
+  }
+
+  /** The proposal a key of a browser wrote, as `suggestion_of_key`; an error otherwise. */
+  private async suggestionOfKey(suggestions: StoredSuggestion[], id: string, authorKey: string): Promise<StoredSuggestion> {
+    const print = await keyPrint(authorKey ?? "");
+    const suggestion = suggestions.find((item) => item.id === id && item.authorKeyHash && item.authorKeyHash === print);
+    if (!suggestion) throw new Error("Proposition introuvable.");
+    return suggestion;
+  }
+
+  async editMySuggestion(id: string, authorKey: string, text: string, category: SuggestionCategory | null): Promise<void> {
+    if (!read<AppUser | null>(SESSION_KEY, null)) throw new Error("Vous devez être connecté.");
+    const suggestions = read<StoredSuggestion[]>(SUGGESTIONS_KEY, []);
+    const suggestion = await this.suggestionOfKey(suggestions, id, authorKey);
+    if (suggestion.status !== "pending") throw new Error("Un meneur a déjà répondu à cette proposition : elle ne se modifie plus.");
+    Object.assign(suggestion, { text: cleanSuggestion(text), category: cleanCategory(category), editedAt: new Date().toISOString() });
+    write(SUGGESTIONS_KEY, suggestions);
+  }
+
+  async withdrawMySuggestion(id: string, authorKey: string): Promise<void> {
+    if (!read<AppUser | null>(SESSION_KEY, null)) throw new Error("Vous devez être connecté.");
+    const suggestions = read<StoredSuggestion[]>(SUGGESTIONS_KEY, []);
+    const suggestion = await this.suggestionOfKey(suggestions, id, authorKey);
+    this.forgetSuggestionImages(suggestion);
+    write(SUGGESTIONS_KEY, suggestions.filter((item) => item.id !== id));
+  }
+
+  /** The images sent with a proposal go with it. */
+  private forgetSuggestionImages(suggestion: StoredSuggestion): void {
+    const files = (suggestion.attachments ?? []).flatMap((item) => ("file" in item ? [item.file] : []));
+    if (!files.length) return;
+    const images = read<Record<string, StoredSuggestionImage>>(SUGGESTION_IMAGES_KEY, {});
+    files.forEach((file) => { delete images[file]; });
+    write(SUGGESTION_IMAGES_KEY, images);
+  }
+
+  async loadSuggestionImage(id: string): Promise<SuggestionImage> {
+    const session = read<AppUser | null>(SESSION_KEY, null);
+    if (!session) throw new Error("Vous devez être connecté.");
+    const image = read<Record<string, StoredSuggestionImage>>(SUGGESTION_IMAGES_KEY, {})[id];
+    if (!image) throw new Error("Image introuvable.");
+    const master = this.mastersAny(session.id);
+    return { data: !image.hidden || master ? image.data : null, hidden: image.hidden, reports: master ? image.reportedBy.length : 0 };
+  }
+
+  async reportSuggestionImage(id: string): Promise<void> {
+    const session = read<AppUser | null>(SESSION_KEY, null);
+    if (!session) throw new Error("Vous devez être connecté.");
+    const images = read<Record<string, StoredSuggestionImage>>(SUGGESTION_IMAGES_KEY, {});
+    const image = images[id];
+    if (!image) throw new Error("Image introuvable.");
+    if (!image.reportedBy.includes(session.id)) image.reportedBy.push(session.id);
+    write(SUGGESTION_IMAGES_KEY, images);
+  }
+
+  async hideSuggestionImage(id: string, hidden: boolean): Promise<void> {
+    const session = read<AppUser | null>(SESSION_KEY, null);
+    if (!session || !this.mastersAny(session.id)) throw new Error("Seul un meneur masque une image.");
+    const images = read<Record<string, StoredSuggestionImage>>(SUGGESTION_IMAGES_KEY, {});
+    const image = images[id];
+    if (!image) throw new Error("Image introuvable.");
+    image.hidden = hidden;
+    if (!hidden) image.reportedBy = [];
+    write(SUGGESTION_IMAGES_KEY, images);
   }
 
   async answerSuggestion(id: string, status: Exclude<SuggestionStatus, "pending">, answer: string): Promise<void> {
@@ -1476,8 +1587,8 @@ export class LocalAdapter implements GameAdapter {
     const suggestions = read<StoredSuggestion[]>(SUGGESTIONS_KEY, []);
     const suggestion = suggestions.find((item) => item.id === id);
     if (!suggestion) throw new Error("Proposition introuvable.");
-    // As the database (0011).
-    if (suggestion.speciesChange && status === "accepted" && !suggestion.appliedAt) {
+    // As the database (0011): never « Faite » either.
+    if (suggestion.speciesChange && (status === "done" || (status === "accepted" && !suggestion.appliedAt))) {
       throw new Error("Une modification d'espèce se valide par le bouton « Appliquer ».");
     }
     // Refused once applied, it is taken out of the species: the others still applied make it again.
@@ -1742,7 +1853,9 @@ export class LocalAdapter implements GameAdapter {
       .some((item) => item.userId === session?.id && item.role === "mj");
     if (!isMaster) throw new Error("Seul un meneur peut supprimer une proposition.");
     const suggestions = read<StoredSuggestion[]>(SUGGESTIONS_KEY, []);
-    if (!suggestions.some((item) => item.id === id)) throw new Error("Proposition introuvable.");
+    const suggestion = suggestions.find((item) => item.id === id);
+    if (!suggestion) throw new Error("Proposition introuvable.");
+    this.forgetSuggestionImages(suggestion);
     write(SUGGESTIONS_KEY, suggestions.filter((item) => item.id !== id));
   }
 

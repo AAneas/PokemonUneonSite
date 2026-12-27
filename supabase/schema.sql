@@ -8433,7 +8433,13 @@ commit;
 --      PC, PtdR) redeviennent ceux du point ; un personnage supprimé depuis revient, si son joueur est encore membre
 --      de la table. Il est noté dans le journal, qui n'est pas effacé ;
 --   6. les évolutions que le Pokédex donne et que la 0010 n'avait pas (formes de Sinnoh, espèce qui se divise en
---      plusieurs formes, évolutions et pré-évolutions ajoutées par Uneon) rejoignent allowed_evolutions.
+--      plusieurs formes, évolutions et pré-évolutions ajoutées par Uneon) rejoignent allowed_evolutions ;
+--   7. la boîte à propositions (questionnaire 130) : une proposition porte une catégorie facultative et des pièces
+--      jointes (3 images au plus, données par leur adresse ou envoyées en fichier ; des blocs HTML désignés en mode
+--      inspection et des extraits du journal, lus des seuls meneurs). Les images envoyées sont gardées sans
+--      propriétaire : signalées par tout compte, masquées par un meneur. Le navigateur de l'auteur garde une clé dont
+--      la base n'a que l'empreinte : il retrouve, modifie (tant qu'aucun meneur n'a répondu) ou retire ses propositions,
+--      sans que la base sache qui les a écrites. Un meneur marque une proposition « Faite » (S24).
 --
 -- Tout le fichier passe en une seule transaction : en cas d'erreur, rien n'est changé.
 
@@ -8454,6 +8460,20 @@ create table if not exists public.species_overrides (
 -- meneur l'a appliquée à tout le site.
 alter table public.suggestions add column if not exists species_change jsonb;
 alter table public.suggestions add column if not exists applied_at timestamptz;
+
+-- Questionnaire 130 (section 8) : une catégorie facultative ; les pièces jointes (images, blocs HTML désignés en mode
+-- inspection, extraits du journal) ; l'empreinte d'une clé que seul le navigateur de l'auteur connaît (la base ne sait
+-- toujours pas qui a écrit la proposition) et le moment où il l'a modifiée ; le statut « Faite » (S24).
+alter table public.suggestions add column if not exists category text;
+alter table public.suggestions add column if not exists attachments jsonb not null default '[]'::jsonb;
+alter table public.suggestions add column if not exists author_key_hash bytea;
+alter table public.suggestions add column if not exists edited_at timestamptz;
+alter table public.suggestions drop constraint if exists suggestions_status_check;
+alter table public.suggestions add constraint suggestions_status_check
+  check (status in ('pending', 'accepted', 'done', 'refused'));
+alter table public.suggestions drop constraint if exists suggestions_category_check;
+alter table public.suggestions add constraint suggestions_category_check
+  check (category is null or category in ('bug', 'site', 'regle', 'pokedex', 'autre'));
 
 -- Les points de restauration d'une table : ce qui l'a créé (reason, et payload pour le dire au meneur), le repère du
 -- journal (event_id : le dernier événement de la table à ce moment) et les données de la table à ce moment.
@@ -8846,7 +8866,9 @@ $$;
 
 -- Comme en 0005, avec la modification d'espèce que porte la proposition et le moment où elle a été appliquée. Seuls
 -- les meneurs lisent ce qu'une modification d'espèce change (les types et les statistiques d'un Pokémon ne se montrent
--- pas à tous les joueurs) : les autres n'en voient qu'une ligne sans détail.
+-- pas à tous les joueurs) : les autres n'en voient qu'une ligne sans détail. Avec aussi (questionnaire 130, section 8)
+-- la catégorie, le moment d'une modification par l'auteur et les pièces jointes : les blocs HTML et les extraits du
+-- journal ne sont lus que des meneurs.
 create or replace function public.list_suggestions(p_token text)
 returns jsonb
 language plpgsql
@@ -8863,8 +8885,10 @@ begin
       'id', s.id,
       'text', case when s.species_change is not null and not v_master
         then 'Modification d''espèce proposée par un meneur (détail réservé aux meneurs).' else s.text end,
-      'createdAt', s.created_at, 'status', s.status, 'answer', s.answer, 'answeredAt', s.answered_at,
+      'category', s.category, 'createdAt', s.created_at, 'editedAt', s.edited_at,
+      'status', s.status, 'answer', s.answer, 'answeredAt', s.answered_at,
       'speciesChange', case when v_master then s.species_change end, 'appliedAt', s.applied_at,
+      'attachments', public.suggestion_attachments_for(s.attachments, v_master),
       'comments', coalesce((
         select jsonb_agg(jsonb_build_object('id', c.id, 'text', c.text, 'createdAt', c.created_at) order by c.created_at)
         from public.suggestion_comments c where c.suggestion_id = s.id), '[]'::jsonb),
@@ -8876,8 +8900,9 @@ begin
 end;
 $$;
 
--- Comme en 0005 ; une modification d'espèce ne se valide que par « Appliquer ». Refusée une fois appliquée, elle est
--- retirée de l'espèce : celle-ci redevient ce que font les autres modifications encore appliquées (sinon, le Pokédex).
+-- Comme en 0005, avec le statut « Faite » (S24, questionnaire 130) ; une modification d'espèce ne se valide que par
+-- « Appliquer », et n'est jamais « Faite ». Refusée une fois appliquée, elle est retirée de l'espèce : celle-ci
+-- redevient ce que font les autres modifications encore appliquées (sinon, le Pokédex).
 create or replace function public.answer_suggestion(p_token text, p_id uuid, p_status text, p_answer text)
 returns void
 language plpgsql
@@ -8891,7 +8916,7 @@ begin
   if not public.is_any_master(public.session_user_id(p_token)) then
     raise exception 'Seul un meneur répond à une proposition.';
   end if;
-  if p_status is null or p_status not in ('accepted', 'refused') then
+  if p_status is null or p_status not in ('accepted', 'done', 'refused') then
     raise exception 'Réponse inconnue.';
   end if;
   if char_length(v_answer) > 1000 then
@@ -8901,7 +8926,8 @@ begin
   if v_suggestion.id is null then
     raise exception 'Proposition introuvable.';
   end if;
-  if v_suggestion.species_change is not null and p_status = 'accepted' and v_suggestion.applied_at is null then
+  if v_suggestion.species_change is not null
+     and (p_status = 'done' or (p_status = 'accepted' and v_suggestion.applied_at is null)) then
     raise exception 'Une modification d''espèce se valide par le bouton « Appliquer ».';
   end if;
   if v_suggestion.species_change is not null and p_status = 'refused' and v_suggestion.applied_at is not null then
@@ -9516,7 +9542,359 @@ on conflict (from_form, to_form) do update set level = excluded.level, items = e
 -- </évolutions ajoutées>
 
 -- ---------------------------------------------------------------------------------------------------------
--- 8. Droits
+-- 8. Pièces jointes des propositions (questionnaire 130)
+
+-- Les images envoyées en fichier avec une proposition : sans propriétaire, pour que la proposition reste anonyme.
+-- Visibles tout de suite ; tout compte peut en signaler une ; un meneur la masque (comme les illustrations, 0009).
+create table if not exists public.suggestion_images (
+  id uuid primary key default gen_random_uuid(),
+  suggestion_id uuid not null references public.suggestions (id) on delete cascade,
+  data bytea not null check (octet_length(data) between 12 and 307200),
+  hidden_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists suggestion_images_suggestion on public.suggestion_images (suggestion_id);
+
+-- Une image de proposition signalée par un compte (une fois par compte) ; remontrée, ses signalements sont effacés.
+create table if not exists public.suggestion_image_reports (
+  image_id uuid not null references public.suggestion_images (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (image_id, user_id)
+);
+
+alter table public.suggestion_images enable row level security;
+alter table public.suggestion_image_reports enable row level security;
+revoke all on public.suggestion_images, public.suggestion_image_reports from public, anon, authenticated;
+
+-- Une pièce jointe telle que la base la garde, refaite avec ses seuls champs connus : une image donnée par son adresse
+-- ({ kind: 'image', url }), un bloc HTML ({ kind: 'html', html, page, address, context, capturedAt }) ou un extrait du
+-- journal ({ kind: 'journal', entries: [{ time, kind, message, details }] }). Les images envoyées en fichier passent
+-- par send_suggestion.
+create or replace function public.clean_suggestion_attachment(p_item jsonb)
+returns jsonb
+language plpgsql
+immutable
+set search_path = public, pg_temp
+as $$
+declare
+  v_kind text := case when jsonb_typeof(p_item) = 'object' then p_item ->> 'kind' end;
+  v_text text;
+  v_context jsonb;
+  v_entry jsonb;
+  v_entries jsonb := '[]'::jsonb;
+begin
+  if v_kind = 'image' and jsonb_typeof(p_item -> 'url') = 'string' then
+    v_text := btrim(p_item ->> 'url');
+    if v_text !~ '^https://\S+$' or char_length(v_text) > 2000 then
+      raise exception 'Adresse d''image invalide.';
+    end if;
+    return jsonb_build_object('kind', 'image', 'url', v_text);
+  end if;
+  if v_kind = 'html' then
+    if coalesce(jsonb_typeof(p_item -> 'html'), '') <> 'string' or char_length(p_item ->> 'html') not between 1 and 60000 then
+      raise exception 'Bloc HTML vide ou trop long (60 000 caractères au plus).';
+    end if;
+    v_context := case when jsonb_typeof(p_item -> 'context') = 'object' then p_item -> 'context' end;
+    if char_length(coalesce(v_context::text, '')) > 8000 then
+      raise exception 'Contexte du bloc HTML trop long.';
+    end if;
+    return jsonb_strip_nulls(jsonb_build_object(
+      'kind', 'html',
+      'html', p_item ->> 'html',
+      'page', left(nullif(btrim(coalesce(p_item ->> 'page', '')), ''), 300),
+      'address', left(nullif(btrim(coalesce(p_item ->> 'address', '')), ''), 2000),
+      'context', v_context,
+      'capturedAt', left(nullif(p_item ->> 'capturedAt', ''), 40)));
+  end if;
+  if v_kind = 'journal' then
+    if coalesce(jsonb_typeof(p_item -> 'entries'), '') <> 'array' or jsonb_array_length(p_item -> 'entries') not between 1 and 11 then
+      raise exception 'Extrait du journal invalide.';
+    end if;
+    for v_entry in select value from jsonb_array_elements(p_item -> 'entries') loop
+      if coalesce(jsonb_typeof(v_entry -> 'message'), '') <> 'string'
+         or char_length(v_entry ->> 'message') not between 1 and 600
+         or coalesce(v_entry ->> 'kind', '') not in ('action', 'erreur', 'info')
+         or char_length(coalesce(v_entry ->> 'details', '')) > 600
+         or char_length(coalesce(v_entry ->> 'time', '')) > 40 then
+        raise exception 'Extrait du journal invalide.';
+      end if;
+      v_entries := v_entries || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object(
+        'time', nullif(v_entry ->> 'time', ''), 'kind', v_entry ->> 'kind', 'message', v_entry ->> 'message',
+        'details', nullif(v_entry ->> 'details', ''))));
+    end loop;
+    return jsonb_build_object('kind', 'journal', 'entries', v_entries);
+  end if;
+  raise exception 'Pièce jointe inconnue.';
+end;
+$$;
+
+-- Le contenu d'une image envoyée (WebP ou JPEG en base64, 300 Ko au plus), comme upload_illustration (0009).
+create or replace function public.suggestion_image_data(p_data text)
+returns bytea
+language plpgsql
+immutable
+set search_path = public, pg_temp
+as $$
+declare
+  v_data bytea;
+begin
+  begin
+    v_data := decode(coalesce(p_data, ''), 'base64');
+  exception when others then
+    raise exception 'Image illisible.';
+  end;
+  if octet_length(v_data) > 307200 then
+    raise exception 'Image trop lourde (300 Ko au plus).';
+  end if;
+  if not ((octet_length(v_data) >= 12 and substring(v_data from 1 for 4) = '\x52494646'::bytea
+           and substring(v_data from 9 for 4) = '\x57454250'::bytea)
+          or (octet_length(v_data) >= 12 and substring(v_data from 1 for 3) = '\xffd8ff'::bytea)) then
+    raise exception 'L''image doit être au format WebP ou JPEG.';
+  end if;
+  return v_data;
+end;
+$$;
+
+-- Les pièces jointes qu'un compte lit : toutes pour un meneur ; les images seules pour les autres. Une image envoyée
+-- dit si elle est masquée, et pour un meneur combien de fois elle a été signalée.
+create or replace function public.suggestion_attachments_for(p_attachments jsonb, p_master boolean)
+returns jsonb
+language sql
+stable
+set search_path = public, pg_temp
+as $$
+  select coalesce(jsonb_agg(
+    case when a.value ? 'file' then a.value || jsonb_strip_nulls(jsonb_build_object(
+      'hidden', coalesce((select i.hidden_at is not null from public.suggestion_images i where i.id = (a.value ->> 'file')::uuid), true),
+      'reports', case when p_master then
+        (select count(*) from public.suggestion_image_reports r where r.image_id = (a.value ->> 'file')::uuid) end))
+    else a.value end
+    order by a.ordinality), '[]'::jsonb)
+  from jsonb_array_elements(case when jsonb_typeof(p_attachments) = 'array' then p_attachments else '[]'::jsonb end)
+    with ordinality a
+  where p_master or a.value ->> 'kind' = 'image';
+$$;
+
+-- La catégorie d'une proposition, ou null.
+create or replace function public.clean_suggestion_category(p_category text)
+returns text
+language plpgsql
+immutable
+set search_path = public, pg_temp
+as $$
+declare
+  v_category text := nullif(btrim(coalesce(p_category, '')), '');
+begin
+  if v_category is not null and v_category not in ('bug', 'site', 'regle', 'pokedex', 'autre') then
+    raise exception 'Catégorie inconnue.';
+  end if;
+  return v_category;
+end;
+$$;
+
+-- Envoie une proposition depuis la boîte : texte, catégorie facultative, pièces jointes (3 images au plus, 5 blocs HTML,
+-- 3 extraits du journal) et, si le navigateur en donne une, une clé (20 à 200 caractères) dont la base ne garde que
+-- l'empreinte : avec elle, ce navigateur la retrouve, la modifie ou la retire. Rien ne dit qui l'a écrite. Les images
+-- envoyées en fichier ({ kind: 'image', data }) sont gardées dans suggestion_images, 1000 au plus pour tout le site.
+create or replace function public.send_suggestion(p_token text, p_text text, p_category text, p_attachments jsonb, p_author_key text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_user uuid := public.session_user_id(p_token);
+  v_text text := btrim(coalesce(p_text, ''));
+  v_category text := public.clean_suggestion_category(p_category);
+  v_items jsonb := case when jsonb_typeof(p_attachments) = 'array' then p_attachments else '[]'::jsonb end;
+  v_item jsonb;
+  v_kind text;
+  v_attachments jsonb := '[]'::jsonb;
+  v_images integer := 0;
+  v_blocks integer := 0;
+  v_extracts integer := 0;
+  v_image uuid;
+  v_row public.suggestions;
+begin
+  if v_text = '' then
+    raise exception 'La proposition est vide.';
+  end if;
+  if char_length(v_text) > 2000 then
+    raise exception 'La proposition dépasse 2000 caractères.';
+  end if;
+  if p_author_key is not null and char_length(p_author_key) not between 20 and 200 then
+    raise exception 'Clé de proposition invalide.';
+  end if;
+  for v_item in select value from jsonb_array_elements(v_items) loop
+    v_kind := case when jsonb_typeof(v_item) = 'object' then v_item ->> 'kind' end;
+    if v_kind = 'image' then v_images := v_images + 1;
+    elsif v_kind = 'html' then v_blocks := v_blocks + 1;
+    elsif v_kind = 'journal' then v_extracts := v_extracts + 1;
+    end if;
+  end loop;
+  if v_images > 3 then
+    raise exception 'Trois images au plus par proposition.';
+  end if;
+  if v_blocks > 5 then
+    raise exception 'Cinq blocs HTML au plus par proposition.';
+  end if;
+  if v_extracts > 3 then
+    raise exception 'Trois extraits du journal au plus par proposition.';
+  end if;
+  if exists (select 1 from jsonb_array_elements(v_items) x where x.value ->> 'kind' = 'image' and x.value ? 'data')
+     and (select count(*) from public.suggestion_images) >= 1000 then
+    raise exception 'La boîte à propositions a déjà 1000 images : un meneur doit supprimer des propositions avant d''en ajouter.';
+  end if;
+  insert into public.suggestions (text, category, author_key_hash)
+  values (v_text, v_category, case when p_author_key is not null then sha256(convert_to(p_author_key, 'UTF8')) end)
+  returning * into v_row;
+  for v_item in select value from jsonb_array_elements(v_items) loop
+    if v_item ->> 'kind' = 'image' and jsonb_typeof(v_item -> 'data') = 'string' then
+      insert into public.suggestion_images (suggestion_id, data)
+      values (v_row.id, public.suggestion_image_data(v_item ->> 'data')) returning id into v_image;
+      v_attachments := v_attachments || jsonb_build_array(jsonb_build_object('kind', 'image', 'file', v_image));
+    else
+      v_attachments := v_attachments || jsonb_build_array(public.clean_suggestion_attachment(v_item));
+    end if;
+  end loop;
+  update public.suggestions set attachments = v_attachments where id = v_row.id returning * into v_row;
+  return jsonb_build_object('id', v_row.id, 'text', v_row.text, 'category', v_row.category, 'createdAt', v_row.created_at,
+    'editedAt', null, 'status', v_row.status, 'answer', null, 'answeredAt', null, 'speciesChange', null, 'appliedAt', null,
+    'attachments', public.suggestion_attachments_for(v_row.attachments, public.is_any_master(v_user)),
+    'comments', '[]'::jsonb, 'up', 0, 'down', 0, 'mine', null);
+end;
+$$;
+
+-- La proposition d'une clé : celle dont l'empreinte est gardée, sinon une erreur.
+create or replace function public.suggestion_of_key(p_id uuid, p_author_key text)
+returns public.suggestions
+language plpgsql
+stable
+set search_path = public, pg_temp
+as $$
+declare
+  v_row public.suggestions;
+begin
+  select * into v_row from public.suggestions
+  where id = p_id and author_key_hash is not null and author_key_hash = sha256(convert_to(coalesce(p_author_key, ''), 'UTF8'));
+  if v_row.id is null then
+    raise exception 'Proposition introuvable.';
+  end if;
+  return v_row;
+end;
+$$;
+
+-- L'auteur (son navigateur, par sa clé) change le texte et la catégorie de sa proposition, tant qu'aucun meneur n'y a
+-- répondu.
+create or replace function public.edit_my_suggestion(p_token text, p_id uuid, p_author_key text, p_text text, p_category text)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_text text := btrim(coalesce(p_text, ''));
+  v_category text := public.clean_suggestion_category(p_category);
+  v_row public.suggestions;
+begin
+  perform public.session_user_id(p_token);
+  v_row := public.suggestion_of_key(p_id, p_author_key);
+  if v_row.status <> 'pending' then
+    raise exception 'Un meneur a déjà répondu à cette proposition : elle ne se modifie plus.';
+  end if;
+  if v_text = '' then
+    raise exception 'La proposition est vide.';
+  end if;
+  if char_length(v_text) > 2000 then
+    raise exception 'La proposition dépasse 2000 caractères.';
+  end if;
+  update public.suggestions set text = v_text, category = v_category, edited_at = now() where id = p_id;
+end;
+$$;
+
+-- L'auteur (son navigateur, par sa clé) retire sa proposition, avec ses commentaires, réactions et images.
+create or replace function public.withdraw_my_suggestion(p_token text, p_id uuid, p_author_key text)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_row public.suggestions;
+begin
+  perform public.session_user_id(p_token);
+  v_row := public.suggestion_of_key(p_id, p_author_key);
+  delete from public.suggestions where id = v_row.id;
+end;
+$$;
+
+-- Lit une image envoyée avec une proposition : { data, hidden, reports }. Masquée, elle n'est rendue qu'aux meneurs,
+-- qui voient aussi le nombre de signalements.
+create or replace function public.load_suggestion_image(p_token text, p_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_master boolean := public.is_any_master(public.session_user_id(p_token));
+  v_image public.suggestion_images;
+begin
+  select * into v_image from public.suggestion_images where id = p_id;
+  if v_image.id is null then
+    raise exception 'Image introuvable.';
+  end if;
+  return jsonb_build_object(
+    'data', case when v_image.hidden_at is null or v_master then encode(v_image.data, 'base64') end,
+    'hidden', v_image.hidden_at is not null,
+    'reports', case when v_master then (select count(*) from public.suggestion_image_reports r where r.image_id = p_id) else 0 end);
+end;
+$$;
+
+-- Signale une image de proposition (une fois par compte).
+create or replace function public.report_suggestion_image(p_token text, p_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_user uuid := public.session_user_id(p_token);
+begin
+  if not exists (select 1 from public.suggestion_images where id = p_id) then
+    raise exception 'Image introuvable.';
+  end if;
+  insert into public.suggestion_image_reports (image_id, user_id) values (p_id, v_user) on conflict do nothing;
+end;
+$$;
+
+-- Un meneur masque une image de proposition, ou la remontre (ses signalements sont alors effacés).
+create or replace function public.hide_suggestion_image(p_token text, p_id uuid, p_hidden boolean)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if not public.is_any_master(public.session_user_id(p_token)) then
+    raise exception 'Seul un meneur masque une image.';
+  end if;
+  if not exists (select 1 from public.suggestion_images where id = p_id) then
+    raise exception 'Image introuvable.';
+  end if;
+  if coalesce(p_hidden, true) then
+    update public.suggestion_images set hidden_at = coalesce(hidden_at, now()) where id = p_id;
+  else
+    update public.suggestion_images set hidden_at = null where id = p_id;
+    delete from public.suggestion_image_reports where image_id = p_id;
+  end if;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------------------------------------
+-- 9. Droits
 
 revoke all on function
   public.hp_at_level(integer, text, integer, integer),
@@ -9541,7 +9919,18 @@ revoke all on function
   public.delete_character(text, uuid),
   public.evolve_pokemon(text, uuid, uuid, text, text, text),
   public.list_restore_points(text, uuid),
-  public.restore_table(text, bigint)
+  public.restore_table(text, bigint),
+  public.clean_suggestion_attachment(jsonb),
+  public.suggestion_image_data(text),
+  public.suggestion_attachments_for(jsonb, boolean),
+  public.clean_suggestion_category(text),
+  public.suggestion_of_key(uuid, text),
+  public.send_suggestion(text, text, text, jsonb, text),
+  public.edit_my_suggestion(text, uuid, text, text, text),
+  public.withdraw_my_suggestion(text, uuid, text),
+  public.load_suggestion_image(text, uuid),
+  public.report_suggestion_image(text, uuid),
+  public.hide_suggestion_image(text, uuid, boolean)
   from public, anon, authenticated;
 
 grant execute on function
@@ -9558,7 +9947,13 @@ grant execute on function
   public.delete_character(text, uuid),
   public.evolve_pokemon(text, uuid, uuid, text, text, text),
   public.list_restore_points(text, uuid),
-  public.restore_table(text, bigint)
+  public.restore_table(text, bigint),
+  public.send_suggestion(text, text, text, jsonb, text),
+  public.edit_my_suggestion(text, uuid, text, text, text),
+  public.withdraw_my_suggestion(text, uuid, text),
+  public.load_suggestion_image(text, uuid),
+  public.report_suggestion_image(text, uuid),
+  public.hide_suggestion_image(text, uuid, boolean)
   to anon, authenticated;
 
 notify pgrst, 'reload schema';

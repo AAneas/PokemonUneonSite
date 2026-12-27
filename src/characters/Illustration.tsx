@@ -64,24 +64,33 @@ function mimeOf(base64: string): string {
 }
 
 /**
- * Makes a file of the device an image of 512 px at most, in WebP; in JPEG where the browser cannot write WebP
- * (some Safari). Gives it in base64.
+ * Makes a file of the device an image of 512 px at most (`size`), in WebP; in JPEG where the browser cannot write WebP
+ * (some Safari). Gives it in base64. With `maxBytes` (the images of the « Boîte à propositions », 1600 px), the
+ * quality goes down, then the size, until the image is light enough.
  */
-export async function shrinkImage(file: File): Promise<string> {
+export async function shrinkImage(file: Blob, size = ILLUSTRATION_SIZE, maxBytes = Infinity): Promise<string> {
   if (!file.type.startsWith("image/")) throw new Error("Ce fichier n'est pas une image.");
   const bitmap = await createImageBitmap(file).catch(() => { throw new Error("Image illisible."); });
-  const scale = Math.min(1, ILLUSTRATION_SIZE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Votre navigateur ne sait pas réduire cette image.");
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close?.();
   const blobOf = (type: string, quality: number) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
-  let blob = await blobOf("image/webp", 0.85);
-  if (!blob || blob.type !== "image/webp") blob = await blobOf("image/jpeg", 0.85);
-  if (!blob) throw new Error("Votre navigateur ne sait pas réduire cette image.");
+  let blob: Blob | null = null;
+  for (let side = size; !blob || blob.size > maxBytes; side = Math.round(side * 0.75)) {
+    const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    for (const quality of maxBytes === Infinity ? [0.85] : [0.85, 0.7, 0.55]) {
+      blob = await blobOf("image/webp", quality);
+      if (!blob || blob.type !== "image/webp") blob = await blobOf("image/jpeg", quality);
+      if (!blob) throw new Error("Votre navigateur ne sait pas réduire cette image.");
+      if (blob.size <= maxBytes) break;
+    }
+    if (side < 64) break;
+  }
+  bitmap.close?.();
+  if (!blob || blob.size > maxBytes) throw new Error("Image trop lourde, même réduite.");
   const found = blob;
   const url = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
