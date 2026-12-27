@@ -10,8 +10,10 @@ import { useSyncExternalStore } from "react";
 const FONT_SIZE_KEY = "pokemon-uneon:font-size";
 const VOLUME_KEY = "pokemon-uneon:volume";
 
-/** The sizes of the texts, in percent of the one the site was drawn with. */
-export const FONT_SIZES = [85, 100, 115, 130, 150] as const;
+/** The sizes of the texts, in percent of the one the site was drawn with: a slider, by steps of 5. */
+export const MIN_FONT_SIZE = 80;
+export const MAX_FONT_SIZE = 150;
+export const FONT_SIZE_STEP = 5;
 export const DEFAULT_FONT_SIZE = 100;
 /** The volume of the sounds, in percent: 0 plays none. */
 export const DEFAULT_VOLUME = 100;
@@ -34,9 +36,9 @@ function store(key: string, value: string): void {
   }
 }
 
-/** True for one of the sizes the site proposes. */
+/** True for one of the sizes the slider gives (the former sizes 85, 115 and 130 % among them). */
 export function isFontSize(value: unknown): value is number {
-  return typeof value === "number" && (FONT_SIZES as readonly number[]).includes(value);
+  return typeof value === "number" && Number.isInteger(value) && value >= MIN_FONT_SIZE && value <= MAX_FONT_SIZE && value % FONT_SIZE_STEP === 0;
 }
 
 /** True for a volume the site accepts: a whole number of percent. */

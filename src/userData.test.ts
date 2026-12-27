@@ -67,7 +67,7 @@ describe("settings of each account", () => {
   });
 
   it("ignores damaged settings", async () => {
-    const store = fakeStore({ sacha: { theme: "bleu", color: "rouge", spoilers: 3, captured: "U1", fontSize: 120, volume: "fort" } as unknown as UserSettings });
+    const store = fakeStore({ sacha: { theme: "bleu", color: "rouge", spoilers: 3, captured: "U1", fontSize: 117, volume: "fort" } as unknown as UserSettings });
     await startUserSession(store, "sacha");
     expect(currentTheme()).toBe("light");
     expect(currentSiteColor()).toBe(DEFAULT_SITE_COLOR);

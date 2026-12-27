@@ -1,7 +1,7 @@
 import { PHOBIA_CATEGORIES } from "./data/phobias";
 import { workbookPokedex } from "./data/pokemonData";
 import { expertiseLabel, genderOf, SHELLS } from "./domain/character";
-import { RAINBOW, SITE_COLORS } from "./palette";
+import { parseGradient, RAINBOW, SITE_COLORS, type GradientDirection } from "./palette";
 import type { AppUser, Character, Table, TableMembership, UserSettings } from "./types";
 import { buildXlsx, XLSX_TYPE, type Sheet } from "./xlsx";
 
@@ -174,6 +174,27 @@ function exportedCharacter(character: Character, tables: Table[], names: Map<str
   };
 }
 
+const DIRECTION_TEXTS: Record<GradientDirection, string> = {
+  diagonal: "du coin haut gauche au coin bas droit",
+  horizontal: "de gauche à droite",
+  antidiagonal: "du coin haut droit au coin bas gauche",
+  vertical: "de haut en bas",
+};
+
+/** A gradient of the site as words: "dégradé de gauche à droite : #aaaaaa, #bbbbbb"; any other colour as it is. */
+function gradientText(color: string): string {
+  const gradient = parseGradient(color);
+  return gradient ? `dégradé ${DIRECTION_TEXTS[gradient.direction]} : ${gradient.colors.map((value) => (value === RAINBOW ? "arc-en-ciel" : value)).join(", ")}` : color;
+}
+
+/** The name of a listed colour; for a gradient, those of its colours ("Violet → #123456"), when one is listed. */
+function colorName(color: string): string | null {
+  const name = (value: string) => SITE_COLORS.find((item) => item.value === value)?.label ?? null;
+  const gradient = parseGradient(color);
+  if (!gradient) return name(color);
+  return gradient.colors.some(name) ? gradient.colors.map((value) => name(value) ?? value).join(" → ") : null;
+}
+
 export async function accountExport({ user, tables, memberships, settings, characters = [] }: AccountData, now = new Date()): Promise<AccountExport> {
   const names = await pokemonNames([
     ...(settings.wanted ?? []), ...(settings.revealed ?? []), ...characters.flatMap((character) => character.pokemon.map((pokemon) => pokemon.formId)),
@@ -199,8 +220,8 @@ export async function accountExport({ user, tables, memberships, settings, chara
     })),
     reglages: {
       theme: settings.theme === "dark" ? "sombre" : settings.theme === "light" ? "clair" : null,
-      couleur: color === RAINBOW ? "arc-en-ciel" : color,
-      nomCouleur: SITE_COLORS.find((item) => item.value === color)?.label ?? null,
+      couleur: color === RAINBOW ? "arc-en-ciel" : color && gradientText(color),
+      nomCouleur: color && colorName(color),
       spoilers: settings.spoilers ? SPOILERS[settings.spoilers] : null,
       statistiques: settings.statsView === "radar" ? "radar" : settings.statsView === "bars" ? "barres" : null,
       boutons: settings.buttonLabels === "label" ? "libellés" : settings.buttonLabels === "emoji" ? "emoji" : null,

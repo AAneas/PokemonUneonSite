@@ -24,28 +24,50 @@ describe("SiteControls", () => {
     setSuggestionProposer(null);
   });
 
-  it("makes the texts bigger or smaller, step by step, from the menu of the look of the site", () => {
+  it("makes the texts bigger or smaller with a slider, from the menu of the look of the site", () => {
     render(<SiteControls />);
     fireEvent.click(screen.getByRole("button", { name: "Choisir la couleur du site" }));
-    const size = within(screen.getByRole("group", { name: "Taille du texte" }));
-    const smaller = size.getByRole("button", { name: "Réduire le texte" });
-    const bigger = size.getByRole("button", { name: "Agrandir le texte" });
-    expect(size.getByRole("status")).toHaveTextContent("100 %");
+    const size = screen.getByRole("slider", { name: "Taille du texte" });
+    expect(size).toHaveValue("100");
+    expect(size).toHaveAttribute("min", "80");
+    expect(size).toHaveAttribute("max", "150");
+    expect(size).toHaveAttribute("step", "5");
+    expect(size.closest("label")).toHaveTextContent("Texte100 %");
 
-    fireEvent.click(bigger);
-    expect(size.getByRole("status")).toHaveTextContent("115 %");
-    expect(currentFontSize()).toBe(115);
-    expect(document.documentElement.style.getPropertyValue("--font-scale")).toBe("1.15");
-    fireEvent.click(bigger);
-    fireEvent.click(bigger);
-    expect(size.getByRole("status")).toHaveTextContent("150 %");
-    // The biggest size: nothing further.
-    expect(bigger).toBeDisabled();
+    fireEvent.change(size, { target: { value: "120" } });
+    expect(currentFontSize()).toBe(120);
+    expect(size).toHaveAttribute("aria-valuetext", "120 %");
+    expect(document.documentElement.style.getPropertyValue("--font-scale")).toBe("1.2");
+    fireEvent.change(size, { target: { value: "80" } });
+    expect(size.closest("label")).toHaveTextContent("Texte80 %");
 
-    for (let step = 0; step < 4; step += 1) fireEvent.click(smaller);
-    expect(size.getByRole("status")).toHaveTextContent("85 %");
-    expect(smaller).toBeDisabled();
-    expect(bigger).toBeEnabled();
+    // While it is slid, the menu keeps its size; the page follows at once, and the menu once the pointer is let go.
+    const menu = document.querySelector<HTMLElement>(".look-menu")!;
+    fireEvent.pointerDown(size);
+    fireEvent.change(size, { target: { value: "140" } });
+    expect(document.documentElement.style.getPropertyValue("--font-scale")).toBe("1.4");
+    expect(menu.style.getPropertyValue("--font-scale")).toBe("0.8");
+    fireEvent.pointerUp(document);
+    expect(menu.style.getPropertyValue("--font-scale")).toBe("");
+  });
+
+  it("puts the theme on the left of the colours, and the buttons as emoji or names on the row of « Réinitialiser »", () => {
+    render(<SiteControls />);
+    fireEvent.click(screen.getByRole("button", { name: "Choisir la couleur du site" }));
+    const menu = document.querySelector(".color-picker-menu")!;
+    const [first, second] = Array.from(menu.children);
+    expect(first).toBe(screen.getByRole("switch", { name: "Thème sombre" }));
+    expect(second).toContainElement(screen.getByRole("group", { name: "Couleur du site" }));
+    const row = screen.getByRole("button", { name: "Réinitialiser" }).parentElement!;
+    expect(Array.from(row.children)).toEqual([
+      screen.getByRole("button", { name: "Boutons en emoji" }),
+      screen.getByRole("button", { name: "Couleur au hasard" }),
+      screen.getByRole("button", { name: "Réinitialiser" }),
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Couleur au hasard" }));
+    expect(currentSiteColor()).not.toBe(DEFAULT_SITE_COLOR);
+    // Under the texts and the volume.
+    expect(row.parentElement!.lastElementChild).toBe(row);
   });
 
   it("sets the volume of the sounds, down to none", () => {
@@ -71,7 +93,7 @@ describe("SiteControls", () => {
     // Nothing was changed yet.
     expect(reset).toBeDisabled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Agrandir le texte" }));
+    fireEvent.change(screen.getByRole("slider", { name: "Taille du texte" }), { target: { value: "135" } });
     fireEvent.change(screen.getByRole("slider", { name: "Volume des sons" }), { target: { value: "10" } });
     fireEvent.click(screen.getByRole("switch", { name: "Thème sombre" }));
     fireEvent.click(screen.getByRole("button", { name: "Boutons en emoji" }));

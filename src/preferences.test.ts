@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { currentFontSize, currentVolume, DEFAULT_FONT_SIZE, DEFAULT_VOLUME, FONT_SIZES, isFontSize, isVolume, setFontSize, setVolume, subscribePreferences } from "./preferences";
+import { currentFontSize, currentVolume, DEFAULT_FONT_SIZE, DEFAULT_VOLUME, isFontSize, MAX_FONT_SIZE, MIN_FONT_SIZE, isVolume, setFontSize, setVolume, subscribePreferences } from "./preferences";
 
 const scale = () => document.documentElement.style.getPropertyValue("--font-scale");
 
@@ -28,8 +28,8 @@ describe("size of the texts and volume of the sounds", () => {
     expect(scale()).toBe("");
   });
 
-  it("only takes the sizes it proposes, and a volume from 0 to 100", () => {
-    expect(FONT_SIZES).toEqual([85, 100, 115, 130, 150]);
+  it("only takes the sizes of its slider, from 80 to 150 % by 5, and a volume from 0 to 100", () => {
+    expect([MIN_FONT_SIZE, MAX_FONT_SIZE]).toEqual([80, 150]);
     setFontSize(130);
     setFontSize(999);
     expect(currentFontSize()).toBe(100);
@@ -42,8 +42,9 @@ describe("size of the texts and volume of the sounds", () => {
     expect(currentVolume()).toBe(100);
     setVolume(12.5);
     expect(currentVolume()).toBe(100);
-    expect([isFontSize(115), isFontSize(120), isFontSize("115"), isVolume(0), isVolume(100), isVolume(101), isVolume("50")])
-      .toEqual([true, false, false, true, true, false, false]);
+    expect([isFontSize(115), isFontSize(120), isFontSize(80), isFontSize(75), isFontSize(155), isFontSize(117), isFontSize("115")])
+      .toEqual([true, true, true, false, false, false, false]);
+    expect([isVolume(0), isVolume(100), isVolume(101), isVolume("50")]).toEqual([true, true, false, false]);
   });
 
   it("tells who listens, and follows what another tab chose", () => {

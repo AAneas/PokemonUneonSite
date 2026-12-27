@@ -59,11 +59,16 @@ describe("App", () => {
     render(<App />);
     await connect("Sacha");
     const profile = within(document.querySelector<HTMLElement>(".profile")!);
-    for (const [name, emoji] of [["Pokédex", "📕"], ["Boîte à propositions", "📥"], ["Mon compte", "🪪"], ["Déconnexion", "⏻"]]) {
+    for (const [name, emoji] of [["Pokédex", "📕"], ["Boîte à propositions", "📥"], ["Déconnexion", "⏻"]]) {
       const button = profile.getByRole("button", { name });
       expect(button).toHaveTextContent(emoji);
       expect(button).toHaveAttribute("title", name);
     }
+    // « Mon compte » is the circle of the initial of the pseudonym, not a button of its own.
+    const account = profile.getByRole("button", { name: "Mon compte" });
+    expect(account).toHaveClass("avatar");
+    expect(account).toHaveTextContent(/^S$/);
+    expect(account).toHaveAttribute("title", "Mon compte");
     expect(profile.getByRole("link", { name: "Pêche" })).toHaveTextContent("🎣");
     expect(getLogs().some((entry) => entry.message === "Connexion : réussi" || entry.message === "Création du compte : réussi")).toBe(true);
     expect(getLogs().at(-1)?.user).toBe("Sacha");

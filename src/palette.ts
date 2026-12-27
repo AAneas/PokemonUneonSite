@@ -38,8 +38,56 @@ export const SITE_COLORS: SiteColor[] = [
 
 export const DEFAULT_SITE_COLOR = SITE_COLORS[0].value;
 
+/**
+ * The four ways a gradient of the user's colours crosses the page, each given by a gesture of the menu 🎨
+ * (src/components/SiteColorChoice.tsx), with its CSS direction.
+ */
+export const GRADIENT_DIRECTIONS = {
+  /** Ctrl + click: from the top left corner to the bottom right one. */
+  diagonal: "to bottom right",
+  /** Shift + click: from the left edge to the right one. */
+  horizontal: "to right",
+  /** Right click: from the top right corner to the bottom left one. */
+  antidiagonal: "to bottom left",
+  /** Long press: from the top edge to the bottom one. */
+  vertical: "to bottom",
+} as const;
+
+export type GradientDirection = keyof typeof GRADIENT_DIRECTIONS;
+
+/**
+ * A gradient of the site: its colours ("#rrggbb", or RAINBOW for all the colours of the rainbow in a row), in the order
+ * they were picked. One colour alone is still one: the rainbow alone then goes in the direction of the gradient.
+ */
+export interface SiteGradient {
+  direction: GradientDirection;
+  colors: string[];
+}
+
+export const MAX_GRADIENT_COLORS = 12;
+const GRADIENT_PATTERN = /^gradient:(diagonal|horizontal|antidiagonal|vertical):((?:#[0-9a-f]{6}|rainbow)(?:,(?:#[0-9a-f]{6}|rainbow))*)$/i;
+
+/** The gradient written in `value` ("gradient:<direction>:#rrggbb,rainbow,#rrggbb…"), or null for anything else. */
+export function parseGradient(value: unknown): SiteGradient | null {
+  if (typeof value !== "string") return null;
+  const match = GRADIENT_PATTERN.exec(value);
+  if (!match) return null;
+  const colors = match[2].toLowerCase().split(",");
+  return colors.length <= MAX_GRADIENT_COLORS ? { direction: match[1] as GradientDirection, colors } : null;
+}
+
+/** How a gradient is kept, as the colour of the site. */
+export function gradientValue({ direction, colors }: SiteGradient): string {
+  return `gradient:${direction}:${colors.map((color) => color.toLowerCase()).join(",")}`;
+}
+
+function isHexColor(value: unknown): value is string {
+  return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+}
+
+/** A colour of the site: "#rrggbb", RAINBOW or a gradient (see parseGradient). */
 export function isSiteColor(value: unknown): value is string {
-  return value === RAINBOW || (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value));
+  return value === RAINBOW || isHexColor(value) || parseGradient(value) !== null;
 }
 
 export interface Palette {
@@ -155,6 +203,11 @@ const FIXED_DARK = {
 /** The page of the rainbow: every colour from the top left corner, and red again in the bottom right one. */
 const RAINBOW_PAGE_LIGHT = "linear-gradient(120deg, #ffd6d6, #ffe6c7 16%, #fff7c2 32%, #d6f5d0 48%, #cfe8ff 64%, #e3d6ff 80%, #ffc4bf)";
 const RAINBOW_PAGE_DARK = "linear-gradient(120deg, #4a1218, #4a2a0c 16%, #3f3a0a 32%, #12381a 48%, #0f2c4d 64%, #2c1650 80%, #5c1418)";
+/** The rainbow within a gradient: its pages (light ones under dark texts, dark ones under light texts), its buttons. */
+const RAINBOW_PAGES_LIGHT = ["#ffd6d6", "#ffe6c7", "#fff7c2", "#d6f5d0", "#cfe8ff", "#e3d6ff"];
+const RAINBOW_PAGES_DARK = ["#4a1218", "#4a2a0c", "#3f3a0a", "#12381a", "#0f2c4d", "#2c1650"];
+const RAINBOW_FILLS_LIGHT = ["#c62828", "#b85c00", "#8f7300", "#2e7d32", "#1565c0", "#6a1b9a"];
+const RAINBOW_FILLS_DARK = ["#ff8a80", "#ffb74d", "#fff176", "#81c784", "#64b5f6", "#ce93d8"];
 
 function rainbowPalette(theme: Theme): Palette {
   if (theme === "dark") {
@@ -212,7 +265,7 @@ function rainbowPalette(theme: Theme): Palette {
 }
 
 /**
- * Every colour of the interface, from the colour chosen for the site.
+ * Every colour of the interface, from the colour chosen for the site (a colour, the rainbow or a gradient).
  *
  * The page takes the colour itself (a deep shade of it in the dark theme). Panels, fields and list rows are
  * calm shades of the same hue, light in the light theme and dark in the dark one: long texts and the many
@@ -222,30 +275,93 @@ function rainbowPalette(theme: Theme): Palette {
  */
 export function buildPalette(color: string, theme: Theme): Palette {
   if (color === RAINBOW) return rainbowPalette(theme);
-  const seed = hexToOklch(isSiteColor(color) ? color : DEFAULT_SITE_COLOR);
+  const gradient = parseGradient(color);
+  if (gradient) return gradientPalette(gradient, theme);
+  return colorPalette(isHexColor(color) ? color : DEFAULT_SITE_COLOR, theme);
+}
+
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+
+/** What every shade of the site is drawn from: the chosen colour, in the theme in use. */
+function seedOf(color: string, theme: Theme) {
+  const seed = hexToOklch(color);
   const neutral = seed.c < 0.006;
   const hue = seed.h;
   const dark = theme === "dark";
-  const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
   const shade = (lightness: number, chroma: number) => oklchToHex({ l: clamp(lightness, 0, 1), c: neutral ? 0 : chroma, h: hue });
   const textFor = (light: boolean) => shade(light ? 0.95 : 0.29, light ? 0.008 : 0.022);
-
-  // The page: the colour as chosen, or a deep shade of it. A pure white page gets a touch of grey, so that
-  // the panels stand out. Around the middle lightness neither text reads well enough on it: the page then
-  // moves away from the text, as little as needed.
   const pageChroma = dark ? Math.min(seed.c * 0.6, 0.09) : seed.c;
+  return { seed, neutral, hue, dark, shade, textFor, pageChroma };
+}
+
+type Seed = ReturnType<typeof seedOf>;
+
+/**
+ * The page: the colour as chosen, or a deep shade of it. A pure white page gets a touch of grey, so that the panels
+ * stand out. Around the middle lightness neither text reads well enough on it: the page then moves away from the
+ * text, as little as needed. Light texts first, then dark ones; `steps` tells how far the page had to move.
+ */
+function pageChoices({ seed, neutral, dark, shade, textFor, pageChroma }: Seed) {
   const chosenLightness = dark ? 0.13 + 0.064 * seed.l : neutral && seed.l > 0.985 ? 0.975 : seed.l;
-  const pageChoices = [true, false].map((light) => {
+  return [true, false].map((light) => {
     let lightness = chosenLightness;
     let steps = 0;
     while (steps < 40 && contrast(textFor(light), shade(lightness, pageChroma)) < 4.6) {
       lightness += light ? -0.01 : 0.01;
       steps += 1;
     }
-    return { light, lightness, steps };
+    return { light, lightness, steps, page: shade(lightness, pageChroma) };
   });
-  const { light: pageLight, lightness: pageLightness } = pageChoices[1].steps < pageChoices[0].steps ? pageChoices[1] : pageChoices[0];
-  const page = shade(pageLightness, pageChroma);
+}
+
+/**
+ * The colours of a gradient as the page of the site. Every colour of it is a page as when chosen alone, all with
+ * the same texts, light or dark (the ones that move the pages the least): what is written on the page reads over
+ * every part of it. The rainbow brings all its colours in a row, light or dark to suit these texts. Panels, fields,
+ * titles and links take the first colour that is not the rainbow; the buttons, the whole gradient. The rainbow alone
+ * is the rainbow of the site, in the direction of the gradient.
+ */
+function gradientPalette({ direction, colors }: SiteGradient, theme: Theme): Palette {
+  const css = GRADIENT_DIRECTIONS[direction];
+  const plain = colors.filter((color) => color !== RAINBOW);
+  if (!plain.length) {
+    const rainbow = rainbowPalette(theme);
+    const turn = (value: string) => value.replace(/^linear-gradient\(\d+deg, /, `linear-gradient(${css}, `);
+    return { ...rainbow, variables: { ...rainbow.variables, "--page-bg": turn(rainbow.variables["--page-bg"]), "--accent-fill": turn(rainbow.variables["--accent-fill"]) } };
+  }
+  if (colors.length === 1) return colorPalette(colors[0], theme);
+  const choices = new Map(plain.map((color) => [color, pageChoices(seedOf(color, theme))]));
+  const moves = (index: number) => [...choices.values()].reduce((sum, choice) => sum + choice[index].steps, 0);
+  const side = moves(1) < moves(0) ? 1 : 0;
+  const rainbowPages = side === 1 ? RAINBOW_PAGES_LIGHT : RAINBOW_PAGES_DARK;
+  const pages = colors.flatMap((color) => (color === RAINBOW ? rainbowPages : [choices.get(color)![side].page]));
+  const base = colorPalette(plain[0], theme, { choice: choices.get(plain[0])![side], pages });
+  // Each colour fills the buttons as when chosen alone; their text is the one that reads best on all of them.
+  const rainbowFills = theme === "dark" ? RAINBOW_FILLS_DARK : RAINBOW_FILLS_LIGHT;
+  const fills = colors.flatMap((color) => (color === RAINBOW ? rainbowFills : [colorPalette(color, theme).variables["--accent-fill"]]));
+  const darkOnAccent = seedOf(plain[0], theme).shade(0.2, 0.02);
+  const worst = (text: string) => Math.min(...fills.map((fill) => contrast(text, fill)));
+  return {
+    dark: base.dark,
+    variables: {
+      ...base.variables,
+      "--page-bg": `linear-gradient(${css}, ${pages.join(", ")})`,
+      "--accent-fill": `linear-gradient(${css}, ${fills.join(", ")})`,
+      "--on-accent": worst("#ffffff") >= worst(darkOnAccent) ? "#ffffff" : darkOnAccent,
+    },
+  };
+}
+
+/**
+ * The palette of one colour. Within a gradient, `within` gives the page chosen for this colour and every page of
+ * the gradient, which what is written on the page must read over.
+ */
+function colorPalette(color: string, theme: Theme, within?: { choice: ReturnType<typeof pageChoices>[number]; pages: string[] }): Palette {
+  const seedTools = seedOf(color, theme);
+  const { seed, neutral, hue, dark, shade, textFor, pageChroma } = seedTools;
+  const choices = within ? [] : pageChoices(seedTools);
+  const { light: pageLight, lightness: pageLightness, page } = within?.choice ?? (choices[1].steps < choices[0].steps ? choices[1] : choices[0]);
+  const pages = within?.pages ?? [page];
 
   // The reading surfaces. A very light page keeps its own colour for them, up to white.
   const paleLight = !dark && pageLightness >= 0.93;
@@ -282,12 +398,14 @@ export function buildPalette(color: string, theme: Theme): Palette {
       "--page": page,
       "--page-bg": page,
       // What sits on the page itself: titles, tabs, labels of the filters.
-      "--page-text": textFor(pageLight),
-      "--page-muted": readable({ l: pageLight ? 0.84 : 0.5, c: neutral ? 0 : pageLight ? 0.012 : 0.03, h: hue }, [page], 4.5, pageLight),
+      "--page-text": within
+        ? readable({ l: pageLight ? 0.95 : 0.29, c: neutral ? 0 : pageLight ? 0.008 : 0.022, h: hue }, pages, 4.5, pageLight)
+        : textFor(pageLight),
+      "--page-muted": readable({ l: pageLight ? 0.84 : 0.5, c: neutral ? 0 : pageLight ? 0.012 : 0.03, h: hue }, pages, 4.5, pageLight),
       "--page-heading": pageLight
-        ? readable({ l: 0.97, c: neutral ? 0 : 0.02, h: hue }, [page], 4.5, true)
-        : readable(headingStart(false), [page], 4.5, false),
-      "--page-accent": readable({ l: pageLight ? 0.9 : 0.53, c: pageLight ? Math.min(vivid, 0.08) : vivid, h: hue }, [page], 3, pageLight),
+        ? readable({ l: 0.97, c: neutral ? 0 : 0.02, h: hue }, pages, 4.5, true)
+        : readable(headingStart(false), pages, 4.5, false),
+      "--page-accent": readable({ l: pageLight ? 0.9 : 0.53, c: pageLight ? Math.min(vivid, 0.08) : vivid, h: hue }, pages, 3, pageLight),
       "--page-line": shade(pageLightness + (pageLight ? 0.1 : -0.08), Math.max(pageChroma * 0.8, neutral ? 0 : 0.02)),
       "--panel": panel,
       "--field": field,

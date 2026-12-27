@@ -1,22 +1,21 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PHOBIA_CATEGORIES } from "../data/phobias";
 import { openLogs } from "../logger";
 import { logError } from "../logger";
 import { openSuggestions, proposeSuggestion } from "../suggestionsDialog";
-import { DEFAULT_SITE_COLOR, RAINBOW, SITE_COLORS, buildPalette } from "../palette";
-import { DEFAULT_FONT_SIZE, DEFAULT_VOLUME, FONT_SIZES, setFontSize, setVolume, useFontSize, useVolume } from "../preferences";
+import { randomSiteColor } from "../colorChoice";
+import { DEFAULT_SITE_COLOR } from "../palette";
+import { DEFAULT_FONT_SIZE, DEFAULT_VOLUME, FONT_SIZE_STEP, MAX_FONT_SIZE, MIN_FONT_SIZE, setFontSize, setVolume, useFontSize, useVolume } from "../preferences";
 import { playPositive } from "../sounds";
 import { setSiteColor, setTheme, useSiteColor, useTheme } from "../theme";
 import { addCustomPhobia, CUSTOM_PHOBIA_MAX_LENGTH, removeCustomPhobia, setButtonLabels, togglePhobia, useUserData } from "../userData";
+import { SiteColorChoice } from "./SiteColorChoice";
 import { ThemeToggle } from "./ThemeToggle";
 
-/** As the page of the rainbow: every colour from the top left, and red again at the bottom right. */
-const RAINBOW_SWATCH = "linear-gradient(135deg, #e53935, #fb8c00, #fdd835, #43a047, #1e88e5, #8e24aa, #e53935)";
-
 /**
- * Opens the small menu of the look of the site: light or dark theme, the listed colours as circles, and a free
- * choice among all colours. Each circle shows its colour, ringed by the colour its borders get on the site. Under
- * them: the size of the texts, the volume of the sounds, and what puts all of it back as the site first shows it
+ * Opens the small menu of the look of the site: light or dark theme, on the left of the colours (src/components/
+ * SiteColorChoice.tsx: one colour or a gradient of several). Under them: the size of the texts, the volume of the
+ * sounds, and at the bottom the buttons as emoji or names, and what puts all of it back as the site first shows it
  * (DOCUMENT_CODAGE.md, §10, §13 and §19). The menu is on every page: so is the volume.
  */
 export function ColorPicker({ className }: { className?: string }) {
@@ -25,13 +24,33 @@ export function ColorPicker({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
-  const listed = SITE_COLORS.some(({ value }) => value === color);
   const { buttonLabels } = useUserData();
   const labels = buttonLabels === "label";
   const fontSize = useFontSize();
   const volume = useVolume();
-  const sizeIndex = FONT_SIZES.indexOf(fontSize as (typeof FONT_SIZES)[number]);
   const initial = color === DEFAULT_SITE_COLOR && theme === "light" && !labels && fontSize === DEFAULT_FONT_SIZE && volume === DEFAULT_VOLUME;
+
+  /**
+   * While the size of the texts is slid, the menu keeps the size it had until the pointer is let go: otherwise the
+   * slider would grow or shrink, and move away from under the pointer. The page behind follows at once.
+   */
+  function freezeMenuSize() {
+    const element = menu.current;
+    if (!element || element.style.getPropertyValue("--font-scale")) return;
+    element.style.setProperty("--font-scale", String(fontSize / 100));
+    // Its place on the screen too: the buttons it hangs from grow or shrink with the texts.
+    const { top, left } = element.getBoundingClientRect();
+    const right = element.style.right;
+    Object.assign(element.style, { position: "fixed", top: `${top}px`, left: `${left}px`, right: "auto" });
+    const release = () => {
+      element.style.removeProperty("--font-scale");
+      Object.assign(element.style, { position: "", top: "", left: "", right });
+      document.removeEventListener("pointerup", release);
+      document.removeEventListener("pointercancel", release);
+    };
+    document.addEventListener("pointerup", release);
+    document.addEventListener("pointercancel", release);
+  }
 
   /** The look and the sound as the site first shows them; what the account keeps besides (phobias, captures…) stays. */
   function reset() {
@@ -65,8 +84,6 @@ export function ColorPicker({ className }: { className?: string }) {
     if (width > 0 && left < 8) element.style.right = `${left - 8}px`;
   }, [open]);
 
-  const ring = (value: string): CSSProperties => ({ borderColor: buildPalette(value, theme).variables["--line"] });
-
   return (
     <div className="color-picker" ref={container}>
       <button
@@ -81,71 +98,25 @@ export function ColorPicker({ className }: { className?: string }) {
         🎨
       </button>
       {open && (
-        <div className="color-picker-menu" ref={menu}>
-          <div className="color-picker-switches">
-            <ThemeToggle className="small" />
-            {/* The buttons that are only an emoji, or written with their name; kept for the account (questionnaire 69). */}
-            <button
-              type="button"
-              className="button-labels-toggle"
-              aria-label={labels ? "Boutons en libellés" : "Boutons en emoji"}
-              title={labels ? "Boutons écrits en toutes lettres : cliquer pour les emoji" : "Boutons en emoji : cliquer pour les écrire en toutes lettres"}
-              onClick={() => setButtonLabels(labels ? "emoji" : "label")}
-            >
-              {labels ? "A" : "🔧"}
-            </button>
-          </div>
-          <div className="color-swatches" role="group" aria-label="Couleur du site">
-            {SITE_COLORS.map(({ id, label, value }) => (
-              <button
-                key={id}
-                type="button"
-                className="color-swatch"
-                aria-label={label}
-                aria-pressed={value === color}
-                title={label}
-                style={{ background: value === RAINBOW ? RAINBOW_SWATCH : value, ...ring(value) }}
-                onClick={() => setSiteColor(value)}
-              />
-            ))}
-            <label
-              className="color-swatch color-custom"
-              data-current={!listed || undefined}
-              title="Couleur personnalisée"
-              style={listed ? undefined : { background: color, ...ring(color) }}
-            >
-              <span aria-hidden="true">+</span>
-              <input
-                type="color"
-                aria-label="Couleur personnalisée"
-                value={color === RAINBOW ? "#888888" : color}
-                onChange={(event) => setSiteColor(event.target.value)}
-              />
-            </label>
-          </div>
+        <div className="color-picker-menu look-menu" ref={menu}>
+          <ThemeToggle />
+          <SiteColorChoice />
           <div className="display-settings">
-            <div className="display-setting" role="group" aria-label="Taille du texte">
+            <label className="display-setting">
               <span>Texte</span>
-              <button
-                type="button"
-                aria-label="Réduire le texte"
-                title="Réduire le texte"
-                disabled={sizeIndex <= 0}
-                onClick={() => setFontSize(FONT_SIZES[sizeIndex - 1])}
-              >
-                A−
-              </button>
-              <output aria-label="Taille du texte en pourcentage">{fontSize} %</output>
-              <button
-                type="button"
-                aria-label="Agrandir le texte"
-                title="Agrandir le texte"
-                disabled={sizeIndex === FONT_SIZES.length - 1}
-                onClick={() => setFontSize(FONT_SIZES[sizeIndex + 1])}
-              >
-                A+
-              </button>
-            </div>
+              <input
+                type="range"
+                min={MIN_FONT_SIZE}
+                max={MAX_FONT_SIZE}
+                step={FONT_SIZE_STEP}
+                value={fontSize}
+                aria-label="Taille du texte"
+                aria-valuetext={`${fontSize} %`}
+                onPointerDown={freezeMenuSize}
+                onChange={(event) => setFontSize(Number(event.target.value))}
+              />
+              <output>{fontSize} %</output>
+            </label>
             <label className="display-setting">
               <span>{volume === 0 ? "🔇" : "🔊"} Volume</span>
               {/* A sound once the cursor is let go: how loud the site is from now on. */}
@@ -163,15 +134,36 @@ export function ColorPicker({ className }: { className?: string }) {
               />
               <output>{volume} %</output>
             </label>
-            <button
-              type="button"
-              className="link-button"
-              disabled={initial}
-              title="Remettre la couleur, le thème, les boutons, la taille du texte et le volume d'origine"
-              onClick={reset}
-            >
-              Réinitialiser
-            </button>
+            <div className="display-settings-actions">
+              {/* The buttons that are only an emoji, or written with their name; kept for the account (questionnaire 69). */}
+              <button
+                type="button"
+                className="button-labels-toggle"
+                aria-label={labels ? "Boutons en libellés" : "Boutons en emoji"}
+                title={labels ? "Boutons écrits en toutes lettres : cliquer pour les emoji" : "Boutons en emoji : cliquer pour les écrire en toutes lettres"}
+                onClick={() => setButtonLabels(labels ? "emoji" : "label")}
+              >
+                {labels ? "A" : "🔧"}
+              </button>
+              <button
+                type="button"
+                className="random-look"
+                aria-label="Couleur au hasard"
+                title="Couleur au hasard : une chance sur deux d'avoir un dégradé"
+                onClick={() => setSiteColor(randomSiteColor())}
+              >
+                🎲
+              </button>
+              <button
+                type="button"
+                className="link-button"
+                disabled={initial}
+                title="Remettre la couleur, le thème, les boutons, la taille du texte et le volume d'origine"
+                onClick={reset}
+              >
+                Réinitialiser
+              </button>
+            </div>
           </div>
         </div>
       )}

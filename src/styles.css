@@ -139,6 +139,9 @@ button:disabled { opacity: .55; cursor: wait; }
 .profile-link { text-decoration: none; }
 .profile button, .profile-link { border: 1px solid var(--line); border-radius: 8px; background: var(--field); padding: 8px 10px; color: var(--text); }
 .avatar { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--soft-strong); color: var(--heading); font-weight: 900; }
+/* The circle of the initial opens « Mon compte ». */
+.profile button.avatar { padding: 0; border: 2px solid transparent; border-radius: 50%; background: var(--soft-strong); color: var(--heading); font: inherit; font-weight: 900; cursor: pointer; }
+.profile button.avatar:hover, .profile button.avatar[aria-expanded="true"] { border-color: var(--accent); }
 
 .table-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, .5fr); gap: 18px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
@@ -328,14 +331,37 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 @media (prefers-reduced-motion: reduce) {
   .theme-switch::before, .theme-switch span { transition: none; }
 }
-.color-swatches { display: grid; grid-template-columns: repeat(6, 22px); gap: 6px; padding-left: 8px; border-left: 1px solid var(--line); }
+/*
+ * The colours, on the right of the theme. Shift + click must not select text, nor a long press open the menu of the
+ * phone over them.
+ */
+.color-choices { display: grid; gap: 8px; width: 170px; padding-left: 8px; border-left: 1px solid var(--line); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.color-swatches { display: grid; grid-template-columns: repeat(6, 22px); gap: 6px; }
 /* Each circle has the colour of the borders that its colour gives to the site. */
-.color-swatches .color-swatch { width: 22px; height: 22px; margin: 0; padding: 0; border: 2px solid var(--line); border-radius: 50%; cursor: pointer; }
+.color-swatches .color-swatch { position: relative; display: grid; place-items: center; width: 22px; height: 22px; margin: 0; padding: 0; border: 2px solid var(--line); border-radius: 50%; cursor: pointer; }
 .color-swatches .color-swatch[aria-pressed="true"], .color-swatches .color-custom[data-current] { outline: 2px solid var(--accent); outline-offset: 2px; }
-.color-swatches .color-custom { position: relative; display: grid; place-items: center; background: var(--soft); color: var(--heading); font-size: calc(14px * var(--font-scale, 1)); line-height: 1; }
+.color-swatches .color-custom { background: var(--soft); color: var(--heading); font-size: calc(14px * var(--font-scale, 1)); line-height: 1; }
 .color-swatches .color-custom:not([data-current]) { border-style: dashed; border-color: var(--line-strong); }
-.color-swatches .color-custom[data-current] span { display: none; }
-.color-custom input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.color-swatches .color-custom[data-current]:not([data-open]) span { display: none; }
+/* The place of a colour in the gradient: 1, 2… in the order of the clicks. */
+.color-order { font-size: 11px; font-weight: 800; line-height: 1; pointer-events: none; }
+.color-order[data-rainbow] { text-shadow: 0 0 2px #000, 0 0 2px #000; }
+/* The free choice: a square of shades of one hue (white on the left, black at the bottom), the hue, the code. */
+.color-custom-panel { display: grid; gap: 6px; }
+.color-field { position: relative; height: 110px; border-radius: 6px; background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(calc(var(--hue, 0) * 1deg) 100% 50%)); cursor: crosshair; touch-action: none; }
+.color-dot { position: absolute; display: grid; place-items: center; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, .65); font-size: 10px; font-weight: 800; line-height: 1; cursor: grab; touch-action: none; }
+/* Held and moved: it follows the pointer, a little bigger. */
+.color-dot[data-dragged] { z-index: 1; width: 22px; height: 22px; margin: -11px 0 0 -11px; cursor: grabbing; }
+input.color-hue { width: 100%; height: 12px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); appearance: none; -webkit-appearance: none; cursor: pointer; }
+input.color-hue::-webkit-slider-thumb { width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px rgba(0, 0, 0, .65); -webkit-appearance: none; }
+input.color-hue::-moz-range-thumb { width: 10px; height: 10px; border: 2px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px rgba(0, 0, 0, .65); }
+input.color-code { width: 100%; margin: 0; padding: 4px 6px; font-family: ui-monospace, monospace; font-size: calc(12px * var(--font-scale, 1)); }
+.color-help { color: var(--muted); font-size: calc(11px * var(--font-scale, 1)); line-height: 1.35; user-select: text; -webkit-user-select: text; }
+.color-help p { margin: 0; }
+.color-help ul { display: grid; grid-template-columns: auto auto; gap: 1px 8px; margin: 3px 0; padding: 0; list-style: none; }
+.color-help li { white-space: nowrap; }
+.color-help li::before { content: "·"; margin-right: 4px; font-weight: 800; }
+.color-help kbd { padding: 0 3px; border: 1px solid var(--line-strong); border-radius: 3px; font: inherit; font-weight: 700; }
 
 /* No padding above: the buttons of the header bring their own margin. */
 .pokedex-page, .logs-page { min-height: 100vh; padding: 0 16px 12px; }
@@ -807,19 +833,40 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 html[data-button-labels="label"] [data-label] { width: auto; min-width: 0; font-size: 0 !important; }
 html[data-button-labels="label"] [data-label] > * { display: none !important; }
 html[data-button-labels="label"] [data-label]::after { content: attr(data-label); font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; line-height: 1.2; }
-.color-picker-switches { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-/* Under the theme and the colours: the size of the texts, the volume of the sounds, and what puts them back. */
-.color-picker-menu { flex-wrap: wrap; }
+/*
+ * Under the theme and the colours: the size of the texts, the volume of the sounds, then the buttons as emoji or
+ * names on the left and what puts everything back on the right.
+ */
+/* The theme on the left of the colours, the rest under both: a grid, as wide as these two columns. */
+.color-picker-menu.look-menu { display: grid; grid-template-columns: auto auto; align-items: start; }
+.look-menu .display-settings { grid-column: 1 / -1; }
 .display-settings { flex: 1 0 100%; display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); font-size: calc(13px * var(--font-scale, 1)); color: var(--text); }
 .display-setting { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; }
 .display-setting > span:first-child { flex: 1; white-space: nowrap; }
-.display-setting button { min-width: 34px; margin: 0; padding: 2px 6px; font-weight: 800; }
 .display-setting output { min-width: 4.2ch; text-align: right; font-variant-numeric: tabular-nums; }
 .display-setting input[type="range"] { flex: 1; min-width: 70px; width: 90px; margin: 0; padding: 0; }
-.display-settings .link-button { justify-self: end; margin: 0; }
+.display-settings-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.display-settings .link-button { margin: 0 0 0 auto; }
+/* The buttons as emoji or names, and the colour at random: quiet buttons of the site, pushed in only while clicked. */
+.display-settings-actions .button-labels-toggle, .display-settings-actions .random-look { min-width: 36px; margin: 0; padding: 4px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); color: var(--heading); font-weight: 800; line-height: 1.2; }
+.display-settings-actions .button-labels-toggle:hover, .display-settings-actions .random-look:hover { background: var(--hover); }
+.display-settings-actions .button-labels-toggle:active, .display-settings-actions .random-look:active { background: var(--soft-strong); transform: translateY(1px); }
+/*
+ * While the size of the texts is being slid, the menu keeps the size it had (`--font-scale` set on it): the slider
+ * stays under the pointer. The page behind follows at once.
+ */
+.look-menu { font-size: calc(16px * var(--font-scale, 1)); }
+/*
+ * The colour under the pointer in the menu 🎨 comes and goes in a fade (src/theme.ts, FADE_MS): the colours of the
+ * elements by a short transition, the background of the page on a veil behind everything that fades out. Neither
+ * catches the pointer.
+ */
+html.colour-fading, html.colour-fading *, html.colour-fading *::before, html.colour-fading *::after {
+  transition: background-color .35s ease, color .35s ease, border-color .35s ease, outline-color .35s ease, fill .35s ease, stroke .35s ease, box-shadow .35s ease !important;
+}
+.colour-veil { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 1; }
+html.colour-fading .colour-veil { transition: opacity .35s ease !important; }
 .display-settings .link-button:disabled { opacity: .5; cursor: default; text-decoration: none; }
-.theme-switch.small { transform: scale(0.8); transform-origin: left center; }
-.button-labels-toggle { min-width: 36px; margin: 0; padding: 4px 8px; font-weight: 800; }
 .dice-button { min-width: 44px; font-size: calc(18px * var(--font-scale, 1)); line-height: 1; }
 .dice-pokeball { width: 20px; height: 20px; object-fit: contain; vertical-align: middle; }
 .journal-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }

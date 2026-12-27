@@ -707,7 +707,10 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
           <h1>Mes tables</h1>
         </div>
         <div className="profile">
-          <span className="avatar" aria-hidden="true">{user.displayName.slice(0, 1).toUpperCase()}</span>
+          {/* The circle of the initial opens « Mon compte » (decision of the author, 27/12/2026). */}
+          <button type="button" className="avatar" aria-label="Mon compte" title="Mon compte" aria-expanded={accountOpen} onClick={() => setAccountOpen((open) => !open)}>
+            {user.displayName.slice(0, 1).toUpperCase()}
+          </button>
           <strong>{user.displayName}</strong>
           {/* Emoji buttons: their name is in the tooltip, and read out by screen readers. */}
           <SiteControls journal={false} />
@@ -719,7 +722,6 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
           {/* The journal on the right of the « Boîte à propositions » (decision of the author, 25/12/2026). */}
           <SuggestionsButton />
           <JournalButton />
-          <button type="button" aria-label="Mon compte" title="Mon compte" aria-expanded={accountOpen} onClick={() => setAccountOpen((open) => !open)}>🪪</button>
           <button type="button" aria-label="Déconnexion" title="Déconnexion" onClick={signOut}>⏻</button>
         </div>
       </header>
@@ -925,9 +927,10 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
                         </small>
                       </span>
                     )}
-                    {/* Two rows: the characters and the phobias, then renaming, the invitation code and leaving. */}
+                    {/* Two rows of three: renaming, the characters and the phobias, then the invitation code, the restore points and leaving. */}
                     <span className="table-actions">
                     <span className="table-actions-row">
+                    {mastersHere && <button type="button" className="table-action" aria-label={`Renommer ${table.name}`} title="Renommer la table" onClick={() => rename(table)}>✏️</button>}
                     {!charactersMissing && (
                       <button
                         type="button"
@@ -965,7 +968,6 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
                     <span className="table-actions-row">
                     {mastersHere && (
                       <>
-                        <button type="button" className="table-action" aria-label={`Renommer ${table.name}`} title="Renommer la table" onClick={() => rename(table)}>✏️</button>
                         <button type="button" className="table-action" aria-label={`Nouveau code d'invitation (${table.name})`} title="Nouveau code d'invitation" onClick={() => newInviteCode(table)}>🔄</button>
                         <button type="button" className="table-action" aria-label={`Points de restauration (${table.name})`} title="Points de restauration" onClick={() => setRestoreFor(table.id)}>⏪</button>
                       </>

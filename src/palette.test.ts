@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPalette, contrast, DEFAULT_SITE_COLOR, hexToOklch, isSiteColor, oklchToHex, RAINBOW, SITE_COLORS, type Theme } from "./palette";
+import { buildPalette, contrast, DEFAULT_SITE_COLOR, hexToOklch, isSiteColor, oklchToHex, parseGradient, RAINBOW, SITE_COLORS, type Theme } from "./palette";
 
 const THEMES: Theme[] = ["light", "dark"];
 const plainColors = SITE_COLORS.filter(({ value }) => value !== RAINBOW);
@@ -105,6 +105,49 @@ describe("palette of the site", () => {
     expect(isSiteColor(null)).toBe(false);
     expect(buildPalette("#12ab9f", "light").variables["--page"]).toMatch(/^#[0-9a-f]{6}$/);
     expect(buildPalette("n'importe quoi", "light")).toEqual(buildPalette(DEFAULT_SITE_COLOR, "light"));
+  });
+
+  it("paints a gradient of the user's colours, in its direction, with what is on the page readable over all of it", () => {
+    const value = "gradient:horizontal:#ffd43b,#1c2f7c,#ff9ecb";
+    expect(isSiteColor(value)).toBe(true);
+    expect(isSiteColor("gradient:sideways:#ffd43b")).toBe(false);
+    expect(isSiteColor("gradient:vertical:")).toBe(false);
+    expect(isSiteColor("gradient:vertical:#ffd43b,rouge")).toBe(false);
+    expect(parseGradient(value)).toEqual({ direction: "horizontal", colors: ["#ffd43b", "#1c2f7c", "#ff9ecb"] });
+    const directions = { diagonal: "to bottom right", horizontal: "to right", antidiagonal: "to bottom left", vertical: "to bottom" };
+    for (const [direction, css] of Object.entries(directions)) {
+      expect(buildPalette(`gradient:${direction}:#ffd43b,#1c2f7c`, "light").variables["--page-bg"].startsWith(`linear-gradient(${css}, `)).toBe(true);
+    }
+    for (const theme of THEMES) {
+      const { variables, dark } = buildPalette(value, theme);
+      expect(dark).toBe(theme === "dark");
+      const [, stopsText] = /^linear-gradient\(to right, (.+)\)$/.exec(variables["--page-bg"])!;
+      const stops = stopsText.split(", ");
+      expect(stops).toHaveLength(3);
+      expect(variables["--page"]).toBe(stops[0]);
+      for (const stop of stops) {
+        expect(contrast(variables["--page-text"], stop), `${theme} ${stop}`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(variables["--page-muted"], stop), `${theme} ${stop}`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(variables["--page-heading"], stop), `${theme} ${stop}`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(variables["--page-accent"], stop), `${theme} ${stop}`).toBeGreaterThanOrEqual(3);
+      }
+      // The buttons take every colour too.
+      expect(variables["--accent-fill"]).toMatch(/^linear-gradient\(to right, #[0-9a-f]{6}, #[0-9a-f]{6}, #[0-9a-f]{6}\)$/);
+    }
+    // The rainbow brings all its colours in a row; alone, it is the rainbow of the site in another direction.
+    for (const theme of THEMES) {
+      const mixed = buildPalette("gradient:vertical:#1c2f7c,rainbow,#000000", theme).variables;
+      const stops = /^linear-gradient\(to bottom, (.+)\)$/.exec(mixed["--page-bg"])![1].split(", ");
+      expect(stops).toHaveLength(8);
+      for (const stop of stops) expect(contrast(mixed["--page-text"], stop), `${theme} ${stop}`).toBeGreaterThanOrEqual(4.5);
+      const alone = buildPalette("gradient:horizontal:rainbow", theme).variables;
+      const usual = buildPalette(RAINBOW, theme).variables;
+      expect(alone["--page-bg"]).toBe(usual["--page-bg"].replace("120deg", "to right"));
+      expect(alone["--heading"]).toBe(usual["--heading"]);
+    }
+    expect(isSiteColor("gradient:diagonal:rainbow,#ffd43b")).toBe(true);
+    // One colour of a gradient looks like that colour alone.
+    expect(buildPalette("gradient:vertical:#7a2fc2", "dark")).toEqual(buildPalette("#7a2fc2", "dark"));
   });
 
   it("paints the rainbow as a gradient behind readable panels", () => {

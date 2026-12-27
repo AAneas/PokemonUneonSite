@@ -1331,13 +1331,14 @@ describe("PokedexScreen", () => {
     render(<PokedexScreen onBack={vi.fn()} />);
     fireEvent.click(header().getByRole("button", { name: "Choisir la couleur du site" }));
     const colors = within(header().getByRole("group", { name: "Couleur du site" }));
-    const circles = colors.getAllByRole("button");
+    const circles = colors.getAllByRole("button").filter((circle) => !circle.classList.contains("color-custom"));
     expect(circles).toHaveLength(17);
     // No name under the circles: it is their accessible name and their tooltip.
     expect(circles.every((circle) => circle.textContent === "" && circle.title !== "")).toBe(true);
     // Each circle is ringed by the colour that the borders take with it.
     expect(colors.getByRole("button", { name: "Violet" }).style.borderColor).not.toBe("");
-    expect(colors.getByLabelText("Couleur personnalisée")).toHaveAttribute("type", "color");
+    // The last one opens the free choice among all colours.
+    expect(colors.getByRole("button", { name: "Couleur personnalisée" })).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(colors.getByRole("button", { name: "Violet" }));
     expect(localStorage.getItem("pokemon-uneon:color")).toBe("#7a2fc2");
     expect(colors.getByRole("button", { name: "Violet" })).toHaveAttribute("aria-pressed", "true");
