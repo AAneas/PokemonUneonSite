@@ -11,11 +11,13 @@ export const MAP_ZONES = zoneData as Array<{ id: string; name: string; emoji: st
  * of DOCUMENT_CODAGE): a box in pixels of that image, [left, top, width, height], drawn by the author on a capture of
  * the map (26/12/2026), and the colour of its frame and of its area: the one the author drew it in, or the one they
  * asked for instead ("rainbow" for the Bourg Saint Fines-Herbes). The Coin Plante-au-feu keeps the colour of the
- * site; the Épave Enture is hidden from the map.
+ * site; the Épave Enture is hidden from the map. A fifth number turns the box around its centre, in degrees: the Canal
+ * Terre follows the canal, across the map (demand of 27/12/2026), behind the other zones.
  */
+export type ZoneBox = [number, number, number, number] | [number, number, number, number, number];
 export const ZONE_MAP = zoneMapData as unknown as {
   image: string; width: number; height: number;
-  zones: Record<string, [number, number, number, number]>;
+  zones: Record<string, ZoneBox>;
   colors: Record<string, string>;
 };
 
@@ -48,13 +50,30 @@ const DWELLER_MIN = 16;
 /**
  * The size of the pictures of `count` Pokémon in a zone framed by `box`, in pixels of the map: the largest that lets
  * them all in. When even the smallest do not, as many as hold, the last place telling how many are left (« +N »).
+ * `columns` and `rows`: how they are laid out, for the stylesheet to keep them whole inside the frame.
  */
-export function dwellerLayout(box: [number, number, number, number], count: number): { size: number; shown: number } {
-  const fit = (size: number) => Math.floor((box[2] - 4) / (size + 2)) * Math.floor((box[3] - 4) / (size + 2));
+export function dwellerLayout(box: ZoneBox, count: number): { size: number; shown: number; columns: number; rows: number } {
+  const across = (size: number) => Math.max(1, Math.floor((box[2] - 4) / (size + 2)));
+  const down = (size: number) => Math.max(1, Math.floor((box[3] - 4) / (size + 2)));
+  const place = (size: number, shown: number, items: number) => {
+    const columns = Math.max(1, Math.min(items, across(size)));
+    return { size, shown, columns, rows: Math.max(1, Math.ceil(items / columns)) };
+  };
   for (let size = DWELLER_MAX; size >= DWELLER_MIN; size -= 2) {
-    if (fit(size) >= count) return { size, shown: count };
+    if (across(size) * down(size) >= count) return place(size, count, count);
   }
-  return { size: DWELLER_MIN, shown: Math.max(0, fit(DWELLER_MIN) - 1) };
+  const room = across(DWELLER_MIN) * down(DWELLER_MIN);
+  const shown = Math.max(0, room - 1);
+  return place(DWELLER_MIN, shown, shown + 1);
+}
+
+/**
+ * The side of the pictures, for the stylesheet: the size chosen in pixels of the map, as large as the map is shown, but
+ * never more than the frame holds once its border is taken away (`--frame-loss`), so that no picture is cut.
+ */
+function dwellerSide(box: ZoneBox, { size, columns, rows }: { size: number; columns: number; rows: number }): string {
+  const ofMap = (value: number) => `100cqi * ${value} / ${ZONE_MAP.width}`;
+  return `max(4px, min(calc(${ofMap(size)}), calc((${ofMap(box[2])} - var(--frame-loss)) / ${columns} - 2px), calc((${ofMap(box[3])} - var(--frame-loss)) / ${rows} - 2px)))`;
 }
 
 /**
@@ -77,12 +96,17 @@ export function RegionMap({ zones, label, onClose, dwellers, grayOthers = false,
     return () => document.removeEventListener("keydown", close);
   }, [onClose]);
   const percent = (value: number, total: number) => `${(value / total) * 100}%`;
-  const place = (box: [number, number, number, number]): CSSProperties => ({
+  const place = (box: ZoneBox): CSSProperties => ({
     left: percent(box[0], ZONE_MAP.width), top: percent(box[1], ZONE_MAP.height),
     width: percent(box[2], ZONE_MAP.width), height: percent(box[3], ZONE_MAP.height),
+    ...(box[4] ? { "--zone-turn": `${box[4]}deg` } as CSSProperties : {}),
   });
+  const turned = (id: string) => (ZONE_MAP.zones[id]?.[4] ? " turned" : "");
+  // A turned zone is drawn first: behind the others.
+  const behindFirst = (ids: string[]) => [...ids].sort((a, b) => Number(Boolean(ZONE_MAP.zones[b]?.[4])) - Number(Boolean(ZONE_MAP.zones[a]?.[4])));
   const nameOf = (id: string) => MAP_ZONES.find((item) => item.id === id)?.name;
   const absent = grayOthers ? Object.keys(ZONE_MAP.zones).filter((id) => !zones.includes(id)) : [];
+  const drawn = behindFirst([...absent, ...zones]);
   return (
     <div className="artwork-zoom region-map" role="dialog" aria-modal="true" aria-label={`Carte de la région : ${label}`} onClick={onClose}>
       <figure className="region-map-figure">
@@ -93,22 +117,26 @@ export function RegionMap({ zones, label, onClose, dwellers, grayOthers = false,
           width={ZONE_MAP.width}
           height={ZONE_MAP.height}
         />
-        {absent.map((id) => (
-          <span key={id} className="region-map-zone absent" title={nameOf(id)} style={place(ZONE_MAP.zones[id])}>
-            <span className="region-map-label on-light">{nameOf(id)}</span>
-          </span>
-        ))}
-        {zones.map((id) => {
+        {drawn.map((id) => {
           const box = ZONE_MAP.zones[id];
           if (!box) return null;
+          if (!zones.includes(id)) {
+            // Where the Pokémon is not: greyed, without a frame (demand of 27/12/2026).
+            return (
+              <span key={id} className={`region-map-zone absent${turned(id)}`} title={nameOf(id)} style={place(box)}>
+                <span className="region-map-label on-light">{nameOf(id)}</span>
+              </span>
+            );
+          }
           const color = ZONE_MAP.colors[id];
           const name = nameOf(id);
           const here = dwellers?.[id] ?? [];
-          const { size, shown } = dwellerLayout(box, here.length);
+          const layout = dwellerLayout(box, here.length);
+          const { shown } = layout;
           return (
             <span
               key={id}
-              className={`region-map-zone${color === "rainbow" ? " rainbow" : ""}${id === chosen ? " chosen" : ""}`}
+              className={`region-map-zone${color === "rainbow" ? " rainbow" : ""}${id === chosen ? " chosen" : ""}${turned(id)}`}
               title={name}
               style={{ ...place(box), ...(color && color !== "rainbow" ? { "--zone-color": color } as CSSProperties : {}) }}
             >
@@ -118,7 +146,7 @@ export function RegionMap({ zones, label, onClose, dwellers, grayOthers = false,
                   className="region-map-dwellers"
                   role="list"
                   aria-label={`Pokémon de ${name}`}
-                  style={{ "--map-icon": `calc(100cqi * ${size} / ${ZONE_MAP.width})` } as CSSProperties}
+                  style={{ "--map-icon": dwellerSide(box, layout) } as CSSProperties}
                 >
                   {here.slice(0, shown).map((dweller) => (
                     <span key={dweller.key} className="region-map-dweller" role="listitem" aria-label={dweller.name} title={dweller.name}>

@@ -20,10 +20,10 @@ describe("the Pokémon drawn in the zones of the map", () => {
   it("draws them as large as the zone lets them all in, then tells how many are left", () => {
     // The Plaine Conscience: 67 × 76 px of the map.
     const plaine: [number, number, number, number] = [160, 544, 67, 76];
-    expect(dwellerLayout(plaine, 1)).toEqual({ size: 44, shown: 1 });
-    expect(dwellerLayout(plaine, 4)).toEqual({ size: 28, shown: 4 });
-    // 12 places at the smallest size: 11 Pokémon, then « +89 ».
-    expect(dwellerLayout(plaine, 100)).toEqual({ size: 16, shown: 11 });
+    expect(dwellerLayout(plaine, 1)).toEqual({ size: 44, shown: 1, columns: 1, rows: 1 });
+    expect(dwellerLayout(plaine, 4)).toEqual({ size: 28, shown: 4, columns: 2, rows: 2 });
+    // 12 places at the smallest size (3 × 4): 11 Pokémon, then « +89 ».
+    expect(dwellerLayout(plaine, 100)).toEqual({ size: 16, shown: 11, columns: 3, rows: 4 });
   });
 
   it("finds the zones of the map by the names of the habitats", () => {

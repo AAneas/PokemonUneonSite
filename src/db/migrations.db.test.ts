@@ -20,7 +20,7 @@ type Listed = { tables: TableRow[]; memberships: Array<{ tableId: string; userId
 /** Every function that the site calls: the only ones that the public key may run. */
 const SITE_FUNCTIONS = [
   "add_item", "add_suggestion", "add_suggestion_comment", "add_trainer_title", "answer_suggestion", "apply_species_change", "cancel_password_reset", "cancel_throw",
-  "change_password", "change_pokemon_form", "change_pseudonyme", "complete_character", "create_character", "create_table", "current_account",
+  "change_password", "change_pokemon_form", "change_pseudonyme", "complete_character", "craft_item", "create_character", "create_table", "current_account",
   "delete_account", "delete_character", "delete_suggestion", "delete_table", "demote_to_player", "digitize_pokemon", "edit_my_suggestion", "encounter_action",
   "evolve_pokemon", "export_table", "find_pseudonymes", "get_table_encounter", "give_item", "heal_table", "heal_team", "hide_illustration", "hide_suggestion_image",
   "hold_item", "join_table", "leave_table", "level_up_team", "list_characters", "list_illustrations", "list_masterless_tables", "list_password_reset_requests", "list_restore_points",

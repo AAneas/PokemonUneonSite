@@ -83,7 +83,7 @@ describe("the bag of a character", () => {
     const cures = line("Baie Fraive").querySelector(".item-extra")!;
     expect(cures).toHaveAttribute("title", "Soigne : poison, brûlure, confusion");
     expect(cures.querySelector(".pokemon-type-icon")).toBeNull();
-    expect(cures.textContent).toBe("🤢🔥💫");
+    expect(cures.textContent).toBe("☠️🔥💫");
     // A stone: the logo of its type is enough.
     expect(line("Pierre Feu").querySelector(".item-extra")!.textContent).toBe("");
     expect(line("Pierre Feu").querySelector(".item-extra .pokemon-type-icon")!.getAttribute("title")).toBe("Feu");
@@ -168,6 +168,14 @@ describe("the bag of a character", () => {
     fireEvent.click(picker.getByRole("option", { name: /^Lance-Flammes/ }));
     expect(form.getByRole("textbox", { name: "Objet" })).toHaveValue("CT Lance-Flammes");
     fireEvent.change(form.getByRole("textbox", { name: "Objet" }), { target: { value: "" } });
+    // « CT » typed alone in the field of the objects, whatever its case, opens that window; « CT 1 » does not.
+    fireEvent.change(form.getByRole("combobox", { name: "Catégorie" }), { target: { value: "" } });
+    fireEvent.change(form.getByRole("combobox", { name: "Objet" }), { target: { value: "C t" } });
+    expect(screen.queryByRole("dialog", { name: "Choisir une CT" })).not.toBeInTheDocument();
+    fireEvent.change(form.getByRole("combobox", { name: "Objet" }), { target: { value: "cT" } });
+    expect(screen.getByRole("dialog", { name: "Choisir une CT" })).toBeInTheDocument();
+    expect(form.getByRole("combobox", { name: "Catégorie" })).toHaveValue("CT");
+    expect(form.getByRole("textbox", { name: "Objet" })).toHaveValue("");
     fireEvent.change(form.getByRole("combobox", { name: "Catégorie" }), { target: { value: "Balls" } });
 
     fireEvent.change(form.getByRole("combobox", { name: "Objet" }), { target: { value: "Super Ball" } });
@@ -346,8 +354,8 @@ describe("the bag of a character", () => {
       masterTable={null} contextTable="t1" tables={TABLES} onChanged={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "💍 Bracelet Téra" }));
     let use = within(screen.getByRole("group", { name: "Utiliser Bracelet Téra" }));
-    expect(use.getByText(/^Permet de téracristalliser/)).not.toHaveTextContent("Amélioré");
-    expect(use.getByText("Le type Téra se choisit parmi ceux des badges d'arène, une fois des badges obtenus.")).toBeInTheDocument();
+    expect(use.getByText("Permet de téracristalliser une fois par combat, dans un type choisi parmi ceux des badges d'arène obtenus.")).toBeInTheDocument();
+    expect(use.queryByRole("combobox", { name: "Type Téra" })).not.toBeInTheDocument();
     expect(use.queryByRole("button", { name: "Choisir ce type" })).not.toBeInTheDocument();
     rerender(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items: [{ item: "Bracelet Téra", quantity: 1 }], badges: ["Piment", "Fossile"] })} own
       masterTable={null} contextTable="t1" tables={TABLES} onChanged={vi.fn()} />);
@@ -356,6 +364,52 @@ describe("the bag of a character", () => {
     fireEvent.change(use.getByRole("combobox", { name: "Type Téra" }), { target: { value: "Roche" } });
     fireEvent.click(use.getByRole("button", { name: "Choisir ce type" }));
     await waitFor(() => expect(adapter.applyItem).toHaveBeenCalledWith("t1", "iris", "Bracelet Téra", null, "", { type: "Roche" }));
+  });
+
+  it("changes the form of Motisma with the Cartouche, and tells that the Tente waits for its game", async () => {
+    const adapter = { ...fakeAdapter(), applyItem: vi.fn(async (): Promise<Character> => character()) };
+    const motisma = { id: "p1", formId: "U479", nickname: "Moto", slot: 1, sealed: false, moves: [] } as unknown as OwnedPokemon;
+    const bulbi = { id: "p2", formId: "U1", nickname: "Bubu", slot: 2, sealed: false, moves: [] } as unknown as OwnedPokemon;
+    const items = [{ item: "Cartouche de jeu vidéo", quantity: 1 }, { item: "Clé USB", quantity: 1 }, { item: "Tente", quantity: 1 }];
+    render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items, pokemon: [motisma, bulbi] })} own masterTable={null} contextTable="t1"
+      tables={TABLES} labelOf={(one) => one.nickname} onChanged={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Cartouche de jeu vidéo$/ }));
+    let use = within(screen.getByRole("group", { name: "Utiliser Cartouche de jeu vidéo" }));
+    // Motisma alone, and its other forms.
+    expect(use.getByRole("combobox", { name: "Pokémon sur qui utiliser Cartouche de jeu vidéo" })).toHaveTextContent("Moto");
+    expect(use.getByRole("combobox", { name: "Pokémon sur qui utiliser Cartouche de jeu vidéo" })).not.toHaveTextContent("Bubu");
+    const forms = within(use.getByRole("combobox", { name: "Forme" })).getAllByRole("option").map((option) => option.textContent);
+    expect(forms).toContain("Motisma Course");
+    expect(forms).not.toContain("Motisma");
+    fireEvent.change(use.getByRole("combobox", { name: "Forme" }), { target: { value: "U479F" } });
+    fireEvent.click(use.getByRole("button", { name: "Changer de forme" }));
+    await waitFor(() => expect(adapter.applyItem).toHaveBeenCalledWith("t1", "iris", "Cartouche de jeu vidéo", "p1", "Moto", { form: "U479F", formLabel: "Motisma Course" }));
+
+    fireEvent.click(screen.getByRole("button", { name: /Clé USB$/ }));
+    use = within(screen.getByRole("group", { name: "Utiliser Clé USB" }));
+    expect(use.getByText("Aucun Pokémon de l'équipe ne change de forme avec Clé USB.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Tente$/ }));
+    use = within(screen.getByRole("group", { name: "Utiliser Tente" }));
+    expect(use.getByText("Hors combat, elle lance le mini-jeu camping et cuisine, qui n'existe pas encore sur le site.")).toBeInTheDocument();
+    expect(use.queryByRole("button", { name: "Utiliser" })).not.toBeInTheDocument();
+  });
+
+  it("makes objects with the Atelier Pokéball, of the ingredients of the bag", async () => {
+    const adapter = { ...fakeAdapter(), craftItem: vi.fn(async (): Promise<Character> => character()) };
+    const items = [{ item: "Atelier Pokéball", quantity: 1 }, { item: "Baie Oran", quantity: 2 }, { item: "Leurre Feu", quantity: 1 }];
+    render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items })} own masterTable={null} contextTable="t1" tables={TABLES} onChanged={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Atelier Pokéball$/ }));
+    const workshop = within(screen.getByRole("group", { name: "Fabriquer avec l'Atelier Pokéball" }));
+    // What the bag allows only, at first, in the order of the recipes: the Potion and the Soin Ball of a Baie Oran, the
+    // Filet Ball of the lure.
+    expect(workshop.getAllByRole("button", { name: /^Fabriquer/ }).map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Fabriquer Potion avec Baie Oran", "Fabriquer Soin Ball avec Baie Oran", "Fabriquer Filet Ball avec Leurre Feu",
+    ]);
+    fireEvent.click(workshop.getByRole("checkbox", { name: "Seulement ce que le sac permet" }));
+    expect(workshop.getByRole("button", { name: "Fabriquer Hyper Potion avec 4 Super Potion" })).toBeDisabled();
+    fireEvent.click(workshop.getByRole("button", { name: "Fabriquer Filet Ball avec Leurre Feu" }));
+    await waitFor(() => expect(adapter.craftItem).toHaveBeenCalledWith("t1", "iris", "Filet Ball", 2));
   });
 
   it("gives the bag after a Pokémon holds an object, as the base does", () => {

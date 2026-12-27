@@ -22,6 +22,23 @@ describe("the map of the region", () => {
     }
   });
 
+  it("turns the Canal Terre along the canal, its corners inside the image (demand of 27/12/2026)", () => {
+    const [left, top, width, height, turn] = boxes[idOf("Canal Terre")];
+    expect(turn).toBe(44);
+    const [cx, cy] = [left + width / 2, top + height / 2];
+    const [cos, sin] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+    for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const [dx, dy] = [(x * width) / 2, (y * height) / 2];
+      const corner = [cx + dx * cos - dy * sin, cy + dx * sin + dy * cos];
+      expect(corner[0]).toBeGreaterThanOrEqual(0);
+      expect(corner[0]).toBeLessThanOrEqual(zoneMap.width);
+      expect(corner[1]).toBeGreaterThanOrEqual(0);
+      expect(corner[1]).toBeLessThanOrEqual(zoneMap.height);
+    }
+    // The only zone turned.
+    expect(Object.entries(boxes).filter(([, box]) => box[4]).map(([id]) => id)).toEqual([idOf("Canal Terre")]);
+  });
+
   it("gives each zone the colour the author asked for, the Coin Plante-au-feu keeping the colour of the site", () => {
     expect(Object.fromEntries(Object.entries(colors).map(([id, color]) => [zones.find((zone) => zone.id === id)!.name, color]))).toEqual({
       "Bourg Saint Fines-Herbes": "rainbow",

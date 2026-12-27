@@ -60,6 +60,19 @@ describe("CtPicker", () => {
     expect(names()).not.toContain("Lance-Flammes");
     fireEvent.change(panel().getByRole("spinbutton", { name: "Puissance min." }), { target: { value: "" } });
     fireEvent.click(types.getByRole("button", { name: "Tous les types" }));
+    // A status move has no power: Danse Buisson, written with 100 in the workbook, is not kept by a minimum power.
+    fireEvent.change(panel().getByRole("spinbutton", { name: "Puissance min." }), { target: { value: "50" } });
+    expect(names()).not.toContain("Danse Buisson");
+    fireEvent.change(panel().getByRole("spinbutton", { name: "Puissance min." }), { target: { value: "" } });
+    expect(names()).toContain("Danse Buisson");
+    // A minimum of 0 keeps what is written « — », the status moves too; so does an accuracy of 0.
+    fireEvent.change(panel().getByRole("spinbutton", { name: "Puissance min." }), { target: { value: "0" } });
+    expect(names()).toContain("Danse Buisson");
+    expect(names()).toContain("Abîme");
+    fireEvent.change(panel().getByRole("spinbutton", { name: "Puissance min." }), { target: { value: "" } });
+    fireEvent.change(panel().getByRole("spinbutton", { name: "Précision min." }), { target: { value: "0" } });
+    expect(names()).toContain("Danse Buisson");
+    fireEvent.change(panel().getByRole("spinbutton", { name: "Précision min." }), { target: { value: "" } });
     fireEvent.change(panel().getByRole("spinbutton", { name: "Précision min." }), { target: { value: "95" } });
     expect(panel().getByRole("combobox", { name: "Trier par" })).toHaveValue("accuracy");
     expect(names()).not.toContain("Ultralaser");

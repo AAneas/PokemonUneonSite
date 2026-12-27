@@ -179,6 +179,8 @@ describe("the bag on the sheet of a character", () => {
     expect(grid).toHaveClass("team-cards-b");
     expect(grid.querySelectorAll(".move-empty")).toHaveLength(3);
     expect(grid.querySelector("li.move-row")!.getAttribute("title")).toMatch(/^Charge · Normal · Puissance /);
+    // The round logo of its type before its name (« Pokémon Home »).
+    expect(grid.querySelector("li.move-row > img.pokemon-type-icon.round")!.getAttribute("src")).toMatch(/Normal_HOME/);
     const button = () => screen.getByRole("button", { name: /^Disposition des cartes/ });
     expect(button()).toHaveTextContent("🔳");
     fireEvent.click(button());
@@ -186,8 +188,25 @@ describe("the bag on the sheet of a character", () => {
     expect(button()).toHaveTextContent("🎴");
     fireEvent.click(button());
     expect(grid).toHaveClass("team-cards-d");
-    expect(button()).toHaveAccessibleName("Disposition des cartes : liste, une ligne par Pokémon");
+    expect(button()).toHaveAccessibleName("Disposition des cartes : Liste");
+    expect(button()).toHaveAttribute("title", "Disposition : Liste");
     fireEvent.click(button());
     expect(grid).toHaveClass("team-cards-b");
+  });
+
+  it("ticks the badges by their illustrations, then shows them, as a game master of the table", async () => {
+    await as("Meneuse");
+    render(<Sheet adapter={adapter} initial={await characterOf()} own={false} masterTable={tableId} tableId={tableId} tables={tables} />);
+    fireEvent.click(screen.getByRole("button", { name: "Modifier la fiche" }));
+    const badges = within(screen.getByRole("group", { name: "Badges d'arène" }));
+    expect(badges.getByRole("button", { name: "Piment" }).querySelector("img.badge-picture")!.getAttribute("src")).toMatch(/^https:\/\/lh3\.googleusercontent\.com\/d\/18djaQ/);
+    fireEvent.click(badges.getByRole("button", { name: "Fossile" }));
+    fireEvent.click(badges.getByRole("button", { name: "Piment" }));
+    expect(badges.getByRole("button", { name: "Piment" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    // Saved: their illustrations, in the order of the arenas, not in buttons.
+    const shown = await screen.findByRole("img", { name: "Piment" }, SLOW);
+    expect([...shown.closest("dd")!.querySelectorAll("img")].map((img) => img.getAttribute("alt"))).toEqual(["Piment", "Fossile"]);
+    expect(shown.closest("dd")!.querySelector("button")).toBeNull();
   });
 });

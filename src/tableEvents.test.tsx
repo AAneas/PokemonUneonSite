@@ -39,6 +39,11 @@ describe("The text of an event", () => {
     expect(eventText(event(10, "item", { characterName: "Iris", action: "use", item: "Baie Ceriz", pokemon: "Bubu", cured: "Sommeil" }), false)).toBe("🎒 Iris utilise Baie Ceriz sur Bubu (sommeil soignée)");
     expect(eventText(event(10, "item", { characterName: "Iris", action: "use", item: "Cendres Sacrées", revived: 2 }), false)).toBe("🎒 Iris utilise Cendres Sacrées (2 Pokémon ranimés)");
     expect(eventText(event(10, "item", { characterName: "Iris", action: "use", item: "Smartphone", kept: true }), false)).toBe("🎒 Iris utilise Smartphone");
+    expect(eventText(event(10, "item", { characterName: "Iris", action: "use", item: "Cartouche de jeu vidéo", pokemon: "Moto", form: "Motisma Course", kept: true }), false))
+      .toBe("🎒 Iris utilise Cartouche de jeu vidéo sur Moto (prend la forme Motisma Course)");
+    expect(eventText(event(10, "item", { characterName: "Iris", action: "craft", item: "Super Potion", quantity: 1,
+      ingredients: [{ item: "Potion", quantity: 1 }, { item: "Baie Citrus", quantity: 1 }] }), false))
+      .toBe("🛠️ Iris fabrique Super Potion avec Potion + Baie Citrus");
     expect(eventText(event(11, "release", { characterName: "Iris", pokemon: "Bubu" }), false)).toBe("🕊️ Iris relâche Bubu");
     expect(eventText(event(12, "pokedex", { characterName: "Iris", kind: "seen", count: 10, ptdr: 50 }), false)).toBe("📕 Pokédex de Iris : 10 Pokémon vus → +50 PtdR");
     expect(eventText(event(12, "pokedex", { characterName: "Iris", kind: "owned", count: 20, ptdr: 100 }), false)).toBe("📕 Pokédex de Iris : 20 Pokémon possédés → +100 PtdR");

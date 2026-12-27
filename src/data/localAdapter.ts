@@ -19,6 +19,7 @@ import { hpAtLevel } from "../domain/rules/stats";
 import { captureScore, CAPTURE_THRESHOLD, type Ball } from "../domain/rules/capture";
 import { MAJOR_STATUSES, VOLATILE_STATUSES, type StatusName } from "../domain/rules/status";
 import { currentSeason, encounterBlock, loadEncounters } from "./encounterRules";
+import { FORM_ITEMS, ingredientInBag, otherForms, SCALPION_LINE, WORKSHOP_RECIPES } from "./workshop";
 
 const TITLE_FORMS = TITLE_FORMS_DATA as Array<{ name: string; disabled?: boolean; numeric?: { kind?: string; value?: unknown } }>;
 
@@ -1373,6 +1374,12 @@ export class LocalAdapter implements GameAdapter {
       : await evolvesByLevel(pokemon.formId, formId, pokemon.level))) {
       throw new Error("Ce Pokémon ne peut pas évoluer ainsi : seulement dans sa lignée, une fois le niveau atteint.");
     }
+    // A Scalpion or a Scalproie: brave or coward, one chance in two, as evolve_pokemon (0013).
+    if (SCALPION_LINE.test(pokemon.formId) && /^U(625|983)[BL]$/.test(formId)) {
+      const brave = Math.random() < 0.5;
+      formId = formId.slice(0, -1) + (brave ? "B" : "L");
+      to = to.replace(/brave|lâche/, brave ? "brave" : "lâche");
+    }
     for (const playedAt of this.tablesOf(character)) {
       this.addRestorePoint(playedAt, "evolution", { characterName: character.sheet.name, from: eventLabel(from), to: eventLabel(to) }, characters);
     }
@@ -1568,7 +1575,7 @@ export class LocalAdapter implements GameAdapter {
       pokemon = character.pokemon.find((one) => one.id === pokemonId && one.slot !== null && !one.sealed);
       if (!pokemon) throw new Error("Ce Pokémon n'est pas dans l'équipe de ce personnage.");
       payload.pokemon = eventLabel(label);
-    } else if ((known && name !== "Cendres Sacrées") || ct || stat !== undefined || choice.to !== undefined) {
+    } else if ((known && name !== "Cendres Sacrées") || ct || stat !== undefined || choice.to !== undefined || FORM_ITEMS[name]) {
       throw new Error(`Choisissez le Pokémon sur qui utiliser « ${name} ».`);
     }
     const heal = ({ Potion: 20, "Super Potion": 50, "Lait Meumeu": 100, "Hyper Potion": 200 } as Record<string, number>)[name]
@@ -1650,6 +1657,18 @@ export class LocalAdapter implements GameAdapter {
       }
       pokemon.formId = to;
       payload.evolved = toLabel;
+    } else if (pokemon && FORM_ITEMS[name]) {
+      // The Cartouche: Motisma; the Clé USB: Genesect, and Silvallié robot, without another form.
+      if (!FORM_ITEMS[name].test(pokemon.formId)) throw new Error(`« ${name} » ne sert pas à ce Pokémon.`);
+      const form = choice.form;
+      if (form !== undefined) {
+        if (!otherForms(pokemon.formId, [form]).includes(form)) throw new Error("Ce Pokémon ne prend pas cette forme.");
+        const kept = { ...(pokemon.formMoves ?? {}), [pokemon.formId]: pokemon.moves };
+        pokemon.moves = kept[form] ? cleanMoves(kept[form]) : pokemon.moves;
+        pokemon.formMoves = kept;
+        pokemon.formId = form;
+        payload.form = eventLabel(choice.formLabel ?? form);
+      }
     } else if ((name === "Bracelet Téra" || name === "Bracelet Téra-Méga") && choice.type !== undefined) {
       if (!badgeTypes(character.badges).includes(choice.type)) throw new Error("Ce type ne vient d'aucun badge de ce personnage.");
       character.teraType = choice.type;
@@ -1660,6 +1679,33 @@ export class LocalAdapter implements GameAdapter {
     character.updatedAt = new Date().toISOString();
     writeCharacters(characters);
     this.logCharacterEvent(user.id, character, tableId, "item", payload);
+    return this.toCharacter(character, characters);
+  }
+
+  async craftItem(tableId: string | null, characterId: string, result: string, option: number): Promise<Character> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const character = characters.find((one) => one.id === characterId && !one.draft);
+    if (!character) throw new Error("Personnage introuvable.");
+    if (character.userId !== user.id && !(tableId !== null && this.mastersCharacter(user.id, tableId, character.id, characters))) {
+      throw new Error("Seul son joueur, ou un meneur d'une table où il joue, fabrique des objets pour un personnage.");
+    }
+    if (((character.items ?? []).find((line) => line.item === "Atelier Pokéball")?.quantity ?? 0) < 1) {
+      throw new Error("Il faut l'Atelier Pokéball dans le sac pour fabriquer des objets.");
+    }
+    const recipe = WORKSHOP_RECIPES.find((one) => one.result === itemName(result))?.options[option - 1];
+    if (!recipe) throw new Error("Recette inconnue.");
+    const ingredients: Array<{ item: string; quantity: number }> = [];
+    for (const ingredient of recipe) {
+      const used = ingredientInBag(character.items ?? [], ingredient);
+      if (used === null) throw new Error(ingredient.item === "Leurre" ? "Il manque un leurre dans le sac." : `Il manque « ${ingredient.item} » dans le sac.`);
+      bagAdd(character, used, -ingredient.quantity);
+      ingredients.push({ item: used, quantity: ingredient.quantity });
+    }
+    bagAdd(character, itemName(result), 1);
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    this.logCharacterEvent(user.id, character, tableId, "item", { action: "craft", item: itemName(result), quantity: 1, ingredients });
     return this.toCharacter(character, characters);
   }
 

@@ -616,6 +616,11 @@ def extract_tera_badges(text):
     for part in section.split(","):
         badge, types = part.split("=")
         badges.append({"badge": badge.strip(), "types": [type_of(name.strip()) for name in types.split(" ou ")]})
+    # Le badge Draconique donne le type Dragon, comme son illustration (décision de l'utilisateur du 27/12/2026) ; le
+    # document écrit Vol.
+    for badge in badges:
+        if badge["badge"] == "Draconique":
+            badge["types"] = ["Dragon"]
     return badges
 
 

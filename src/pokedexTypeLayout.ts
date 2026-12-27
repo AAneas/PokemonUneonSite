@@ -23,9 +23,10 @@ export const TYPE_ICON_SIZES: Record<TypeIconSize, { width: number; height: numb
 
 /** The room the name of a Pokémon needs at the least to be read, at the usual size of the text. */
 export const NAME_MIN_WIDTH = 100;
-/** Between the two types, side by side (`gap` of `.pokemon-type-tags`) or one above the other. */
+/** Between the two types, side by side (`gap` of `.pokemon-type-tags`) or one above the other: overlapping by 2 px, as
+ * in the choice of the first Pokémon (their pictures have a transparent edge). */
 const SIDE_GAP = 4;
-const STACK_GAP = 2;
+const STACK_GAP = -2;
 /** Padding of a row (6 px each side), its three gaps of 10 px, the Poké Ball (26 px) and a little margin. */
 const ROW_FIXED = 12 + 30 + 26 + 6;
 /** The emoji standing for the artwork in the mode « Emoji » (1.5em), and the height of its row. */

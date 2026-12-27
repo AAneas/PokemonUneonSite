@@ -146,6 +146,9 @@ export interface ItemChoice {
   toLabel?: string;
   forget?: string;
   type?: string;
+  /** The form the Cartouche or the Clé USB gives (migration 0013), and its name for the journal. */
+  form?: string;
+  formLabel?: string;
 }
 
 /** An object of a bag and how many (migration 0011, questionnaire 79). */

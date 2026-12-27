@@ -43,17 +43,20 @@ AFTER = {"Lait Meumeu": "Super Potion"}
 EFFECT_FIXES = {
     "Bracelet Téra-Méga": "Permet de téracristalliser grâce aux badges d'arène ou de méga-évoluer : une seule "
                           "transformation par combat.",
+    # Sans effet dans le classeur : l'atelier portable de DOCUMENT_CODAGE §17 (demande du 27/12/2026).
+    "Atelier Pokéball": "Permet de fabriquer des objets à partir de leurs ingrédients.",
 }
 # Le bracelet avant son amélioration : absent du classeur, ajouté avant le Bracelet Téra-Méga.
 TERA_BRACELET = {"name": "Bracelet Téra", "nameEn": "Tera Bracelet",
-                 "effect": "Permet de téracristalliser grâce aux badges d'arène, une fois par combat. "
+                 "effect": "Permet de téracristalliser une fois par combat, dans un type choisi parmi ceux des badges "
+                           "d'arène obtenus. "
                            "Amélioré, il devient le Bracelet Téra-Méga."}
 # Les objets absents du classeur, ajoutés après un autre de leur poche. Masques : seul objet « En questionnement » retenu
 # pour la V1, un objet pour changer la forme d'Ogerpon de Uneon ou officiel, après le Miroir Sacré (questionnaire 138,
 # 27/12/2026).
 ADDED = [
     ("Miroir Sacré", {"name": "Masques", "nameEn": "Masks", "emoji": "👹", "price": None, "category": "Objets rares",
-                      "effect": "Permet de changer la forme d'Ogerpon de Uneon ou officiel", "where": "", "recipe": ""}),
+                      "effect": "Permet de changer la forme d'Ogerpon", "where": "", "recipe": ""}),
 ]
 
 

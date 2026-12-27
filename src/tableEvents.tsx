@@ -105,8 +105,16 @@ function itemText(payload: Record<string, unknown>, who: string, from: string): 
         typeof payload.raised === "string" ? `${RAISED[payload.raised] ?? payload.raised} +2` : "",
         typeof payload.evolved === "string" ? `évolue en ${payload.evolved}` : "",
         typeof payload.teraType === "string" ? `type Téra ${payload.teraType}` : "",
+        typeof payload.form === "string" ? `prend la forme ${payload.form}` : "",
       ].filter(Boolean).join(", ");
       return `🎒 ${who} utilise ${text(payload.item) || "un objet"}${payload.pokemon ? ` sur ${text(payload.pokemon)}` : ""}${did ? ` (${did})` : ""}${from}`;
+    }
+    case "craft": {
+      // Migration 0013: made with the Atelier Pokéball.
+      const used = Array.isArray(payload.ingredients)
+        ? payload.ingredients.map((one) => amount((one as Record<string, unknown>)?.item, (one as Record<string, unknown>)?.quantity)).join(" + ")
+        : "";
+      return `🛠️ ${who} fabrique ${amount(payload.item, payload.quantity)}${used ? ` avec ${used}` : ""}${from}`;
     }
     default:
       return `🎒 Le sac de ${who} change${from}`;

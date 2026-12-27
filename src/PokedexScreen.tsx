@@ -11,7 +11,7 @@ import {
   artworkSource, attackPoses, baseSex, hasShinyArtwork, nextPose, otherPoses, poseAppearance, poseLabel, resolveArtwork, sexLabel, sexPoses,
   type Sex,
 } from "./components/artworkPoses";
-import { PokemonArtwork } from "./components/PokemonArtwork";
+import { PokemonArtwork, type ArtworkVariant } from "./components/PokemonArtwork";
 import { SiteControls } from "./components/SiteControls";
 import { ChoiceFilter } from "./components/ChoiceFilter";
 import { TypeFilter } from "./components/TypeFilter";
@@ -89,6 +89,8 @@ const ALL_ZONES = "";
 const ALL_ZONES_LABEL = "🗺️ Tous";
 /** The town where the journey starts: listed among the habitats of Uneon even when no Pokémon is found there. */
 const FIRST_TOWN = "Bourg Saint Fines-Herbes";
+/** « Ordre officiel » as an emoji, when the name of the habitat lacks room (demand of 27/12/2026). */
+const ORDER_EMOJI = "🔢";
 /** Whether the list of habitats is folded, kept from one visit to the next. */
 const ZONES_FOLDED_KEY = "pokemon-uneon:habitats-folded";
 /** Under this width the three panels are cramped, or stacked: the list of habitats starts folded away. */
@@ -441,14 +443,22 @@ function livesOnMap(pokemon: PokemonEntry[], isMaster: boolean, postGame: boolea
 }
 
 /**
- * The map of the region with the Pokémon of `pokemon` drawn in the zones where they live, as their emojis in the mode
- * « Emoji » or as their artworks (questionnaire 138, demand of 27/12/2026); the zones where none lives are greyed.
- * With `zone`, only that habitat is framed, more boldly.
+ * The map of the region (questionnaire 138, demands of 27/12/2026). With the sheet of `focus` open: only the zones where
+ * it lives are framed, with its emoji in the mode « Emoji » or its artwork; without a sheet, the zones where the
+ * Pokémon of `pokemon` live are framed, and none is drawn. The other zones are greyed. With `zone`, only that habitat
+ * is framed, more boldly.
  */
-function PokedexMap({ pokemon, drawn, isMaster, postGame, emojiMode, zone, label, onClose }: {
+/** The artwork a sheet shows: its form, its sex, its pose, in shiny colours or not. */
+interface ShownArtwork {
+  pokemon: PokemonEntry;
+  variant: ArtworkVariant;
+}
+
+function PokedexMap({ pokemon, focus, focusArt, isMaster, postGame, emojiMode, zone, label, onClose }: {
   pokemon: PokemonEntry[];
-  /** The Pokémon drawn in their zones; the others only colour them. None: no Pokémon drawn (demand of 27/12/2026). */
-  drawn?: (pokemon: PokemonEntry) => boolean;
+  focus: PokemonEntry | null;
+  /** The artwork its sheet shows (demand of 27/12/2026); its main artwork otherwise. */
+  focusArt?: ShownArtwork | null;
   isMaster: boolean;
   postGame: boolean;
   emojiMode: boolean;
@@ -456,29 +466,33 @@ function PokedexMap({ pokemon, drawn, isMaster, postGame, emojiMode, zone, label
   label: string;
   onClose: () => void;
 }) {
-  const dwellers = useMemo(() => {
+  const { zones, dwellers, bold } = useMemo(() => {
+    // The Pokémon of an open sheet: in every zone where it lives, the list showing one zone or not (27/12/2026).
+    const zonesOf = (one: PokemonEntry) => [...new Set(visibleHabitatEntries(one, isMaster, postGame).map((entry) => entry.zone))]
+      .filter((place) => focus !== null || zone === undefined || place === zone)
+      .flatMap((place) => mapZoneId(place) ?? []);
+    const framed = new Set((focus ? [focus] : pokemon).flatMap(zonesOf));
     const byZone: Record<string, MapDweller[]> = {};
-    for (const one of pokemon) {
-      const places = new Set(visibleHabitatEntries(one, isMaster, postGame).map((entry) => entry.zone));
-      for (const place of places) {
-        const id = zone === undefined || place === zone ? mapZoneId(place) : undefined;
-        if (!id) continue;
-        byZone[id] ??= [];
-        if (drawn && !drawn(one)) continue;
-        byZone[id].push({
-          key: one.id,
-          name: one.nameFr,
+    if (focus) {
+      for (const id of framed) {
+        byZone[id] = [{
+          key: focus.id,
+          name: focus.nameFr,
           picture: emojiMode
-            ? <span aria-hidden="true">{one.emoji ?? "❔"}</span>
-            : <PokemonArtwork pokemon={one} thumbnail={48} interactive={false} />,
-        });
+            ? <span aria-hidden="true">{focus.emoji ?? "❔"}</span>
+            : <PokemonArtwork pokemon={focusArt?.pokemon ?? focus} variant={focusArt?.variant} thumbnail={96} interactive={false} />,
+        }];
       }
     }
-    return byZone;
-  }, [pokemon, drawn, isMaster, postGame, emojiMode, zone]);
-  const chosen = zone === undefined ? undefined : mapZoneId(zone);
-  const zones = chosen ? [chosen] : Object.keys(ZONE_MAP.zones).filter((id) => dwellers[id]);
-  return <RegionMap zones={zones} label={label} onClose={onClose} dwellers={dwellers} grayOthers chosen={chosen} />;
+    const chosen = zone === undefined ? undefined : mapZoneId(zone);
+    return {
+      zones: chosen && !focus ? [chosen] : Object.keys(ZONE_MAP.zones).filter((id) => framed.has(id)),
+      dwellers: byZone,
+      // The zone of the list, bolder, when the Pokémon of the sheet lives there.
+      bold: chosen && (!focus || framed.has(chosen)) ? chosen : undefined,
+    };
+  }, [pokemon, focus, focusArt, isMaster, postGame, emojiMode, zone]);
+  return <RegionMap zones={zones} label={label} onClose={onClose} dwellers={dwellers} grayOthers chosen={bold} />;
 }
 
 function storedZonesFolded(): boolean {
@@ -1060,6 +1074,7 @@ function PokemonDetails({
   onFormChange,
   relatives,
   onSelect,
+  onArtwork,
 }: {
   pokemon: PokemonEntry | null;
   isMaster: boolean;
@@ -1076,6 +1091,8 @@ function PokemonDetails({
   /** The Pokémon of its tab, among which its evolution chain is drawn. */
   relatives: PokemonEntry[];
   onSelect: (pokemon: PokemonEntry) => void;
+  /** The artwork shown changed: the map of the list draws that one (demand of 27/12/2026). */
+  onArtwork?: (id: string, shown: ShownArtwork) => void;
 }) {
   const [level, setLevel] = useState(5);
   const [levelInput, setLevelInput] = useState("5");
@@ -1087,6 +1104,13 @@ function PokemonDetails({
   const [map, setMap] = useState(false);
   const closeMap = useCallback(() => setMap(false), []);
   const { phobias, statsView } = useUserData();
+  const shownForm = entry ? withForm(entry, entry.forms?.[formIndex - 1]) : null;
+  const shownVariant = shownForm ? resolveArtwork(shownForm, pose, shiny).variant : null;
+  useEffect(() => {
+    if (entry && shownForm && shownVariant) onArtwork?.(entry.id, { pokemon: shownForm, variant: shownVariant });
+    // The form is known by its place: withForm gives a new object at each drawing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entry, formIndex, shownVariant, onArtwork]);
 
   useEffect(() => {
     if (!zoomed) return;
@@ -1302,7 +1326,7 @@ function PokemonDetails({
             )}
           </div>
           {map && (
-            <PokedexMap pokemon={[pokemon]} isMaster={isMaster} postGame={postGame} emojiMode={emojiMode} label={`où vit ${pokemon.nameFr}`} onClose={closeMap} />
+            <PokedexMap pokemon={[pokemon]} focus={pokemon} focusArt={{ pokemon, variant: artwork.variant }} isMaster={isMaster} postGame={postGame} emojiMode={emojiMode} label={`où vit ${pokemon.nameFr}`} onClose={closeMap} />
           )}
           <ul>{habitats.map((habitat) => (
             <li key={habitat}>
@@ -1682,6 +1706,9 @@ export default function PokedexScreen({
   // The map of the list: where its Pokémon live, or the habitat chosen with its Pokémon.
   const [listMap, setListMap] = useState(false);
   const closeListMap = useCallback(() => setListMap(false), []);
+  // The artwork the sheet shows, for the map of the list.
+  const [sheetArt, setSheetArt] = useState<{ id: string; shown: ShownArtwork } | null>(null);
+  const noteSheetArt = useCallback((id: string, shown: ShownArtwork) => setSheetArt({ id, shown }), []);
   const listOnMap = useMemo(
     () => listing.zone === ALL_ZONES ? livesOnMap(listing.pokemon, masterView, afterGame) : mapZoneId(listing.zone) !== undefined,
     [listing, masterView, afterGame],
@@ -1729,32 +1756,55 @@ export default function PokedexScreen({
   ].filter(Boolean);
   const withParts = countParts.length > 0 && excludedMarks.size === 0;
   const resultCount = `${listing.pokemon.length} Pokémon${withParts ? `, dont ${countParts.join(" et ")}` : ""}`;
-  // Shorter when it does not hold on the line of the habitat and of « Ordre officiel ».
   const shortResultCount = `${listing.pokemon.length} Pkmn${withParts ? `, ${countParts.join(", ")}` : ""}`;
+  const leastResultCount = `${listing.pokemon.length} Pkmn`;
+  // While the name of the habitat does not hold whole on its line (demand of 27/12/2026): the count shorter
+  // (« N Pkmn, X possédés, Y vus », then « N Pkmn »), then « Ordre officiel » as an emoji, then without that button,
+  // then without the count. 0: everything at length; 5: the name alone.
   const listHeaderRef = useRef<HTMLDivElement>(null);
-  const [countTooLong, setCountTooLong] = useState(false);
+  const [squeeze, setSqueeze] = useState(0);
   useLayoutEffect(() => {
     const header = listHeaderRef.current;
     if (!header) return;
     const measure = () => {
+      const title = header.querySelector<HTMLElement>("h2");
       const count = header.querySelector<HTMLElement>(".pokedex-result-count");
+      const order = header.querySelector<HTMLElement>(".order-toggle");
       // Not laid out (a test, a hidden page): nothing to measure.
-      if (!count || header.clientWidth === 0) return;
+      if (!title || !count || !order || header.clientWidth === 0) return;
       const context = document.createElement("canvas").getContext("2d");
       if (!context) return;
-      const style = getComputedStyle(count);
-      context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      const others = [...header.children].filter((child) => child !== count) as HTMLElement[];
+      const textWidth = (element: HTMLElement, text: string) => {
+        const style = getComputedStyle(element);
+        context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        return context.measureText(text).width;
+      };
+      const frame = (element: HTMLElement) => {
+        const style = getComputedStyle(element);
+        return ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"]
+          .reduce((sum, side) => sum + (parseFloat(style[side as "paddingLeft"]) || 0), 0);
+      };
       const gap = parseFloat(getComputedStyle(header).columnGap) || 0;
-      const needed = others.reduce((sum, child) => sum + child.scrollWidth, 0) + gap * others.length + context.measureText(resultCount).width;
-      setCountTooLong(needed > header.clientWidth);
+      const name = title.scrollWidth;
+      const orderFull = textWidth(order, "Ordre officiel") + frame(order) + gap;
+      const orderEmoji = textWidth(order, ORDER_EMOJI) + frame(order) + gap;
+      const counts = [resultCount, shortResultCount, leastResultCount].map((text) => textWidth(count, text) + gap);
+      const widths = [
+        name + orderFull + counts[0],
+        name + orderFull + counts[1],
+        name + orderFull + counts[2],
+        name + orderEmoji + counts[2],
+        name + counts[2],
+      ];
+      const fits = widths.findIndex((width) => width <= header.clientWidth);
+      setSqueeze(fits === -1 ? 5 : fits);
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(header);
     return () => observer.disconnect();
-  }, [resultCount]);
+  }, [resultCount, shortResultCount, leastResultCount, listing.zone]);
 
   function changeCategory(value: Category) {
     setCategory(value);
@@ -2019,26 +2069,25 @@ export default function PokedexScreen({
                 ? `${shownZones.length} habitats`
                 : listOnMap
                   ? (
-                    <>
-                      {/* The emoji of the habitat opens the map, with the Pokémon of the list where they live. */}
-                      <button
-                        type="button"
-                        className="icon-button map-button"
-                        aria-label={listing.zone === ALL_ZONES ? "Voir sur la carte où vivent ces Pokémon" : `Voir ${listing.zone} sur la carte`}
-                        title="Voir sur la carte"
-                        onClick={() => setListMap(true)}
-                      >
-                        {listing.zone === ALL_ZONES ? "🗺️" : habitatEmoji(listing.zone) || "🗺️"}
-                      </button>
+                    // The emoji of the habitat, and its name too, open the map of the region (demands of 27/12/2026).
+                    <button
+                      type="button"
+                      className="list-map-button"
+                      aria-label={listing.zone === ALL_ZONES ? "Voir sur la carte où vivent ces Pokémon" : `Voir ${listing.zone} sur la carte`}
+                      title="Voir sur la carte"
+                      onClick={() => setListMap(true)}
+                    >
+                      <span className="icon-button map-button">{listing.zone === ALL_ZONES ? "🗺️" : habitatEmoji(listing.zone) || "🗺️"}</span>
                       {" "}{listing.zone === ALL_ZONES ? "Tous" : listing.zone}
-                    </>
+                    </button>
                   )
                   : zoneLabel(listing.zone)}
             </h2>
             {listMap && listOnMap && (
               <PokedexMap
                 pokemon={listing.pokemon}
-                drawn={(one) => one.id === selected?.id}
+                focus={selected}
+                focusArt={selected && sheetArt?.id === selected.id ? sheetArt.shown : null}
                 isMaster={masterView}
                 postGame={afterGame}
                 emojiMode={artworkWidth === null}
@@ -2052,13 +2101,15 @@ export default function PokedexScreen({
               type="button"
               className="order-toggle"
               aria-pressed={officialOrder}
+              aria-label={squeeze >= 3 ? "Ordre officiel" : undefined}
               title={officialOrder ? "Revenir à l'ordre des familles" : "Trier par numéro national"}
+              hidden={squeeze >= 4}
               onClick={() => changeOfficialOrder(!officialOrder)}
             >
-              Ordre officiel
+              {squeeze >= 3 ? ORDER_EMOJI : "Ordre officiel"}
             </button>
-            <div className="pokedex-result-count" title={countTooLong ? resultCount : undefined}>
-              {category === "official" && officials !== "loaded" ? "" : countTooLong ? shortResultCount : resultCount}
+            <div className="pokedex-result-count" title={squeeze >= 1 ? resultCount : undefined} hidden={squeeze >= 5}>
+              {category === "official" && officials !== "loaded" ? "" : squeeze === 0 ? resultCount : squeeze === 1 ? shortResultCount : leastResultCount}
             </div>
           </div>
           {category === "official" && officials !== "loaded" ? (
@@ -2107,6 +2158,7 @@ export default function PokedexScreen({
             onFormChange={(index) => selected && setFormChoice({ id: selected.id, index })}
             relatives={relatives}
             onSelect={setSelected}
+            onArtwork={noteSheetArt}
           />
         </aside>
       </div>

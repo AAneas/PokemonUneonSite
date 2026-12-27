@@ -3,7 +3,7 @@ import { listTypeLayout } from "./pokedexTypeLayout";
 
 describe("listTypeLayout", () => {
   it("puts the two types one above the other when the row is tall enough for them", () => {
-    // Two pictures of 27 px and 2 px between them: 56 px.
+    // Two pictures of 27 px overlapping by 2 px: 52 px.
     expect(listTypeLayout(600, 60, false)).toEqual({ stacked: true, size: "full" });
     expect(listTypeLayout(600, 40, false)).toEqual({ stacked: false, size: "full" });
   });

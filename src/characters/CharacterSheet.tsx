@@ -4,11 +4,12 @@ import { PokedexLink, Zoomable } from "../components/Zoomable";
 import { Required } from "../components/Required";
 import { MoveParts } from "../components/MoveSummary";
 import { getTypeColor, TypeIcon } from "../components/TypeIcon";
-import { BADGES, orderedBadges } from "../data/badges";
+import { BADGES, badgeImage, orderedBadges } from "../data/badges";
 import { stagesFinder, type EvolutionStage } from "../data/evolution";
 import type { GameAdapter } from "../data/gameAdapter";
 import { isHoldable, itemInfo, itemLabel, sortedBag, useItems, type ItemsData } from "../data/itemsData";
 import { usePokedex } from "../data/pokemonData";
+import { SCALPION_LINE } from "../data/workshop";
 import { cleanHeight, EXPERTISES, expertiseLabel, genderOf, GENDERS, hpText, pokemonName, SEX_LABELS, SHEET_LIMITS, showsStats } from "../domain/character";
 import { CAPSTICK_FINAL_LEVEL, capstickUpgradeLabel } from "../domain/rules/capture";
 import { MAJOR_STATUSES } from "../domain/rules/status";
@@ -56,7 +57,10 @@ function MoveSummary({ name }: { name: string }) {
   return <MoveParts name={name} move={moveData(name)} />;
 }
 
-/** A move of a card: bordered with the colour of its type; all it is under the pointer (the layouts B, C and D show less). */
+/**
+ * A move of a card: the round logo of its type before its name; all it is under the pointer (the layouts B, C and D show
+ * less).
+ */
 function MoveRow({ name }: { name: string }) {
   const move = moveData(name);
   const power = move?.category === "Statut" ? null : move?.power === null ? move?.powerNote ?? "?" : move?.power === 0 ? "—" : String(move?.power ?? "?");
@@ -65,20 +69,24 @@ function MoveRow({ name }: { name: string }) {
     ? [move.name, move.type ?? "type variable", ...(power === null ? [] : [`Puissance ${power}`]), move.category ?? "catégorie variable", `Précision ${accuracy}`, ...(move.effect ? [move.effect] : [])].join(" · ")
     : name;
   return (
-    <li className="move-row" title={told} style={{ "--move-color": getTypeColor(move?.type ?? "Inconnu") } as CSSProperties}>
+    <li className="move-row" title={told}>
+      <TypeIcon type={move?.type ?? "Inconnu"} round />
       <MoveSummary name={name} />
     </li>
   );
 }
 
-/** The layouts of the cards, in the order of the button that changes them, with the emoji it shows. */
+/** The layouts of the cards, in the order of the button that changes them, with the emoji it shows and their name. */
 const TEAM_CARDS: ReadonlyArray<{ layout: TeamCardLayout; emoji: string; label: string }> = [
-  { layout: "B", emoji: "🔳", label: "compacte, capacités en tuiles" },
-  { layout: "C", emoji: "🎴", label: "carte à collectionner" },
-  { layout: "D", emoji: "📋", label: "liste, une ligne par Pokémon" },
+  { layout: "B", emoji: "🔳", label: "Compacte" },
+  { layout: "C", emoji: "🎴", label: "Carte" },
+  { layout: "D", emoji: "📋", label: "Liste" },
 ];
 
-/** The button that changes the layout of the cards for the user: its emoji says the one shown, a click goes to the next. */
+/**
+ * The button that changes the layout of the cards for the user: its emoji and its tooltip name the one shown, simply
+ * (demand of 27/12/2026); a click goes to the next.
+ */
 function TeamCardButton() {
   const { teamCard } = useUserData();
   const at = Math.max(0, TEAM_CARDS.findIndex((one) => one.layout === teamCard));
@@ -89,7 +97,7 @@ function TeamCardButton() {
       type="button"
       className="secondary"
       aria-label={`Disposition des cartes : ${now.label}`}
-      title={`Disposition des cartes : ${now.label}. Cliquer pour passer à « ${next.label} ».`}
+      title={`Disposition : ${now.label}`}
       onClick={() => setTeamCard(next.layout)}
     >
       {now.emoji}
@@ -234,7 +242,7 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
           .filter((stage) => master || (stage.level !== null && pokemon.level >= stage.level))
           .map((stage) => (
             <button key={stage.entry.id} type="button" className="secondary evolve-button" title={stage.condition ?? undefined} onClick={() => onEvolve(stage)}>
-              Faire évoluer en {stage.entry.nameFr}
+              Faire évoluer en {evolutionName(pokemon, stage)}
             </button>
           ))}
         {editing && (
@@ -250,6 +258,14 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
       </div>
     </article>
   );
+}
+
+/**
+ * The name of what a Pokémon evolves into, on its button: a Scalpion or a Scalproie becomes brave or coward, one chance
+ * in two, drawn at the evolution (demand of 27/12/2026).
+ */
+function evolutionName(pokemon: OwnedPokemon, stage: EvolutionStage): string {
+  return SCALPION_LINE.test(pokemon.formId) ? `${stage.entry.nameFr.replace(/\s*(brave|lâche)$/, "")} (brave ou lâche, au hasard)` : stage.entry.nameFr;
 }
 
 function PokemonEditor({ pokemon, master, nickname, onCancel, onSave, onRelease }: {
@@ -384,6 +400,25 @@ function PokemonEditor({ pokemon, master, nickname, onCancel, onSave, onRelease 
  * The identity of the sheet, changed where it is shown (decision of 26/12/2026): the name, the age, the height, the
  * story and the illustration become fields in place; a game master of the table also changes the numbers.
  */
+/**
+ * The illustration of a badge (the Drive folder of the badges, 27/12/2026), its name for screen readers when `shown`
+ * alone; its name written when it has none.
+ */
+function BadgePicture({ badge, shown = false }: { badge: string; shown?: boolean }) {
+  const source = badgeImage(badge);
+  if (!source) return <span className="badge-name">{badge}</span>;
+  return (
+    <img
+      className="badge-picture"
+      src={source}
+      alt={shown ? badge : ""}
+      title={shown ? badge : undefined}
+      referrerPolicy="no-referrer"
+      loading="lazy"
+    />
+  );
+}
+
 function IdentityEditor({ adapter, character, master, tableNames, onCancel, onSave }: {
   adapter: GameAdapter;
   character: Character;
@@ -501,8 +536,17 @@ function IdentityEditor({ adapter, character, master, tableNames, onCancel, onSa
                 <dd>
                   <div className="badge-toggles" role="group" aria-label="Badges d'arène">
                     {BADGES.map(({ badge, types }) => (
-                      <button key={badge} type="button" className="badge-toggle" aria-pressed={badges.includes(badge)} title={`Type Téra : ${types.join(", ")}`} onClick={() => toggleBadge(badge)}>
-                        {badge}
+                      <button
+                        key={badge}
+                        type="button"
+                        className={`badge-toggle${badgeImage(badge) ? " with-image" : ""}`}
+                        aria-pressed={badges.includes(badge)}
+                        aria-label={badge}
+                        title={`${badge} · Type Téra : ${types.join(", ")}`}
+                        onClick={() => toggleBadge(badge)}
+                      >
+                        {/* Its illustration; written in full, the button shows its name (`buttonLabels`). */}
+                        <BadgePicture badge={badge} />
                       </button>
                     ))}
                   </div>
@@ -590,7 +634,7 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
   const name = characterName(character);
   const team = character.pokemon.filter((pokemon) => pokemon.slot !== null);
   // The layout of the cards the user chose (B, C or D).
-  const { teamCard } = useUserData();
+  const { teamCard, buttonLabels } = useUserData();
   // Out of the team: in the PC, or in a closed Ball while the team was full, without the Capstick (migration 0011).
   const stored = character.pokemon.filter((pokemon) => pokemon.slot === null && !pokemon.sealed);
   const sealed = character.pokemon.filter((pokemon) => pokemon.slot === null && pokemon.sealed);
@@ -690,10 +734,11 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
 
   function evolve(pokemon: OwnedPokemon, stage: EvolutionStage) {
     const from = labelOf(pokemon);
-    if (!window.confirm(`Faire évoluer ${from} en ${stage.entry.nameFr} ?`)) return;
+    if (!window.confirm(`Faire évoluer ${from} en ${evolutionName(pokemon, stage)} ?`)) return;
     void act(async () => {
       const changed = await adapter.evolvePokemon(fromTable, pokemon.id, stage.entry.id, from, stage.entry.nameFr);
-      log("action", `✨ ${from} (${name}) évolue en ${stage.entry.nameFr}`);
+      // A Scalpion: the base drew brave or coward.
+      log("action", `✨ ${from} (${name}) évolue en ${entries.get(changed.formId)?.nameFr ?? stage.entry.nameFr}`);
       onChanged({ ...character, pokemon: character.pokemon.map((item) => item.id === changed.id ? changed : item) });
     }, "Évolution impossible.");
   }
@@ -824,7 +869,17 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
               <dd>{character.ptdr.toLocaleString("fr-FR")}</dd>
               {character.capstick && <><dt>🌀 Capstick</dt><dd>obtenu{(character.capstickUpgrades ?? 0) > 0 ? ` (${capstickUpgradeLabel(character.capstickUpgrades ?? 0)})` : ""}</dd></>}
               {/* The badges won, plainly (demand of 27/12/2026); the type of the Bracelet Téra chosen among theirs. */}
-              {(character.badges?.length ?? 0) > 0 && <><dt>🏅 Badges</dt><dd className="badge-list">{orderedBadges(character.badges).join(", ")}</dd></>}
+              {(character.badges?.length ?? 0) > 0 && (
+                <>
+                  <dt>🏅 Badges</dt>
+                  {/* Their illustrations while the buttons are emojis, their names when they are written in full. */}
+                  <dd className="badge-list">
+                    {buttonLabels === "label"
+                      ? orderedBadges(character.badges).join(", ")
+                      : orderedBadges(character.badges).map((badge) => <BadgePicture key={badge} badge={badge} shown />)}
+                  </dd>
+                </>
+              )}
               {character.teraType && <><dt>💎 Type Téra</dt><dd className="tera-type"><TypeIcon type={character.teraType} round /> {character.teraType}</dd></>}
               <dt>🗺️ Tables</dt>
               <dd>{tableNames.length === 0 ? "—" : tableNames.join(", ")}</dd>
@@ -848,6 +903,10 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
             {(master || (own && !locked)) && team.length > 0 && (
               <button type="button" className="secondary" disabled={busy} onClick={() => levelUp(1)}>⬆️ Monter toute l'équipe d'un niveau</button>
             )}
+            {/* The loss of a level next to the rise, before the box that lets the player rise (demand of 27/12/2026). */}
+            {master && team.length > 0 && (
+              <button type="button" className="secondary" disabled={busy} aria-label="Faire redescendre toute l'équipe d'un niveau" title="Faire redescendre toute l'équipe d'un niveau" onClick={() => levelUp(-1)}>⬇️</button>
+            )}
             {/* Questionnaire 80: a game master of the table turns the rise of the whole team off, player by player. */}
             {masterTable && !character.npc && !own && (
               <label className="checkbox team-level-up-switch">
@@ -856,9 +915,8 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
               </label>
             )}
             {master && team.length > 0 && (
-              <button type="button" className="secondary" disabled={busy} aria-label="Faire redescendre toute l'équipe d'un niveau" title="Faire redescendre toute l'équipe d'un niveau" onClick={() => levelUp(-1)}>⬇️</button>
+              <button type="button" className="secondary" disabled={busy} aria-label="Soigner l'équipe" title="Soigner l'équipe" onClick={healTeam}>💖</button>
             )}
-            {master && team.length > 0 && <button type="button" className="secondary" disabled={busy} onClick={healTeam}>💖 Soigner l'équipe</button>}
             {team.length > 0 && <TeamCardButton />}
           </div>
         </header>

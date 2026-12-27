@@ -1189,7 +1189,7 @@
    "emoji": "💍",
    "price": null,
    "category": "Objets rares",
-   "effect": "Permet de téracristalliser grâce aux badges d'arène, une fois par combat. Amélioré, il devient le Bracelet Téra-Méga.",
+   "effect": "Permet de téracristalliser une fois par combat, dans un type choisi parmi ceux des badges d'arène obtenus. Amélioré, il devient le Bracelet Téra-Méga.",
    "where": "",
    "recipe": ""
   },
@@ -1219,7 +1219,7 @@
    "emoji": "💼",
    "price": null,
    "category": "Objets rares",
-   "effect": "",
+   "effect": "Permet de fabriquer des objets à partir de leurs ingrédients.",
    "where": "",
    "recipe": ""
   },
@@ -1339,7 +1339,7 @@
    "emoji": "👹",
    "price": null,
    "category": "Objets rares",
-   "effect": "Permet de changer la forme d'Ogerpon de Uneon ou officiel",
+   "effect": "Permet de changer la forme d'Ogerpon",
    "where": "",
    "recipe": ""
   }

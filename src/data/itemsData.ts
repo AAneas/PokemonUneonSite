@@ -121,7 +121,7 @@ export interface ItemCure {
 }
 
 const CURES: ReadonlyArray<ItemCure & { words: RegExp }> = [
-  { label: "Poison", emoji: "🤢", words: /empoisonnement|poison/i },
+  { label: "Poison", emoji: "☠️", words: /empoisonnement|poison/i },
   { label: "Brûlure", emoji: "🔥", words: /brûlure/i },
   { label: "Paralysie", emoji: "⚡", words: /paralysie/i },
   { label: "Gel", emoji: "🧊", words: /\bgel\b/i },

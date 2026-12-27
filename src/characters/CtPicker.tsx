@@ -53,8 +53,9 @@ function initialOf(name: string): string {
   return folded(name).charAt(0).toUpperCase();
 }
 
-export function CtPicker({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const [open, setOpen] = useState(false);
+export function CtPicker({ value, onChange, autoFocus = false }: { value: string; onChange: (value: string) => void; autoFocus?: boolean }) {
+  // Opened at once when « CT » was typed in the field of the objects (demand of 27/12/2026).
+  const [open, setOpen] = useState(autoFocus);
   // null: no letter pressed; "": « Toutes ».
   const [letter, setLetter] = useState<string | null>(null);
   const [excludedTypes, setExcludedTypes] = useState<ReadonlySet<string>>(new Set());
@@ -80,8 +81,10 @@ export function CtPicker({ value, onChange }: { value: string; onChange: (value:
       && (!typed || folded(move.name).includes(typed))
       // A move of a type that varies stays while every type is ticked.
       && (excludedTypes.size === 0 || (move.type !== null && !excludedTypes.has(move.type)))
-      && (!minPower || (move.power ?? -1) >= power)
-      && (!minAccuracy || move.alwaysHits || (move.accuracy ?? -1) >= accuracy)
+      // A status move has no power, whatever the workbook writes (Danse Buisson: 100). A power or an accuracy written
+      // « — » counts as 0: a minimum of 0 keeps them, the status moves too (demand of 27/12/2026).
+      && (!minPower || (move.category === "Statut" ? 0 : move.power ?? 0) >= power)
+      && (!minAccuracy || move.alwaysHits || (move.accuracy ?? 0) >= accuracy)
       && (!wanted || folded(move.effect ?? "").includes(wanted)));
     const sign = falling ? -1 : 1;
     return found.sort((a, b) => {
@@ -121,6 +124,7 @@ export function CtPicker({ value, onChange }: { value: string; onChange: (value:
         maxLength={60}
         value={value}
         aria-expanded={open}
+        autoFocus={autoFocus}
         onFocus={() => setOpen(true)}
         onChange={(event) => { onChange(event.target.value); setOpen(true); }}
       />

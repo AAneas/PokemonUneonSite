@@ -1,0 +1,54 @@
+import recipesData from "./recipes.json";
+import type { BagItem } from "../types";
+
+/** An ingredient of a recipe of the workshop, and how many; « Leurre » is any lure. */
+export interface Ingredient {
+  item: string;
+  quantity: number;
+}
+
+/** An object the workshop makes, and its ways to make it, each with its ingredients. */
+export interface Recipe {
+  result: string;
+  options: Ingredient[][];
+}
+
+/**
+ * The recipes of the portable workshop, the Atelier Pokéball (DOCUMENT_CODAGE §17, demand of 27/12/2026): those of
+ * the atelier, the Miel too; not yet the lure of a type, made of a badge. As `workshop_recipes` (migration 0013).
+ */
+export const WORKSHOP_RECIPES: Recipe[] = (recipesData as Recipe[]).filter((recipe) => !recipe.result.startsWith("Leurre"));
+
+/** The object of the bag an ingredient takes, or null when the bag lacks it: for « Leurre », the most numerous lure. */
+export function ingredientInBag(bag: readonly BagItem[], ingredient: Ingredient): string | null {
+  if (ingredient.item === "Leurre") {
+    const lures = bag.filter((line) => /^Leurre\s/i.test(line.item) && line.quantity >= ingredient.quantity)
+      .sort((a, b) => b.quantity - a.quantity || a.item.localeCompare(b.item));
+    return lures[0]?.item ?? null;
+  }
+  return (bag.find((line) => line.item === ingredient.item)?.quantity ?? 0) >= ingredient.quantity ? ingredient.item : null;
+}
+
+/** The bag holds every ingredient of this way to make an object. */
+export function canCraft(bag: readonly BagItem[], option: readonly Ingredient[]): boolean {
+  return option.every((ingredient) => ingredientInBag(bag, ingredient) !== null);
+}
+
+/** The objects that change the form of some Pokémon (demand of 27/12/2026), and the forms they change. */
+export const FORM_ITEMS: Readonly<Record<string, RegExp>> = {
+  "Cartouche de jeu vidéo": /^U479[A-Z]?$/,
+  // Silvallié robot has no other form in the Pokédex: the Clé USB is only noted as used on it.
+  "Clé USB": /^(U649[A-Z]?|U773R)$/,
+};
+
+/** The families of forms one of these objects moves between: Motisma, Genesect. */
+const FORM_FAMILIES = [/^U479[A-Z]?$/, /^U649[A-Z]?$/];
+
+/** The forms a Pokémon of the form `formId` may take with one of these objects, among `ids`, but its own. */
+export function otherForms(formId: string, ids: readonly string[]): string[] {
+  const family = FORM_FAMILIES.find((pattern) => pattern.test(formId));
+  return family ? ids.filter((id) => family.test(id) && id !== formId) : [];
+}
+
+/** A Scalpion or a Scalproie: its evolution by level makes it brave or coward, one chance in two (27/12/2026). */
+export const SCALPION_LINE = /^U62[45][BL]$/;

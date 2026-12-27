@@ -614,6 +614,12 @@ export class SupabaseAdapter implements GameAdapter {
     })) as Character);
   }
 
+  async craftItem(tableId: string | null, characterId: string, result: string, option: number): Promise<Character> {
+    return toCharacter((await this.call("craft_item", {
+      p_table: tableId, p_character: characterId, p_result: result, p_option: option,
+    })) as Character);
+  }
+
   async holdItem(tableId: string | null, pokemonId: string, item: string | null, label: string): Promise<OwnedPokemon> {
     return toPokemon((await this.call("hold_item", { p_table: tableId, p_pokemon: pokemonId, p_item: item, p_label: label })) as OwnedPokemon);
   }

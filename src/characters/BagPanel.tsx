@@ -10,7 +10,9 @@ import {
   TERA_MEGA_BRACELET, useItems, VITAMIN_LABELS, VITAMIN_MOST, VITAMIN_POINTS, vitaminStat,
   type ItemInfo, type ItemsData, type ItemUse,
 } from "../data/itemsData";
+import { usePokedex } from "../data/pokemonData";
 import { isMissingFunction } from "../data/rpc";
+import { canCraft, FORM_ITEMS, ingredientInBag, otherForms, WORKSHOP_RECIPES } from "../data/workshop";
 import { rememberLure } from "../fishingLure";
 import { log } from "../logger";
 import type { BagItem, Character, ItemChoice, OwnedPokemon, Table, TableItem } from "../types";
@@ -109,9 +111,15 @@ function ItemUseForm({ item, info, use, team, labelOf, stagesOf, learnsCt, teraT
   const stone = info?.category === "Évolution";
   const bracelet = item === TERA_BRACELET || item === TERA_MEGA_BRACELET;
   const stat = vitaminStat(item);
+  // The Cartouche changes the form of Motisma, the Clé USB that of Genesect (Silvallié robot has no other form).
+  const formItem = FORM_ITEMS[item] ?? null;
+  // Out of a fight, the Tente starts the game of camping and cooking, still to come (demand of 27/12/2026).
+  const tent = item === "Tente";
+  const { pokedex } = usePokedex();
   // The Pokémon it may be used on: those that learn the CT and do not know it yet, those the stone makes evolve.
   const candidates = ct !== null ? team.filter((one) => !one.moves.includes(ct) && learnsCt(one, ct))
     : stone ? team.filter((one) => evolutionsWith(stagesOf(one), item).length > 0)
+    : formItem ? team.filter((one) => formItem.test(one.formId))
     : team;
   const [chosen, setChosen] = useState(use?.target === "pokemon" ? candidates[0]?.id ?? "" : "");
   const pokemon = candidates.find((one) => one.id === chosen) ?? null;
@@ -122,6 +130,11 @@ function ItemUseForm({ item, info, use, team, labelOf, stagesOf, learnsCt, teraT
   const mustForget = ct !== null && pokemon !== null && pokemon.moves.length >= 4;
   const [type, setType] = useState(teraType && teraTypes.includes(teraType) ? teraType : teraTypes[0] ?? "");
   const taken = stat && pokemon ? pokemon.vitamins?.[stat] ?? 0 : 0;
+  const forms = useMemo(() => (formItem && pokemon
+    ? otherForms(pokemon.formId, pokedex.map((entry) => entry.id)).flatMap((id) => pokedex.filter((entry) => entry.id === id).slice(0, 1))
+    : []), [formItem, pokemon, pokedex]);
+  const [formTo, setFormTo] = useState("");
+  const form = forms.find((one) => one.id === formTo) ?? forms[0] ?? null;
   const withPokemon = use !== null && !bracelet && (use.target === "pokemon" || use.target === "optional");
   const ready = use !== null && (!withPokemon || use.target !== "pokemon" || pokemon !== null)
     && (!stone || stage !== null) && (!mustForget || (pokemon?.moves.includes(forget) ?? false))
@@ -130,6 +143,7 @@ function ItemUseForm({ item, info, use, team, labelOf, stagesOf, learnsCt, teraT
     if (stone && stage) return { to: stage.entry.id, toLabel: stage.entry.nameFr };
     if (mustForget) return { forget };
     if (bracelet) return { type };
+    if (form) return { form: form.id, formLabel: form.nameFr };
     return {};
   };
   const effect = itemEffectText(info);
@@ -139,7 +153,7 @@ function ItemUseForm({ item, info, use, team, labelOf, stagesOf, learnsCt, teraT
       {withPokemon && candidates.length > 0 && (ct === null || candidates.length > 1 || use.target === "optional") && (
         <label>
           <span>Sur</span>
-          <select aria-label={`Pokémon sur qui utiliser ${item}`} value={chosen} onChange={(event) => { setChosen(event.target.value); setForget(""); setTo(""); }}>
+          <select aria-label={`Pokémon sur qui utiliser ${item}`} value={chosen} onChange={(event) => { setChosen(event.target.value); setForget(""); setTo(""); setFormTo(""); }}>
             {use.target === "optional" && <option value="">Aucun Pokémon</option>}
             {candidates.map((one) => <option key={one.id} value={one.id}>{labelOf(one)}</option>)}
           </select>
@@ -155,6 +169,16 @@ function ItemUseForm({ item, info, use, team, labelOf, stagesOf, learnsCt, teraT
         </label>
       )}
       {stages.length === 1 && stage && <p className="hint">{pokemon ? labelOf(pokemon) : ""} évolue en {stage.entry.nameFr}.</p>}
+      {forms.length > 0 && (
+        <label>
+          <span>Forme</span>
+          <select aria-label="Forme" value={form?.id ?? ""} onChange={(event) => setFormTo(event.target.value)}>
+            {forms.map((one) => <option key={one.id} value={one.id}>{one.nameFr}</option>)}
+          </select>
+        </label>
+      )}
+      {formItem && pokemon && forms.length === 0 && <p className="hint">{labelOf(pokemon)} n'a pas d'autre forme : l'objet est seulement noté comme utilisé.</p>}
+      {tent && <p className="hint">Hors combat, elle lance le mini-jeu camping et cuisine, qui n'existe pas encore sur le site.</p>}
       {mustForget && pokemon && (
         <label>
           <span>Oublier</span>
@@ -171,31 +195,89 @@ function ItemUseForm({ item, info, use, team, labelOf, stagesOf, learnsCt, teraT
             : `${labelOf(pokemon)} a déjà pris ${VITAMIN_MOST} ${item}.`}
         </p>
       )}
-      {bracelet && (teraTypes.length > 0
-        ? (
-          <label>
-            <span>Type Téra</span>
-            <select aria-label="Type Téra" value={type} onChange={(event) => setType(event.target.value)}>
-              {teraTypes.map((one) => <option key={one} value={one}>{one}</option>)}
-            </select>
-          </label>
-        )
-        : <p className="hint">Le type Téra se choisit parmi ceux des badges d'arène, une fois des badges obtenus.</p>)}
+      {/* Its effect tells already that the type comes from the badges obtained (demand of 27/12/2026). */}
+      {bracelet && teraTypes.length > 0 && (
+        <label>
+          <span>Type Téra</span>
+          <select aria-label="Type Téra" value={type} onChange={(event) => setType(event.target.value)}>
+            {teraTypes.map((one) => <option key={one} value={one}>{one}</option>)}
+          </select>
+        </label>
+      )}
       {lure && <p className="hint">Il est mis d'office dans le mini-jeu de pêche.</p>}
       {use?.target === "team" && <p className="hint">Sur toute l'équipe.</p>}
       {withPokemon && use.target === "pokemon" && candidates.length === 0 && (
         <p className="hint">
-          {ct !== null ? "Aucun Pokémon de l'équipe ne peut apprendre cette capacité." : stone ? `Aucun Pokémon de l'équipe n'évolue avec ${item}.` : "Aucun Pokémon dans l'équipe."}
+          {ct !== null ? "Aucun Pokémon de l'équipe ne peut apprendre cette capacité."
+            : stone ? `Aucun Pokémon de l'équipe n'évolue avec ${item}.`
+            : formItem ? `Aucun Pokémon de l'équipe ne change de forme avec ${item}.` : "Aucun Pokémon dans l'équipe."}
         </p>
       )}
       <div className="bag-use-actions">
-        {use && (!bracelet || teraTypes.length > 0) && (
+        {use && !tent && (!bracelet || teraTypes.length > 0) && (
           <button type="button" className="primary" disabled={!ready || busy} onClick={() => onUse(withPokemon ? pokemon : null, choice())}>
-            {bracelet ? "Choisir ce type" : ct !== null ? "Apprendre" : "Utiliser"}
+            {bracelet ? "Choisir ce type" : ct !== null ? "Apprendre" : form ? "Changer de forme" : "Utiliser"}
           </button>
         )}
         {upgrade && <button type="button" className="secondary" disabled={busy} onClick={onUpgrade}>Changer en {TERA_MEGA_BRACELET}</button>}
         <button type="button" className="secondary" disabled={busy} onClick={onCancel}>Annuler</button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The Atelier Pokéball, clicked in the bag (demand of 27/12/2026): the recipes of the workshop, each way to make an
+ * object with its ingredients; « Fabriquer » while the bag holds them. Out of a fight (DOCUMENT_CODAGE §17).
+ */
+function WorkshopForm({ bag, info, busy, onCraft, onCancel }: {
+  bag: readonly BagItem[];
+  info: ItemInfo | null;
+  busy: boolean;
+  onCraft: (result: string, option: number) => void;
+  onCancel: () => void;
+}) {
+  const data = useItems();
+  const [only, setOnly] = useState(true);
+  const recipes = WORKSHOP_RECIPES
+    .map((recipe) => ({ ...recipe, ways: recipe.options.map((option, index) => ({ option, index, ready: canCraft(bag, option) })) }))
+    .filter((recipe) => !only || recipe.ways.some((way) => way.ready));
+  const effect = itemEffectText(info);
+  return (
+    <div className="bag-use workshop" role="group" aria-label="Fabriquer avec l'Atelier Pokéball">
+      <p className="hint">{effect ? `${effect} ` : ""}Hors combat, avec les ingrédients du sac.</p>
+      <label className="checkbox-line">
+        <input type="checkbox" checked={only} onChange={(event) => setOnly(event.target.checked)} />
+        Seulement ce que le sac permet
+      </label>
+      {recipes.length === 0 && <p className="empty">Le sac ne contient les ingrédients d'aucune recette.</p>}
+      <ul className="workshop-recipes">
+        {recipes.map((recipe) => (
+          <li key={recipe.result}>
+            <strong>{itemLabel(data, recipe.result)}</strong>
+            <span className="workshop-ways">
+              {recipe.ways.filter((way) => !only || way.ready).map((way) => {
+                const ingredients = way.option.map((one) => `${one.quantity > 1 ? `${one.quantity} ` : ""}${ingredientInBag(bag, one) ?? one.item}`).join(" + ");
+                return (
+                  <button
+                    key={way.index}
+                    type="button"
+                    className="secondary"
+                    disabled={!way.ready || busy}
+                    aria-label={`Fabriquer ${recipe.result} avec ${ingredients}`}
+                    title={way.ready ? undefined : "Il manque des ingrédients dans le sac."}
+                    onClick={() => onCraft(recipe.result, way.index + 1)}
+                  >
+                    {ingredients}
+                  </button>
+                );
+              })}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="bag-use-actions">
+        <button type="button" className="secondary" disabled={busy} onClick={onCancel}>Fermer</button>
       </div>
     </div>
   );
@@ -271,6 +353,21 @@ export function BagPanel({ adapter, character, own, masterTable, contextTable, t
       setStepping(null);
     }
   };
+  /** An object made with the Atelier Pokéball: its window stays open, for the next one. */
+  const craft = async (result: string, option: number) => {
+    if (stepping) return;
+    setStepping("Atelier Pokéball");
+    setStepError("");
+    try {
+      const changed = await adapter.craftItem(masterTable ?? contextTable, character.id, result, option);
+      log("action", `🛠️ ${character.sheet.name} fabrique ${result}`);
+      onChanged(changed);
+    } catch (caught) {
+      setStepError(bagFailure(caught, "Fabrication impossible.", "0013"));
+    } finally {
+      setStepping(null);
+    }
+  };
   /** A game master changes the Bracelet Téra into the Bracelet Téra-Méga: the new one comes in, then the old one leaves. */
   const upgradeBracelet = async () => {
     if (!masterTable || stepping) return;
@@ -327,6 +424,12 @@ export function BagPanel({ adapter, character, own, masterTable, contextTable, t
           {lines.filter((line) => line.item === using && !line.capstick).map((line) => {
             const use = mayUse ? itemUse(data, line.item) : null;
             const upgrade = masterTable !== null && line.item === TERA_BRACELET;
+            if (use && line.item === "Atelier Pokéball") {
+              return (
+                <WorkshopForm key={line.item} bag={bag} info={itemInfo(data, line.item)} busy={stepping !== null}
+                  onCraft={(result, option) => { void craft(result, option); }} onCancel={() => setUsing(null)} />
+              );
+            }
             return (use || upgrade) && (
               <ItemUseForm
                 key={line.item}
@@ -433,7 +536,16 @@ function BagFiller({ adapter, character, tableId, data, onChanged }: {
   const [quantity, setQuantity] = useState("1");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [ctTyped, setCtTyped] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  /** « CT » typed alone, whatever its case, opens the choice of the CT (demand of 27/12/2026). */
+  const typeName = (typed: string) => {
+    if (typed.toLowerCase() === "ct") {
+      setCategory(CT_CATEGORY);
+      setName("");
+      setCtTyped(true);
+    } else setName(typed);
+  };
   // The objects the game masters of this table named, with their pocket (migration 0012).
   const [tableItems, setTableItems] = useState<TableItem[]>([]);
   useEffect(() => {
@@ -502,12 +614,12 @@ function BagFiller({ adapter, character, tableId, data, onChanged }: {
   const submit = (event: FormEvent) => { event.preventDefault(); void change(1); };
   return (
     <form ref={formRef} className="bag-form" aria-label="Remplir le sac" onSubmit={submit}>
-      <select aria-label="Catégorie" value={category} onChange={(event) => setCategory(event.target.value)}>
+      <select aria-label="Catégorie" value={category} onChange={(event) => { setCategory(event.target.value); setCtTyped(false); }}>
         <option value="">Toutes les catégories</option>
         {(data?.categories ?? []).filter((item) => item !== OTHER_CATEGORY).map((item) => <option key={item} value={item}>{categoryLabel(item)}</option>)}
       </select>
       {category === CT_CATEGORY
-        ? <CtPicker value={name} onChange={setName} />
+        ? <CtPicker value={name} onChange={setName} autoFocus={ctTyped} />
         : (
           <ComboBox
             ariaLabel="Objet"
@@ -515,7 +627,7 @@ function BagFiller({ adapter, character, tableId, data, onChanged }: {
             maxLength={60}
             placeholder="Objet (de la liste ou autre)"
             options={choices}
-            onChange={setName}
+            onChange={typeName}
             stepper
           />
         )}

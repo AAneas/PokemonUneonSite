@@ -12151,7 +12151,12 @@ commit;
 --   5. le drapeau « partie terminée » d'une table (découverte « apres-jeu »), posé ou retiré par un meneur : il ouvre
 --      les rencontres d'après-jeu ;
 --   6. la capture : le bonus des PV perdus devient 40 × PV perdus / PV max (au lieu de PV perdus / 2,7) ;
---   7. la restauration d'une table garde aussi les badges, le type Téra, les améliorations du Capstick et les vitamines.
+--   7. la restauration d'une table garde aussi les badges, le type Téra, les améliorations du Capstick et les vitamines ;
+--   8. l'Atelier Pokéball fabrique des objets de leurs ingrédients (craft_item), selon les recettes de l'atelier ; la
+--      Cartouche de jeu vidéo change la forme de Motisma, la Clé USB celle de Genesect (Silvallié robot n'a pas d'autre
+--      forme) ;
+--   9. un Scalpion ou un Scalproie qui évolue par son niveau devient brave ou lâche à une chance sur deux ;
+--  10. le badge Draconique donne le type Dragon.
 --
 -- Tout le fichier passe en une seule transaction : en cas d'erreur, rien n'est changé.
 
@@ -12188,7 +12193,7 @@ as $$
     ('Mineur', array['Acier']),
     ('Boue', array['Sol']),
     ('Poing', array['Combat']),
-    ('Draconique', array['Vol']),
+    ('Draconique', array['Dragon']),
     ('Valkyrie', array['Vol']),
     ('Pixie', array['Fée']),
     ('Kunai', array['Poison']),
@@ -12345,7 +12350,8 @@ begin
       raise exception 'Ce Pokémon n''est pas dans l''équipe de ce personnage.';
     end if;
     v_payload := v_payload || jsonb_build_object('pokemon', public.event_label(to_jsonb(coalesce(p_label, ''))));
-  elsif (v_known and v_item <> 'Cendres Sacrées') or v_ct or v_stat is not null or v_choice ? 'to' then
+  elsif (v_known and v_item <> 'Cendres Sacrées') or v_ct or v_stat is not null or v_choice ? 'to'
+      or v_item in ('Cartouche de jeu vidéo', 'Clé USB') then
     raise exception 'Choisissez le Pokémon sur qui utiliser « % ».', v_item;
   end if;
 
@@ -12468,6 +12474,25 @@ begin
     from public.character_tables(p_character) t;
     update public.character_pokemon set form_id = v_to where id = p_pokemon;
     v_payload := v_payload || jsonb_build_object('evolved', public.event_label(to_jsonb(coalesce(v_choice ->> 'toLabel', v_to))));
+  elsif v_item in ('Cartouche de jeu vidéo', 'Clé USB') then
+    -- La Cartouche change la forme de Motisma, la Clé USB celle de Genesect ; Silvallié robot n'a pas d'autre forme
+    -- (demande du 27/12/2026). Chaque forme reprend les capacités qu'elle avait, comme change_pokemon_form (0010).
+    if not ((v_item = 'Cartouche de jeu vidéo' and v_form ~ '^U479[A-Z]?$')
+        or (v_item = 'Clé USB' and v_form ~ '^(U649[A-Z]?|U773R)$')) then
+      raise exception '« % » ne sert pas à ce Pokémon.', v_item;
+    end if;
+    v_to := v_choice ->> 'form';
+    if v_to is not null then
+      if v_to = v_form or not ((v_form ~ '^U479[A-Z]?$' and v_to ~ '^U479[A-Z]?$') or (v_form ~ '^U649[A-Z]?$' and v_to ~ '^U649[A-Z]?$')) then
+        raise exception 'Ce Pokémon ne prend pas cette forme.';
+      end if;
+      update public.character_pokemon set
+        form_moves = form_moves || jsonb_build_object(form_id, to_jsonb(moves)),
+        form_id = v_to,
+        moves = case when form_moves ? v_to then public.character_moves(form_moves -> v_to, 4) else moves end
+      where id = p_pokemon;
+      v_payload := v_payload || jsonb_build_object('form', public.event_label(to_jsonb(coalesce(v_choice ->> 'formLabel', v_to))));
+    end if;
   elsif v_item in ('Bracelet Téra', 'Bracelet Téra-Méga') and v_choice ? 'type' then
     -- Le type Téra, parmi ceux des badges du personnage.
     v_type := v_choice ->> 'type';
@@ -12486,6 +12511,167 @@ begin
   update public.characters set updated_at = now() where id = p_character;
   perform public.log_character_event(v_user, p_character, p_table, 'item', v_payload);
   return public.character_json(p_character);
+end;
+$$;
+
+-- ---------------------------------------------------------------------------------------------------------
+-- 3 bis. L'atelier portable, la Cartouche et la Clé USB, les Scalpion
+
+-- Les recettes de l'atelier (DOCUMENT_CODAGE §17, src/data/recipes.json) : pour chaque objet créé, ses façons de le
+-- faire (option), chacune avec ses ingrédients et leur quantité. « Leurre » vaut n'importe quel leurre. Le leurre d'un
+-- type, fait d'un badge, n'y est pas encore.
+create or replace function public.workshop_recipes()
+returns table (result text, option integer, item text, quantity integer)
+language sql
+immutable
+as $$
+  select * from (values
+    ('Potion', 1, 'Baie Oran', 1),
+    ('Super Potion', 1, 'Baie Oran', 1),
+    ('Super Potion', 1, 'Baie Citrus', 1),
+    ('Super Potion', 2, 'Potion', 1),
+    ('Super Potion', 2, 'Baie Citrus', 1),
+    ('Hyper Potion', 1, 'Super Potion', 4),
+    ('Guérison', 1, 'Hyper Potion', 3),
+    ('Rappel', 1, 'Guérison', 1),
+    ('Rappel Max', 1, 'Rappel', 2),
+    ('Repousse', 1, 'Engrais', 1),
+    ('Miel', 1, 'Baie Nanab', 1),
+    ('Poké Ball', 1, 'Baie Fraive', 1),
+    ('Poké Ball', 2, 'Baie Ceriz', 1),
+    ('Super Ball', 1, 'Baie Citrus', 1),
+    ('Super Ball', 2, 'Super Potion', 1),
+    ('Super Ball', 3, 'Épice bonus', 1),
+    ('Hyper Ball', 1, 'Baie Prine', 1),
+    ('Hyper Ball', 2, 'Hyper Potion', 1),
+    ('Hyper Ball', 3, 'Rappel', 1),
+    ('Hyper Ball', 4, 'Super Bonbon', 1),
+    ('Faiblo Ball', 1, 'Baie Nanab', 1),
+    ('Faiblo Ball', 2, 'Repousse', 1),
+    ('Faiblo Ball', 3, 'Petit Champignon', 1),
+    ('Soin Ball', 1, 'Baie Oran', 1),
+    ('Soin Ball', 2, 'Potion', 1),
+    ('Soin Ball', 3, 'Miel', 1),
+    ('Filet Ball', 1, 'Engrais', 1),
+    ('Filet Ball', 2, 'Leurre', 1),
+    ('Chrono Ball', 1, 'Lait Meumeu', 1),
+    ('Rapide Ball', 1, 'Guérison', 1),
+    ('Rapide Ball', 2, 'Rappel Max', 1)
+  ) as r(result, option, item, quantity);
+$$;
+
+-- Un objet fabriqué avec l'Atelier Pokéball (demande du 27/12/2026) : par son joueur, ou par un meneur d'une table où
+-- joue le personnage. Les ingrédients de la façon choisie (p_option) quittent le sac, l'objet créé y entre ; un leurre
+-- demandé est pris parmi ceux du sac, le plus nombreux d'abord. Noté au journal. Rend le personnage.
+create or replace function public.craft_item(p_token text, p_table uuid, p_character uuid, p_result text, p_option integer)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_user uuid := public.session_user_id(p_token);
+  v_result text := public.item_name(p_result);
+  v_owner uuid;
+  v_ingredient record;
+  v_item text;
+  v_used jsonb := '[]'::jsonb;
+begin
+  select user_id into v_owner from public.characters where id = p_character and not draft;
+  if v_owner is null then
+    raise exception 'Personnage introuvable.';
+  end if;
+  if v_owner <> v_user and not (p_table is not null and public.masters_character(v_user, p_table, p_character)) then
+    raise exception 'Seul son joueur, ou un meneur d''une table où il joue, fabrique des objets pour un personnage.';
+  end if;
+  if coalesce((select quantity from public.character_items where character_id = p_character and item = 'Atelier Pokéball'), 0) < 1 then
+    raise exception 'Il faut l''Atelier Pokéball dans le sac pour fabriquer des objets.';
+  end if;
+  if not exists (select 1 from public.workshop_recipes() r where r.result = v_result and r.option = p_option) then
+    raise exception 'Recette inconnue.';
+  end if;
+  for v_ingredient in select r.item, r.quantity from public.workshop_recipes() r where r.result = v_result and r.option = p_option loop
+    if v_ingredient.item = 'Leurre' then
+      select i.item into v_item from public.character_items i
+      where i.character_id = p_character and i.item ~* '^Leurre\s' and i.quantity >= v_ingredient.quantity
+      order by i.quantity desc, i.item limit 1;
+      if v_item is null then
+        raise exception 'Il manque un leurre dans le sac.';
+      end if;
+    else
+      v_item := v_ingredient.item;
+      if coalesce((select quantity from public.character_items where character_id = p_character and item = v_item), 0) < v_ingredient.quantity then
+        raise exception 'Il manque « % » dans le sac.', v_item;
+      end if;
+    end if;
+    perform public.bag_add(p_character, v_item, -v_ingredient.quantity);
+    v_used := v_used || jsonb_build_object('item', v_item, 'quantity', v_ingredient.quantity);
+  end loop;
+  perform public.bag_add(p_character, v_result, 1);
+  update public.characters set updated_at = now() where id = p_character;
+  perform public.log_character_event(v_user, p_character, p_table, 'item',
+    jsonb_build_object('action', 'craft', 'item', v_result, 'quantity', 1, 'ingredients', v_used));
+  return public.character_json(p_character);
+end;
+$$;
+
+-- Comme en 0011, et les Scalpion (demande du 27/12/2026) : un Scalpion ou un Scalproie, brave ou lâche, qui évolue par
+-- son niveau devient brave ou lâche à une chance sur deux, tirée au moment de l'évolution (les natures viendront plus
+-- tard).
+create or replace function public.evolve_pokemon(p_token text, p_table uuid, p_pokemon uuid, p_form_id text, p_from text, p_to text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_user uuid := public.session_user_id(p_token);
+  v_character uuid;
+  v_owner uuid;
+  v_form text;
+  v_level integer;
+  v_master boolean;
+  v_changes jsonb;
+  v_nature text;
+begin
+  select cp.character_id, c.user_id, cp.form_id, cp.level into v_character, v_owner, v_form, v_level
+  from public.character_pokemon cp join public.characters c on c.id = cp.character_id
+  where cp.id = p_pokemon and not c.draft;
+  if v_character is null then
+    raise exception 'Pokémon introuvable.';
+  end if;
+  v_master := public.masters_any_table_of(v_user, v_character);
+  if v_owner <> v_user and not v_master then
+    raise exception 'Seul son dresseur, ou un meneur d''une de ses tables, fait évoluer un Pokémon.';
+  end if;
+  if p_form_id is null or p_form_id !~ '^[A-Za-z0-9+-]{1,20}$' then
+    raise exception 'Forme inconnue.';
+  end if;
+  v_changes := public.species_changes_for(v_character, p_table, v_form);
+  if not v_master and not (case
+      when jsonb_typeof(v_changes -> 'evolutions') = 'array' then exists (
+        select 1 from jsonb_array_elements(v_changes -> 'evolutions') e
+        where e ->> 'to' = p_form_id and jsonb_typeof(e -> 'level') = 'number' and (e ->> 'level')::integer <= v_level)
+      else exists (
+        select 1 from public.allowed_evolutions a
+        where a.from_form = v_form and a.to_form = p_form_id and a.level is not null and a.level <= v_level)
+      end) then
+    raise exception 'Ce Pokémon ne peut pas évoluer ainsi : seulement dans sa lignée, une fois le niveau atteint.';
+  end if;
+  if (v_form ~ '^U624[BL]$' and p_form_id ~ '^U625[BL]$') or (v_form ~ '^U625[BL]$' and p_form_id ~ '^U983[BL]$') then
+    v_nature := case when random() < 0.5 then 'B' else 'L' end;
+    p_form_id := left(p_form_id, -1) || v_nature;
+    p_to := regexp_replace(coalesce(p_to, ''), '(brave|lâche)', case v_nature when 'B' then 'brave' else 'lâche' end);
+  end if;
+  perform public.add_restore_point(t, 'evolution', jsonb_build_object(
+    'characterName', coalesce((select sheet ->> 'name' from public.characters where id = v_character), ''),
+    'from', public.event_label(to_jsonb(coalesce(p_from, ''))), 'to', public.event_label(to_jsonb(coalesce(p_to, '')))))
+  from public.character_tables(v_character) t;
+  update public.character_pokemon set form_id = p_form_id where id = p_pokemon;
+  update public.characters set updated_at = now() where id = v_character;
+  perform public.log_character_event(v_user, v_character, p_table, 'evolution',
+    jsonb_build_object('from', public.event_label(to_jsonb(coalesce(p_from, ''))), 'to', public.event_label(to_jsonb(coalesce(p_to, '')))));
+  return public.pokemon_json(p_pokemon);
 end;
 $$;
 
@@ -12749,6 +12935,18 @@ revoke all on function
 
 grant execute on function
   public.use_item(text, uuid, uuid, text, uuid, text, jsonb)
+  to anon, authenticated;
+
+revoke all on function public.workshop_recipes() from public, anon, authenticated;
+
+revoke all on function
+  public.craft_item(text, uuid, uuid, text, integer),
+  public.evolve_pokemon(text, uuid, uuid, text, text, text)
+  from public, anon, authenticated;
+
+grant execute on function
+  public.craft_item(text, uuid, uuid, text, integer),
+  public.evolve_pokemon(text, uuid, uuid, text, text, text)
   to anon, authenticated;
 
 notify pgrst, 'reload schema';

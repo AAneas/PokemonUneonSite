@@ -206,6 +206,12 @@ export interface GameAdapter {
    * type of a badge (`choice.type`). Gives the character.
    */
   applyItem(tableId: string | null, characterId: string, item: string, pokemonId: string | null, label: string, choice?: ItemChoice): Promise<Character>;
+  /**
+   * Its player, or a game master of a table where it plays, makes an object with the Atelier Pokéball of the bag
+   * (migration 0013): the ingredients of the way chosen (`option`, from 1, src/data/workshop.ts) leave the bag, the
+   * object enters it. Gives the character.
+   */
+  craftItem(tableId: string | null, characterId: string, result: string, option: number): Promise<Character>;
   /** Makes a Pokémon hold an object of the bag (the one it held goes back to the bag); null: takes it back. */
   holdItem(tableId: string | null, pokemonId: string, item: string | null, label: string): Promise<OwnedPokemon>;
   /** The player releases a Pokémon, after a restore point; what it held goes back to the bag. Gives the character. */

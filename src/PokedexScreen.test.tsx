@@ -233,10 +233,11 @@ describe("PokedexScreen", () => {
     expect(within(map).queryByRole("listitem")).not.toBeInTheDocument();
     expect(map.querySelectorAll(".region-map-zone.absent").length).toBeGreaterThan(0);
     fireEvent.keyDown(document, { key: "Escape" });
-    // With the sheet of Roucool open: Roucool alone, as its emoji (mode « Emoji »).
+    // With the sheet of Roucool open: only its zones are framed, with Roucool alone, as its emoji (mode « Emoji »).
     fireEvent.click(screen.getByRole("button", { name: /^Roucool ·/ }));
     fireEvent.click(within(listTitle()).getByRole("button", { name: "Voir sur la carte où vivent ces Pokémon" }));
     map = screen.getByRole("dialog", { name: "Carte de la région : où vivent les Pokémon de la liste" });
+    expect([...map.querySelectorAll(".region-map-zone:not(.absent)")].map((zone) => zone.getAttribute("title"))).toEqual(["Plaine Conscience"]);
     const plaine = within(map).getByRole("list", { name: "Pokémon de Plaine Conscience" });
     expect(within(plaine).getAllByRole("listitem").map((item) => item.getAttribute("aria-label"))).toEqual(["Roucool"]);
     expect(within(plaine).getByRole("listitem", { name: "Roucool" }).querySelector("img")).not.toBeInTheDocument();
@@ -255,6 +256,15 @@ describe("PokedexScreen", () => {
     // A click anywhere closes it.
     fireEvent.click(zoneMap);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    // A habitat chosen and a sheet open: the Pokémon in every zone where it lives, the habitat the boldest.
+    selectHabitat("Pente Nue");
+    fireEvent.click(screen.getByRole("button", { name: /^Bulbizarre ·/ }));
+    fireEvent.click(within(listTitle()).getByRole("button", { name: "Voir Pente Nue sur la carte" }));
+    const both = screen.getByRole("dialog", { name: "Carte de la région : Pente Nue et ses Pokémon" });
+    expect([...both.querySelectorAll(".region-map-zone:not(.absent)")].map((zone) => zone.getAttribute("title")).sort()).toEqual(["Commune Hiver", "Pente Nue"]);
+    expect(both.querySelector(".region-map-zone.chosen")).toHaveAttribute("title", "Pente Nue");
+    expect(within(both).getAllByRole("listitem", { name: "Bulbizarre" })).toHaveLength(2);
   });
 
   it("opens the map from the sheet: the zones where the Pokémon lives, with its artwork outside the mode « Emoji »", () => {

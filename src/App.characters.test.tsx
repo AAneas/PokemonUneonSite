@@ -292,7 +292,7 @@ describe("The characters", () => {
     fireEvent.change(within(hp).getByLabelText("PV"), { target: { value: "2" } });
     fireEvent.click(within(hp).getByRole("button", { name: "Retirer" }));
     expect(await within(card).findByText(/^PV : 3 \/ \d+$/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "💖 Soigner l'équipe" }));
+    fireEvent.click(screen.getByRole("button", { name: "Soigner l'équipe" }));
     await waitFor(() => expect(within(screen.getByRole("article", { name: "Salamèche" })).getByText(/^PV : (\d+) \/ \1$/)).toBeInTheDocument());
 
     // One level up, without asking (questionnaire 68): the move to learn is told to its player, not to the game master.
@@ -357,7 +357,7 @@ describe("The characters", () => {
     fireEvent.click(within(tableCard).getByRole("button", { name: /Iris/ }));
     const own = await screen.findByRole("article", { name: "Reptincel" }, SLOW);
     expect(within(own).queryByRole("form", { name: /PV de/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "💖 Soigner l'équipe" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Soigner l'équipe" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "⬆️ Monter toute l'équipe d'un niveau" })).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Dés" })).queryByRole("checkbox")).not.toBeInTheDocument();
     // Reptincel evolves at level 36: nothing for its player before.
