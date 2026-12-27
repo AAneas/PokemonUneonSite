@@ -1716,6 +1716,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Au théâtre du Hameau Diable, en combat double : un mélange simple de concours (S38) et de scènes jouées entre les tours (comme le film de l'enquête, S48).
 - Le théâtre est l'arène (questionnaire 137, 27/12) : le badge se gagne au théâtre, en combat duo contre Adèle et Arthéon. Arthéon (mage blanc, Normal) joue les soins et les renforcements, Adèle (mage noire, Spectre) les attaques : conseil au meneur et règle du mode Auto.
+- Précisions (questionnaire 151, 28/12) : le challenger combat seul avec 2 Pokémon ou à deux joueurs (un Pokémon chacun), au choix : il propose, le meneur valide. Le côté concours se résume aux scènes jouées entre les tours (proposées par le site, entrée libre au-dessus) : une scène bien jouée, notée par le meneur, donne un bonus de style au tour suivant et rapporte des points ; le badge demande de gagner le combat **et** d'atteindre un score minimal (valeurs à fixer par simulation).
 
 **Tests**
 
@@ -2555,6 +2556,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Théâtre (questionnaire 151, 28/12) | Duo contre Adèle et Arthéon : seul avec 2 Pokémon ou à deux joueurs, au choix (le challenger propose, le meneur valide). Concours = les scènes seulement ; une scène notée par le meneur donne un bonus de style au tour suivant et des points ; badge = victoire + score minimal (à simuler). | Validé |
 | Course-poursuite en train (questionnaire 150, 28/12) | Tous ensemble dans la même scène ; le premier qui touche le sbire réussit pour tous ; combat de dresseur contre le sbire ensuite ; s'il n'est pas rattrapé, il s'échappe. | Validé |
 | Désert, plongée, Bateau fantôme (questionnaire 149, 28/12) | Soif : une jauge par personnage. Plongée : V1 tirage par plongée, puis mini-jeu comme la pêche ; V2 mini-jeu d'exploration ; jauge d'air. Bateau fantôme : chance à chaque passage, ou décision du meneur ; forcément visible si une horde s'y trouve. Slice 26 corrigée : la proposition « Pokémon emprunté rendu à la fin de la mission » remplacée par la réponse déjà donnée (rendu quand le joueur le rend, emprunts à volonté, le meneur peut le réclamer). | Validé |
 | Troc et vol (questionnaire 148, 28/12) | Troc : un échange par Baie Nanab, le joueur arrête ; le Pokémon reste tant qu'un joueur est dans la zone (troc relancé, combat, capture ou Capstick possibles). Vol : un « Volant » par personnage, sauf accord du meneur pour le groupe ; une partie du mini-jeu par joueur, les autres regardent (aide en V2 peut-être). | Validé |

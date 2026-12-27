@@ -650,6 +650,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Au théâtre du Hameau Diable, en combat double : un mélange simple de concours (S38) et de scènes jouées entre les tours (comme le film de l'enquête, S48).
 - Le théâtre est l'arène (questionnaire 137, 27/12) : le badge se gagne au théâtre, en combat duo contre Adèle et Arthéon. Arthéon (mage blanc, Normal) joue les soins et les renforcements, Adèle (mage noire, Spectre) les attaques : conseil au meneur et règle du mode Auto.
+- Précisions (questionnaire 151, 28/12) : le challenger combat seul avec 2 Pokémon ou à deux joueurs (un Pokémon chacun), au choix : il propose, le meneur valide. Le côté concours se résume aux scènes jouées entre les tours (proposées par le site, entrée libre au-dessus) : une scène bien jouée, notée par le meneur, donne un bonus de style au tour suivant et rapporte des points ; le badge demande de gagner le combat **et** d'atteindre un score minimal (valeurs à fixer par simulation).
 
 **Tests**
 
