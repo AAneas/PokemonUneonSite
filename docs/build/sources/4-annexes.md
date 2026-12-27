@@ -1016,6 +1016,54 @@ Les autres questions des rapports de `docs/lectures/` sont secondaires ; leur r�
 
 Tables PostgreSQL (Supabase) déduites des décisions des 24 et 25/12/2026. Les tables `profiles`, `tables`, `table_memberships`, `user_settings` et `pokemon_artwork_directions` existent déjà dans `supabase/schema.sql`. La sécurité par ligne (RLS) est active partout : un joueur ne lit que ses données et celles de ses tables, le serveur n'envoie jamais un champ caché (S9, S14).
 
+## I.9 — Tour complet des sources (27/12/2026)
+
+À la demande de l'utilisateur, toutes les sources du dépôt ont été relues le 27/12 et comparées à ce document : `Scenario.docx`, `Pokemon_idees.txt` (en entier), `Mecaniques.docx` (relu en détail pour la première fois), `Tutoriel.pdf`, `illustrations_speciales.txt`, `a_coder.pdf`, `Unean_Pokemon.xlsx` et `Protagonistes.xlsx`. Les rapports complets, avec citations et numéros de ligne, sont dans `docs/lectures/tour-complet-2026-12-27/`. Constat général : le document avait déjà repris presque tout. Ce qui reste est noté ci-dessous. **Rien de cette annexe n'est décidé** : ce sont des appuis et des questions pour les prochains questionnaires, avec la réponse par défaut tirée des sources. Deux trouvailles des rapports ont été écartées après vérification, car déjà dans ce document : l'équipe d'Athéna et les membres pressentis du Conseil des 4.
+
+**Appuis pour des points encore ouverts**
+
+| Point ouvert | Ce que disent les sources | Défaut proposé |
+|---|---|---|
+| Pokémon chevauchables (slice 24, liste à établir) | `a_coder.pdf` et `Mecaniques.docx` : « Volant », sauf « Vole difficilement » ; ce texte est dans le champ `description` du Pokédex (26 à 29 formes), pas dans `movement`. Montures nommées : Lokhlass mâle (désert), Tropius femelle (mer), Mammochon de la rivale, Dogrino d'Athéna ; montagne : Rhinos, Galegon, Torterra, Luxray, Frison, Chevroum ; 37 volants prêtables (`Pokemon_idees.txt` l. 1305-1306) ; critère de taille (l. 1658). | Volants sans « Vole difficilement » (environ 529 espèces) d'office ; Nageurs pour la mer ; liste terrestre écrite à la main à partir de ces noms ; le meneur peut ajouter ou retirer. |
+| Capstick : ordre des améliorations (slice 13) | `Pokemon_idees.txt` l. 904-905 : R2 +5, contrôle temporaire, détection d'évolution, envoi au PC ; R5 +10, eau, doubles types ; R6 laser pour les volants, analyse du taux de capture ; R8 +15, capture à plusieurs (obligatoire pour les Légendaires), PC vers le terrain ; plage bonus d150 au lieu de d120. | Cet ordre, par Centre Ranger. |
+| Casino : jeux et prix (slice 21) | `Scenario.docx` : Blackjack, Poker, roulette, loterie, bingo, dés, pari de course de Poké (Vitesse + Attaque ou Attaque Spé + dé), jeu vidéo Hexadron et mecha, croupière Zino. Classeur : Motisma 10 000 PtdR (édition orange 20 000), cartouche 5 000 ; 139 Pokémon « Revoir tous les prix » ; 18 Pokémon communs « Casino de Métropole Igone ». | Liste de jeux de départ ; prix des Pokémon par simulation (déjà décidé). |
+| Titres de dresseur sans valeur (§14) | `Mecaniques.docx` donne l'effet et le critère (« souvent », « beaucoup ») mais aucun chiffre pour 53 titres sur 60 ; Téracristalliseur recopie la condition de l'Héritier de la Méga-Évolution (coquille) ; « Kimono (bonus évolitions) » vise les évolutions d'Évoli ; Médium, Kimono, Partenaire, Artiste sans condition (« ??? »). | Titres de type : ×1,2 sur les capacités du type (comme Statik) ; proposition par le site à 10 occurrences (20 pour les combats) ; valeurs à valider titre par titre. |
+| Monde Distorsion (slice 31) | `Pokemon_idees.txt` : 37 Pokémon « distordus » (Créhelf, Créfollet, Créfadet, Giratina affaibli, Cresselia, Ultra-Chimères, Paradoxes), table de rencontres propre (l. 3069-3070) ; Colonnes Lances en formes de Sinnoh. | Une table de rencontres « Monde Distorsion ». |
+| Combat final (slice 31) | `Pokemon_idees.txt` l. 1585-1617 : montée des Colonnes Lances avec combats d'alliés, joueurs séparés dans le Monde distorsion, six combats de Légendaires, choix Xerneas ou Yveltal, crédits ; mode « raid » : le boss perd des PV à chaque tour grâce aux alliés, seul si les rivaux sont fâchés. `Scenario.docx` et `Mecaniques.docx` : scène d'ouverture (Thierry, Séko, télévision, Cynthia contre Athéna, Plateau Mnipotence), équipe de Cynthia (Spiritomb, Méga-Lucario, Roserade, Milobellus, Givrali, Méga-Carchacrok). | Notes de scène et drapeaux, comme les autres textes du scénario ; « raid » = perte de PV fixe par tour et par allié présent. |
+| Après-jeu | Classeur : tables « Visibles de jour après avoir fini le jeu » (Ho-Oh, Shaymin… niveau 80) ; Celebi seulement après la fin du jeu au Marais Veur. | Drapeau « partie terminée » qui change certaines tables de rencontres. |
+| Titres et natures | `Mecaniques.docx` : natures sur un d20 (+1 statistique, −1 autre, ±10 % à la capture) ; Scalpion, Scalproie et Scalpereur évoluent selon la nature (12 « braves », 13 « lâches », `Pokemon_idees.txt` l. 3931-3932). | Garder les natures pour plus tard ; d'ici là, évolution des Scalpion comme celle d'Abo. |
+
+**Éléments absents du document**
+
+| Thème | Élément et source | Défaut proposé |
+|---|---|---|
+| Rencontres | Dresseurs de route avec leur propre table de dé (Sunnie, Owen, Florence, Philippe, Mina, Pedro, Armin, Petra, Sissy, Clint) ; table « Mission Ranger avec Miel » (Forêt Alizé, niveaux 14 à 20) ; saisons seulement pour V1, R1, V2 et R2 (classeurs). | Tables importées comme les autres ; le meneur modifie. |
+| Légendaires sur la carte | Latias et Latios (niveau 80, « Partout sauf Repère des Teams et Fondation Æther, unique ») et d'autres Légendaires dans des tables ordinaires (classeurs). | Combat possible, capture refusée avant le Capstick final ; un seul exemplaire par table. |
+| Talents | Environ 60 descriptions dans l'onglet 💻PC de `Protagonistes.xlsx`, dont des règles de Uneon (Puanteur : moitié moins de rencontres hors combat). | Ces textes servent de spécification des talents. |
+| Objets « En questionnement » | Poképoupée, Croc Rasoir, Évoluroc, Grosseracine, Casque Brut, Grelot Zen, Beast Ball, Masques d'Ogerpon, Pointeau ADN, Pomme magique (classeur 🎁Objets). | Non ajoutés tant que l'utilisateur ne les valide pas. |
+| Pokédex du Smartphone | Jugement « plutôt faible ou fort » d'un sauvage par rapport à la zone ; le mot « Habitat » ouvre la carte de la région (`Mecaniques.docx`). | Mention calculée, validée par le meneur ; lien vers la carte, zones visitées seulement. |
+| Ellipse | Elle peut aussi donner des objets et des dégâts, pas seulement des niveaux (`Mecaniques.docx`). | Le meneur choisit ; le site propose un tirage dans les Drops et 0 à 25 % de PV perdus. |
+| Illustrations | Règles confirmées le 24/12 dans `illustrations_speciales.txt` : codes de lettres, boutons « A » (attaquant) et « Autre », 90 apparences de Métamorph, cas Packdeux, Méga-Salarsen, percé/brisé. | À reporter au §18. |
+| Prologues | Prologue 1 : Pokémon alliés ou boss sans statistiques, dégâts fixes saisis par le meneur, un combat par joueur. Prologue 2 : alliés selon les conditions (Charlotte, Cerise, infirmière), tous au niveau 2 si tous les Pokémon sont battus (`Scenario.docx`). | Notes de scène pour le meneur. |
+| PNJ | Environ 80 PNJ nommés par zone dans `Scenario.docx`, présents selon l'heure ; nécessaires pour « donner un objet à tout PNJ » (questionnaire 80). Tirage chromatique des Pokémon de PNJ fait une seule fois et gardé entre scénarios enfants et adultes. | Fichier de PNJ par zone ; chromaticité tirée une fois par Pokémon de PNJ. |
+| Lieux et scènes | Épave Enture : pirates fantômes, boss Mosamort, pépites vendues plus cher au musée ; arène aérienne de Val Sahérienne ; lanterne attrapée au lasso ; Nectar Plumeline et « Bois Perdus » au Marais Veur ; Cimetière Rance en illusion (test mental) ; Hameau Diable : Arthéon soigne, Adèle attaque, badge en combat duo ; train qui déraille ; Luther vole de l'essence d'Éthernatos au casino (`Pokemon_idees.txt`, partie 1). | Notes de scène des slices 24 et 28 à 35. |
+| Changements de forme | Tritonde, Pitrouille, Sucroquin, Amagara, Limagma, Zorua, Morpeko après minuit, Morphéo selon la météo (`Pokemon_idees.txt`). | Bouton de changement de forme pour le meneur, jamais automatique. |
+| Divers | Faux-Chage donné d'office au starter ; Centre Ranger limité à 2 Pokémon déposés ; Poké Balls d'emprunt verrouillées si le joueur trahit la Team ; état « volé » pour un Pokémon pris par un Métamorph ; CT du magasin du Hameau selon les zones construites ; lien entre « lieux » et « zones » du Hameau ; tournoi de Maître de la Ligue entre joueurs (`Pokemon_idees.txt`, `a_coder.pdf`). | À poser au questionnaire de chaque slice. |
+
+**Contradictions avec une décision notée**
+
+| Décision | Ce que disent les sources | Défaut proposé |
+|---|---|---|
+| Capacités en plusieurs coups : 2 à 5 coups équiprobables | Fiche d'Abby (`Protagonistes.xlsx`, P23) : d20, 1-8 → 2 coups, 9-16 → 3, 17-18 → 4, 19-20 → 5. | Garder la décision ; signaler l'écart. |
+| Méga-évolution avec le Bracelet seul (questionnaire 131) | Classeur 🎁Objets : « méga-évoluer grâce à la Gemme Sésame ». | La décision du 27/12 l'emporte. |
+| Miel ou Doux Parfum : un Pokémon visible apparaît (questionnaire 53) | `Pokemon_idees.txt` l. 488 et 727, fiche d'Abby : zone bonus ajoutée au dé des hautes herbes, qui mène au dé des visibles. | Garder la décision. |
+| Lokhlass entre la Métropole Igone et la Côte Eau (slice 25) | `Pokemon_idees.txt` : prêté pour le désert, de Val Sahérienne vers R6, à rendre au Centre Ranger R6. | À confirmer par l'utilisateur. |
+| Évolution d'Abo selon ses capacités Eau ou Feu | `Pokemon_idees.txt` : selon le type de la dernière attaque du combat au niveau 22. | À confirmer par l'utilisateur. |
+| Osselait : K.O. au Cimetière Rance | `Pokemon_idees.txt` : « s'il combat dans le Cimetière Rance ». | À confirmer par l'utilisateur. |
+| Combat des Légendes (Dynamax) | Prologue 2 de `Scenario.docx` : « Duel des Légendes » Gigamax. | Un seul nom, « Combat des Légendes ». |
+| Tour de combat : récompense par série (questionnaire 132) | `Pokemon_idees.txt` : récompense par étage. | Garder la décision. |
+| Pokémon suiveur « pas en V1 » | Deux passages du document le décrivent déjà. | À harmoniser. |
+
 ## J.1 — Cinq niveaux de données
 
 | Niveau | Rattaché à | Contenu |
