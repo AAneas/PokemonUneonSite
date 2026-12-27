@@ -619,8 +619,9 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - Tant que le groupe n'a pas atteint le Hameau Diable, le Cimetière Rance se joue entre Tower Defense (Bloons Tower Defense, Plants vs. Zombies) et jeu de survie à la Vampire Survivors (Holocure, Jujutsu Kaisen Rumble: Survivaton).
-- Les joueurs posent les Pokémon de leur équipe comme des tours dont les capacités attaquent des vagues de Pokémon de plus en plus forts, qui suivent un chemin fixe vers les protagonistes.
-- Le Pokémon de plus bas niveau se pose gratuitement ; les autres coûtent de la « réputation spectrale », la monnaie du mini-jeu. Une fois posés tous les Pokémon de l'équipe qui ne sont pas au niveau maximum, l'achat suivant donne un Pokémon contrôlable (partie survie).
+- Les joueurs posent les Pokémon de leur équipe comme des tours dont les capacités attaquent des vagues de Pokémon de plus en plus forts, qui suivent un chemin fixe vers les protagonistes. Les vagues viennent des Pokémon de la zone, en privilégiant les Spectre et ceux au thème Halloween ou zombie (questionnaire 137).
+- Télésiège (questionnaire 137, d'après `Pokemon_idees.txt`) : un télésiège relie la Commune Hiver au Hameau Diable ; la première fois, des Pokémon Spectre font tomber les protagonistes, qui doivent traverser le Cimetière Rance. Au Hameau Diable, les champions révèlent que c'était une illusion, un test mental avant d'affronter Loupblanc (note de scène). Ensuite, le télésiège est un raccourci.
+- Le Pokémon de plus bas niveau de l'équipe se pose gratuitement (lecture confirmée par l'utilisateur, questionnaire 137, 27/12) ; les autres coûtent de la « réputation spectrale », la monnaie du mini-jeu. Une fois posés tous les Pokémon de l'équipe qui ne sont pas au niveau maximum, l'achat suivant donne un Pokémon contrôlable (partie survie).
 - Améliorations des tours avec la réputation spectrale ; du Pokémon contrôlable avec l'« expérience spectrale » (à chaque niveau, le jeu se met en pause et propose 3 améliorations).
 - Chaque partie démarre à 0. Une fois le projet complet, la réputation spectrale restante achètera des améliorations permanentes (rogue-lite). Rien n'affecte les PtdR ni les niveaux de l'équipe en jeu normal.
 - Moteur commun S44.
@@ -631,12 +632,14 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Le Pokémon gratuit est celui de plus bas niveau.
 - Une montée de niveau met le jeu en pause et propose exactement 3 choix.
 - Après la partie, les PtdR et les niveaux de l'équipe sont inchangés.
+- Le premier trajet en télésiège mène au Cimetière Rance ; après le Hameau Diable, il mène directement d'une ville à l'autre.
 
 ## Slice 35 — Théâtre (Hameau Diable)
 
 **Travail**
 
 - Au théâtre du Hameau Diable, en combat double : un mélange simple de concours (S38) et de scènes jouées entre les tours (comme le film de l'enquête, S48).
+- Le théâtre est l'arène (questionnaire 137, 27/12) : le badge se gagne au théâtre, en combat duo contre Adèle et Arthéon. Arthéon (mage blanc, Normal) joue les soins et les renforcements, Adèle (mage noire, Spectre) les attaques : conseil au meneur et règle du mode Auto.
 
 **Tests**
 
@@ -648,6 +651,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - À la fin du jeu, un joueur devient Champion d'arène de la Bourgade Âge-Lointain, ou du Hameau de lait s'il est construit et qu'il le préfère. Des dresseurs viennent le défier ou le contactent par le Smartphone ; il accepte ou refuse, et peut décorer l'arène.
+- Tournoi entre joueurs (questionnaire 137, 27/12, d'après `Pokemon_idees.txt`) : **en V1**, à la fin du jeu, un tournoi à élimination entre les personnages de la table, en combats entre joueurs, désigne le nouveau Maître de la Ligue (nouveau titre) ; un tournoi peut de même désigner le Champion de l'arène du Hameau de lait. La gestion d'arène reste après la V1.
 - Mode Nuzlocke, désactivable : un Pokémon K.O. n'est plus jamais utilisable, et l'on ne peut capturer qu'un Pokémon par lieu, contexte et condition de chaque zone.
 
 **Tests**
@@ -662,7 +666,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Sur sa fiche Smartphone, chaque joueur a une liste de cartes liée à son compte, avec des exemplaires multiples.
 - Une carte « unique » = une ligne du Pokédex : les formes différentes, dont Méga et Gigamax, sont des cartes différentes ; les illustrations alternatives (attaquant, mâle ou femelle) et la version chromatique sont des variantes de la même carte.
-- Cartes brillantes ou simples. De haut en bas : logo de région (Poké Ball pour les officiels, dé-Poké Ball pour Uneon), nom, types ; illustration ; talent et sa description, description, faiblesses, résistances et immunités.
+- Cartes brillantes ou simples. De haut en bas : logo de région (Poké Ball pour les officiels, dé-Poké Ball pour Uneon), nom, types ; illustration ; talent et sa description, description, faiblesses, résistances et immunités. Pas d'autre champ pour l'instant (questionnaire 137) : **à reposer** (stade, numéro du Pokédex, statistiques, rareté, capacité du jeu de cartes) quand une première version des cartes, voire du jeu de cartes, existera.
 - Lot de 5 cartes : bouton du meneur, combat gagné (capture ou K.O.), Capstick réussi (un seul lot, à la capture ou à la libération), validation de la création du personnage. La première carte est l'espèce rencontrée, brillante si elle a été capturée ou si c'est le Pokémon de départ. Avec son bouton, le meneur choisit le Pokémon garanti brillant, peut le garantir chromatique et peut transformer une carte d'un joueur.
 - Les autres cartes sont tirées au hasard. Rareté par stade, du plus commun au plus rare : 0/2, 0/1, 1/2 et 0/0, 1/1, 2/2, Méga et Gigamax, Légendaire/Fabuleux. Bonus aux Pokémon des zones découvertes (non cumulatif ; Latios et Latias seulement après le Hameau Diable) et aux types de prédilection de l'équipe (les 6 de l'équipe, puis tous les Pokémon possédés si un type domine nettement). Pour un doublon, une illustration non possédée est privilégiée.
 - Chromatique : 1/250 avec le Charme Chroma, sinon 1/500. Brillante (hors garanties) : 1/50 avec le Charme, sinon 1/100.
