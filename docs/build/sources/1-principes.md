@@ -317,7 +317,7 @@ Résultat = arrondi inférieur de [d100 + bonus de Ball + arrondi((PV max − PV
 
 - Les 8 exemples de l'onglet 💥Combats (lignes 2 à 9) redonnent 8, 12, 21, 12, 34, 10, 21 et 6 dégâts, et 12, 18, 32, 18, 51, 15, 32 et 9 en critique.
 - Une précision « - » touche avec précision −6 et esquive +6.
-- Une capacité de 2 à 5 coups tire son nombre de coups comme dans les jeux (35 %, 35 %, 15 %, 15 %) et un critique par coup.
+- Une capacité de 2 à 5 coups tire son nombre de coups comme dans les jeux (35 %, 35 %, 15 %, 15 %, sur un d20 : 1-7 → 2, 8-14 → 3, 15-17 → 4, 18-20 → 5) et un critique par coup.
 - Sur 1 000 tours simulés avec une graine fixe, chaque statut respecte ses probabilités à ± 2 %.
 <!--/docx-->
 
