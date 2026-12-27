@@ -1318,6 +1318,25 @@ html[data-button-labels="label"] .badge-list { display: block; }
  * as the list): a large artwork on the left, its name, its numbers and its statistics beside it, the moves under both.
  */
 .team-cards-b { container: team-compact / inline-size; }
+/* Very narrow (demand of 27/12/2026): beside the small artwork, its name and the lines of its numbers; the rest under
+   both, the whole width. */
+@container team-compact (max-width: 519px) {
+  .team-cards-b .team-card-head { grid-column: 2; grid-row: 1; padding-right: 0; }
+  .team-cards-b .team-card-art { grid-column: 1; grid-row: 1 / span 3; align-self: start; }
+  .team-cards-b .team-card-body { display: contents; }
+  .team-cards-b .team-card-body > * { grid-column: 1 / -1; }
+  .team-cards-b .team-card-body > .team-card-line { grid-column: 2; }
+  .team-cards-b .team-card-edit { position: static; grid-column: 1 / -1; justify-self: start; order: 10; }
+}
+/* A badge shown large, as an artwork of the Pokédex. */
+.badge-zoomed { width: min(70vmin, 512px); height: auto; object-fit: contain; }
+.badge-list .zoomable { cursor: zoom-in; }
+/* The editor of the moves: the round logo of the type before the name. */
+.move-choice > .pokemon-type-icon.round { width: 16px; height: 16px; margin-right: 5px; vertical-align: -3px; }
+.move-choice > .pokemon-type-icon:not(:first-child), .move-choice > .pokemon-type-icon:not(:first-child) + .move-dot { display: none; }
+/* The window of the CT, its height changed by dragging its top edge. */
+.ct-resize { flex: none; height: 8px; margin: -14px -14px 0; border-radius: 10px 10px 0 0; cursor: ns-resize; touch-action: none; }
+.ct-resize:hover { background: var(--soft); }
 @container team-compact (min-width: 520px) and (max-width: 875px) {
   .team-cards-b .team-card { grid-template-columns: clamp(140px, 32%, 240px) minmax(0, 1fr); gap: 6px 16px; }
   .team-cards-b .team-card-head { grid-column: 2; grid-row: 1; }

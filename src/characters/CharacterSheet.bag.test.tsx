@@ -85,7 +85,7 @@ describe("the bag on the sheet of a character", () => {
     await waitFor(() => expect(bag()).toEqual(["🫐 Baie Oran×2", "🍎 Restes×1"]));
 
     const holdChoice = card().getByRole("combobox", { name: "Faire tenir un objet à Bulbizarre" });
-    expect(within(holdChoice).getAllByRole("option").map((option) => option.textContent)).toEqual(["Faire tenir…", "🫐 Baie Oran (×2)", "🍎 Restes (×1)"]);
+    expect(within(holdChoice).getAllByRole("option").map((option) => option.textContent)).toEqual(["🎀", "🫐 Baie Oran (×2)", "🍎 Restes (×1)"]);
     fireEvent.change(holdChoice, { target: { value: "Restes" } });
     expect(await card().findByText("Tient : 🍎 Restes")).toBeInTheDocument();
     expect(bag()).toEqual(["🫐 Baie Oran×2"]);
@@ -153,7 +153,7 @@ describe("the bag on the sheet of a character", () => {
     const card = () => within(screen.getByRole("article", { name: "Bulbizarre" }));
     // A Potion is not held: only the berries and the objects held.
     const holdChoice = await card().findByRole("combobox", { name: "Faire tenir un objet à Bulbizarre" }, SLOW);
-    expect(within(holdChoice).getAllByRole("option").map((option) => option.textContent)).toEqual(["Faire tenir…", "🫐 Baie Oran (×2)", "🍎 Restes (×1)"]);
+    expect(within(holdChoice).getAllByRole("option").map((option) => option.textContent)).toEqual(["🎀", "🫐 Baie Oran (×2)", "🍎 Restes (×1)"]);
     // The Restes are held, not used; the Potion is used on a Pokémon of the team.
     expect(screen.queryByRole("button", { name: "🍎 Restes" })).not.toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "🥤 Potion" }, SLOW));
@@ -177,7 +177,7 @@ describe("the bag on the sheet of a character", () => {
     const grid = document.querySelector(".team-grid")!;
     // B by default: the moves in tiles, the places left as empty tiles.
     expect(grid).toHaveClass("team-cards-b");
-    expect(grid.querySelectorAll(".move-empty")).toHaveLength(3);
+    expect(grid.querySelectorAll(".move-empty")).toHaveLength(0);
     expect(grid.querySelector("li.move-row")!.getAttribute("title")).toMatch(/^Charge · Normal · Puissance /);
     // The round logo of its type before its name (« Pokémon Home »).
     expect(grid.querySelector("li.move-row > img.pokemon-type-icon.round")!.getAttribute("src")).toMatch(/Normal_HOME/);

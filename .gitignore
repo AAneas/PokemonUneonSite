@@ -5,3 +5,9 @@ dist
 supabase/.temp/
 *.log
 __pycache__/
+# Fichiers générés (tsc -b, npm run test:e2e) ou périmés : gardés en local, hors du dépôt.
+*.tsbuildinfo
+playwright-report/
+test-results/
+temp.js
+vite.config.d.ts

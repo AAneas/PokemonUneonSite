@@ -18,7 +18,8 @@ const CATEGORY_ICONS: Readonly<Record<string, string>> = {
 export function MoveParts({ name, move, categoryIcon = false }: { name: string; move: MoveData | undefined; categoryIcon?: boolean }) {
   if (!move) return <><strong>{name}</strong></>;
   const power = move.power === null ? move.powerNote ?? "?" : move.power === 0 ? "—" : String(move.power);
-  const accuracy = move.alwaysHits ? "—" : move.accuracy !== null ? `${move.accuracy} %` : move.accuracyNote ?? "?";
+  // « 100 % » never split at the end of a line.
+  const accuracy = move.alwaysHits ? "—" : move.accuracy !== null ? `${move.accuracy}\u00a0%` : move.accuracyNote ?? "?";
   const parts = [
     <strong key="name">{move.name}</strong>,
     move.type ? <TypeIcon key="type" type={move.type} /> : <span key="type">type variable</span>,

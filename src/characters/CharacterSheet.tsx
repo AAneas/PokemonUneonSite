@@ -111,15 +111,19 @@ function StatsTable({ stats }: { stats: Record<(typeof STAT_LABELS)[number][0], 
  * A move of a card: the round logo of its type before its name; all it is under the pointer (the layouts B, C and D show
  * less).
  */
+/** All a move is, for a tooltip: its type, power, category, accuracy and effect; its name first when `withName`. */
+function moveTooltip(name: string, withName = true): string {
+  const move = moveData(name);
+  if (!move) return name;
+  const power = move.category === "Statut" ? null : move.power === null ? move.powerNote ?? "?" : move.power === 0 ? "—" : String(move.power);
+  const accuracy = move.alwaysHits ? "—" : move.accuracy != null ? `${move.accuracy} %` : move.accuracyNote ?? "?";
+  return [...(withName ? [move.name] : []), move.type ?? "type variable", ...(power === null ? [] : [`Puissance ${power}`]), move.category ?? "catégorie variable", `Précision ${accuracy}`, ...(move.effect ? [move.effect] : [])].join(" · ");
+}
+
 function MoveRow({ name }: { name: string }) {
   const move = moveData(name);
-  const power = move?.category === "Statut" ? null : move?.power === null ? move?.powerNote ?? "?" : move?.power === 0 ? "—" : String(move?.power ?? "?");
-  const accuracy = move?.alwaysHits ? "—" : move?.accuracy != null ? `${move.accuracy} %` : move?.accuracyNote ?? "?";
-  const told = move
-    ? [move.name, move.type ?? "type variable", ...(power === null ? [] : [`Puissance ${power}`]), move.category ?? "catégorie variable", `Précision ${accuracy}`, ...(move.effect ? [move.effect] : [])].join(" · ")
-    : name;
   return (
-    <li className="move-row" title={told}>
+    <li className="move-row" title={moveTooltip(name)}>
       <TypeIcon type={move?.type ?? "Inconnu"} round />
       <MoveSummary name={name} categoryIcon />
     </li>
@@ -207,13 +211,14 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
   // What it may hold: the berries and the objects held only (demand of 27/12/2026).
   const holdable = sortedBag(bag ?? [], items).filter((line) => isHoldable(items, line.item, line.category));
   const sexEmoji = pokemon.sex ? <span title={SEX_LABELS[pokemon.sex]}> {SEX_EMOJIS[pokemon.sex]}</span> : null;
-  const { phobias } = useUserData();
+  const { phobias, buttonLabels } = useUserData();
   const openPokedex = useContext(PokedexLink);
   // The name of its species opens its sheet in the Pokédex: its weaknesses, its evolutions… (questionnaire 111).
   const speciesName = entry && openPokedex && !editing
     ? <button type="button" className="link-button pokedex-link" title="Voir sa fiche dans le Pokédex (faiblesses, évolutions…)" onClick={() => openPokedex(entry.id, pokedexOwner)}>{species}</button>
     : species;
-  const variant = entry ? starterVariant(entry, pokemon.sex, pokemon.shiny) : null;
+  // While it is changed, the button 🌟 shows it chromatic or not to this user only, until it is saved (27/12/2026).
+  const variant = entry ? starterVariant(entry, pokemon.sex, editing ? shiny : pokemon.shiny) : null;
   // Silvallié robot keeps the first type its Clé USB gave it (migration 0014).
   const types = shownTypes(entry?.types ?? starterOf(pokemon.formId)?.types ?? [], pokemon.mainType);
   // The colours of its types: the band of the layout C.
@@ -260,7 +265,8 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
             {mayChange && pokemon.heldItem && <button type="button" className="link-button" onClick={() => onHold(null)}>Reprendre</button>}
             {mayChange && holdable.length > 0 && (
               <select aria-label={`Faire tenir un objet à ${shown}`} value="" onChange={(event) => { if (event.target.value) onHold(event.target.value); }}>
-                <option value="">{pokemon.heldItem ? "Faire tenir autre chose…" : "Faire tenir…"}</option>
+                {/* « 🎀 » while the buttons are emojis (demand of 27/12/2026). */}
+                <option value="">{buttonLabels !== "label" ? "🎀" : pokemon.heldItem ? "Faire tenir autre chose…" : "Faire tenir…"}</option>
                 {holdable.map((line) => <option key={line.item} value={line.item}>{`${itemLabel(items, line.item)} (×${line.quantity})`}</option>)}
               </select>
             )}
@@ -276,8 +282,8 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
               : (
                 <ul className="move-list">
                   {pokemon.moves.map((name) => <MoveRow key={name} name={name} />)}
-                  {/* The places left, as empty tiles in the layout B. */}
-                  {Array.from({ length: Math.max(0, MAX_MOVES - pokemon.moves.length) }, (_, index) => <li key={`empty${index}`} className="move-row move-empty" aria-hidden="true">—</li>)}
+                  {/* The places left, as empty tiles in the layout B; none when more than two are left (27/12/2026). */}
+                  {Array.from({ length: MAX_MOVES - pokemon.moves.length > 2 ? 0 : Math.max(0, MAX_MOVES - pokemon.moves.length) }, (_, index) => <li key={`empty${index}`} className="move-row move-empty" aria-hidden="true">—</li>)}
                 </ul>
               )}
           </>
@@ -400,8 +406,10 @@ function PokemonEditor({ pokemon, master, nickname, shiny, onCancel, onSave, onR
             <ul className="move-list move-choices" aria-label="Capacités apprenables">
               {offered.map((name) => (
                 <li key={name}>
-                  <button type="button" className={`move-row move-choice${chosen.includes(name) ? " selected" : ""}`} aria-pressed={chosen.includes(name)} onClick={() => toggle(name)}>
-                    <MoveSummary name={name} />
+                  {/* The round logo of its type before its name; all it is but its name in the tooltip (27/12/2026). */}
+                  <button type="button" className={`move-row move-choice${chosen.includes(name) ? " selected" : ""}`} aria-pressed={chosen.includes(name)} title={moveTooltip(name, false)} onClick={() => toggle(name)}>
+                    <TypeIcon type={moveData(name)?.type ?? "Inconnu"} round />
+                    <MoveSummary name={name} categoryIcon />
                   </button>
                 </li>
               ))}
@@ -922,7 +930,12 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
                   <dd className="badge-list">
                     {buttonLabels === "label"
                       ? orderedBadges(character.badges).join(", ")
-                      : orderedBadges(character.badges).map((badge) => <BadgePicture key={badge} badge={badge} shown />)}
+                      // A click shows it large, as the illustration of a Pokémon in the Pokédex (demand of 27/12/2026).
+                      : orderedBadges(character.badges).map((badge) => (
+                        <Zoomable key={badge} label={`Badge ${badge}`} large={<img className="badge-zoomed" src={badgeImage(badge, 512) ?? ""} alt={`Badge ${badge}`} referrerPolicy="no-referrer" />}>
+                          <BadgePicture badge={badge} shown />
+                        </Zoomable>
+                      ))}
                   </dd>
                 </>
               )}

@@ -35,10 +35,20 @@ describe("CtPicker", () => {
     expect(names()).toContain("Lance-Flammes");
     fireEvent.change(panel().getByRole("searchbox", { name: "Effet" }), { target: { value: "" } });
     expect(panel().getByText(/Choisissez une initiale/)).toBeInTheDocument();
-    fireEvent.change(panel().getByRole("spinbutton", { name: "Précision min." }), { target: { value: "0" } });
+    fireEvent.change(panel().getByRole("textbox", { name: "Précision min." }), { target: { value: "0" } });
     const row = panel().getByRole("option", { name: /^Abri/ });
     expect(row).not.toHaveTextContent("toujours");
     expect(row).toHaveTextContent("—");
+    // A dash asks for the moves written « — »: those that never miss, the status moves for the power.
+    fireEvent.change(panel().getByRole("textbox", { name: "Précision min." }), { target: { value: "-" } });
+    expect(names()).toContain("Abri");
+    expect(names()).not.toContain("Lance-Flammes");
+    fireEvent.change(panel().getByRole("textbox", { name: "Précision min." }), { target: { value: "" } });
+    fireEvent.change(panel().getByRole("textbox", { name: "Puissance min." }), { target: { value: "—" } });
+    expect(names()).toContain("Danse Buisson");
+    expect(names()).not.toContain("Lance-Flammes");
+    // Its height changes by its top edge.
+    expect(panel().getByRole("separator", { name: "Hauteur de la fenêtre" })).toBeInTheDocument();
   });
 
   it("narrows by what is typed, and a click names the CT and closes the window", () => {
@@ -68,25 +78,25 @@ describe("CtPicker", () => {
     expect(names()).toContain("Lance-Flammes");
     expect(names()).not.toContain("Écume");
     // A power typed as a filter becomes the sort.
-    fireEvent.change(panel().getByRole("spinbutton", { name: "Puissance min." }), { target: { value: "95" } });
+    fireEvent.change(panel().getByRole("textbox", { name: "Puissance min." }), { target: { value: "95" } });
     expect(panel().getByRole("combobox", { name: "Trier par" })).toHaveValue("power");
     expect(names()).not.toContain("Lance-Flammes");
-    fireEvent.change(panel().getByRole("spinbutton", { name: "Puissance min." }), { target: { value: "" } });
+    fireEvent.change(panel().getByRole("textbox", { name: "Puissance min." }), { target: { value: "" } });
     fireEvent.click(types.getByRole("button", { name: "Tous les types" }));
     // A status move has no power: Danse Buisson, written with 100 in the workbook, is not kept by a minimum power.
-    fireEvent.change(panel().getByRole("spinbutton", { name: "Puissance min." }), { target: { value: "50" } });
+    fireEvent.change(panel().getByRole("textbox", { name: "Puissance min." }), { target: { value: "50" } });
     expect(names()).not.toContain("Danse Buisson");
-    fireEvent.change(panel().getByRole("spinbutton", { name: "Puissance min." }), { target: { value: "" } });
+    fireEvent.change(panel().getByRole("textbox", { name: "Puissance min." }), { target: { value: "" } });
     expect(names()).toContain("Danse Buisson");
     // A minimum of 0 keeps what is written « — », the status moves too; so does an accuracy of 0.
-    fireEvent.change(panel().getByRole("spinbutton", { name: "Puissance min." }), { target: { value: "0" } });
+    fireEvent.change(panel().getByRole("textbox", { name: "Puissance min." }), { target: { value: "0" } });
     expect(names()).toContain("Danse Buisson");
     expect(names()).toContain("Abîme");
-    fireEvent.change(panel().getByRole("spinbutton", { name: "Puissance min." }), { target: { value: "" } });
-    fireEvent.change(panel().getByRole("spinbutton", { name: "Précision min." }), { target: { value: "0" } });
+    fireEvent.change(panel().getByRole("textbox", { name: "Puissance min." }), { target: { value: "" } });
+    fireEvent.change(panel().getByRole("textbox", { name: "Précision min." }), { target: { value: "0" } });
     expect(names()).toContain("Danse Buisson");
-    fireEvent.change(panel().getByRole("spinbutton", { name: "Précision min." }), { target: { value: "" } });
-    fireEvent.change(panel().getByRole("spinbutton", { name: "Précision min." }), { target: { value: "95" } });
+    fireEvent.change(panel().getByRole("textbox", { name: "Précision min." }), { target: { value: "" } });
+    fireEvent.change(panel().getByRole("textbox", { name: "Précision min." }), { target: { value: "95" } });
     expect(panel().getByRole("combobox", { name: "Trier par" })).toHaveValue("accuracy");
     expect(names()).not.toContain("Ultralaser");
     // A move that never misses passes any accuracy.

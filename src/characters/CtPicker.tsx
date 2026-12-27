@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { folded } from "../components/ComboBox";
 import { useFloatingBelow } from "../components/floating";
 import { TypeFilter } from "../components/TypeFilter";
@@ -51,6 +51,14 @@ function accuracyText(move: MoveData): string {
   return move.alwaysHits ? "—" : move.accuracy !== null ? `${move.accuracy} %` : move.accuracyNote ?? "?";
 }
 
+/** Any dash typed as a power or an accuracy (« - », « — »…) asks for the moves written « — » there (27/12/2026). */
+const DASHES = /^[-‐‑‒–—―−]+$/;
+
+/** The power of a move as written in the list is « — »: a status move, or one of power 0. */
+function powerIsDash(move: MoveData): boolean {
+  return move.category === "Statut" || move.power === 0;
+}
+
 /** The initial of a name, its accent left out (« Écume » under E). */
 function initialOf(name: string): string {
   return folded(name).charAt(0).toUpperCase();
@@ -70,6 +78,26 @@ export function CtPicker({ value, onChange, autoFocus = false }: { value: string
   const container = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   useFloatingBelow(container, panel, open, false, true);
+  // Its height, once its top edge was dragged (demand of 27/12/2026); null: as its CSS has it.
+  const [height, setHeight] = useState<number | null>(null);
+
+  /** Dragging the top edge: up makes the window taller, down shorter. */
+  function startResize(event: ReactPointerEvent<HTMLDivElement>) {
+    const box = panel.current;
+    if (!box) return;
+    event.preventDefault();
+    const startY = event.clientY;
+    const startHeight = box.getBoundingClientRect().height;
+    const move = (moved: PointerEvent) => {
+      setHeight(Math.round(Math.max(160, Math.min(window.innerHeight - 8, startHeight + startY - moved.clientY))));
+    };
+    const stop = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", stop);
+  }
 
   const moves = useMemo(() => allMoveNames().flatMap((name) => { const move = moveData(name); return move ? [move] : []; }), []);
   const types = useMemo(() => [...new Set(moves.flatMap((move) => (move.type ? [move.type] : [])))].sort((a, b) => a.localeCompare(b, "fr")), [moves]);
@@ -81,6 +109,8 @@ export function CtPicker({ value, onChange, autoFocus = false }: { value: string
     if (!shown) return [];
     const power = Number(minPower);
     const accuracy = Number(minAccuracy);
+    const powerDash = DASHES.test(minPower.trim());
+    const accuracyDash = DASHES.test(minAccuracy.trim());
     const wanted = folded(effect.trim());
     const found = moves.filter((move) => (letter ? initialOf(move.name) === letter : true)
       && (!typed || folded(move.name).includes(typed))
@@ -89,8 +119,8 @@ export function CtPicker({ value, onChange, autoFocus = false }: { value: string
       // A status move has no power, whatever the workbook writes (Danse Buisson: 100). A power or an accuracy written
       // « — » counts as 0: a minimum of 0 keeps them, the status moves too (demand of 27/12/2026). A move that never
       // misses (its accuracy written « — » too) passes any minimum.
-      && (!minPower || (move.category === "Statut" ? 0 : move.power ?? 0) >= power)
-      && (!minAccuracy || move.alwaysHits || (move.accuracy ?? 0) >= accuracy)
+      && (!minPower || (powerDash ? powerIsDash(move) : (move.category === "Statut" ? 0 : move.power ?? 0) >= power))
+      && (!minAccuracy || (accuracyDash ? move.alwaysHits : move.alwaysHits || (move.accuracy ?? 0) >= accuracy))
       && (!wanted || folded(move.effect ?? "").includes(wanted)));
     const sign = falling ? -1 : 1;
     return found.sort((a, b) => {
@@ -135,7 +165,9 @@ export function CtPicker({ value, onChange, autoFocus = false }: { value: string
         onChange={(event) => { onChange(event.target.value); setOpen(true); }}
       />
       {open && (
-        <div ref={panel} className="ct-picker-panel" role="dialog" aria-label="Choisir une CT">
+        <div ref={panel} className="ct-picker-panel" role="dialog" aria-label="Choisir une CT"
+          style={height === null ? undefined : { height, maxHeight: "calc(100vh - 8px)" }}>
+          <div className="ct-resize" role="separator" aria-orientation="horizontal" aria-label="Hauteur de la fenêtre" title="Glisser pour changer la hauteur" onPointerDown={startResize} />
           <div className="ct-letters" role="group" aria-label="Initiale">
             <button type="button" aria-pressed={letter === ""} onClick={() => setLetter("")}>Toutes</button>
             {LETTERS.map((one) => <button key={one} type="button" aria-pressed={letter === one} onClick={() => setLetter(one)}>{one}</button>)}
@@ -143,10 +175,10 @@ export function CtPicker({ value, onChange, autoFocus = false }: { value: string
           <div className="ct-filters">
             <TypeFilter types={types} excluded={excludedTypes} isMaster={false} onChange={setExcludedTypes} />
             <label>Puissance min.
-              <input type="number" min={0} value={minPower} onChange={(event) => changeMinimum("power", event.target.value)} />
+              <input type="text" inputMode="numeric" maxLength={4} value={minPower} onChange={(event) => changeMinimum("power", event.target.value)} />
             </label>
             <label>Précision min.
-              <input type="number" min={0} max={100} value={minAccuracy} onChange={(event) => changeMinimum("accuracy", event.target.value)} />
+              <input type="text" inputMode="numeric" maxLength={4} value={minAccuracy} onChange={(event) => changeMinimum("accuracy", event.target.value)} />
             </label>
             <label>Effet
               <input type="search" placeholder="brûler, vitesse…" value={effect} onChange={(event) => setEffect(event.target.value)} />
