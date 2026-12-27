@@ -69,6 +69,17 @@ describe("the workshop, the objects of the forms and the Scalpion of the local a
     expect(bag(changed)["Cartouche de jeu vidéo"]).toBe(1);
   });
 
+  it("changes the first type of Silvallié robot with the Clé USB, any type but Acier", async () => {
+    const robot = put(iris.id, "U773R", 50, 3);
+    await add("Clé USB", 1);
+    await expect(adapter.applyItem(tableId, iris.id, "Clé USB", robot, "Robo", {})).rejects.toThrow("Choisissez le type principal");
+    await expect(adapter.applyItem(tableId, iris.id, "Clé USB", robot, "Robo", { type: "Acier" })).rejects.toThrow("Choisissez le type principal");
+    let changed = await adapter.applyItem(tableId, iris.id, "Clé USB", robot, "Robo", { type: "Eau" });
+    expect(changed.pokemon.find((one) => one.id === robot)).toMatchObject({ formId: "U773R", mainType: "Eau" });
+    changed = await adapter.applyItem(tableId, iris.id, "Clé USB", robot, "Robo", { type: "Psy" });
+    expect(changed.pokemon.find((one) => one.id === robot)?.mainType).toBeNull();
+  });
+
   it("makes a Scalpion that evolves by its level brave or coward, one chance in two", async () => {
     const reached = new Set<string>();
     for (let index = 0; index < 24; index += 1) {

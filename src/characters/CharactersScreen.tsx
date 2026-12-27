@@ -1,5 +1,8 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { PokemonArtwork } from "../components/PokemonArtwork";
+import { useFitLevel } from "../components/useFitLevel";
+import { orderedBadges } from "../data/badges";
+import { itemInfo, sortedBag, useItems, type ItemsData } from "../data/itemsData";
 import { SiteControls } from "../components/SiteControls";
 import { PokedexLink } from "../components/Zoomable";
 import type { GameAdapter } from "../data/gameAdapter";
@@ -9,7 +12,7 @@ import { log } from "../logger";
 import { eventText, isShinyRoll } from "../tableEvents";
 import type { AppUser, Character, Table, TableCharacter, TableEvent, TableEventType, TableMembership } from "../types";
 import { CharacterLabel, characterName, type CharacterView } from "./CharacterPrompts";
-import { CharacterSheetView } from "./CharacterSheet";
+import { BadgePicture, CharacterSheetView } from "./CharacterSheet";
 import { CharacterWizard } from "./CharacterWizard";
 import { EncounterPanel } from "./EncounterPanel";
 import { starterOf, starterVariant, usePokemonEntries } from "./pokemonInfo";
@@ -56,6 +59,38 @@ function FirstPokemon({ character }: { character: Character }) {
     <span className="first-pokemon">
       {entry && <PokemonArtwork pokemon={entry} variant={starterVariant(entry, sex, shiny)} className="first-pokemon-art" thumbnail={40} />}
       {pokemonName(first?.nickname ?? chosen?.nickname ?? "", species)}{first ? ` · Niv. ${first.level}` : ""}{shiny ? (first ? " ✨" : " 🌟") : ""}
+    </span>
+  );
+}
+
+/** The rare objects first, then in the order of the list of the objects (demand of 27/12/2026). */
+function bagLines(lines: ReadonlyArray<{ item: string; quantity: number }>, data: ItemsData | null) {
+  const rare = (name: string) => (itemInfo(data, name)?.category === "Objets rares" ? 0 : 1);
+  return sortedBag(lines, data).sort((a, b) => rare(a.item) - rare(b.item));
+}
+
+/**
+ * The bag of a character, which the whole table sees (migration 0011), on one line: « 1 Hyper Ball » for each object;
+ * when that does not hold, the emojis (« 2🔴 »); still too long, cut with an ellipsis (demand of 27/12/2026). The
+ * tooltip says it all.
+ */
+function BagLine({ lines }: { lines: ReadonlyArray<{ item: string; quantity: number }> }) {
+  const data = useItems();
+  const sorted = bagLines(lines, data);
+  const full = sorted.map((line) => `${line.quantity} ${line.item}`).join(" · ");
+  const short = sorted.map((line) => `${line.quantity}${itemInfo(data, line.item)?.emoji || ` ${line.item}`}`).join(" ");
+  const ref = useRef<HTMLSpanElement>(null);
+  const level = useFitLevel(ref, 1, full);
+  return <span ref={ref} className="character-card-bag" title={full}>🎒 {level === 0 ? full : short}</span>;
+}
+
+/** The badges a character won, left of its Pokémon (demand of 27/12/2026). */
+function CardBadges({ badges }: { badges: readonly string[] | undefined }) {
+  const owned = orderedBadges(badges);
+  if (owned.length === 0) return null;
+  return (
+    <span className="character-card-badges" aria-label={`Badges : ${owned.join(", ")}`} title={owned.join(", ")}>
+      {owned.map((badge) => <BadgePicture key={badge} badge={badge} />)}
     </span>
   );
 }
@@ -383,8 +418,7 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
         {list?.map((character) => {
           const name = character.full ? characterName(character) : character.name || "Personnage sans nom";
           const gender = genderOf(character.full ? character.sheet.gender : character.gender);
-          // The bag, which the whole table sees (migration 0011).
-          const bag = (character.items ?? []).map((line) => `${line.item} ×${line.quantity}`).join(" · ");
+          const bag = character.items ?? [];
           return (
             <li key={character.id} className="character-card">
               {/* A sheet that may be read opens with a click on its line. */}
@@ -392,14 +426,15 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
                 <button type="button" className="character-card-head character-card-open" title="Ouvrir la fiche" onClick={() => onView({ kind: "sheet", characterId: character.id, tableId })}>
                   <strong>{gender.emoji} {name}{character.npc ? " (PNJ)" : ""}</strong>
                   <span>{character.npc ? "PNJ de" : "Joué par"} {character.ownerName}{character.active ? " · personnage actif" : ""}</span>
+                  <CardBadges badges={character.badges} />
                   <FirstPokemon character={character} />
-                  {bag && <span className="character-card-bag" title={bag}>🎒 {bag}</span>}
+                  {bag.length > 0 && <BagLine lines={bag} />}
                 </button>
               ) : (
                 <div className="character-card-head">
                   <strong>{gender.emoji} {name}{character.npc ? " (PNJ)" : ""}</strong>
                   <span>{character.npc ? "PNJ de" : "Joué par"} {character.ownerName}{character.active ? " · personnage actif" : ""}</span>
-                  {bag && <span className="character-card-bag" title={bag}>🎒 {bag}</span>}
+                  {bag.length > 0 && <BagLine lines={bag} />}
                 </div>
               )}
             </li>

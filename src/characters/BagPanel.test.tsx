@@ -395,6 +395,23 @@ describe("the bag of a character", () => {
     expect(use.queryByRole("button", { name: "Utiliser" })).not.toBeInTheDocument();
   });
 
+  it("changes the first type of Silvallié robot with the Clé USB, any type but Acier and its own", async () => {
+    const adapter = { ...fakeAdapter(), applyItem: vi.fn(async (): Promise<Character> => character()) };
+    const robot = { id: "p1", formId: "U773R", nickname: "Robo", slot: 1, sealed: false, moves: [], mainType: "Feu" } as unknown as OwnedPokemon;
+    render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items: [{ item: "Clé USB", quantity: 1 }], pokemon: [robot] })} own
+      masterTable={null} contextTable="t1" tables={TABLES} labelOf={(one) => one.nickname} onChanged={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Clé USB$/ }));
+    const use = within(screen.getByRole("group", { name: "Utiliser Clé USB" }));
+    const types = await waitFor(() => within(use.getByRole("combobox", { name: "Type principal" })).getAllByRole("option").map((option) => option.textContent));
+    expect(types).toHaveLength(16);
+    expect(types).toContain("Psy");
+    expect(types).not.toContain("Feu");
+    expect(types).not.toContain("Acier");
+    fireEvent.change(use.getByRole("combobox", { name: "Type principal" }), { target: { value: "Dragon" } });
+    fireEvent.click(use.getByRole("button", { name: "Changer de type" }));
+    await waitFor(() => expect(adapter.applyItem).toHaveBeenCalledWith("t1", "iris", "Clé USB", "p1", "Robo", { type: "Dragon" }));
+  });
+
   it("makes objects with the Atelier Pokéball, of the ingredients of the bag", async () => {
     const adapter = { ...fakeAdapter(), craftItem: vi.fn(async (): Promise<Character> => character()) };
     const items = [{ item: "Atelier Pokéball", quantity: 1 }, { item: "Baie Oran", quantity: 2 }, { item: "Leurre Feu", quantity: 1 }];

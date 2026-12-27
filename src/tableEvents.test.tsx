@@ -41,6 +41,8 @@ describe("The text of an event", () => {
     expect(eventText(event(10, "item", { characterName: "Iris", action: "use", item: "Smartphone", kept: true }), false)).toBe("🎒 Iris utilise Smartphone");
     expect(eventText(event(10, "item", { characterName: "Iris", action: "use", item: "Cartouche de jeu vidéo", pokemon: "Moto", form: "Motisma Course", kept: true }), false))
       .toBe("🎒 Iris utilise Cartouche de jeu vidéo sur Moto (prend la forme Motisma Course)");
+    expect(eventText(event(10, "item", { characterName: "Iris", action: "use", item: "Clé USB", pokemon: "Robo", mainType: "Feu", kept: true }), false))
+      .toBe("🎒 Iris utilise Clé USB sur Robo (devient de type Feu)");
     expect(eventText(event(10, "item", { characterName: "Iris", action: "craft", item: "Super Potion", quantity: 1,
       ingredients: [{ item: "Potion", quantity: 1 }, { item: "Baie Citrus", quantity: 1 }] }), false))
       .toBe("🛠️ Iris fabrique Super Potion avec Potion + Baie Citrus");

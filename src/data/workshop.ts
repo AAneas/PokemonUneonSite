@@ -1,4 +1,5 @@
 import recipesData from "./recipes.json";
+import { TYPE_NAMES } from "./typeEffectiveness";
 import type { BagItem } from "../types";
 
 /** An ingredient of a recipe of the workshop, and how many; « Leurre » is any lure. */
@@ -37,9 +38,20 @@ export function canCraft(bag: readonly BagItem[], option: readonly Ingredient[])
 /** The objects that change the form of some Pokémon (demand of 27/12/2026), and the forms they change. */
 export const FORM_ITEMS: Readonly<Record<string, RegExp>> = {
   "Cartouche de jeu vidéo": /^U479[A-Z]?$/,
-  // Silvallié robot has no other form in the Pokédex: the Clé USB is only noted as used on it.
+  // On Silvallié robot, which has no other form, the Clé USB changes its first type instead.
   "Clé USB": /^(U649[A-Z]?|U773R)$/,
 };
+
+/** Silvallié robot, Psy and Acier: the Clé USB changes its first type (demand of 27/12/2026, migration 0014). */
+export const SILVALLY_ROBOT = "U773R";
+/** The types it may take: every type but Acier, its second one (nor Divin, nor Téracristal, which are not among them). */
+export const SILVALLY_TYPES: readonly string[] = TYPE_NAMES.filter((type) => type !== "Acier");
+
+/** The types of a Pokémon, its first one changed when it has one of its own (Silvallié robot). */
+export function shownTypes(types: readonly string[], mainType: string | null | undefined): string[] {
+  if (!mainType || types.length === 0) return [...types];
+  return [...new Set([mainType, ...types.slice(1)])];
+}
 
 /** The families of forms one of these objects moves between: Motisma, Genesect. */
 const FORM_FAMILIES = [/^U479[A-Z]?$/, /^U649[A-Z]?$/];

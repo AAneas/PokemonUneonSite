@@ -12,7 +12,7 @@ import {
 } from "../data/itemsData";
 import { usePokedex } from "../data/pokemonData";
 import { isMissingFunction } from "../data/rpc";
-import { canCraft, FORM_ITEMS, ingredientInBag, otherForms, WORKSHOP_RECIPES } from "../data/workshop";
+import { canCraft, FORM_ITEMS, ingredientInBag, otherForms, shownTypes, SILVALLY_ROBOT, SILVALLY_TYPES, WORKSHOP_RECIPES } from "../data/workshop";
 import { rememberLure } from "../fishingLure";
 import { log } from "../logger";
 import type { BagItem, Character, ItemChoice, OwnedPokemon, Table, TableItem } from "../types";
@@ -135,6 +135,12 @@ function ItemUseForm({ item, info, use, team, labelOf, stagesOf, learnsCt, teraT
     : []), [formItem, pokemon, pokedex]);
   const [formTo, setFormTo] = useState("");
   const form = forms.find((one) => one.id === formTo) ?? forms[0] ?? null;
+  // On Silvallié robot, the Clé USB changes its first type instead: any type but Acier, its own one aside.
+  const silvally = item === "Clé USB" && pokemon?.formId === SILVALLY_ROBOT;
+  const silvallyNow = silvally && pokemon ? shownTypes(pokedex.find((entry) => entry.id === pokemon.formId)?.types ?? ["Psy"], pokemon.mainType)[0] : null;
+  const silvallyTypes = silvally ? SILVALLY_TYPES.filter((one) => one !== silvallyNow) : [];
+  const [mainType, setMainType] = useState("");
+  const newType = silvallyTypes.includes(mainType) ? mainType : silvallyTypes[0] ?? "";
   const withPokemon = use !== null && !bracelet && (use.target === "pokemon" || use.target === "optional");
   const ready = use !== null && (!withPokemon || use.target !== "pokemon" || pokemon !== null)
     && (!stone || stage !== null) && (!mustForget || (pokemon?.moves.includes(forget) ?? false))
@@ -143,6 +149,7 @@ function ItemUseForm({ item, info, use, team, labelOf, stagesOf, learnsCt, teraT
     if (stone && stage) return { to: stage.entry.id, toLabel: stage.entry.nameFr };
     if (mustForget) return { forget };
     if (bracelet) return { type };
+    if (silvally) return { type: newType };
     if (form) return { form: form.id, formLabel: form.nameFr };
     return {};
   };
@@ -153,7 +160,7 @@ function ItemUseForm({ item, info, use, team, labelOf, stagesOf, learnsCt, teraT
       {withPokemon && candidates.length > 0 && (ct === null || candidates.length > 1 || use.target === "optional") && (
         <label>
           <span>Sur</span>
-          <select aria-label={`Pokémon sur qui utiliser ${item}`} value={chosen} onChange={(event) => { setChosen(event.target.value); setForget(""); setTo(""); setFormTo(""); }}>
+          <select aria-label={`Pokémon sur qui utiliser ${item}`} value={chosen} onChange={(event) => { setChosen(event.target.value); setForget(""); setTo(""); setFormTo(""); setMainType(""); }}>
             {use.target === "optional" && <option value="">Aucun Pokémon</option>}
             {candidates.map((one) => <option key={one.id} value={one.id}>{labelOf(one)}</option>)}
           </select>
@@ -177,7 +184,15 @@ function ItemUseForm({ item, info, use, team, labelOf, stagesOf, learnsCt, teraT
           </select>
         </label>
       )}
-      {formItem && pokemon && forms.length === 0 && <p className="hint">{labelOf(pokemon)} n'a pas d'autre forme : l'objet est seulement noté comme utilisé.</p>}
+      {silvally && (
+        <label>
+          <span>Type principal</span>
+          <select aria-label="Type principal" value={newType} onChange={(event) => setMainType(event.target.value)}>
+            {silvallyTypes.map((one) => <option key={one} value={one}>{one}</option>)}
+          </select>
+        </label>
+      )}
+      {formItem && !silvally && pokemon && forms.length === 0 && <p className="hint">{labelOf(pokemon)} n'a pas d'autre forme : l'objet est seulement noté comme utilisé.</p>}
       {tent && <p className="hint">Hors combat, elle lance le mini-jeu camping et cuisine, qui n'existe pas encore sur le site.</p>}
       {mustForget && pokemon && (
         <label>
@@ -216,7 +231,7 @@ function ItemUseForm({ item, info, use, team, labelOf, stagesOf, learnsCt, teraT
       <div className="bag-use-actions">
         {use && !tent && (!bracelet || teraTypes.length > 0) && (
           <button type="button" className="primary" disabled={!ready || busy} onClick={() => onUse(withPokemon ? pokemon : null, choice())}>
-            {bracelet ? "Choisir ce type" : ct !== null ? "Apprendre" : form ? "Changer de forme" : "Utiliser"}
+            {bracelet ? "Choisir ce type" : silvally ? "Changer de type" : ct !== null ? "Apprendre" : form ? "Changer de forme" : "Utiliser"}
           </button>
         )}
         {upgrade && <button type="button" className="secondary" disabled={busy} onClick={onUpgrade}>Changer en {TERA_MEGA_BRACELET}</button>}

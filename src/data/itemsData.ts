@@ -129,6 +129,12 @@ const CURES: ReadonlyArray<ItemCure & { words: RegExp }> = [
   { label: "Confusion", emoji: "💫", words: /confusion/i },
 ];
 
+/** The emoji of a major status, as those of the berries that cure it (« Poison grave » as « Poison »); null: none. */
+export function statusEmoji(status: string): string | null {
+  const label = status === "Poison grave" ? "Poison" : status;
+  return CURES.find((cure) => cure.label === label)?.emoji ?? null;
+}
+
 /**
  * What is told at the right of an object in the lists (demand of 27/12/2026): what a berry cures, the type of an
  * evolution stone, the Pokémon a fossil gives (its first word only).

@@ -134,6 +134,8 @@ export interface OwnedPokemon {
   sealed?: boolean;
   /** The vitamins it took, by statistic (« attack »: 2), each one raising it (migration 0013). */
   vitamins?: Partial<Record<"hp" | "attack" | "defense" | "specialAttack" | "specialDefense" | "speed", number>>;
+  /** Its first type when it is not that of the Pokédex: Silvallié robot after a Clé USB (migration 0014); null: none. */
+  mainType?: string | null;
   createdAt: string;
 }
 
@@ -146,7 +148,10 @@ export interface ItemChoice {
   toLabel?: string;
   forget?: string;
   type?: string;
-  /** The form the Cartouche or the Clé USB gives (migration 0013), and its name for the journal. */
+  /**
+   * The form the Cartouche or the Clé USB gives (migration 0013), and its name for the journal. On Silvallié robot, the
+   * Clé USB gives instead a first type, in `type` (migration 0014).
+   */
   form?: string;
   formLabel?: string;
 }

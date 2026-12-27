@@ -19,7 +19,7 @@ import { hpAtLevel } from "../domain/rules/stats";
 import { captureScore, CAPTURE_THRESHOLD, type Ball } from "../domain/rules/capture";
 import { MAJOR_STATUSES, VOLATILE_STATUSES, type StatusName } from "../domain/rules/status";
 import { currentSeason, encounterBlock, loadEncounters } from "./encounterRules";
-import { FORM_ITEMS, ingredientInBag, otherForms, SCALPION_LINE, WORKSHOP_RECIPES } from "./workshop";
+import { FORM_ITEMS, ingredientInBag, otherForms, SCALPION_LINE, SILVALLY_ROBOT, SILVALLY_TYPES, WORKSHOP_RECIPES } from "./workshop";
 
 const TITLE_FORMS = TITLE_FORMS_DATA as Array<{ name: string; disabled?: boolean; numeric?: { kind?: string; value?: unknown } }>;
 
@@ -1657,8 +1657,15 @@ export class LocalAdapter implements GameAdapter {
       }
       pokemon.formId = to;
       payload.evolved = toLabel;
+    } else if (pokemon && name === "Clé USB" && pokemon.formId === SILVALLY_ROBOT) {
+      // As the database (0014): on Silvallié robot, the Clé USB changes its first type, Psy in the Pokédex.
+      if (choice.type === undefined || !SILVALLY_TYPES.includes(choice.type)) {
+        throw new Error("Choisissez le type principal que prend Silvallié robot (tout type sauf Acier, Divin et Téracristal).");
+      }
+      pokemon.mainType = choice.type === "Psy" ? null : choice.type;
+      payload.mainType = choice.type;
     } else if (pokemon && FORM_ITEMS[name]) {
-      // The Cartouche: Motisma; the Clé USB: Genesect, and Silvallié robot, without another form.
+      // The Cartouche: Motisma; the Clé USB: Genesect.
       if (!FORM_ITEMS[name].test(pokemon.formId)) throw new Error(`« ${name} » ne sert pas à ce Pokémon.`);
       const form = choice.form;
       if (form !== undefined) {

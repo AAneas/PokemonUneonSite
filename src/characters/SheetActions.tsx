@@ -214,9 +214,13 @@ export function HpControl({ hp, max, label, onSet }: { hp: number | null; max: n
           }}
         />
       </label>
-      <button type="submit" className="secondary" disabled={!valid || busy}>Fixer</button>
-      <button type="button" className="secondary" disabled={!valid || busy || current === null} onClick={() => { void apply((current ?? 0) + value); }}>Ajouter</button>
-      <button type="button" className="secondary" disabled={!valid || busy || current === null} onClick={() => { void apply((current ?? 0) - value); }}>Retirer</button>
+      {/* As high as the field; signs while the buttons are emojis, their names when they are written in full (the page
+          writes them from their aria-label), « Ajouter » and « Retirer » never apart (demand of 27/12/2026). */}
+      <button type="submit" className="secondary" aria-label="Fixer" title="Fixer les PV à ce nombre" disabled={!valid || busy}>=</button>
+      <span className="hp-steps">
+        <button type="button" className="secondary" aria-label="Ajouter" title="Ajouter ce nombre de PV" disabled={!valid || busy || current === null} onClick={() => { void apply((current ?? 0) + value); }}>+</button>
+        <button type="button" className="secondary" aria-label="Retirer" title="Retirer ce nombre de PV" disabled={!valid || busy || current === null} onClick={() => { void apply((current ?? 0) - value); }}>-</button>
+      </span>
       {error && <p className="error" role="alert">{error}</p>}
     </form>
   );

@@ -10,8 +10,8 @@ export const MAP_ZONES = zoneData as Array<{ id: string; name: string; emoji: st
  * Where each zone of Uneon lies on the illustrated map of the region (the Drive image given on 26/12/2026, the one
  * of DOCUMENT_CODAGE): a box in pixels of that image, [left, top, width, height], drawn by the author on a capture of
  * the map (26/12/2026), and the colour of its frame and of its area: the one the author drew it in, or the one they
- * asked for instead ("rainbow" for the Bourg Saint Fines-Herbes). The Coin Plante-au-feu keeps the colour of the
- * site; the Épave Enture is hidden from the map. A fifth number turns the box around its centre, in degrees: the Canal
+ * asked for instead ("rainbow" for the Bourg Saint Fines-Herbes; "plante-eau-feu" for the Coin Plante-au-feu, green,
+ * blue then red from left to right, demand of 27/12/2026); the Épave Enture is hidden from the map. A fifth number turns the box around its centre, in degrees: the Canal
  * Terre follows the canal, across the map (demand of 27/12/2026), behind the other zones.
  */
 export type ZoneBox = [number, number, number, number] | [number, number, number, number, number];
@@ -33,7 +33,21 @@ export function mapZoneId(name: string): string | undefined {
  */
 export function zoneLabelClass(color: string | undefined): string {
   if (color === "rainbow") return "region-map-label rainbow";
+  if (color === TRIO) return "region-map-label trio";
   return color && contrast(color, "#000000") < 4.5 ? "region-map-label on-light" : "region-map-label";
+}
+
+/** The colours of the Coin Plante-au-feu: a frame green, blue then red, as the three types of its name. */
+const TRIO = "plante-eau-feu";
+
+/**
+ * The name of a zone on its label. The Coin Plante-au-feu: « Plante » in green, « au » in blue, « feu » in red, the
+ * rest in white (demand of 27/12/2026).
+ */
+function ZoneName({ name, color }: { name: string | undefined; color: string | undefined }) {
+  const parts = color === TRIO ? name?.match(/^(.*?)Plante-au-feu$/) : null;
+  if (!parts) return <>{name}</>;
+  return <>{parts[1]}<span className="trio-plante">Plante</span>-<span className="trio-eau">au</span>-<span className="trio-feu">feu</span></>;
 }
 
 /** A Pokémon drawn in a zone of the map: its emoji or its artwork, as the spoiler mode wants. */
@@ -43,8 +57,10 @@ export interface MapDweller {
   picture: ReactNode;
 }
 
-/** The largest and the smallest pictures in a zone, in pixels of the map; 2 px between two of them. */
-const DWELLER_MAX = 44;
+/**
+ * The smallest pictures in a zone, in pixels of the map; 2 px between two of them. The largest: almost the whole frame
+ * (demand of 27/12/2026), the picture staying the small one (`thumbnail`).
+ */
 const DWELLER_MIN = 16;
 
 /**
@@ -59,7 +75,8 @@ export function dwellerLayout(box: ZoneBox, count: number): { size: number; show
     const columns = Math.max(1, Math.min(items, across(size)));
     return { size, shown, columns, rows: Math.max(1, Math.ceil(items / columns)) };
   };
-  for (let size = DWELLER_MAX; size >= DWELLER_MIN; size -= 2) {
+  const largest = Math.max(DWELLER_MIN, Math.min(box[2], box[3]) - 6);
+  for (let size = largest; size >= DWELLER_MIN; size -= 2) {
     if (across(size) * down(size) >= count) return place(size, count, count);
   }
   const room = across(DWELLER_MIN) * down(DWELLER_MIN);
@@ -136,11 +153,11 @@ export function RegionMap({ zones, label, onClose, dwellers, grayOthers = false,
           return (
             <span
               key={id}
-              className={`region-map-zone${color === "rainbow" ? " rainbow" : ""}${id === chosen ? " chosen" : ""}${turned(id)}`}
+              className={`region-map-zone${color === "rainbow" ? " rainbow" : color === TRIO ? " trio" : ""}${id === chosen ? " chosen" : ""}${turned(id)}`}
               title={name}
-              style={{ ...place(box), ...(color && color !== "rainbow" ? { "--zone-color": color } as CSSProperties : {}) }}
+              style={{ ...place(box), ...(color && color !== "rainbow" && color !== TRIO ? { "--zone-color": color } as CSSProperties : {}) }}
             >
-              <span className={zoneLabelClass(color)}>{name}</span>
+              <span className={zoneLabelClass(color)}><ZoneName name={name} color={color} /></span>
               {here.length > 0 && (
                 <span
                   className="region-map-dwellers"

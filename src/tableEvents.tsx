@@ -106,6 +106,7 @@ function itemText(payload: Record<string, unknown>, who: string, from: string): 
         typeof payload.evolved === "string" ? `évolue en ${payload.evolved}` : "",
         typeof payload.teraType === "string" ? `type Téra ${payload.teraType}` : "",
         typeof payload.form === "string" ? `prend la forme ${payload.form}` : "",
+        typeof payload.mainType === "string" ? `devient de type ${payload.mainType}` : "",
       ].filter(Boolean).join(", ");
       return `🎒 ${who} utilise ${text(payload.item) || "un objet"}${payload.pokemon ? ` sur ${text(payload.pokemon)}` : ""}${did ? ` (${did})` : ""}${from}`;
     }

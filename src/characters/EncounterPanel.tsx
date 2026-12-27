@@ -297,7 +297,7 @@ function WildPokemon({ encounter, master, shaking, team }: {
         </div>
         <p className="team-card-line">
           <span>PV : {encounter.hpPercent} %{hpShown}</span>
-          <span>Statut : {encounter.status ?? "aucun"}</span>
+          <span>Statut : {encounter.status ?? "—"}</span>
           {encounter.turns > 0 && <span>Tours : {encounter.turns}</span>}
         </p>
         {degree && team && (

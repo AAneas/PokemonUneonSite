@@ -132,7 +132,7 @@ function speciesMoves(learnset: Learnset | undefined): Array<{ name: string; how
 /** A move on a button of the fight: its type, its power (none for a status move), its category, its accuracy. */
 function moveLine(move: Move): string {
   const power = move.category === "Statut" ? "" : move.powers ? move.powers.join("+") : move.power > 0 ? String(move.power) : "—";
-  return [move.type, power, move.category, move.accuracy === null ? "toujours" : `${move.accuracy} %`].filter(Boolean).join(" · ");
+  return [move.type, power, move.category, move.accuracy === null ? "—" : `${move.accuracy} %`].filter(Boolean).join(" · ");
 }
 
 function FighterForm({ title, choice, onChange, onRemove, onPokedex }: {

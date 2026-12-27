@@ -28,6 +28,19 @@ describe("CtPicker", () => {
     expect(names().length).toBeGreaterThan(500);
   });
 
+  it("lists as soon as any filter is filled, a move that never misses written « — »", () => {
+    render(<Host />);
+    fireEvent.focus(field());
+    fireEvent.change(panel().getByRole("searchbox", { name: "Effet" }), { target: { value: "bruler" } });
+    expect(names()).toContain("Lance-Flammes");
+    fireEvent.change(panel().getByRole("searchbox", { name: "Effet" }), { target: { value: "" } });
+    expect(panel().getByText(/Choisissez une initiale/)).toBeInTheDocument();
+    fireEvent.change(panel().getByRole("spinbutton", { name: "Précision min." }), { target: { value: "0" } });
+    const row = panel().getByRole("option", { name: /^Abri/ });
+    expect(row).not.toHaveTextContent("toujours");
+    expect(row).toHaveTextContent("—");
+  });
+
   it("narrows by what is typed, and a click names the CT and closes the window", () => {
     render(<Host />);
     fireEvent.focus(field());

@@ -39,9 +39,10 @@ describe("the map of the region", () => {
     expect(Object.entries(boxes).filter(([, box]) => box[4]).map(([id]) => id)).toEqual([idOf("Canal Terre")]);
   });
 
-  it("gives each zone the colour the author asked for, the Coin Plante-au-feu keeping the colour of the site", () => {
+  it("gives each zone the colour the author asked for, the Coin Plante-au-feu green, blue then red", () => {
     expect(Object.fromEntries(Object.entries(colors).map(([id, color]) => [zones.find((zone) => zone.id === id)!.name, color]))).toEqual({
       "Bourg Saint Fines-Herbes": "rainbow",
+      "Coin Plante-au-feu": "plante-eau-feu",
       "Plaine Conscience": "#B5E61D",
       "Forêt Alizé": "#22B14C",
       "Regroupement Chantier": "#C3C3C3",
@@ -62,7 +63,6 @@ describe("the map of the region", () => {
       "Cimetière Rance": "#C8BFE7",
       "Hameau Diable": "#000000",
     });
-    expect(colors[idOf("Coin Plante-au-feu")]).toBeUndefined();
     // Every coloured zone is framed.
     for (const id of Object.keys(colors)) expect(boxes[id], id).toBeDefined();
   });

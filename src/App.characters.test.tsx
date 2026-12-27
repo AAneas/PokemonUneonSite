@@ -214,6 +214,11 @@ describe("The characters", () => {
     await adapter.saveCharacter(draft.id, { ...emptySheet(table.id), name: "Iris la Brave", story: "Partie de rien.", starter: { pokemonId: "U1", nickname: "", sex: "f", shiny: false } });
     await adapter.completeCharacter(draft.id, { 1: ["Charge"], 2: ["Charge"], 5: ["Charge"] });
     await adapter.signOut();
+    await adapter.signIn("Chen", "motdepasse-123");
+    for (const [item, quantity] of [["Potion", 3], ["Hyper Ball", 2], ["Bracelet Téra", 1], ["Poké Ball", 5]] as const) {
+      await adapter.addItem(table.id, draft.id, item, quantity);
+    }
+    await adapter.signOut();
 
     const first = render(<App />);
     await connect("Chen");
@@ -221,13 +226,15 @@ describe("The characters", () => {
     const listed = await screen.findByRole("heading", { name: "Personnages de « Table de Chen »" }, SLOW);
     const list = listed.closest("section") as HTMLElement;
     expect(await within(list).findByText("Joué par Iris · personnage actif", {}, SLOW)).toBeInTheDocument();
+    // Its bag: « 1 Hyper Ball », the rare objects first, then in the order of the list of the objects.
+    expect(await within(list).findByText("🎒 1 Bracelet Téra · 5 Poké Ball · 2 Hyper Ball · 3 Potion", {}, SLOW)).toBeInTheDocument();
     // The line of the character opens its sheet.
     expect(within(list).queryByRole("button", { name: "Voir la fiche" })).not.toBeInTheDocument();
     fireEvent.click(within(list).getByRole("button", { name: /Iris la Brave/ }));
     expect(await screen.findByRole("heading", { name: /Iris la Brave/, level: 2 }, SLOW)).toBeInTheDocument();
     expect(screen.getByText("Partie de rien.")).toBeInTheDocument();
     const team = await screen.findByRole("article", { name: "Bulbizarre" }, SLOW);
-    expect(await within(team).findByText(/^PV : \d+ \/ \d+$/, {}, SLOW)).toBeInTheDocument();
+    expect(await within(team).findByText(/^\d+\/\d+ PV$/, {}, SLOW)).toBeInTheDocument();
     expect(within(team).getByRole("table")).toBeInTheDocument();
     // No gender, no shell, no Nuzlocke, no title nor badges yet: the story with the rest.
     const identity = screen.getByRole("region", { name: /Iris la Brave/ });
@@ -288,12 +295,23 @@ describe("The characters", () => {
     const hp = within(card).getByRole("form", { name: "PV de Salamèche" });
     fireEvent.change(within(hp).getByLabelText("PV"), { target: { value: "5" } });
     fireEvent.click(within(hp).getByRole("button", { name: "Fixer" }));
-    expect(await within(card).findByText(/^PV : 5 \/ \d+$/)).toBeInTheDocument();
+    expect(await within(card).findByText(/^5\/\d+ PV$/)).toBeInTheDocument();
     fireEvent.change(within(hp).getByLabelText("PV"), { target: { value: "2" } });
     fireEvent.click(within(hp).getByRole("button", { name: "Retirer" }));
-    expect(await within(card).findByText(/^PV : 3 \/ \d+$/)).toBeInTheDocument();
+    expect(await within(card).findByText(/^3\/\d+ PV$/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Soigner l'équipe" }));
-    await waitFor(() => expect(within(screen.getByRole("article", { name: "Salamèche" })).getByText(/^PV : (\d+) \/ \1$/)).toBeInTheDocument());
+    await waitFor(() => expect(within(screen.getByRole("article", { name: "Salamèche" })).getByText(/^(\d+)\/\1 PV$/)).toBeInTheDocument());
+    expect(within(screen.getByRole("article", { name: "Salamèche" })).getByText("Statut : —")).toBeInTheDocument();
+
+    // Chromatic with the button 🌟 after its sex, no longer a box to tick.
+    fireEvent.click(within(screen.getByRole("article", { name: "Salamèche" })).getByRole("button", { name: "Modifier le Pokémon" }));
+    const shiny = within(screen.getByRole("article", { name: "Salamèche" })).getByRole("button", { name: "Chromatique" });
+    expect(shiny).toHaveAttribute("aria-pressed", "false");
+    expect(within(screen.getByRole("article", { name: "Salamèche" })).queryByRole("checkbox", { name: "Chromatique" })).not.toBeInTheDocument();
+    fireEvent.click(shiny);
+    expect(shiny).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(screen.getByRole("article", { name: "Salamèche" })).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(storedCharacters()[0].pokemon[0].shiny).toBe(true));
 
     // One level up, without asking (questionnaire 68): the move to learn is told to its player, not to the game master.
     fireEvent.click(screen.getByRole("button", { name: "⬆️ Monter toute l'équipe d'un niveau" }));

@@ -12,16 +12,17 @@ describe("the names of the zones on the map of the region", () => {
     expect(zoneLabelClass("#3F48CC")).toBe("region-map-label on-light");
     expect(zoneLabelClass("#A349A4")).toBe("region-map-label on-light");
     expect(zoneLabelClass("rainbow")).toBe("region-map-label rainbow");
+    expect(zoneLabelClass("plante-eau-feu")).toBe("region-map-label trio");
     expect(zoneLabelClass(undefined)).toBe("region-map-label");
   });
 });
 
 describe("the Pokémon drawn in the zones of the map", () => {
-  it("draws them as large as the zone lets them all in, then tells how many are left", () => {
+  it("draws them as large as the zone lets them all in, almost the whole frame, then tells how many are left", () => {
     // The Plaine Conscience: 67 × 76 px of the map.
     const plaine: [number, number, number, number] = [160, 544, 67, 76];
-    expect(dwellerLayout(plaine, 1)).toEqual({ size: 44, shown: 1, columns: 1, rows: 1 });
-    expect(dwellerLayout(plaine, 4)).toEqual({ size: 28, shown: 4, columns: 2, rows: 2 });
+    expect(dwellerLayout(plaine, 1)).toEqual({ size: 61, shown: 1, columns: 1, rows: 1 });
+    expect(dwellerLayout(plaine, 4)).toEqual({ size: 29, shown: 4, columns: 2, rows: 2 });
     // 12 places at the smallest size (3 × 4): 11 Pokémon, then « +89 ».
     expect(dwellerLayout(plaine, 100)).toEqual({ size: 16, shown: 11, columns: 3, rows: 4 });
   });

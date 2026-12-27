@@ -9,7 +9,7 @@ import { openTestDatabase, type TestDatabase } from "./testDatabase";
  */
 
 type Opened = { token: string; user: { id: string } };
-type Pokemon = { id: string; formId: string; moves: string[] };
+type Pokemon = { id: string; formId: string; moves: string[]; mainType?: string | null };
 type Character = { id: string; pokemon: Pokemon[]; items: Array<{ item: string; quantity: number }> };
 type Table = { id: string; inviteCode: string };
 type TableEvent = { type: string; payload: Record<string, unknown> };
@@ -107,9 +107,16 @@ describe("migration 0013: the workshop, the objects of the forms, the Scalpion",
     changed = await use("Clé USB", genesect, { form: "U649E", formLabel: "Genesect module Eau" });
     expect(changed.pokemon.find((one) => one.id === genesect)?.formId).toBe("U649E");
     await expect(use("Clé USB", genesect, { form: "U479" })).rejects.toThrow("Ce Pokémon ne prend pas cette forme.");
-    // Silvallié robot has no other form: the use is only noted.
-    changed = await use("Clé USB", robot);
-    expect(changed.pokemon.find((one) => one.id === robot)?.formId).toBe("U773R");
+    // Silvallié robot has no other form: its first type changes instead (migration 0014), any but Acier, Divin and
+    // Téracristal; back to Psy, that of the Pokédex, nothing is kept.
+    await expect(use("Clé USB", robot)).rejects.toThrow("Choisissez le type principal que prend Silvallié robot");
+    for (const type of ["Acier", "Divin", "Téracristal", "Inconnu"]) await expect(use("Clé USB", robot, { type })).rejects.toThrow("Choisissez le type principal");
+    changed = await use("Clé USB", robot, { type: "Feu" });
+    expect(changed.pokemon.find((one) => one.id === robot)).toMatchObject({ formId: "U773R", mainType: "Feu" });
+    expect((await events("use")).slice(-1)[0].payload).toMatchObject({ item: "Clé USB", mainType: "Feu", kept: true });
+    changed = await use("Clé USB", robot, { type: "Psy" });
+    expect(changed.pokemon.find((one) => one.id === robot)?.mainType).toBeNull();
+    await expect(base.admin("update public.character_pokemon set main_type = 'Acier' where id = $1", [robot])).rejects.toThrow();
   });
 
   it("makes a Scalpion or a Scalproie that evolves by its level brave or coward, one chance in two", async () => {

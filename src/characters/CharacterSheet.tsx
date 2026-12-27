@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { PokemonArtwork } from "../components/PokemonArtwork";
+import { useFitLevel } from "../components/useFitLevel";
 import { PokedexLink, Zoomable } from "../components/Zoomable";
 import { Required } from "../components/Required";
 import { MoveParts } from "../components/MoveSummary";
@@ -7,9 +8,9 @@ import { getTypeColor, TypeIcon } from "../components/TypeIcon";
 import { BADGES, badgeImage, orderedBadges } from "../data/badges";
 import { stagesFinder, type EvolutionStage } from "../data/evolution";
 import type { GameAdapter } from "../data/gameAdapter";
-import { isHoldable, itemInfo, itemLabel, sortedBag, useItems, type ItemsData } from "../data/itemsData";
+import { isHoldable, itemInfo, itemLabel, sortedBag, statusEmoji, useItems, type ItemsData } from "../data/itemsData";
 import { usePokedex } from "../data/pokemonData";
-import { SCALPION_LINE } from "../data/workshop";
+import { SCALPION_LINE, shownTypes } from "../data/workshop";
 import { cleanHeight, EXPERTISES, expertiseLabel, genderOf, GENDERS, hpText, pokemonName, SEX_LABELS, SHEET_LIMITS, showsStats } from "../domain/character";
 import { CAPSTICK_FINAL_LEVEL, capstickUpgradeLabel } from "../domain/rules/capture";
 import { MAJOR_STATUSES } from "../domain/rules/status";
@@ -34,7 +35,11 @@ import { FixedSizeSwitch, portraitSizes, TrainerPortrait, useFixedSize } from ".
  * plays changes everything, numbers included (decision of 25/12/2026).
  */
 
-const STAT_LABELS = [["hp", "PV"], ["attack", "Attaque"], ["defense", "Défense"], ["specialAttack", "Atq. spé."], ["specialDefense", "Déf. spé."], ["speed", "Vitesse"]] as const;
+/** The statistics, their names, and shorter when the table does not hold whole (demand of 27/12/2026). */
+const STAT_LABELS = [
+  ["hp", "PV", "PV"], ["attack", "Attaque", "Atq."], ["defense", "Défense", "Déf."], ["specialAttack", "Atq. spé.", "Atq. spé."],
+  ["specialDefense", "Déf. spé.", "Déf. spé."], ["speed", "Vitesse", "Vit."],
+] as const;
 const SEX_EMOJIS: Record<PokemonSex, string> = { m: "♂️", f: "♀️" };
 /** The most moves a Pokémon knows at once. */
 const MAX_MOVES = 4;
@@ -53,8 +58,53 @@ export function unlockedMoves(formId: string, sex: PokemonSex | null, level: num
 }
 
 /** What a move is (see components/MoveSummary), from the moves of the workbook and of the official games. */
-function MoveSummary({ name }: { name: string }) {
-  return <MoveParts name={name} move={moveData(name)} />;
+function MoveSummary({ name, categoryIcon = false }: { name: string; categoryIcon?: boolean }) {
+  return <MoveParts name={name} move={moveData(name)} categoryIcon={categoryIcon} />;
+}
+
+/**
+ * What a card tells under the name: « 36/36 PV », the status (« — » for none, with its emoji), the talent. When that
+ * does not hold on one line: the talent without « Talent : », then the status as its emoji only, then on several
+ * lines (demand of 27/12/2026).
+ */
+function CardFacts({ hp, status, talent }: { hp: string; status: string | null; talent: string | null }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const level = useFitLevel(ref, 3, `${hp}|${status}|${talent}`);
+  const emoji = status ? statusEmoji(status) : null;
+  const statusShown = !status ? "—" : emoji ? (level >= 2 ? emoji : `${emoji} ${status}`) : status;
+  return (
+    <p ref={ref} className="team-card-line team-card-facts" data-fit={level}>
+      <span>{hp}</span>
+      <span title={status ?? undefined}>Statut : {statusShown}</span>
+      {talent && <span title={level >= 1 ? "Talent" : undefined}>{level >= 1 ? talent : `Talent : ${talent}`}</span>}
+    </p>
+  );
+}
+
+/** « 36/36 PV » for a game master or a trained trainer; « PV : Fatigué » as a beginner sees them. */
+function hpShown(hp: string | null): string {
+  if (hp === null) return "PV : BST à compléter";
+  const numbers = hp.match(/^(\d+) \/ (\d+)$/);
+  return numbers ? `${numbers[1]}/${numbers[2]} PV` : `PV : ${hp}`;
+}
+
+/**
+ * The statistics of a Pokémon: their names shortened (« Atq. », « Déf. », « Vit. ») when the table does not hold whole,
+ * then its cells narrower.
+ */
+function StatsTable({ stats }: { stats: Record<(typeof STAT_LABELS)[number][0], number> }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const level = useFitLevel(ref, 2, STAT_LABELS.map(([key]) => stats[key]).join());
+  return (
+    <div ref={ref} className="team-stats-wrap" data-fit={level}>
+      <table className="team-stats">
+        <tbody>
+          <tr>{STAT_LABELS.map(([key, label, short]) => <th key={key} scope="col" title={level > 0 && short !== label ? label : undefined}>{level > 0 ? short : label}</th>)}</tr>
+          <tr>{STAT_LABELS.map(([key]) => <td key={key}>{stats[key]}</td>)}</tr>
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 /**
@@ -64,14 +114,14 @@ function MoveSummary({ name }: { name: string }) {
 function MoveRow({ name }: { name: string }) {
   const move = moveData(name);
   const power = move?.category === "Statut" ? null : move?.power === null ? move?.powerNote ?? "?" : move?.power === 0 ? "—" : String(move?.power ?? "?");
-  const accuracy = move?.alwaysHits ? "toujours" : move?.accuracy != null ? `${move.accuracy} %` : move?.accuracyNote ?? "?";
+  const accuracy = move?.alwaysHits ? "—" : move?.accuracy != null ? `${move.accuracy} %` : move?.accuracyNote ?? "?";
   const told = move
     ? [move.name, move.type ?? "type variable", ...(power === null ? [] : [`Puissance ${power}`]), move.category ?? "catégorie variable", `Précision ${accuracy}`, ...(move.effect ? [move.effect] : [])].join(" · ")
     : name;
   return (
     <li className="move-row" title={told}>
       <TypeIcon type={move?.type ?? "Inconnu"} round />
-      <MoveSummary name={name} />
+      <MoveSummary name={name} categoryIcon />
     </li>
   );
 }
@@ -146,6 +196,9 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
   const setEditing = onEditing;
   const [nickname, setNickname] = useState(pokemon.nickname);
   useEffect(() => { if (!editing) setNickname(pokemon.nickname); }, [editing, pokemon.nickname]);
+  // Chromatic or not: a button 🌟 after its sex while it is changed (demand of 27/12/2026), no longer a box to tick.
+  const [shiny, setShiny] = useState(pokemon.shiny);
+  useEffect(() => { if (!editing) setShiny(pokemon.shiny); }, [editing, pokemon.shiny]);
   const species = entry?.nameFr ?? starterOf(pokemon.formId)?.name ?? `Pokémon ${pokemon.formId}`;
   // With the vitamins it took (migration 0013).
   const stats = entry?.baseStats?.length === 6 ? withVitamins(statsAtLevel(entry.baseStats, pokemon.level), pokemon.vitamins) : null;
@@ -161,11 +214,12 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
     ? <button type="button" className="link-button pokedex-link" title="Voir sa fiche dans le Pokédex (faiblesses, évolutions…)" onClick={() => openPokedex(entry.id, pokedexOwner)}>{species}</button>
     : species;
   const variant = entry ? starterVariant(entry, pokemon.sex, pokemon.shiny) : null;
-  const types = entry?.types ?? starterOf(pokemon.formId)?.types ?? [];
+  // Silvallié robot keeps the first type its Clé USB gave it (migration 0014).
+  const types = shownTypes(entry?.types ?? starterOf(pokemon.formId)?.types ?? [], pokemon.mainType);
   // The colours of its types: the band of the layout C.
   const colors = { "--type-1": getTypeColor(types[0] ?? "Inconnu"), "--type-2": getTypeColor(types[types.length - 1] ?? "Inconnu") } as CSSProperties;
   return (
-    <article className="team-card" aria-label={shown} style={colors}>
+    <article className={`team-card${editing ? " editing" : ""}`} aria-label={shown} style={colors}>
       {mayChange && !editing && <button type="button" className="secondary team-card-edit" onClick={() => setEditing(true)}>Modifier le Pokémon</button>}
       {/* Its name, level and types on one line over the card; the illustration, then the rest beside it. */}
       <div className="team-card-head">
@@ -176,7 +230,9 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
             ? <input className="nickname-input" aria-label="Surnom" value={nickname} maxLength={SHEET_LIMITS.nickname} placeholder={species} onChange={(event) => setNickname(event.target.value)} />
             : pokemon.nickname ? shown : speciesName}
           {pokemon.nickname || editing ? <small> ({pokemon.nickname && !editing ? speciesName : species}{sexEmoji})</small> : sexEmoji}
-          {pokemon.shiny && <span title="Chromatique"> ✨</span>}
+          {editing && master
+            ? <>{" "}<button type="button" className="secondary shiny-toggle" aria-pressed={shiny} aria-label="Chromatique" title={shiny ? "Chromatique (cliquer pour l'enlever)" : "Pas chromatique (cliquer pour le rendre chromatique)"} onClick={() => setShiny((current) => !current)}>🌟</button></>
+            : pokemon.shiny && <span title="Chromatique"> ✨</span>}
         </h3>
         <p className="team-card-line">
           <span>Niv. {pokemon.level}</span>
@@ -196,11 +252,7 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
           : <span className="pokemon-art-placeholder" aria-hidden="true">?</span>}
       </div>
       <div className="team-card-body">
-        <p className="team-card-line">
-          <span>PV : {stats ? hpText(pokemon.hp, stats.hp, expertise, master) : "BST à compléter"}</span>
-          <span>Statut : {pokemon.status ?? "aucun"}</span>
-          {talent && <span>Talent : {talent}</span>}
-        </p>
+        <CardFacts hp={hpShown(stats ? hpText(pokemon.hp, stats.hp, expertise, master) : null)} status={pokemon.status} talent={talent || null} />
         {/* The object it holds; its trainer, or a game master of the table, gives it one of the bag (questionnaire 79). */}
         {!editing && (pokemon.heldItem || (mayChange && holdable.length)) ? (
           <p className="team-card-line team-card-held">
@@ -215,14 +267,7 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
           </p>
         ) : null}
         {master && <HpControl hp={pokemon.hp} max={stats?.hp ?? null} label={shown} onSet={onSetHp} />}
-        {stats && showsStats(expertise, master) && (
-          <table className="team-stats">
-            <tbody>
-              <tr>{STAT_LABELS.map(([, label]) => <th key={label} scope="col">{label}</th>)}</tr>
-              <tr>{STAT_LABELS.map(([key]) => <td key={key}>{stats[key]}</td>)}</tr>
-            </tbody>
-          </table>
-        )}
+        {stats && showsStats(expertise, master) && <StatsTable stats={stats} />}
         {!editing && (
           <>
             <h4>Capacités</h4>
@@ -250,6 +295,7 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
             pokemon={pokemon}
             master={master}
             nickname={nickname}
+            shiny={shiny}
             onCancel={() => setEditing(false)}
             onSave={async (save) => { await onSave(save); setEditing(false); }}
             onRelease={onRelease ?? undefined}
@@ -268,11 +314,13 @@ function evolutionName(pokemon: OwnedPokemon, stage: EvolutionStage): string {
   return SCALPION_LINE.test(pokemon.formId) ? `${stage.entry.nameFr.replace(/\s*(brave|lâche)$/, "")} (brave ou lâche, au hasard)` : stage.entry.nameFr;
 }
 
-function PokemonEditor({ pokemon, master, nickname, onCancel, onSave, onRelease }: {
+function PokemonEditor({ pokemon, master, nickname, shiny, onCancel, onSave, onRelease }: {
   pokemon: OwnedPokemon;
   master: boolean;
   /** Typed in the title of the card. */
   nickname: string;
+  /** Chosen with the button 🌟 of the title. */
+  shiny: boolean;
   onCancel: () => void;
   onSave: (save: PokemonSave) => Promise<void>;
   /** Released for good, after a confirmation: offered while the Pokémon is being changed only. */
@@ -286,7 +334,6 @@ function PokemonEditor({ pokemon, master, nickname, onCancel, onSave, onRelease 
   const [level, setLevel] = useState(String(pokemon.level));
   const [status, setStatus] = useState(pokemon.status ?? "");
   const [sex, setSex] = useState<PokemonSex | "">(pokemon.sex ?? "");
-  const [shiny, setShiny] = useState(pokemon.shiny);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const levelNumber = master ? Math.trunc(Number(level)) || pokemon.level : pokemon.level;
@@ -367,7 +414,7 @@ function PokemonEditor({ pokemon, master, nickname, onCancel, onSave, onRelease 
           <label>
             Statut
             <select value={status} onChange={(event) => setStatus(event.target.value)}>
-              <option value="">aucun</option>
+              <option value="">—</option>
               {MAJOR_STATUSES.map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
           </label>
@@ -380,7 +427,6 @@ function PokemonEditor({ pokemon, master, nickname, onCancel, onSave, onRelease 
               <option value="f">{SEX_LABELS.f}</option>
             </select>
           </label>
-          <label className="checkbox"><input type="checkbox" checked={shiny} onChange={(event) => setShiny(event.target.checked)} /> Chromatique</label>
         </div>
       )}
       {error && <p className="error" role="alert">{error}</p>}
@@ -404,7 +450,7 @@ function PokemonEditor({ pokemon, master, nickname, onCancel, onSave, onRelease 
  * The illustration of a badge (the Drive folder of the badges, 27/12/2026), its name for screen readers when `shown`
  * alone; its name written when it has none.
  */
-function BadgePicture({ badge, shown = false }: { badge: string; shown?: boolean }) {
+export function BadgePicture({ badge, shown = false }: { badge: string; shown?: boolean }) {
   const source = badgeImage(badge);
   if (!source) return <span className="badge-name">{badge}</span>;
   return (

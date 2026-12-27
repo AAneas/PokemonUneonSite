@@ -28,10 +28,13 @@ const SORTS: ReadonlyArray<{ key: SortKey; label: string }> = [
   { key: "effect", label: "Effet" },
 ];
 
-/** What is sorted on: a power that is no number before every number, an accuracy that never misses after them. */
+/**
+ * What is sorted on: a power written « — » (a status move) counts as 0, as in the filters (demand of 27/12/2026), one
+ * given only as a note before; an accuracy written « — » because the move never misses, after every number.
+ */
 function sortValue(move: MoveData, key: SortKey): number | string {
   switch (key) {
-    case "power": return move.category === "Statut" ? -1 : move.power ?? -0.5;
+    case "power": return move.category === "Statut" ? 0 : move.power ?? -1;
     case "accuracy": return move.alwaysHits ? 101 : move.accuracy ?? -1;
     case "type": return folded(move.type ?? "~");
     case "effect": return folded(move.effect ?? "~");
@@ -45,7 +48,7 @@ function powerText(move: MoveData): string {
 }
 
 function accuracyText(move: MoveData): string {
-  return move.alwaysHits ? "toujours" : move.accuracy !== null ? `${move.accuracy} %` : move.accuracyNote ?? "?";
+  return move.alwaysHits ? "—" : move.accuracy !== null ? `${move.accuracy} %` : move.accuracyNote ?? "?";
 }
 
 /** The initial of a name, its accent left out (« Écume » under E). */
@@ -71,7 +74,9 @@ export function CtPicker({ value, onChange, autoFocus = false }: { value: string
   const moves = useMemo(() => allMoveNames().flatMap((name) => { const move = moveData(name); return move ? [move] : []; }), []);
   const types = useMemo(() => [...new Set(moves.flatMap((move) => (move.type ? [move.type] : [])))].sort((a, b) => a.localeCompare(b, "fr")), [moves]);
   const typed = folded(value.replace(CT_PREFIX, "").trim());
-  const shown = letter !== null || typed !== "";
+  // Any filter or sort shows the list, not only a letter (demand of 27/12/2026).
+  const shown = letter !== null || typed !== "" || excludedTypes.size > 0 || minPower !== "" || minAccuracy !== ""
+    || effect.trim() !== "" || sort !== "name" || falling;
   const listed = useMemo(() => {
     if (!shown) return [];
     const power = Number(minPower);
@@ -82,7 +87,8 @@ export function CtPicker({ value, onChange, autoFocus = false }: { value: string
       // A move of a type that varies stays while every type is ticked.
       && (excludedTypes.size === 0 || (move.type !== null && !excludedTypes.has(move.type)))
       // A status move has no power, whatever the workbook writes (Danse Buisson: 100). A power or an accuracy written
-      // « — » counts as 0: a minimum of 0 keeps them, the status moves too (demand of 27/12/2026).
+      // « — » counts as 0: a minimum of 0 keeps them, the status moves too (demand of 27/12/2026). A move that never
+      // misses (its accuracy written « — » too) passes any minimum.
       && (!minPower || (move.category === "Statut" ? 0 : move.power ?? 0) >= power)
       && (!minAccuracy || move.alwaysHits || (move.accuracy ?? 0) >= accuracy)
       && (!wanted || folded(move.effect ?? "").includes(wanted)));
@@ -161,7 +167,7 @@ export function CtPicker({ value, onChange, autoFocus = false }: { value: string
             </button>
           </div>
           {!shown
-            ? <p className="hint">Choisissez une initiale, « Toutes », ou tapez le nom de la capacité.</p>
+            ? <p className="hint">Choisissez une initiale, « Toutes », un filtre, ou tapez le nom de la capacité.</p>
             : listed.length === 0
               ? <p className="hint">Aucune capacité ne correspond.</p>
               : (

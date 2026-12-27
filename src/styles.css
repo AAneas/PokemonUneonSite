@@ -1286,6 +1286,47 @@ html[data-button-labels="label"] .badge-list { display: block; }
   .team-cards-d .team-card-body > * { grid-column: 2; }
   .team-cards-d .team-card-body > :not(.team-card-line) { grid-column: 1 / -1; justify-self: start; }
 }
+/*
+ * Demands of 27/12/2026 on the cards. Their content never widens them: a table or a line too long no longer pushes the
+ * rest out of the card (the column of the body may shrink below its widest child).
+ */
+.team-card-body { grid-template-columns: minmax(0, 1fr); }
+/* « 36/36 PV · Statut · Talent » on one line while it is shortened (`CardFacts`), on several lines at last. */
+.team-card-facts:not([data-fit="3"]) { flex-wrap: nowrap; overflow: hidden; }
+.team-card-facts > span { white-space: nowrap; }
+/* The statistics: their short names when the whole table does not hold; still too wide, it scrolls. */
+.team-stats-wrap { min-width: 0; max-width: 100%; overflow: hidden; }
+.team-stats-wrap[data-fit="2"] { overflow-x: auto; }
+.team-stats-wrap[data-fit="2"] :is(th, td) { padding: 3px 3px; }
+/* The HP of a game master: buttons as high as the field, « Ajouter » and « Retirer » never apart. */
+.hp-control { align-items: center; }
+.hp-control input { width: 5rem; height: 32px; padding: 2px 6px; }
+.hp-control button { height: 32px; min-width: 32px; margin: 0; padding: 0 9px; font-weight: 700; }
+.hp-steps { display: inline-flex; gap: 0.4rem; white-space: nowrap; }
+/* The type of a move, told by its round logo, leaves no middle dot behind it (« Griffe · · Puissance 40 »). */
+.team-card .move-row > .pokemon-type-icon:not(:first-child) + .move-dot { display: none; }
+/* The category of a move as its picture of Pokémon Home, on the cards. */
+.move-category { display: inline-block; width: auto; height: 14px; vertical-align: -2px; }
+/* While a Pokémon is changed: no button « Modifier le Pokémon » to leave room for; its species and sex on one line. */
+.team-card.editing .team-card-head { padding-right: 0; }
+.team-card.editing .team-card-head h3 { flex: 1 1 auto; }
+.team-card-head h3 small { white-space: nowrap; }
+.shiny-toggle { min-height: 0; margin: 0; padding: 0 6px; font-size: .8em; line-height: 1.5; vertical-align: middle; }
+.shiny-toggle[aria-pressed="false"] { filter: grayscale(1); opacity: .5; }
+/*
+ * The compact layout when a single card holds on a line but there is room beside its artwork (demand of 27/12/2026,
+ * as the list): a large artwork on the left, its name, its numbers and its statistics beside it, the moves under both.
+ */
+.team-cards-b { container: team-compact / inline-size; }
+@container team-compact (min-width: 520px) and (max-width: 875px) {
+  .team-cards-b .team-card { grid-template-columns: clamp(140px, 32%, 240px) minmax(0, 1fr); gap: 6px 16px; }
+  .team-cards-b .team-card-head { grid-column: 2; grid-row: 1; }
+  .team-cards-b .team-card-art { grid-column: 1; grid-row: 1 / span 5; align-self: start; }
+  .team-cards-b .team-card-body { display: contents; }
+  .team-cards-b .team-card-body > * { grid-column: 2; }
+  .team-cards-b .team-card-body > :is(h4, .move-list, .evolve-button, .pokemon-editor, p.empty) { grid-column: 1 / -1; }
+  .team-cards-b .team-card-body > .evolve-button { justify-self: start; }
+}
 .dice-box { display: grid; justify-items: end; gap: 2px; }
 /* The printer, « Modifier la fiche » and the bin on the line of the dice, as high as their buttons, even when a hint
    writes under the dice where they are announced (demand of 27/12/2026). */
@@ -1295,6 +1336,17 @@ html[data-button-labels="label"] .badge-list { display: block; }
    (demand of 27/12/2026). */
 .sheet-identity > .sheet-header { align-items: flex-start; }
 .sheet-identity > .sheet-header > h2 { padding-top: max(0px, calc((38px - 1lh) / 2)); }
+/* The content of the frame just under the name: the hint under the dice leaves the flow of the header, on the line of
+   « Personnage de … » (demand of 27/12/2026). */
+@media (min-width: 761px) {
+  .sheet-identity:not(.editing) .dice-box { position: relative; }
+  .sheet-identity:not(.editing) .dice-box > .dice-hint { position: absolute; top: calc(38px + 2px); right: 0; white-space: nowrap; line-height: 1.4; }
+  .sheet-identity:not(.editing) > .sheet-header { margin-bottom: 2px; }
+  .sheet-identity:not(.editing) > .sheet-header + .hint { margin-bottom: 8px; }
+  .sheet-identity:not(.editing) > .sheet-header + .sheet-identity-body { margin-top: 10px; }
+  /* Without « Personnage de … », the content stays under that hint. */
+  .sheet-identity:not(.editing) > .sheet-header:has(.dice-hint) + .sheet-identity-body { margin-top: calc(12px * var(--font-scale, 1) * 1.4 + 10px); }
+}
 .dice-box .dice-actions { flex-wrap: nowrap; align-items: center; gap: 6px; }
 .dice-box .dice-actions > * { margin: 0; }
 .dice-faces { width: 5em; height: 38px; padding: 4px 6px; }
@@ -1359,13 +1411,20 @@ html[data-button-labels="label"] .badge-list { display: block; }
 .region-map-label.on-light { background: #fff; }
 /* A rainbow zone: its name in white, on black, with a line in the rainbow under it. */
 .region-map-label.rainbow { color: #fff; border-bottom: 3px solid transparent; border-image: var(--rainbow) 1; border-radius: 0; }
-.region-map-zone.rainbow::before {
+/* The Coin Plante-au-feu: a frame green, blue then red, from left to right; « Plante », « au » and « feu » in these colours
+   on its label (demand of 27/12/2026). */
+.region-map-zone.trio { --zone-gradient: linear-gradient(90deg, #43a047, #1e88e5, #e53935); border-color: transparent; background: linear-gradient(90deg, rgba(67, 160, 71, .3), rgba(30, 136, 229, .3), rgba(229, 57, 53, .3)) padding-box; }
+.region-map-label.trio { color: #fff; }
+.region-map-label .trio-plante { color: #43a047; }
+.region-map-label .trio-eau { color: #1e88e5; }
+.region-map-label .trio-feu { color: #e53935; }
+.region-map-zone:is(.rainbow, .trio)::before {
   content: "";
   position: absolute;
   inset: -3px;
   border-radius: inherit;
   padding: 3px;
-  background: var(--rainbow);
+  background: var(--zone-gradient, var(--rainbow));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
@@ -1393,6 +1452,7 @@ html[data-button-labels="label"] .badge-list { display: block; }
 .region-map-zone.absent .region-map-label { display: none; color: #333; }
 .region-map-zone.absent:hover .region-map-label { display: block; }
 .region-map-zone.chosen { border-width: 5px; }
+.region-map-zone.chosen:is(.rainbow, .trio)::before { inset: -5px; padding: 5px; }
 /* The habitat of the list, its emoji and its name: a button that opens the map. */
 .pokedex-list-header .list-map-button { min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; box-shadow: none; }
 .pokedex-list-header .list-map-button:hover { text-decoration: underline; }
@@ -1579,6 +1639,11 @@ html[data-button-labels="label"] .badge-list { display: block; }
 .stored-pokemon h3 { margin: 14px 0 6px; font-size: calc(15px * var(--font-scale, 1)); }
 .stored-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .stored-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+/* A long bag never widens the card past the panel (demand of 27/12/2026): the column may shrink below its text. */
+.character-cards { grid-template-columns: minmax(0, 1fr); }
+.character-card-head > * { min-width: 0; }
+.character-card-badges { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.character-card-badges .badge-picture { width: 24px; height: 24px; object-fit: contain; }
 .character-card-bag { flex-basis: 100%; overflow: hidden; color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); text-overflow: ellipsis; white-space: nowrap; }
 
 /* The encounter of a table (slice 1): the wild Pokémon, its HP as a share, the Ball that shakes, the orders of the game
