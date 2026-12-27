@@ -463,6 +463,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Ranch et Poké assist (questionnaire 152, 28/12) | Ranch : PtdR selon le temps ; mini-jeu de traite, Lait Meumeu selon le nombre d'Écrémeuh rameutés ; limite à décider quand il sera codé. Poké assist : pas en V1 ; un Pokémon de l'équipe aidera. | Validé |
 | Théâtre (questionnaire 151, 28/12) | Duo contre Adèle et Arthéon : seul avec 2 Pokémon ou à deux joueurs, au choix (le challenger propose, le meneur valide). Concours = les scènes seulement ; une scène notée par le meneur donne un bonus de style au tour suivant et des points ; badge = victoire + score minimal (à simuler). | Validé |
 | Course-poursuite en train (questionnaire 150, 28/12) | Tous ensemble dans la même scène ; le premier qui touche le sbire réussit pour tous ; combat de dresseur contre le sbire ensuite ; s'il n'est pas rattrapé, il s'échappe. | Validé |
 | Désert, plongée, Bateau fantôme (questionnaire 149, 28/12) | Soif : une jauge par personnage. Plongée : V1 tirage par plongée, puis mini-jeu comme la pêche ; V2 mini-jeu d'exploration ; jauge d'air. Bateau fantôme : chance à chaque passage, ou décision du meneur ; forcément visible si une horde s'y trouve. Slice 26 corrigée : la proposition « Pokémon emprunté rendu à la fin de la mission » remplacée par la réponse déjà donnée (rendu quand le joueur le rend, emprunts à volonté, le meneur peut le réclamer). | Validé |

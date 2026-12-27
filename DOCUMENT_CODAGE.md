@@ -1294,8 +1294,9 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Pokémon capstické : +5 à la capture et actions hors combat (déplacer ou soulever des objets lourds, détruire un obstacle, transporter des personnages, nager).
 - Appel à l'aide : si toute l'équipe est K.O., le Capstick envoie la géolocalisation aux Rangers.
 - Lumière qui clignote quand un Pokémon peut évoluer (§15) ; numérisation au-delà de 6 Pokémon.
-- Pokémon de soutien (Poké assist) selon l'équipe du joueur et ses capacités.
+- Pokémon de soutien (Poké assist) selon l'équipe du joueur et ses capacités : **pas en V1** ; ce sera un Pokémon de l'équipe qui aide (questionnaire 152, 28/12).
 - Précisions (questionnaire 127, 27/12) : le contrôle d'un Pokémon capstické prend fin à la première de ces trois choses : sortie de la zone, une action faite (hors combat ou combat), ou « Libérer » cliqué par le meneur. Ses actions hors combat sont proposées d'après ses capacités et ses mentions « Nageur » et « Volant » ; le meneur peut cocher ou décocher des actions possibles, puis valide. Appel à l'aide : le bouton prévient le meneur, qui décide de la suite.
+- Ranch, précisions (questionnaire 152, 28/12) : récompense en PtdR selon le temps, puis un mini-jeu de traite donne du Lait Meumeu selon le nombre d'Écrémeuh rameutés ; limite de la partie (temps ou autre) à déterminer quand le mini-jeu sera fait.
 - Ranch « rameuter le troupeau » : à Val Sahérienne (`Pokemon_idees.txt`, confirmé le 27/12) ; nouveau mode du Capture Styler, où l'on guide un troupeau vers une zone du terrain avec un Poké assist et le Capstick.
 
 **Tests**
@@ -2556,6 +2557,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Ranch et Poké assist (questionnaire 152, 28/12) | Ranch : PtdR selon le temps ; mini-jeu de traite, Lait Meumeu selon le nombre d'Écrémeuh rameutés ; limite à décider quand il sera codé. Poké assist : pas en V1 ; un Pokémon de l'équipe aidera. | Validé |
 | Théâtre (questionnaire 151, 28/12) | Duo contre Adèle et Arthéon : seul avec 2 Pokémon ou à deux joueurs, au choix (le challenger propose, le meneur valide). Concours = les scènes seulement ; une scène notée par le meneur donne un bonus de style au tour suivant et des points ; badge = victoire + score minimal (à simuler). | Validé |
 | Course-poursuite en train (questionnaire 150, 28/12) | Tous ensemble dans la même scène ; le premier qui touche le sbire réussit pour tous ; combat de dresseur contre le sbire ensuite ; s'il n'est pas rattrapé, il s'échappe. | Validé |
 | Désert, plongée, Bateau fantôme (questionnaire 149, 28/12) | Soif : une jauge par personnage. Plongée : V1 tirage par plongée, puis mini-jeu comme la pêche ; V2 mini-jeu d'exploration ; jauge d'air. Bateau fantôme : chance à chaque passage, ou décision du meneur ; forcément visible si une horde s'y trouve. Slice 26 corrigée : la proposition « Pokémon emprunté rendu à la fin de la mission » remplacée par la réponse déjà donnée (rendu quand le joueur le rend, emprunts à volonté, le meneur peut le réclamer). | Validé |
