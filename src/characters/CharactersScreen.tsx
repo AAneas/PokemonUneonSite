@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { PokemonArtwork } from "../components/PokemonArtwork";
 import { SiteControls } from "../components/SiteControls";
+import { PokedexLink } from "../components/Zoomable";
 import type { GameAdapter } from "../data/gameAdapter";
 import { charactersEmoji, genderOf, pokemonName } from "../domain/character";
 import { isMissingFunction } from "../data/rpc";
@@ -10,6 +11,7 @@ import type { AppUser, Character, Table, TableCharacter, TableEvent, TableEventT
 import { CharacterLabel, characterName, type CharacterView } from "./CharacterPrompts";
 import { CharacterSheetView } from "./CharacterSheet";
 import { CharacterWizard } from "./CharacterWizard";
+import { EncounterPanel } from "./EncounterPanel";
 import { starterOf, starterVariant, usePokemonEntries } from "./pokemonInfo";
 
 /**
@@ -159,6 +161,10 @@ const EVENT_KINDS: ReadonlyArray<{ label: string; types: TableEventType[] }> = [
   { label: "💖 Soins et PV", types: ["heal", "heal_table", "hp"] },
   // The returns of the table to a restore point (migration 0011).
   { label: "⏪ Retours", types: ["restore"] },
+  // The encounters, the Balls thrown and the Pokémon released, the bags, the tiers of the Pokédex (migration 0011).
+  { label: "🌿 Rencontres", types: ["encounter", "capture", "release"] },
+  { label: "🎒 Objets", types: ["item"] },
+  { label: "📕 Pokédex", types: ["pokedex"] },
 ];
 
 /**
@@ -185,6 +191,13 @@ function TableJournal({ adapter, tableId, master, version }: { adapter: GameAdap
     () => [...new Set((events ?? []).map((event) => String(event.payload.characterName ?? "")).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")),
     [events],
   );
+  // The wild Pokémon are noted by their form (migration 0011).
+  const formIds = useMemo(
+    () => [...new Set((events ?? []).map((event) => event.payload.formId).filter((id): id is string => typeof id === "string"))],
+    [events],
+  );
+  const entries = usePokemonEntries(formIds);
+  const nameOf = (formId: string) => entries.get(formId)?.nameFr;
   if (missing) return null;
   const toggle = (set: ReadonlySet<string>, value: string) => {
     const next = new Set(set);
@@ -239,7 +252,9 @@ function TableJournal({ adapter, tableId, master, version }: { adapter: GameAdap
       )}
       {error && <p className="error" role="alert">{error}</p>}
       {events === null && <p>Chargement…</p>}
-      {events?.length === 0 && <p className="empty">Rien pour l'instant : les dés de la fiche, les montées de niveau, les évolutions et les soins s'y inscrivent.</p>}
+      {events?.length === 0 && (
+        <p className="empty">Rien pour l'instant : les dés de la fiche, les montées de niveau, les évolutions, les soins, les rencontres, les captures et les objets s'y inscrivent.</p>
+      )}
       {events && events.length > 0 && shown.length === 0 && <p className="empty">Rien ne correspond à ces filtres.</p>}
       {shown.length > 0 && (
         <ol className="table-journal-list">
@@ -247,7 +262,7 @@ function TableJournal({ adapter, tableId, master, version }: { adapter: GameAdap
             <li key={event.id} className={isShinyRoll(event) ? "rainbow" : undefined}>
               <time dateTime={event.createdAt}>{new Date(event.createdAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</time>
               <span className="table-journal-author">{event.authorName}</span>
-              <span>{eventText(event, master)}</span>
+              <span>{eventText(event, master, nameOf)}</span>
               {master && event.type === "level_up" && (event.payload.delta ?? 1) === 1 && !event.payload.undone && (
                 <button type="button" className="link-button" disabled={busy} onClick={() => { void undo(event); }}>Annuler</button>
               )}
@@ -288,7 +303,7 @@ function TableDiscoveries({ adapter, table }: { adapter: GameAdapter; table: Tab
 
   return (
     <fieldset className="table-choices table-discoveries">
-      <legend>Découvertes de la table (Pokémon de départ proposés)</legend>
+      <legend>Découvertes de la table</legend>
       {DISCOVERIES.map((item) => (
         <label key={item.key}>
           <input type="checkbox" checked={found.includes(item.key)} disabled={busy} onChange={(event) => { void toggle(item.key, event.target.checked); }} />
@@ -300,13 +315,16 @@ function TableDiscoveries({ adapter, table }: { adapter: GameAdapter; table: Tab
   );
 }
 
-function TableCharacters({ adapter, user, memberships, tables, tableId, onView, journalVersion = 0 }: Pick<Props, "adapter" | "user" | "memberships" | "tables" | "onView" | "journalVersion"> & { tableId: string }) {
+function TableCharacters({ adapter, user, memberships, tables, tableId, onView, onChanged, journalVersion = 0 }: Pick<Props, "adapter" | "user" | "memberships" | "tables" | "onView" | "onChanged" | "journalVersion"> & { tableId: string }) {
   const [list, setList] = useState<TableCharacter[] | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  // Grows after a Ball thrown: the bags and the teams are read again.
+  const [reloads, setReloads] = useState(0);
   const table = tables.find((item) => item.id === tableId);
   const master = memberships.some((item) => item.tableId === tableId && item.userId === user.id && item.role === "mj");
+  const openPokedex = useContext(PokedexLink);
   useEffect(() => {
     let current = true;
     adapter.listTableCharacters(tableId).then(
@@ -314,7 +332,9 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
       (caught: unknown) => { if (current) setError(reason(caught, "Lecture des personnages impossible.")); },
     );
     return () => { current = false; };
-  }, [adapter, tableId, journalVersion]);
+  }, [adapter, tableId, journalVersion, reloads]);
+  // The Pokédex opens on that of the character the user plays here (migration 0011).
+  const activeCharacter = list?.find((character) => character.userId === user.id && character.active && !character.npc) ?? null;
 
   /** A game master heals the teams of every character of the table (questionnaire 67). */
   async function healTable() {
@@ -338,11 +358,18 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
     <section className="panel" aria-labelledby="table-characters-title">
       <header className="sheet-header">
         <h2 id="table-characters-title">Personnages de « {table?.name ?? "la table"} »</h2>
-        {master && (
-          <div className="sheet-actions">
-            <button type="button" className="secondary" disabled={busy} onClick={() => { void healTable(); }}>💖 Soigner toute la table</button>
-          </div>
-        )}
+        <div className="sheet-actions">
+          {openPokedex && (
+            <button
+              type="button"
+              className="secondary"
+              aria-label="Pokédex"
+              title={activeCharacter ? `Pokédex de ${activeCharacter.full ? activeCharacter.sheet.name : activeCharacter.name}` : "Pokédex"}
+              onClick={() => openPokedex(null, activeCharacter?.id ?? null)}
+            >📕</button>
+          )}
+          {master && <button type="button" className="secondary" disabled={busy} onClick={() => { void healTable(); }}>💖 Soigner toute la table</button>}
+        </div>
       </header>
       {message && <p role="status">{message}</p>}
       {error && <p className="error" role="alert">{error}</p>}
@@ -353,6 +380,8 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
         {list?.map((character) => {
           const name = character.full ? characterName(character) : character.name || "Personnage sans nom";
           const gender = genderOf(character.full ? character.sheet.gender : character.gender);
+          // The bag, which the whole table sees (migration 0011).
+          const bag = (character.items ?? []).map((line) => `${line.item} ×${line.quantity}`).join(" · ");
           return (
             <li key={character.id} className="character-card">
               {/* A sheet that may be read opens with a click on its line. */}
@@ -361,11 +390,13 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
                   <strong>{gender.emoji} {name}{character.npc ? " (PNJ)" : ""}</strong>
                   <span>{character.npc ? "PNJ de" : "Joué par"} {character.ownerName}{character.active ? " · personnage actif" : ""}</span>
                   <FirstPokemon character={character} />
+                  {bag && <span className="character-card-bag" title={bag}>🎒 {bag}</span>}
                 </button>
               ) : (
                 <div className="character-card-head">
                   <strong>{gender.emoji} {name}{character.npc ? " (PNJ)" : ""}</strong>
                   <span>{character.npc ? "PNJ de" : "Joué par"} {character.ownerName}{character.active ? " · personnage actif" : ""}</span>
+                  {bag && <span className="character-card-bag" title={bag}>🎒 {bag}</span>}
                 </div>
               )}
             </li>
@@ -373,6 +404,9 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
         })}
       </ul>
     </section>
+    {/* After a Ball, the bags and the teams change: those of the table, and the characters of the account. */}
+    <EncounterPanel adapter={adapter} tableId={tableId} master={master} userId={user.id} characters={list} version={journalVersion}
+      onThrown={() => { setReloads((count) => count + 1); void onChanged(); }} />
     <TableJournal adapter={adapter} tableId={tableId} master={master} version={journalVersion} />
     </>
   );
@@ -474,7 +508,7 @@ export default function CharactersScreen(props: Props) {
       {view.kind === "wizard" && (!draft || closing) && <p className="loading-line">Chargement…</p>}
       {view.kind === "list" && <CharacterList {...props} />}
       {view.kind === "table" && (
-        <TableCharacters adapter={adapter} user={user} memberships={memberships} tables={tables} tableId={view.tableId} onView={onView} journalVersion={props.journalVersion} />
+        <TableCharacters adapter={adapter} user={user} memberships={memberships} tables={tables} tableId={view.tableId} onView={onView} onChanged={onChanged} journalVersion={props.journalVersion} />
       )}
       {view.kind === "sheet" && <SheetPage {...props} characterId={view.characterId} tableId={view.tableId} />}
     </main>

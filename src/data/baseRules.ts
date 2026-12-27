@@ -62,7 +62,7 @@ export const RULES_START = "-- <données générées>";
 export const RULES_END = "-- </données générées>";
 
 /** The migration with the block between two markers replaced. */
-function withBlock(migration: string, sql: string, startMarker: string, endMarker: string): string {
+export function withBlock(migration: string, sql: string, startMarker: string, endMarker: string): string {
   const start = migration.indexOf(startMarker);
   const end = migration.indexOf(endMarker);
   if (start < 0 || end < start) throw new Error("Marqueurs des données générées introuvables.");

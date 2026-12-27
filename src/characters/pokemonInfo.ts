@@ -225,6 +225,11 @@ export function moveData(name: string): MoveData | undefined {
   return MOVES_BY_NAME.get(name);
 }
 
+/** Every move of the game, by name, in the order of the alphabet: those a CT may hold. */
+export function allMoveNames(): string[] {
+  return [...MOVES_BY_NAME.keys()].sort((a, b) => a.localeCompare(b, "fr"));
+}
+
 function blockOf(formId: string, sex: PokemonSex | null): Learnset | undefined {
   return learnsetOf(LEARNSETS, movesetOf(BATTLE_FORMS, formId), sex ?? undefined);
 }

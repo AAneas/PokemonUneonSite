@@ -127,7 +127,33 @@ export interface OwnedPokemon {
   region: string;
   /** The moves kept for each other form of a Pokémon that changes its form out of a fight (Motisma, migration 0010). */
   formMoves?: Record<string, string[]>;
+  /**
+   * Caught beyond six without the Capstick: it stays in its closed Ball, out of the team, until it is sent to the PC
+   * (migration 0011).
+   */
+  sealed?: boolean;
   createdAt: string;
+}
+
+/** An object of a bag and how many (migration 0011, questionnaire 79). */
+export interface BagItem {
+  item: string;
+  quantity: number;
+  /** The pocket a game master chose for an object of no list (demand of 27/12/2026). */
+  category?: string;
+}
+
+/**
+ * A species in the Pokédex of a character (migration 0011, questionnaires 70 to 76): seen, owned some day (current:
+ * still owned; else « owned before »), shiny (it had a shiny one), wanted.
+ */
+export interface PokedexMark {
+  pokemonId: string;
+  seen: boolean;
+  owned: boolean;
+  current: boolean;
+  shiny: boolean;
+  wanted: boolean;
 }
 
 /** A character of an account, or an NPC of a game master (DOCUMENT_CODAGE.md, §14 and annexe J.2). */
@@ -155,6 +181,8 @@ export interface Character {
   activeIn: string[];
   /** The team in order, then the PC. */
   pokemon: OwnedPokemon[];
+  /** Its bag, by name (migration 0011); the Capstick is not in it, but in `capstick`. */
+  items?: BagItem[];
   createdAt: string;
   updatedAt: string;
 }
@@ -170,13 +198,21 @@ export interface CharacterSummary {
   name: string;
   gender: CharacterGender;
   illustration: string;
+  /** The bag and the Capstick, which the whole table sees (migration 0011). */
+  capstick?: boolean;
+  items?: BagItem[];
 }
 
 /** A character of a table: whole for its game masters and its player, the summary for the others. */
 export type TableCharacter = (Character & { full: true; active: boolean }) | (CharacterSummary & { full: false; active: boolean });
 
-/** What the journal of a table notes (migration 0010); « restore »: a return to a restore point (migration 0011). */
-export type TableEventType = "dice" | "level_up" | "level" | "evolution" | "heal" | "heal_table" | "hp" | "restore";
+/**
+ * What the journal of a table notes (migration 0010); « restore »: a return to a restore point; « item »: an object
+ * added to a bag, given or held; « release »: a Pokémon released; « pokedex »: a tier of the Pokédex rewarded;
+ * « encounter » and « capture »: the simple capture (migration 0011).
+ */
+export type TableEventType = "dice" | "level_up" | "level" | "evolution" | "heal" | "heal_table" | "hp" | "restore"
+  | "item" | "release" | "pokedex" | "encounter" | "capture";
 
 /**
  * An event of the journal of a table: a die of a sheet, a rise of level, an evolution, a heal, HP given by a game
@@ -193,8 +229,11 @@ export interface TableEvent {
   characterId: string | null;
   /**
    * dice: sides, value, label; level_up: pokemon [{ label, level }]; evolution: from, to; hp: label, and for game
-   * masters from, to; heal_table: count; restore: pointAt, reason, point (what made the point). All but heal_table and
-   * restore: characterName, and fromTable when it comes from another table of the character.
+   * masters from, to; heal_table: count; restore: pointAt, reason, point (what made the point); item: action (add,
+   * remove, give, hold, take), item, quantity, toName, pokemon; release: pokemon; pokedex: kind (seen, owned), count,
+   * ptdr; encounter: action (start, flee, end, reroll, reroll_request, reroll_refused, conflict), formId, level, shiny,
+   * place; capture: ball, outcome, shakes, destination, formId, level, shiny. All but heal_table, restore and most
+   * of encounter: characterName, and fromTable when it comes from another table of the character.
    */
   payload: Record<string, unknown>;
   createdAt: string;
@@ -229,22 +268,146 @@ export interface TableExport {
   characters: Character[];
 }
 
-/** What made a restore point (migration 0011): before an evolution, a character coming, leaving or deleted, a return. */
-export type RestoreReason = "evolution" | "character_added" | "character_removed" | "character_deleted" | "restore";
+/**
+ * What made a restore point (migration 0011): before an evolution, a character coming, leaving or deleted, a return,
+ * a Pokémon released or sent to the PC, an object given; after a Ball thrown.
+ */
+export type RestoreReason = "evolution" | "character_added" | "character_removed" | "character_deleted" | "restore"
+  | "capture" | "release" | "gift" | "deposit";
 
 /**
- * A restore point of a table, made by the site itself before what changes it (DOCUMENT_CODAGE.md, questionnaire
- * complet): a game master of the table may go back to it. Only the data of the table go back: never a sheet, a team
- * or PtdR, which belong to the account.
+ * A restore point of a table, made by the site itself around what changes it (DOCUMENT_CODAGE.md, questionnaire
+ * complet): a game master of the table may go back to it. The table and the characters playing there go back: sheet,
+ * team and PC, PtdR, bag, Pokédex (its « voulu » aside).
  */
 export interface RestorePoint {
   id: number;
   tableId: string;
   reason: RestoreReason;
-  /** What tells it apart: characterName; from and to for an evolution; pointAt for a return. */
+  /**
+   * What tells it apart: characterName; from and to for an evolution; pointAt for a return; pokemon for a release;
+   * toName, item and quantity for a gift; formId and outcome for a Ball thrown.
+   */
   payload: Record<string, unknown>;
   createdAt: string;
 }
+
+/** Where a wild Pokémon is met in a zone: tall grass, visible, in the water (migration 0011). */
+export type EncounterPlace = "herbes" | "visible" | "eau";
+
+/** A Ball thrown, as the whole table sees it: never the roll (migration 0011, slice 1). */
+export interface BallThrow {
+  /** Its number in the encounter. */
+  n: number;
+  ball: string;
+  outcome: "captured" | "failed";
+  /** How many times the Ball shakes, 1 to 3, before it closes or opens. */
+  shakes: number;
+  characterId: string;
+  characterName: string;
+  /** Where the Pokémon caught went: the team, the PC, or a closed Ball. */
+  destination: "team" | "pc" | "closed-ball" | null;
+  at: string;
+}
+
+/**
+ * The encounter of a table (migration 0011, slice 1): the wild Pokémon a game master drew. The players see its HP as
+ * a share; the game masters in numbers too, with the bonus of capture and « wants to join the team ».
+ */
+export interface Encounter {
+  id: string;
+  tableId: string;
+  zone: string;
+  place: EncounterPlace;
+  /** « jour », « nuit », or empty: day and night alike. */
+  period: string;
+  /** « printemps-ete », « automne-hiver », or empty: every season alike. */
+  season: string;
+  formId: string;
+  level: number;
+  sex: PokemonSex | null;
+  shiny: boolean;
+  types: string[];
+  /** Legendary, Mythical or Paradox: impossible to catch before the last upgrade of the Capstick. */
+  restricted: boolean;
+  status: string | null;
+  /** Turns elapsed, for the Chrono Ball. */
+  turns: number;
+  /** It was attacked: the Rapide Ball lost its bonus. */
+  attacked: boolean;
+  /** After a failed Ball: the game master says what the Pokémon does before the Balls ready are thrown. */
+  awaiting: boolean;
+  /** The character whose player asked for another encounter. */
+  rerollRequest: string | null;
+  throws: number;
+  lastThrow: BallThrow | null;
+  /** The Balls made ready in this turn, still in the bags: the game master chooses the order they are thrown in. */
+  throwRequests?: ThrowRequest[];
+  /** The Balls thrown in the last turn the game master threw, in order (the last one is `lastThrow`). */
+  turnThrows?: BallThrow[];
+  /** Caught: the Pokémon that joined its trainer (its player may give it a nickname). */
+  capturedPokemonId?: string | null;
+  /**
+   * The reader sees the types: a game master; a player whose active character at the table saw (or scanned) or owns
+   * the species. Otherwise `types` is empty.
+   */
+  typesKnown?: boolean;
+  state: "active" | "captured" | "fled" | "ended";
+  capturedBy: string | null;
+  capturedByName: string | null;
+  hpPercent: number;
+  createdAt: string;
+  endedAt: string | null;
+  hp?: number | null;
+  maxHp?: number | null;
+  bonus?: number;
+  wantsToJoin?: boolean;
+}
+
+/** A Ball made ready by a character in this turn: it leaves the bag only when the game master throws it. */
+export interface ThrowRequest {
+  characterId: string;
+  characterName: string;
+  ball: string;
+  at: string;
+}
+
+/** A Ball made ready: what the player is told, and the encounter. */
+export interface ThrowResult {
+  outcome: "requested";
+  message: string;
+  encounter: Encounter;
+}
+
+/** The Balls ready, thrown by the game master in their order: the throws, the Pokémon caught if one was. */
+export interface ThrowsResolved {
+  throws: BallThrow[];
+  pokemon: OwnedPokemon | null;
+  encounter: Encounter;
+}
+
+/** An object named by a game master of a table out of the list of the site, with its pocket (migration 0012). */
+export interface TableItem {
+  item: string;
+  category: string;
+}
+
+/** What a game master changes in the encounter of the table; what is left out stays. hp null: at their most. */
+export interface EncounterChanges {
+  level?: number;
+  hp?: number | null;
+  status?: string | null;
+  turns?: number;
+  attacked?: boolean;
+  bonus?: number;
+  wantsToJoin?: boolean;
+}
+
+/**
+ * What follows in an encounter: a player asks for another one; a game master gives it or refuses it, or says what the
+ * wild Pokémon does after a failed Ball (stays, attacks, flees), or ends the encounter.
+ */
+export type EncounterAction = "stay" | "attack" | "flee" | "end" | "reroll" | "refuse_reroll" | "request_reroll" | "scan";
 
 /** What a game master of a table may change in a character playing there; what is left out stays. */
 export interface CharacterChanges {
@@ -316,7 +479,12 @@ export interface UserSettings {
   fontSize?: number;
   /** The volume of the sounds, from 0 (none) to 100 (default). */
   volume?: number;
+  /** How the cards of the Pokémon of a sheet are laid out, for this user (demand of 27/12/2026): B by default. */
+  teamCard?: TeamCardLayout;
 }
+
+/** B: compact, the moves in tiles 2 × 2; C: a card to collect; D: a dense list, a line for each Pokémon. */
+export type TeamCardLayout = "B" | "C" | "D";
 
 export type ButtonLabels = "emoji" | "label";
 

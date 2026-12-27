@@ -485,9 +485,9 @@ describe("The account of a user", () => {
     render(<App />);
     await connect("Pierre");
     await tables();
-    // Signed out in another tab of this browser.
-    localStorage.removeItem("capture-styler.session");
-    otherTabChanged("capture-styler.session");
+    // The session of this tab ended (its account changed in another tab of this browser).
+    sessionStorage.removeItem("capture-styler.session");
+    otherTabChanged("capture-styler.users");
     expect(await screen.findByText("Votre session a pris fin : reconnectez-vous.")).toBeInTheDocument();
     expect(screen.getByLabelText("Pseudonyme")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Mes tables" })).not.toBeInTheDocument();

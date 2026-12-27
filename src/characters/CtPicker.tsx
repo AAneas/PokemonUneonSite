@@ -1,0 +1,175 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { folded } from "../components/ComboBox";
+import { useFloatingBelow } from "../components/floating";
+import { TypeIcon } from "../components/TypeIcon";
+import { ctName } from "../data/itemsData";
+import type { MoveData } from "../domain/combat/moveData";
+import { allMoveNames, moveData } from "./pokemonInfo";
+
+/*
+ * The choice of a CT for the bag (demand of 27/12/2026): « Toutes » then the letters of the alphabet filter by the
+ * initial; nothing is listed before a letter is pressed or something typed; the list scrolls, without limit; filters
+ * on the type, the power, the accuracy and the effect, sorts on the name (in order or reversed), the type, the power,
+ * the accuracy and the effect, rising or falling.
+ */
+
+const LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
+const CT_PREFIX = /^CT\s+/i;
+
+type SortKey = "name" | "type" | "power" | "accuracy" | "effect";
+const SORTS: ReadonlyArray<{ key: SortKey; label: string }> = [
+  { key: "name", label: "Nom" },
+  { key: "type", label: "Type" },
+  { key: "power", label: "Puissance" },
+  { key: "accuracy", label: "Précision" },
+  { key: "effect", label: "Effet" },
+];
+
+/** What is sorted on: a power that is no number before every number, an accuracy that never misses after them. */
+function sortValue(move: MoveData, key: SortKey): number | string {
+  switch (key) {
+    case "power": return move.category === "Statut" ? -1 : move.power ?? -0.5;
+    case "accuracy": return move.alwaysHits ? 101 : move.accuracy ?? -1;
+    case "type": return folded(move.type ?? "~");
+    case "effect": return folded(move.effect ?? "~");
+    default: return folded(move.name);
+  }
+}
+
+function powerText(move: MoveData): string {
+  if (move.category === "Statut") return "—";
+  return move.power === null ? move.powerNote ?? "?" : String(move.power);
+}
+
+function accuracyText(move: MoveData): string {
+  return move.alwaysHits ? "toujours" : move.accuracy !== null ? `${move.accuracy} %` : move.accuracyNote ?? "?";
+}
+
+/** The initial of a name, its accent left out (« Écume » under E). */
+function initialOf(name: string): string {
+  return folded(name).charAt(0).toUpperCase();
+}
+
+export function CtPicker({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const [open, setOpen] = useState(false);
+  // null: no letter pressed; "": « Toutes ».
+  const [letter, setLetter] = useState<string | null>(null);
+  const [type, setType] = useState("");
+  const [minPower, setMinPower] = useState("");
+  const [minAccuracy, setMinAccuracy] = useState("");
+  const [effect, setEffect] = useState("");
+  const [sort, setSort] = useState<SortKey>("name");
+  const [falling, setFalling] = useState(false);
+  const container = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useFloatingBelow(container, panel, open, false, true);
+
+  const moves = useMemo(() => allMoveNames().flatMap((name) => { const move = moveData(name); return move ? [move] : []; }), []);
+  const types = useMemo(() => [...new Set(moves.flatMap((move) => (move.type ? [move.type] : [])))].sort((a, b) => a.localeCompare(b, "fr")), [moves]);
+  const typed = folded(value.replace(CT_PREFIX, "").trim());
+  const shown = letter !== null || typed !== "";
+  const listed = useMemo(() => {
+    if (!shown) return [];
+    const power = Number(minPower);
+    const accuracy = Number(minAccuracy);
+    const wanted = folded(effect.trim());
+    const found = moves.filter((move) => (letter ? initialOf(move.name) === letter : true)
+      && (!typed || folded(move.name).includes(typed))
+      && (!type || move.type === type)
+      && (!minPower || (move.power ?? -1) >= power)
+      && (!minAccuracy || move.alwaysHits || (move.accuracy ?? -1) >= accuracy)
+      && (!wanted || folded(move.effect ?? "").includes(wanted)));
+    const sign = falling ? -1 : 1;
+    return found.sort((a, b) => {
+      const left = sortValue(a, sort);
+      const right = sortValue(b, sort);
+      const order = typeof left === "number" && typeof right === "number" ? left - right : String(left).localeCompare(String(right), "fr");
+      return sign * order || a.name.localeCompare(b.name, "fr");
+    });
+  }, [shown, moves, letter, typed, type, minPower, minAccuracy, effect, sort, falling]);
+
+  // A click out of the field and of the window, or Escape, closes it.
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent ? event.key === "Escape" : !container.current?.contains(event.target as Node) && !panel.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+
+  return (
+    <div className="ct-picker" ref={container}>
+      <input
+        type="text"
+        aria-label="Objet"
+        placeholder="CT de quelle capacité ?"
+        maxLength={60}
+        value={value}
+        aria-expanded={open}
+        onFocus={() => setOpen(true)}
+        onChange={(event) => { onChange(event.target.value); setOpen(true); }}
+      />
+      {open && (
+        <div ref={panel} className="ct-picker-panel" role="dialog" aria-label="Choisir une CT">
+          <div className="ct-letters" role="group" aria-label="Initiale">
+            <button type="button" aria-pressed={letter === ""} onClick={() => setLetter("")}>Toutes</button>
+            {LETTERS.map((one) => <button key={one} type="button" aria-pressed={letter === one} onClick={() => setLetter(one)}>{one}</button>)}
+          </div>
+          <div className="ct-filters">
+            <label>Type
+              <select value={type} onChange={(event) => setType(event.target.value)}>
+                <option value="">Tous</option>
+                {types.map((one) => <option key={one} value={one}>{one}</option>)}
+              </select>
+            </label>
+            <label>Puissance min.
+              <input type="number" min={0} value={minPower} onChange={(event) => setMinPower(event.target.value)} />
+            </label>
+            <label>Précision min.
+              <input type="number" min={0} max={100} value={minAccuracy} onChange={(event) => setMinAccuracy(event.target.value)} />
+            </label>
+            <label>Effet
+              <input type="search" placeholder="brûler, vitesse…" value={effect} onChange={(event) => setEffect(event.target.value)} />
+            </label>
+            <label>Trier par
+              <select value={sort} onChange={(event) => setSort(event.target.value as SortKey)}>
+                {SORTS.map((one) => <option key={one.key} value={one.key}>{one.label}</option>)}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="secondary"
+              aria-label={falling ? "Ordre décroissant" : "Ordre croissant"}
+              title={falling ? "Décroissant (cliquer pour croissant)" : "Croissant (cliquer pour décroissant)"}
+              onClick={() => setFalling((current) => !current)}
+            >
+              {falling ? "↓" : "↑"}
+            </button>
+          </div>
+          {!shown
+            ? <p className="hint">Choisissez une initiale, « Toutes », ou tapez le nom de la capacité.</p>
+            : listed.length === 0
+              ? <p className="hint">Aucune capacité ne correspond.</p>
+              : (
+                <ul className="ct-list" role="listbox" aria-label={`CT (${listed.length})`}>
+                  {listed.map((move) => (
+                    <li key={move.name} role="option" aria-selected={value === ctName(move.name)} title={move.effect || undefined} onClick={() => { onChange(ctName(move.name)); setOpen(false); }}>
+                      <strong>{move.name}</strong>
+                      {move.type ? <TypeIcon type={move.type} /> : <span className="hint">type variable</span>}
+                      <span>{powerText(move)}</span>
+                      <span>{accuracyText(move)}</span>
+                      <span className="ct-effect">{move.effect ?? ""}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+        </div>
+      )}
+    </div>
+  );
+}

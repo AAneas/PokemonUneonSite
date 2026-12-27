@@ -68,7 +68,7 @@ describe("the characters through the adapter of the site", () => {
     expect(iris.sheet).not.toHaveProperty("starter");
     expect(iris.pokemon).toEqual([{
       id: expect.any(String), formId: "U1", nickname: "Bubu", sex: "f", level: 2, hp: null, status: null, shiny: expect.any(Boolean),
-      moves: ["Charge", "Rugissement"], heldItem: null, slot: 1, starter: true, region: "", formMoves: {}, createdAt: expect.any(String),
+      moves: ["Charge", "Rugissement"], heldItem: null, slot: 1, starter: true, region: "", formMoves: {}, sealed: false, createdAt: expect.any(String),
     }]);
     await player.refuseShiny(iris.pokemon[0].id);
     expect((await player.listCharacters())[0].pokemon[0].shiny).toBe(false);
@@ -79,7 +79,8 @@ describe("the characters through the adapter of the site", () => {
     const seen = await other.listTableCharacters(table.id);
     expect(seen).toEqual([{
       id: iris.id, userId: iris.userId, ownerName: "Iris", npc: false, draft: false, title: null, name: "Iris", gender: "indetermine", illustration: "",
-      full: false, active: true,
+      // The bag and the Capstick, that the whole table sees (migration 0011, questionnaire 79).
+      capstick: false, items: [], full: false, active: true,
     }]);
 
     const changed = await master.updateCharacter(table.id, iris.id, { ptdr: 2500, expertise: "expert", title: "Gamine", nuzlocke: true, sheet: { ...iris.sheet, age: "12 ans" } });

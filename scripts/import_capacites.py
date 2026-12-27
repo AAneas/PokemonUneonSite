@@ -64,6 +64,11 @@ ALWAYS = {"-", "forcément", "toujours", "touche forcément"}
 IGNORED_ROWS = (3119, 3160)
 # The moves of Motisma without a game, laid out to be pasted into « Protagonistes ».
 IGNORED_BLOCKS = {"rien"}
+# The lines whose column of the moves holds an effect instead of a name (demand of the user, 27/12/2026): the move
+# whose effect it is.
+NAME_FIXES = {
+    "Puissance doublée sous Pluie, et change de type : Zénith (feu), Grêle (Glace), Pluie (Eau), Tempête de sable (Roche)": "Ball'Météo",
+}
 # The blocks that name a family instead of a Pokémon: its species first, then its evolutions.
 FAMILIES = {
     "evoli & evolitions": ("Évoli", "Aquali", "Voltali", "Pyroli", "Mentali", "Noctali", "Phyllali", "Givrali", "Nymphali"),
@@ -186,6 +191,7 @@ def read_rows(workbook):
         if IGNORED_ROWS[0] <= number <= IGNORED_ROWS[1]:
             continue
         cells = [text(value) for value in (list(row) + [None] * 10)[:10]]
+        cells[4] = NAME_FIXES.get(cells[4], cells[4])
         yield number, cells
 
 

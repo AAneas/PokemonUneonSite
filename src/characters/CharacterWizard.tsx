@@ -24,7 +24,7 @@ import {
   evolutionLines, evolvedSpeciesName, isNewPreEvolution, namedSex, otherSexTwin, regionalForms, STARTER_CATEGORIES, starterBoxes, starterOf,
   starterOffered, STARTERS, starterVariant, startingMoves, talentOf, usePokemonEntries, withoutDayNight, type StarterBox, type StarterEntry,
 } from "./pokemonInfo";
-import { FixedSizeSwitch, TrainerPortrait, type FixedSize } from "./TrainerPortrait";
+import { FixedSizeSwitch, portraitSizes, TrainerPortrait, useFixedSize } from "./TrainerPortrait";
 
 /**
  * The creation of a character, in steps (DOCUMENT_CODAGE.md, §14 and S25): saved as a draft at each change, and in
@@ -608,7 +608,8 @@ export function CharacterWizard({ adapter, draft, tables, memberships, userId, c
   // The character just made, when its first Pokémon came out shiny: the player may refuse it.
   const [shinyOffer, setShinyOffer] = useState<Character | null>(null);
   // « Taille fixe », at the step « Apparence »: the Pokémon keeps its size, the trainer follows the slider of their height.
-  const [fixedSize, setFixedSize] = useState<FixedSize>("pokemon");
+  // Switching, the one that followed the slider keeps the size it had (27/12/2026).
+  const fixedSize = useFixedSize("pokemon");
 
   const latest = useRef(sheet);
   latest.current = sheet;
@@ -846,9 +847,21 @@ export function CharacterWizard({ adapter, draft, tables, memberships, userId, c
             onChange={field("illustration")}
             master={master}
             gender={sheet.gender}
-            preview={<TrainerPortrait adapter={adapter} illustration={sheet.illustration} trainerHeightCm={sheet.heightCm} pokemon={portraitPokemon} alt="Illustration choisie" height={220} fixed={fixedSize} />}
-            below={<HeightField value={sheet.heightCm ?? null} onChange={field("heightCm")} companion={starterEntry ? { name: starterName, heightCm: starterEntry.species?.heightCm ?? null } : null} />}
-            beside={portraitPokemon && <FixedSizeSwitch value={fixedSize} onChange={setFixedSize} gender={sheet.gender} />}
+            preview={<TrainerPortrait adapter={adapter} illustration={sheet.illustration} trainerHeightCm={sheet.heightCm} pokemon={portraitPokemon} alt="Illustration choisie" height={220} fixed={fixedSize.fixed} kept={fixedSize.kept} />}
+            below={(
+              <HeightField
+                value={sheet.heightCm ?? null}
+                onChange={field("heightCm")}
+                companion={starterEntry ? { name: starterName, heightCm: starterEntry.species?.heightCm ?? null } : null}
+                after={portraitPokemon && (
+                  <FixedSizeSwitch
+                    value={fixedSize.fixed}
+                    onChange={(next) => fixedSize.choose(next, portraitSizes(sheet.heightCm, portraitPokemon.entry.species?.heightCm, 220, fixedSize.fixed, fixedSize.kept))}
+                    gender={sheet.gender}
+                  />
+                )}
+              />
+            )}
           />
         </div>
       )}

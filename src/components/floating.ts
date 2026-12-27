@@ -1,0 +1,44 @@
+import { useLayoutEffect, type RefObject } from "react";
+
+/** The space kept between a box that floats and the edges of the window, in pixels. */
+const MARGIN = 4;
+/** The least height of a box made shorter to stay under its anchor. */
+const FIT_LEAST = 260;
+
+/**
+ * Places `floating` under `anchor`, fixed to the window (decision of 27/12/2026): opening it never makes the page
+ * longer; when it would go past the bottom of the window, its bottom sticks to the bottom of the window. It follows the
+ * anchor when the page scrolls or the window changes size. `matchWidth`: at least as wide as the anchor. `fitBelow`: a
+ * tall box (the window of the CT) is made shorter to stay under its anchor, so that it never hides the field typed in,
+ * down to FIT_LEAST pixels; below that, it sticks to the bottom of the window as the others.
+ */
+export function useFloatingBelow(anchor: RefObject<HTMLElement | null>, floating: RefObject<HTMLElement | null>, open: boolean, matchWidth = true, fitBelow = false): void {
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const from = anchor.current;
+      const box = floating.current;
+      if (!from || !box) return;
+      const rect = from.getBoundingClientRect();
+      box.style.position = "fixed";
+      if (matchWidth) box.style.minWidth = `${rect.width}px`;
+      // The space under the anchor, for the max-height of its CSS (« min(34rem, var(--space-below)) »).
+      if (fitBelow) box.style.setProperty("--space-below", `${Math.min(window.innerHeight - 2 * MARGIN, Math.max(FIT_LEAST, window.innerHeight - rect.bottom - 2 - MARGIN))}px`);
+      const width = box.offsetWidth;
+      const height = box.offsetHeight;
+      box.style.left = `${Math.max(MARGIN, Math.min(rect.left, window.innerWidth - width - MARGIN))}px`;
+      box.style.top = `${Math.max(MARGIN, Math.min(rect.bottom + 2, window.innerHeight - height - MARGIN))}px`;
+    };
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    // What it shows changes its height (a search narrows a list).
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(place) : null;
+    if (floating.current) observer?.observe(floating.current);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+      observer?.disconnect();
+    };
+  }, [anchor, floating, open, matchWidth, fitBelow]);
+}

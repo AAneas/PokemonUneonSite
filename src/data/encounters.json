@@ -1,0 +1,1665 @@
+{
+ "V1": {
+  "name": "Bourg Saint Fines-Herbes",
+  "capstickBonus": 0,
+  "blocks": [
+   {
+    "place": "herbes",
+    "period": "jour",
+    "season": "printemps-ete",
+    "label": "Hautes herbes de jour en printemps ou été",
+    "slots": [
+     {
+      "min": 1,
+      "max": 14,
+      "pokemonId": "U187",
+      "level": 3,
+      "types": [
+       "Plante",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 15,
+      "max": 28,
+      "pokemonId": "U165",
+      "level": 3,
+      "types": [
+       "Insecte",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 29,
+      "max": 41,
+      "pokemonId": "U440",
+      "level": 3,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 42,
+      "max": 53,
+      "pokemonId": "U325",
+      "level": 4,
+      "types": [
+       "Normal",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 54,
+      "max": 64,
+      "pokemonId": "U263f",
+      "level": 4,
+      "types": [
+       "Normal",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 65,
+      "max": 74,
+      "pokemonId": "U926",
+      "level": 5,
+      "types": [
+       "Normal",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 75,
+      "max": 83,
+      "pokemonId": "U829",
+      "level": 4,
+      "types": [
+       "Plante",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 84,
+      "max": 92,
+      "pokemonId": "U420",
+      "level": 5,
+      "types": [
+       "Plante",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 93,
+      "max": 100,
+      "pokemonId": "U540E",
+      "level": 5,
+      "types": [
+       "Insecte",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 101,
+      "max": 107,
+      "pokemonId": "U731",
+      "level": 5,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 108,
+      "max": 114,
+      "pokemonId": "U661",
+      "level": 5,
+      "types": [
+       "Normal",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 115,
+      "max": 120,
+      "pokemonId": "U921",
+      "level": 6,
+      "types": [
+       "Glace",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 121,
+      "max": 126,
+      "pokemonId": "U431",
+      "level": 6,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 127,
+      "max": 132,
+      "pokemonId": "U999",
+      "level": 7,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 133,
+      "max": 137,
+      "pokemonId": "U77",
+      "level": 7,
+      "types": [
+       "Plante"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 138,
+      "max": 141,
+      "pokemonId": "U433",
+      "level": 4,
+      "types": [
+       "Psy",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 142,
+      "max": 144,
+      "pokemonId": "U439",
+      "level": 4,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 145,
+      "max": 146,
+      "pokemonId": "U193",
+      "level": 3,
+      "types": [
+       "Insecte",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 147,
+      "max": 147,
+      "pokemonId": "U188",
+      "level": 10,
+      "types": [
+       "Plante",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 148,
+      "max": 148,
+      "pokemonId": "U166",
+      "level": 10,
+      "types": [
+       "Insecte",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 149,
+      "max": 149,
+      "pokemonId": "U421",
+      "level": 10,
+      "types": [
+       "Plante",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 150,
+      "max": 150,
+      "pokemonId": "U541E",
+      "level": 11,
+      "types": [
+       "Insecte",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 151,
+      "max": 165,
+      "pokemonId": "U9997",
+      "level": 3,
+      "types": [
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 166,
+      "max": 170,
+      "pokemonId": "U9998f",
+      "level": 12,
+      "types": [
+       "Normal",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 171,
+      "max": 175,
+      "pokemonId": "U9998m",
+      "level": 12,
+      "types": [
+       "Combat",
+       "Roche"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 176,
+      "max": 185,
+      "pokemonId": "U529-1",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Sol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     }
+    ],
+    "sides": 185
+   },
+   {
+    "place": "herbes",
+    "period": "jour",
+    "season": "automne-hiver",
+    "label": "Hautes herbes de jour en hiver ou automne",
+    "slots": [
+     {
+      "min": 1,
+      "max": 12,
+      "pokemonId": "U187",
+      "level": 3,
+      "types": [
+       "Plante",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 13,
+      "max": 24,
+      "pokemonId": "U165",
+      "level": 3,
+      "types": [
+       "Insecte",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 25,
+      "max": 37,
+      "pokemonId": "U440",
+      "level": 3,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 38,
+      "max": 48,
+      "pokemonId": "U325",
+      "level": 4,
+      "types": [
+       "Normal",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 49,
+      "max": 59,
+      "pokemonId": "U263f",
+      "level": 4,
+      "types": [
+       "Normal",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 60,
+      "max": 69,
+      "pokemonId": "U926",
+      "level": 5,
+      "types": [
+       "Normal",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 70,
+      "max": 76,
+      "pokemonId": "U829",
+      "level": 4,
+      "types": [
+       "Plante",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 77,
+      "max": 83,
+      "pokemonId": "U420",
+      "level": 5,
+      "types": [
+       "Plante",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 84,
+      "max": 94,
+      "pokemonId": "U540H",
+      "level": 5,
+      "types": [
+       "Insecte",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 95,
+      "max": 101,
+      "pokemonId": "U731",
+      "level": 5,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 102,
+      "max": 108,
+      "pokemonId": "U661",
+      "level": 5,
+      "types": [
+       "Normal",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 109,
+      "max": 119,
+      "pokemonId": "U921",
+      "level": 6,
+      "types": [
+       "Glace",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 120,
+      "max": 124,
+      "pokemonId": "U431",
+      "level": 6,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 125,
+      "max": 130,
+      "pokemonId": "U999",
+      "level": 7,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 131,
+      "max": 134,
+      "pokemonId": "U77",
+      "level": 7,
+      "types": [
+       "Plante"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 135,
+      "max": 140,
+      "pokemonId": "U433",
+      "level": 4,
+      "types": [
+       "Psy",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 141,
+      "max": 142,
+      "pokemonId": "U439",
+      "level": 4,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 143,
+      "max": 143,
+      "pokemonId": "U193",
+      "level": 3,
+      "types": [
+       "Insecte",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 144,
+      "max": 144,
+      "pokemonId": "U188",
+      "level": 10,
+      "types": [
+       "Plante",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 145,
+      "max": 145,
+      "pokemonId": "U166",
+      "level": 10,
+      "types": [
+       "Insecte",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 146,
+      "max": 146,
+      "pokemonId": "U421",
+      "level": 10,
+      "types": [
+       "Plante",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 147,
+      "max": 150,
+      "pokemonId": "U541H",
+      "level": 11,
+      "types": [
+       "Insecte",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 151,
+      "max": 165,
+      "pokemonId": "U9997",
+      "level": 3,
+      "types": [
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 166,
+      "max": 170,
+      "pokemonId": "U9998f",
+      "level": 12,
+      "types": [
+       "Normal",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 171,
+      "max": 175,
+      "pokemonId": "U9998m",
+      "level": 12,
+      "types": [
+       "Combat",
+       "Roche"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 176,
+      "max": 185,
+      "pokemonId": "U529-1",
+      "level": 13,
+      "types": [
+       "Fée",
+       "Sol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     }
+    ],
+    "sides": 185
+   },
+   {
+    "place": "herbes",
+    "period": "nuit",
+    "season": "printemps-ete",
+    "label": "Hautes herbes de nuit en printemps ou été",
+    "slots": [
+     {
+      "min": 1,
+      "max": 14,
+      "pokemonId": "U187",
+      "level": 3,
+      "types": [
+       "Plante",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 15,
+      "max": 28,
+      "pokemonId": "U165",
+      "level": 3,
+      "types": [
+       "Insecte",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 29,
+      "max": 41,
+      "pokemonId": "U440",
+      "level": 3,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 42,
+      "max": 53,
+      "pokemonId": "U325",
+      "level": 4,
+      "types": [
+       "Normal",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 54,
+      "max": 64,
+      "pokemonId": "U263f",
+      "level": 4,
+      "types": [
+       "Normal",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 65,
+      "max": 74,
+      "pokemonId": "U926",
+      "level": 5,
+      "types": [
+       "Normal",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 75,
+      "max": 83,
+      "pokemonId": "U829",
+      "level": 4,
+      "types": [
+       "Plante",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 84,
+      "max": 92,
+      "pokemonId": "U420",
+      "level": 5,
+      "types": [
+       "Plante",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 93,
+      "max": 100,
+      "pokemonId": "U540E",
+      "level": 5,
+      "types": [
+       "Insecte",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 101,
+      "max": 107,
+      "pokemonId": "U731",
+      "level": 5,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 108,
+      "max": 114,
+      "pokemonId": "U661",
+      "level": 5,
+      "types": [
+       "Normal",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 115,
+      "max": 120,
+      "pokemonId": "U921",
+      "level": 6,
+      "types": [
+       "Glace",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 121,
+      "max": 126,
+      "pokemonId": "U509",
+      "level": 6,
+      "types": [
+       "Ténèbres",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 127,
+      "max": 132,
+      "pokemonId": "U999N",
+      "level": 7,
+      "types": [
+       "Fée",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 133,
+      "max": 137,
+      "pokemonId": "U77",
+      "level": 7,
+      "types": [
+       "Plante"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 138,
+      "max": 141,
+      "pokemonId": "U433",
+      "level": 4,
+      "types": [
+       "Psy",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 142,
+      "max": 144,
+      "pokemonId": "U439",
+      "level": 4,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 145,
+      "max": 146,
+      "pokemonId": "U193",
+      "level": 3,
+      "types": [
+       "Insecte",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 147,
+      "max": 147,
+      "pokemonId": "U188",
+      "level": 10,
+      "types": [
+       "Plante",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 148,
+      "max": 148,
+      "pokemonId": "U166",
+      "level": 10,
+      "types": [
+       "Insecte",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 149,
+      "max": 149,
+      "pokemonId": "U421",
+      "level": 10,
+      "types": [
+       "Plante",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 150,
+      "max": 150,
+      "pokemonId": "U541E",
+      "level": 11,
+      "types": [
+       "Insecte",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 151,
+      "max": 160,
+      "pokemonId": "U9997",
+      "level": 3,
+      "types": [
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 161,
+      "max": 165,
+      "pokemonId": "U9998f",
+      "level": 12,
+      "types": [
+       "Normal",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 166,
+      "max": 170,
+      "pokemonId": "U9998m",
+      "level": 12,
+      "types": [
+       "Combat",
+       "Roche"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     }
+    ],
+    "sides": 170
+   },
+   {
+    "place": "herbes",
+    "period": "nuit",
+    "season": "automne-hiver",
+    "label": "Hautes herbes de nuit en hiver ou automne",
+    "slots": [
+     {
+      "min": 1,
+      "max": 12,
+      "pokemonId": "U187",
+      "level": 3,
+      "types": [
+       "Plante",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 13,
+      "max": 24,
+      "pokemonId": "U165",
+      "level": 3,
+      "types": [
+       "Insecte",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 25,
+      "max": 37,
+      "pokemonId": "U440",
+      "level": 3,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 38,
+      "max": 48,
+      "pokemonId": "U325",
+      "level": 4,
+      "types": [
+       "Normal",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 49,
+      "max": 59,
+      "pokemonId": "U263f",
+      "level": 4,
+      "types": [
+       "Normal",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 60,
+      "max": 69,
+      "pokemonId": "U926",
+      "level": 5,
+      "types": [
+       "Normal",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 70,
+      "max": 76,
+      "pokemonId": "U829",
+      "level": 4,
+      "types": [
+       "Plante",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 77,
+      "max": 83,
+      "pokemonId": "U420",
+      "level": 5,
+      "types": [
+       "Plante",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 84,
+      "max": 94,
+      "pokemonId": "U540H",
+      "level": 5,
+      "types": [
+       "Insecte",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 95,
+      "max": 101,
+      "pokemonId": "U731",
+      "level": 5,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 102,
+      "max": 108,
+      "pokemonId": "U661",
+      "level": 5,
+      "types": [
+       "Normal",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 109,
+      "max": 119,
+      "pokemonId": "U921",
+      "level": 6,
+      "types": [
+       "Glace",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 120,
+      "max": 124,
+      "pokemonId": "U509",
+      "level": 6,
+      "types": [
+       "Ténèbres",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 125,
+      "max": 130,
+      "pokemonId": "U999N",
+      "level": 7,
+      "types": [
+       "Fée",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 131,
+      "max": 134,
+      "pokemonId": "U77",
+      "level": 7,
+      "types": [
+       "Plante"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 135,
+      "max": 140,
+      "pokemonId": "U433",
+      "level": 4,
+      "types": [
+       "Psy",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 141,
+      "max": 142,
+      "pokemonId": "U439",
+      "level": 4,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 143,
+      "max": 143,
+      "pokemonId": "U193",
+      "level": 3,
+      "types": [
+       "Insecte",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 144,
+      "max": 144,
+      "pokemonId": "U188",
+      "level": 10,
+      "types": [
+       "Plante",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 145,
+      "max": 145,
+      "pokemonId": "U166",
+      "level": 10,
+      "types": [
+       "Insecte",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 146,
+      "max": 146,
+      "pokemonId": "U421",
+      "level": 10,
+      "types": [
+       "Plante",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 147,
+      "max": 150,
+      "pokemonId": "U541H",
+      "level": 11,
+      "types": [
+       "Insecte",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 151,
+      "max": 160,
+      "pokemonId": "U9997",
+      "level": 3,
+      "types": [
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 161,
+      "max": 165,
+      "pokemonId": "U9998f",
+      "level": 12,
+      "types": [
+       "Normal",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 166,
+      "max": 170,
+      "pokemonId": "U9998m",
+      "level": 12,
+      "types": [
+       "Combat",
+       "Roche"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     }
+    ],
+    "sides": 170
+   },
+   {
+    "place": "visible",
+    "period": "jour",
+    "season": null,
+    "label": "Visibles de jour",
+    "slots": [
+     {
+      "min": 1,
+      "max": 20,
+      "pokemonId": "U421",
+      "level": 12,
+      "types": [
+       "Plante",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 21,
+      "max": 40,
+      "pokemonId": "U166",
+      "level": 12,
+      "types": [
+       "Insecte",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 41,
+      "max": 60,
+      "pokemonId": "U188",
+      "level": 12,
+      "types": [
+       "Plante",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 61,
+      "max": 75,
+      "pokemonId": "U431",
+      "level": 8,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 76,
+      "max": 87,
+      "pokemonId": "U174",
+      "level": 3,
+      "types": [
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 88,
+      "max": 99,
+      "pokemonId": "U439",
+      "level": 5,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 100,
+      "max": 111,
+      "pokemonId": "U731",
+      "level": 7,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 112,
+      "max": 121,
+      "pokemonId": "U999",
+      "level": 8,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 122,
+      "max": 123,
+      "pokemonId": "U1001",
+      "level": 80,
+      "types": [
+       "Plante"
+      ],
+      "restricted": true,
+      "femaleRatio": null
+     },
+     {
+      "min": 124,
+      "max": 124,
+      "pokemonId": "U380",
+      "level": 80,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": true,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 125,
+      "max": 125,
+      "pokemonId": "U381",
+      "level": 80,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": true,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 126,
+      "max": 149,
+      "pokemonId": "U9998m",
+      "level": 12,
+      "types": [
+       "Combat",
+       "Roche"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 150,
+      "max": 150,
+      "pokemonId": "U9999m",
+      "level": 15,
+      "types": [
+       "Combat",
+       "Roche"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 151,
+      "max": 151,
+      "pokemonId": "U25",
+      "level": 12,
+      "types": [
+       "Électrique",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     }
+    ],
+    "sides": 151
+   },
+   {
+    "place": "visible",
+    "period": "nuit",
+    "season": null,
+    "label": "Visibles de nuit",
+    "slots": [
+     {
+      "min": 1,
+      "max": 20,
+      "pokemonId": "U421",
+      "level": 12,
+      "types": [
+       "Plante",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 21,
+      "max": 40,
+      "pokemonId": "U166",
+      "level": 12,
+      "types": [
+       "Insecte",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 41,
+      "max": 60,
+      "pokemonId": "U188",
+      "level": 12,
+      "types": [
+       "Plante",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 61,
+      "max": 75,
+      "pokemonId": "U509",
+      "level": 8,
+      "types": [
+       "Ténèbres",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 76,
+      "max": 87,
+      "pokemonId": "U174",
+      "level": 3,
+      "types": [
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 88,
+      "max": 99,
+      "pokemonId": "U439",
+      "level": 5,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 100,
+      "max": 111,
+      "pokemonId": "U731",
+      "level": 7,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 112,
+      "max": 121,
+      "pokemonId": "U999N",
+      "level": 8,
+      "types": [
+       "Fée",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 122,
+      "max": 123,
+      "pokemonId": "U1001",
+      "level": 80,
+      "types": [
+       "Plante"
+      ],
+      "restricted": true,
+      "femaleRatio": null
+     },
+     {
+      "min": 124,
+      "max": 124,
+      "pokemonId": "U380",
+      "level": 80,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": true,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 125,
+      "max": 125,
+      "pokemonId": "U381",
+      "level": 80,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": true,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 126,
+      "max": 150,
+      "pokemonId": "U9998f",
+      "level": 12,
+      "types": [
+       "Normal",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 151,
+      "max": 151,
+      "pokemonId": "U9999f",
+      "level": 13,
+      "types": [
+       "Glace",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     }
+    ],
+    "sides": 151
+   },
+   {
+    "place": "eau",
+    "period": null,
+    "season": null,
+    "label": "Dans l'eau",
+    "slots": [
+     {
+      "min": 1,
+      "max": 4,
+      "pokemonId": "U60",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 5,
+      "max": 7,
+      "pokemonId": "U223",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 8,
+      "max": 8,
+      "pokemonId": "U129Rm",
+      "level": 5,
+      "types": [
+       "Dragon",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 9,
+      "max": 9,
+      "pokemonId": "U129Rf",
+      "level": 5,
+      "types": [
+       "Fée",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 10,
+      "max": 10,
+      "pokemonId": "U370",
+      "level": 4,
+      "types": [
+       "Fée",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 11,
+      "max": 12,
+      "pokemonId": "U77R",
+      "level": 5,
+      "types": [
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     }
+    ],
+    "sides": 12
+   }
+  ]
+ }
+}

@@ -1,0 +1,553 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import captureIcon from "../assets/capture.png";
+import { PokemonArtwork } from "../components/PokemonArtwork";
+import { TypeIcon } from "../components/TypeIcon";
+import { ENCOUNTER_ZONES, PLACE_LABELS } from "../data/encounterRules";
+import type { GameAdapter } from "../data/gameAdapter";
+import { itemLabel, useItems } from "../data/itemsData";
+import { isMissingFunction } from "../data/rpc";
+import { SEX_LABELS } from "../domain/character";
+import { MAJOR_STATUSES, VOLATILE_STATUSES } from "../domain/rules/status";
+import { log } from "../logger";
+import type { BallThrow, Encounter, EncounterAction, EncounterChanges, EncounterPlace, TableCharacter, ThrowRequest } from "../types";
+import { HpControl } from "./SheetActions";
+import { starterOf, starterVariant, startingMoves, usePokemonEntries } from "./pokemonInfo";
+
+/*
+ * The simple capture (migration 0011, slice 1): a game master of the table starts an encounter, a wild Pokémon that
+ * the base draws for the zone, the place and the moment; the players throw the Balls of the bag of their character.
+ * Each player who wants makes a Ball ready in the turn; it stays in the bag until the game master throws the Balls
+ * ready, in the order they choose (migration 0012): one after the other until the Pokémon is caught. The base rolls the
+ * d100, which nobody sees: the Ball shakes one to three times, then closes or opens. After a Ball that failed, the game
+ * master says what the Pokémon does.
+ */
+
+/** How often the encounter of the table is read again, in milliseconds. */
+export const ENCOUNTER_POLL_MS = 4000;
+/** How long the Ball takes to shake once, in milliseconds (as the animation of styles.css). */
+export const SHAKE_MS = 700;
+/** The Balls that serve against a wild Pokémon, as the base: the Snatch Ball does not. */
+export const WILD_BALLS = ["Poké Ball", "Super Ball", "Hyper Ball", "Master Ball", "Rapide Ball", "Filet Ball", "Faiblo Ball", "Chrono Ball", "Soin Ball", "Safari Ball"];
+const STATUSES = [...MAJOR_STATUSES, ...VOLATILE_STATUSES];
+const DESTINATIONS: Record<NonNullable<BallThrow["destination"]>, string> = {
+  team: "dans l'équipe",
+  pc: "au PC",
+  "closed-ball": "dans sa Ball fermée (équipe complète)",
+};
+const SEX_EMOJIS = { m: "♂️", f: "♀️" } as const;
+
+function failure(caught: unknown, fallback: string): string {
+  if (isMissingFunction(caught)) return `${fallback.replace(/\.$/, "")} : la base n'est pas encore à jour (migration 0011).`;
+  return caught instanceof Error ? caught.message : fallback;
+}
+
+function reducedMotion(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** The characters of the table whose Balls the user may throw: theirs, every one for a game master; the active first. */
+function throwers(characters: TableCharacter[] | null, userId: string, master: boolean) {
+  return (characters ?? [])
+    .filter((character): character is Extract<TableCharacter, { full: true }> => character.full && !character.draft
+      && (character.userId === userId || master))
+    .sort((a, b) => Number(b.userId === userId) - Number(a.userId === userId) || Number(b.active) - Number(a.active));
+}
+
+export function EncounterPanel({ adapter, tableId, master, userId, characters, version = 0, onThrown }: {
+  adapter: GameAdapter;
+  tableId: string;
+  /** The user leads the table. */
+  master: boolean;
+  userId: string;
+  /** The characters of the table, as last read: the bags of those of the user give the Balls. */
+  characters: TableCharacter[] | null;
+  /** Grows with each new event of the journal: the encounter is read again at once. */
+  version?: number;
+  /** A Ball was thrown: the bags and the teams are to be read again. */
+  onThrown: () => void;
+}) {
+  // undefined until read; null: no encounter at this table.
+  const [encounter, setEncounter] = useState<Encounter | null | undefined>(undefined);
+  const [missing, setMissing] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  // The Ball shaking now, then its outcome told; each with « <encounter>:<number of the throw> ».
+  const [shaking, setShaking] = useState<BallThrow | null>(null);
+  const [told, setTold] = useState<{ key: string; ball: BallThrow } | null>(null);
+  const shown = useRef<string | null>(null);
+  const reading = useRef(false);
+  // Counts the changes sent, at their start and at their end: an encounter read meanwhile may be older than theirs.
+  const writes = useRef(0);
+
+  const read = useCallback(async () => {
+    if (reading.current) return;
+    reading.current = true;
+    const before = writes.current;
+    try {
+      const found = await adapter.getTableEncounter(tableId);
+      if (writes.current === before) setEncounter(found);
+    } catch (caught) {
+      if (isMissingFunction(caught)) setMissing(true);
+    } finally {
+      reading.current = false;
+    }
+  }, [adapter, tableId]);
+
+  useEffect(() => {
+    if (missing) return;
+    void read();
+    const timer = window.setInterval(() => { void read(); }, ENCOUNTER_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [read, missing, version]);
+
+  // A new Ball thrown, by anyone: it shakes, then the outcome is told. One thrown before the page opened is told at once.
+  // Only a new throw starts again: the encounter read every few seconds does not cut the shakes short.
+  const last = encounter?.lastThrow ?? null;
+  const lastKey = encounter && last ? `${encounter.id}:${last.n}` : null;
+  const lastRef = useRef(last);
+  lastRef.current = last;
+  const readOnce = encounter !== undefined;
+  // Once the Ball of a character of the user has closed, they may give a nickname to the Pokémon caught.
+  const speciesEntries = usePokemonEntries(encounter ? [encounter.formId] : []);
+  const nicknameRef = useRef<() => void>(() => undefined);
+  nicknameRef.current = () => {
+    const caughtId = encounter?.capturedPokemonId;
+    const ball = encounter?.lastThrow;
+    if (!encounter || !caughtId || !ball || ball.outcome !== "captured" || !throwers(characters, userId, false).some((one) => one.id === ball.characterId)) return;
+    const species = speciesEntries.get(encounter.formId)?.nameFr ?? starterOf(encounter.formId)?.name ?? `Pokémon ${encounter.formId}`;
+    const answer = window.prompt(`Quel surnom donner à ${species} ? (laisser tel quel pour garder le nom de l'espèce)`, species);
+    const nickname = answer?.trim() ?? "";
+    if (nickname && nickname !== species) {
+      adapter.updatePokemon(null, caughtId, { nickname }).then(onThrown, (problem: unknown) => setError(failure(problem, "Surnom impossible.")));
+    }
+  };
+  useEffect(() => {
+    if (!readOnce) return;
+    const ball = lastRef.current;
+    if (shown.current === null) {
+      shown.current = lastKey ?? "";
+      if (ball && lastKey) setTold({ key: lastKey, ball });
+      return;
+    }
+    if (!ball || !lastKey || lastKey === shown.current) return;
+    shown.current = lastKey;
+    const done = () => {
+      setShaking(null);
+      setTold({ key: lastKey, ball });
+      nicknameRef.current();
+    };
+    if (reducedMotion()) {
+      done();
+      return;
+    }
+    setShaking(ball);
+    const timer = window.setTimeout(done, (ball.shakes + 1) * SHAKE_MS);
+    return () => window.clearTimeout(timer);
+  }, [readOnce, lastKey]);
+
+  if (missing) {
+    return master ? <section className="panel encounter-panel" aria-label="Rencontre"><p className="hint">La capture attend la mise à jour de la base (migration 0011).</p></section> : null;
+  }
+  if (encounter === undefined) return null;
+  const active = encounter?.state === "active" ? encounter : null;
+  if (!active && !encounter && !master) return null;
+  // What was told of a Ball thrown in an encounter before this one is not shown any more.
+  const toldHere = told && encounter && told.key.startsWith(`${encounter.id}:`) ? told.ball : null;
+  const choices = throwers(characters, userId, master);
+  // The Balls of the same turn thrown before the last one: told at once, above it.
+  const turn = encounter?.turnThrows ?? [];
+  const earlier = turn.length > 1 && turn[turn.length - 1].n === encounter?.lastThrow?.n ? turn.slice(0, -1) : [];
+
+  async function run(action: () => Promise<void>, fallback: string) {
+    setError("");
+    setMessage("");
+    setBusy(true);
+    writes.current += 1;
+    try {
+      await action();
+    } catch (caught) {
+      setError(failure(caught, fallback));
+    } finally {
+      writes.current += 1;
+      setBusy(false);
+    }
+  }
+
+  const start = (zone: string, place: EncounterPlace, period: "jour" | "nuit") => run(async () => {
+    const started = await adapter.startEncounter(tableId, zone, place, period);
+    log("action", `🌿 Rencontre lancée (${PLACE_LABELS[place]})`);
+    setEncounter(started);
+  }, "Impossible de lancer une rencontre.");
+
+  const change = (changes: EncounterChanges) => active && run(async () => {
+    setEncounter(await adapter.updateEncounter(active.id, changes));
+  }, "Changement impossible.");
+
+  const cancel = (characterId: string) => active && run(async () => {
+    setEncounter(await adapter.cancelThrow(active.id, characterId));
+  }, "Retrait impossible.");
+
+  const act = (action: EncounterAction) => encounter && run(async () => {
+    setEncounter(await adapter.encounterAction(encounter.id, action));
+    if (action === "request_reroll") setMessage("Une autre rencontre est demandée au meneur.");
+  }, "Action impossible.");
+
+  return (
+    <section className="panel encounter-panel" aria-labelledby="encounter-title">
+      <header className="sheet-header">
+        <h2 id="encounter-title">🌿 Rencontre</h2>
+      </header>
+      {encounter && <WildPokemon encounter={encounter} master={master} shaking={shaking !== null} />}
+      {(shaking || toldHere) && earlier.map((ball) => <ThrowShown key={ball.n} ball={ball} shaking={false} />)}
+      {shaking ? <ThrowShown ball={shaking} shaking /> : toldHere && <ThrowShown ball={toldHere} shaking={false} />}
+      {/* Not while the Ball shakes: the outcome would be known before it closes or opens. */}
+      {encounter && !active && !shaking && !(encounter.state === "captured" && toldHere) && <EncounterOutcome encounter={encounter} />}
+      {message && <p role="status">{message}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      {active && master && (
+        <MasterControls
+          encounter={active}
+          busy={busy}
+          shaking={shaking !== null}
+          onChange={change}
+          onAction={act}
+          onCancel={cancel}
+          onResolve={(order) => run(async () => {
+            const result = await adapter.resolveThrows(active.id, order);
+            log("action", `🎯 ${result.throws.length} Ball${result.throws.length > 1 ? "s" : ""} lancée${result.throws.length > 1 ? "s" : ""}${result.pokemon ? " : capturé !" : ""}`);
+            setEncounter(result.encounter);
+            onThrown();
+          }, "Lancer impossible.")}
+        />
+      )}
+      {active && !master && (active.throwRequests?.length ?? 0) > 0 && (
+        <ThrowQueue requests={active.throwRequests ?? []} mine={(id) => choices.some((one) => one.id === id)} busy={busy} onCancel={cancel} />
+      )}
+      {active && (
+        <ThrowForm
+          encounter={active}
+          throwers={choices}
+          busy={busy}
+          master={master}
+          onThrow={(throwerId, ball, moves) => run(async () => {
+            const result = await adapter.throwBall(active.id, throwerId, ball, moves);
+            log("action", `🎯 ${ball} prête`);
+            setMessage(result.message);
+            setEncounter(result.encounter);
+          }, "Lancer impossible.")}
+          onRequestReroll={() => act("request_reroll")}
+          onScan={() => act("scan")}
+        />
+      )}
+      {master && !active && <StartForm busy={busy} onStart={start} />}
+    </section>
+  );
+}
+
+/** The wild Pokémon: its artwork, name, level, types, HP as a share (in numbers too for a game master) and status. */
+function WildPokemon({ encounter, master, shaking }: { encounter: Encounter; master: boolean; shaking: boolean }) {
+  const entries = usePokemonEntries([encounter.formId]);
+  const entry = entries.get(encounter.formId);
+  const species = entry?.nameFr ?? starterOf(encounter.formId)?.name ?? `Pokémon ${encounter.formId}`;
+  const hpShown = master && encounter.maxHp != null ? ` (${encounter.hp ?? encounter.maxHp} / ${encounter.maxHp})` : "";
+  return (
+    <div className="encounter-pokemon">
+      <div className="encounter-art">
+        {entry ? <PokemonArtwork pokemon={entry} variant={starterVariant(entry, encounter.sex, encounter.shiny)} /> : <span className="pokemon-art-placeholder" aria-hidden="true">?</span>}
+      </div>
+      <div className="encounter-facts">
+        <h3>
+          {entry?.emoji ? `${entry.emoji} ` : ""}{species} sauvage
+          {encounter.sex && <span title={SEX_LABELS[encounter.sex]}> {SEX_EMOJIS[encounter.sex]}</span>}
+          {encounter.shiny && <span title="Chromatique"> ✨</span>}
+        </h3>
+        <p className="team-card-line">
+          <span>Niv. {encounter.level}</span>
+          {encounter.typesKnown === false ? <TypeIcon type="Inconnu" /> : encounter.types.map((type) => <TypeIcon key={type} type={type} />)}
+          <span>{ENCOUNTER_ZONES.find((zone) => zone.id === encounter.zone)?.name ?? encounter.zone} · {PLACE_LABELS[encounter.place]}{encounter.period ? ` · ${encounter.period}` : ""}</span>
+        </p>
+        <div className="encounter-hp" role="meter" aria-label="PV du Pokémon sauvage" aria-valuemin={0} aria-valuemax={100} aria-valuenow={encounter.hpPercent} aria-valuetext={`${encounter.hpPercent} %${hpShown}`}>
+          <i style={{ width: `${encounter.hpPercent}%` }} data-low={encounter.hpPercent <= 20 || undefined} />
+        </div>
+        <p className="team-card-line">
+          <span>PV : {encounter.hpPercent} %{hpShown}</span>
+          <span>Statut : {encounter.status ?? "aucun"}</span>
+          {encounter.turns > 0 && <span>Tours : {encounter.turns}</span>}
+        </p>
+        {encounter.restricted && <p className="hint">Ce Pokémon ne peut pas être capturé avant l'amélioration finale du Capstick.</p>}
+        {/* Not while the Ball shakes: it would tell that the Ball failed. */}
+        {encounter.awaiting && !shaking && <p className="hint">Après la Ball ratée, le meneur dit ce que fait le Pokémon.</p>}
+      </div>
+    </div>
+  );
+}
+
+/** The Ball thrown: it shakes, then closes (caught) or opens. */
+function ThrowShown({ ball, shaking }: { ball: BallThrow; shaking: boolean }) {
+  const shakes = `${ball.shakes} secousse${ball.shakes > 1 ? "s" : ""}`;
+  const text = shaking
+    ? `${ball.characterName} lance une ${ball.ball}…`
+    : ball.outcome === "captured"
+      ? `🎉 Capturé avec la ${ball.ball} de ${ball.characterName} après ${shakes}${ball.destination ? `, ${DESTINATIONS[ball.destination]}` : ""} !`
+      : `💢 Le Pokémon sort de la ${ball.ball} de ${ball.characterName} après ${shakes}.`;
+  return (
+    <div className={`encounter-throw${shaking ? " is-shaking" : ""}`} data-outcome={shaking ? undefined : ball.outcome}>
+      <img
+        src={captureIcon}
+        alt=""
+        className="encounter-ball"
+        style={shaking ? { animationIterationCount: ball.shakes, animationDuration: `${SHAKE_MS}ms` } : undefined}
+      />
+      <p role="status">{text}</p>
+    </div>
+  );
+}
+
+function EncounterOutcome({ encounter }: { encounter: Encounter }) {
+  const entries = usePokemonEntries([encounter.formId]);
+  const species = entries.get(encounter.formId)?.nameFr ?? starterOf(encounter.formId)?.name ?? "Le Pokémon";
+  const text = encounter.state === "captured"
+    ? `${species} a été capturé${encounter.capturedByName ? ` par ${encounter.capturedByName}` : ""}.`
+    : encounter.state === "fled" ? `${species} s'est enfui.` : "La rencontre est terminée.";
+  return <p className="encounter-outcome">{text}</p>;
+}
+
+/** The Balls made ready, seen by the players: their own may be taken back before the game master throws it. */
+function ThrowQueue({ requests, mine, busy, onCancel }: {
+  requests: ThrowRequest[];
+  mine: (characterId: string) => boolean;
+  busy: boolean;
+  onCancel: (characterId: string) => void;
+}) {
+  return (
+    <div className="encounter-queue" role="group" aria-label="Balls prêtes">
+      <p className="hint">Balls prêtes : le meneur choisit l'ordre des lancers ; une Ball ne quitte le sac que si elle est lancée.</p>
+      <ul>
+        {requests.map((request) => (
+          <li key={request.characterId}>
+            <span>{request.characterName} : {request.ball}</span>
+            {mine(request.characterId) && (
+              <button type="button" className="secondary" disabled={busy} onClick={() => onCancel(request.characterId)}>Retirer ma Ball</button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** The order the game master gives to the Balls ready: kept while they stay ready, the new ones at the end. */
+function useThrowOrder(requests: readonly ThrowRequest[]) {
+  const ids = requests.map((request) => request.characterId);
+  const [order, setOrder] = useState<string[]>(ids);
+  const key = ids.join(",");
+  useEffect(() => {
+    setOrder((current) => [...current.filter((id) => ids.includes(id)), ...ids.filter((id) => !current.includes(id))]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` names the Balls ready.
+  }, [key]);
+  const shown = [...order.filter((id) => ids.includes(id)), ...ids.filter((id) => !order.includes(id))];
+  const move = (id: string, by: -1 | 1) => setOrder(() => {
+    const next = [...shown];
+    const at = next.indexOf(id);
+    const to = at + by;
+    if (at < 0 || to < 0 || to >= next.length) return next;
+    [next[at], next[to]] = [next[to], next[at]];
+    return next;
+  });
+  return { order: shown, move };
+}
+
+/** A game master changes the wild Pokémon, says what follows, and throws the Balls ready in the order they choose. */
+function MasterControls({ encounter, busy, shaking, onChange, onAction, onCancel, onResolve }: {
+  encounter: Encounter;
+  busy: boolean;
+  /** A Ball shakes: what follows a failed one waits until it opens. */
+  shaking: boolean;
+  onChange: (changes: EncounterChanges) => void;
+  onAction: (action: EncounterAction) => void;
+  /** Takes back the Ball a character made ready. */
+  onCancel: (characterId: string) => void;
+  /** Throws the Balls ready, in this order (identifiers of characters). */
+  onResolve: (order: string[]) => void;
+}) {
+  const requests = encounter.throwRequests ?? [];
+  const { order, move } = useThrowOrder(requests);
+  const [level, setLevel] = useState(String(encounter.level));
+  const [bonus, setBonus] = useState(String(encounter.bonus ?? 0));
+  useEffect(() => setLevel(String(encounter.level)), [encounter.level]);
+  useEffect(() => setBonus(String(encounter.bonus ?? 0)), [encounter.bonus]);
+  const levelValue = Math.trunc(Number(level));
+  const bonusValue = Math.trunc(Number(bonus));
+  const submitLevel = (event: FormEvent) => {
+    event.preventDefault();
+    if (Number.isFinite(levelValue) && levelValue >= 1 && levelValue <= 100) onChange({ level: levelValue });
+  };
+  const submitBonus = (event: FormEvent) => {
+    event.preventDefault();
+    if (Number.isFinite(bonusValue)) onChange({ bonus: bonusValue });
+  };
+  return (
+    <div className="encounter-master" aria-label="Commandes du meneur" role="group">
+      {encounter.rerollRequest && (
+        <p className="encounter-request">
+          <span>Un joueur demande une autre rencontre.</span>
+          <button type="button" className="secondary" disabled={busy} onClick={() => onAction("reroll")}>Accorder</button>
+          <button type="button" className="secondary" disabled={busy} onClick={() => onAction("refuse_reroll")}>Refuser</button>
+        </p>
+      )}
+      {encounter.awaiting && !shaking && (
+        <p className="encounter-request">
+          <span>Après la Ball ratée, le Pokémon :</span>
+          <button type="button" className="secondary" disabled={busy} onClick={() => onAction("stay")}>reste</button>
+          <button type="button" className="secondary" disabled={busy} onClick={() => onAction("attack")}>attaque</button>
+          <button type="button" className="secondary" disabled={busy} onClick={() => onAction("flee")}>s'enfuit</button>
+        </p>
+      )}
+      {requests.length > 0 && (
+        <div className="encounter-queue" role="group" aria-label="Ordre des lancers">
+          <p><b>Balls prêtes</b>, dans l'ordre des lancers : tant que le Pokémon n'est pas capturé, la suivante part.</p>
+          <ol>
+            {order.map((id, index) => {
+              const request = requests.find((one) => one.characterId === id)!;
+              return (
+                <li key={id}>
+                  <span>{request.characterName} : {request.ball}</span>
+                  <button type="button" className="icon-button" disabled={busy || index === 0} aria-label={`Lancer avant : ${request.characterName}`} onClick={() => move(id, -1)}>▲</button>
+                  <button type="button" className="icon-button" disabled={busy || index === order.length - 1} aria-label={`Lancer après : ${request.characterName}`} onClick={() => move(id, 1)}>▼</button>
+                  <button type="button" className="icon-button" disabled={busy} aria-label={`Retirer la Ball de ${request.characterName}`} onClick={() => onCancel(id)}>✕</button>
+                </li>
+              );
+            })}
+          </ol>
+          <button type="button" className="primary" disabled={busy || shaking || encounter.awaiting} onClick={() => onResolve(order)}>
+            🎯 Lancer dans cet ordre
+          </button>
+          {encounter.awaiting && !shaking && <span className="hint"> Dites d'abord ce que fait le Pokémon après la Ball ratée.</span>}
+        </div>
+      )}
+      <div className="encounter-master-fields">
+        <form onSubmit={submitLevel} className="encounter-field">
+          <label>Niveau <input type="number" min={1} max={100} value={level} onChange={(event) => setLevel(event.target.value)} /></label>
+          <button type="submit" className="secondary" disabled={busy || levelValue === encounter.level}>Fixer</button>
+        </form>
+        <HpControl hp={encounter.hp ?? null} max={encounter.maxHp ?? null} label="ce Pokémon sauvage" onSet={async (hp) => onChange({ hp })} />
+        <label className="encounter-field">
+          Statut
+          <select value={encounter.status ?? ""} disabled={busy} onChange={(event) => onChange({ status: event.target.value || null })}>
+            <option value="">aucun</option>
+            {STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+          </select>
+        </label>
+        <p className="encounter-field">
+          <span>Tours : {encounter.turns}</span>
+          <button type="button" className="secondary" disabled={busy} onClick={() => onChange({ turns: encounter.turns + 1 })}>Tour suivant</button>
+        </p>
+        <form onSubmit={submitBonus} className="encounter-field" title="Bonus de capture que le meneur ajoute (titre de dresseur, Baie Nanab…)">
+          <label>Bonus <input type="number" min={-100} max={100} value={bonus} onChange={(event) => setBonus(event.target.value)} /></label>
+          <button type="submit" className="secondary" disabled={busy || bonusValue === (encounter.bonus ?? 0)}>Fixer</button>
+        </form>
+        <label className="checkbox">
+          <input type="checkbox" checked={encounter.attacked} disabled={busy} onChange={(event) => onChange({ attacked: event.target.checked })} />
+          Il a été attaqué (la Rapide Ball perd son bonus)
+        </label>
+        <label className="checkbox">
+          <input type="checkbox" checked={encounter.wantsToJoin === true} disabled={busy} onChange={(event) => onChange({ wantsToJoin: event.target.checked })} />
+          Il veut rejoindre l'équipe
+        </label>
+      </div>
+      <p className="encounter-actions">
+        <button type="button" className="secondary" disabled={busy} onClick={() => onAction("flee")}>💨 Il s'enfuit</button>
+        <button type="button" className="secondary" disabled={busy} onClick={() => onAction("reroll")}>🔄 Autre rencontre</button>
+        <button type="button" className="secondary" disabled={busy} onClick={() => onAction("end")}>Terminer la rencontre</button>
+      </p>
+    </div>
+  );
+}
+
+/** A Ball of the bag of a character, thrown by its player (or a game master of the table). */
+function ThrowForm({ encounter, throwers: choices, busy, master, onThrow, onRequestReroll, onScan }: {
+  encounter: Encounter;
+  throwers: ReturnType<typeof throwers>;
+  busy: boolean;
+  master: boolean;
+  onThrow: (characterId: string, ball: string, moves: string[]) => void;
+  onRequestReroll: () => void;
+  /** The player scans the wild Pokémon: « seen » for their character, and they see its types. */
+  onScan: () => void;
+}) {
+  const items = useItems();
+  // The choices stand while they are offered; otherwise the first one (the character the user plays here, its first Ball).
+  const [chosenThrower, setThrowerId] = useState("");
+  const thrower = choices.find((one) => one.id === chosenThrower) ?? choices[0] ?? null;
+  const throwerId = thrower?.id ?? "";
+  const balls = useMemo(
+    () => (thrower?.items ?? []).filter((line) => WILD_BALLS.includes(line.item) && line.quantity > 0),
+    [thrower],
+  );
+  const [chosenBall, setBall] = useState("");
+  const ball = balls.some((line) => line.item === chosenBall) ? chosenBall : balls[0]?.item ?? "";
+  if (choices.length === 0) return null;
+  // Every character may make a Ball ready, in any turn: the game master throws them in the order they choose.
+  const blocked = encounter.restricted;
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!thrower || !ball || blocked) return;
+    onThrow(thrower.id, ball, startingMoves(encounter.formId, encounter.sex, encounter.level));
+  };
+  return (
+    <form className="encounter-throw-form" aria-label="Lancer une Ball" onSubmit={submit}>
+      {choices.length > 1 && (
+        <select aria-label="Personnage qui lance" value={throwerId} onChange={(event) => setThrowerId(event.target.value)}>
+          {choices.map((one) => <option key={one.id} value={one.id}>{one.sheet.name || "Personnage sans nom"}{one.npc ? " (PNJ)" : ""}</option>)}
+        </select>
+      )}
+      {balls.length > 0 ? (
+        <select aria-label="Ball" value={ball} onChange={(event) => setBall(event.target.value)}>
+          {balls.map((line) => <option key={line.item} value={line.item}>{`${itemLabel(items, line.item)} (×${line.quantity})`}</option>)}
+        </select>
+      ) : (
+        <span className="hint">Aucune Ball dans le sac de {thrower?.sheet.name || "ce personnage"}.</span>
+      )}
+      <button type="submit" className="secondary" disabled={busy || !ball || blocked || !thrower}>
+        <img src={captureIcon} alt="" className="dice-pokeball" /> Lancer
+      </button>
+      {!master && !encounter.rerollRequest && (
+        <button type="button" className="secondary" disabled={busy} onClick={onRequestReroll}>Demander une autre rencontre</button>
+      )}
+      {!master && encounter.rerollRequest && <span className="hint">Une autre rencontre est demandée au meneur.</span>}
+      {!master && encounter.typesKnown === false && (
+        <button type="button" className="secondary" disabled={busy} onClick={onScan} title="Ses types deviennent visibles de la table, et il est « vu » dans le Pokédex de votre personnage.">📱 Scanner</button>
+      )}
+    </form>
+  );
+}
+
+/** A game master starts an encounter: the zone, the place, and whether it is day or night there. */
+function StartForm({ busy, onStart }: { busy: boolean; onStart: (zone: string, place: EncounterPlace, period: "jour" | "nuit") => void }) {
+  const [zoneId, setZoneId] = useState(ENCOUNTER_ZONES[0]?.id ?? "");
+  const zone = ENCOUNTER_ZONES.find((one) => one.id === zoneId) ?? ENCOUNTER_ZONES[0];
+  const [place, setPlace] = useState<EncounterPlace>(zone?.places[0] ?? "herbes");
+  const [period, setPeriod] = useState<"jour" | "nuit">("jour");
+  useEffect(() => {
+    if (zone && !zone.places.includes(place)) setPlace(zone.places[0]);
+  }, [zone, place]);
+  if (!zone) return null;
+  const submit = (event: FormEvent) => { event.preventDefault(); onStart(zone.id, place, period); };
+  return (
+    <form className="encounter-start" aria-label="Lancer une rencontre" onSubmit={submit}>
+      <select aria-label="Zone" value={zone.id} onChange={(event) => setZoneId(event.target.value)}>
+        {ENCOUNTER_ZONES.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
+      </select>
+      <select aria-label="Lieu" value={place} onChange={(event) => setPlace(event.target.value as EncounterPlace)}>
+        {zone.places.map((one) => <option key={one} value={one}>{PLACE_LABELS[one]}</option>)}
+      </select>
+      <select aria-label="Moment" value={period} onChange={(event) => setPeriod(event.target.value as "jour" | "nuit")}>
+        <option value="jour">Jour</option>
+        <option value="nuit">Nuit</option>
+      </select>
+      <button type="submit" className="secondary" disabled={busy}>🌿 Lancer une rencontre</button>
+    </form>
+  );
+}

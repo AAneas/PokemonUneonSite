@@ -1,7 +1,9 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { turnArtwork, useArtworkDirection } from "./artworkDirections";
 import captureIcon from "./assets/capture.png";
+import { readTrialMarks } from "./combatTrialMarks";
 import { EVOLUTIONS, evolutionSteps, writtenCondition } from "./data/evolution";
+import type { GameAdapter } from "./data/gameAdapter";
 import { inPokedexOrder } from "./data/pokedexOrder";
 import { parseSourceId, requestOfficials, usePokedex, workbookPokedex } from "./data/pokemonData";
 import { byRank, nameRank, type NameRank } from "./data/pokemonNames";
@@ -12,10 +14,11 @@ import {
 } from "./components/artworkPoses";
 import { PokemonArtwork } from "./components/PokemonArtwork";
 import { SiteControls } from "./components/SiteControls";
+import { ChoiceFilter } from "./components/ChoiceFilter";
 import { TypeFilter } from "./components/TypeFilter";
 import { getTypeColor, getTypeGroup, getTypeLabel, TypeIcon } from "./components/TypeIcon";
 import { shrinkToLongestLine } from "./components/wrappedText";
-import type { SpoilerMode } from "./types";
+import type { PokedexMark as CharacterMark, SpoilerMode } from "./types";
 import type { PokemonEntry, PokemonForm, PokemonNames } from "./types/pokemon";
 import { useFontSize } from "./preferences";
 import { SpeciesChangeProposal } from "./SpeciesChangeForm";
@@ -186,14 +189,31 @@ function storedOfficialOrder(): boolean {
 }
 
 type Category = "official" | "uneon" | "sinnoh" | "custom";
-/** The filter on the Poké Balls: every Pokémon, those of the characters of the account or not, those wanted. */
-type MarkFilter = "all" | "owned" | "missing" | "wanted";
 /**
- * The state its Poké Ball shows, the most important one (questionnaire 74): « possédé » by a character of the account
- * (red, ✓), « voulu » (blue, small heart), or nothing (grey).
+ * A choice of the filter « Possession », several at once (demand of 27/12/2026): owned (now or before), wanted, seen
+ * (owned some day too), never owned.
  */
-type MarkState = "owned" | "wanted" | "none";
+type MarkFilter = "owned" | "wanted" | "seen" | "missing";
+/**
+ * The state its Poké Ball shows, the most important one (questionnaires 70 to 76): « possédé » now (red, ✓), « voulu »
+ * (blue, small heart), « possédé précédemment » (pink, ✓ in dots), « vu » (green, an eye), or nothing (grey). Without
+ * the Pokédex of each character (migration 0011 not applied yet): « possédé » by a character of the account, « voulu »
+ * or nothing.
+ */
+type MarkState = "owned" | "wanted" | "previous" | "seen" | "none";
 const NO_POKEMON: ReadonlySet<string> = new Set();
+const NO_CHARACTERS: ReadonlyArray<{ id: string; name: string }> = [];
+/** The marks of a species in the Pokédex shown: one character, or every character of the account together. */
+interface SpeciesMarks { seen: boolean; owned: boolean; current: boolean; shiny: boolean; wanted: boolean }
+
+/** What a click on a Poké Ball does: the Pokémon becomes wanted, or no longer, in the Pokédex shown. */
+const WantedToggle = createContext<(pokemonId: string) => void>(toggleWanted);
+
+/** A list of marks of a character with a Pokémon wanted, or no longer. */
+function withWanted(marks: CharacterMark[], pokemonId: string, wanted: boolean): CharacterMark[] {
+  if (marks.some((mark) => mark.pokemonId === pokemonId)) return marks.map((mark) => mark.pokemonId === pokemonId ? { ...mark, wanted } : mark);
+  return wanted ? [...marks, { pokemonId, seen: false, owned: false, current: false, shiny: false, wanted: true }] : marks;
+}
 
 /** Mega and Gigantamax forms are not listed while the spoiler mode hides them. */
 function isSpoilerForm(pokemon: PokemonEntry): boolean {
@@ -785,20 +805,33 @@ function FittingText({ texts, nested = false }: { texts: string[]; nested?: bool
 }
 
 /**
- * The Poké Ball next to the name (questionnaires 70 and 71): red with ✓ once a character of the account has the
- * Pokémon, which a click does not take away; otherwise a click marks it as wanted, blue with a small heart, and greys
- * it again (grey → blue → grey). What is wanted is kept for the account.
+ * The Poké Ball next to the name (questionnaires 70 to 76): red with ✓ while the character (or one of the account) has
+ * the Pokémon, which a click does not take away; otherwise a click marks it as wanted, blue with a small heart, and
+ * gives it back its colour before (grey, candy pink for one owned before, green for one seen). Stars: it had a shiny one.
  */
-function PokedexMark({ pokemon, state }: { pokemon: PokemonEntry; state: MarkState }) {
+function PokedexMark({ pokemon, state, shiny = false }: { pokemon: PokemonEntry; state: MarkState; shiny?: boolean }) {
+  const toggle = useContext(WantedToggle);
+  const stars = shiny ? <span className="capture-stars" aria-hidden="true">✨</span> : null;
   if (state === "owned") {
     return (
-      <span className="capture-toggle" data-state="owned" role="img" aria-label={`Possédé : ${pokemon.nameFr}`} title="Possédé par un de vos personnages">
+      <span
+        className="capture-toggle"
+        data-state="owned"
+        role="img"
+        aria-label={`Possédé${shiny ? ", chromatique" : ""} : ${pokemon.nameFr}`}
+        title={`Possédé par un de vos personnages${shiny ? " (chromatique)" : ""}`}
+      >
         <img src={captureIcon} alt="" />
         <span className="capture-symbol" aria-hidden="true">✓</span>
+        {stars}
       </span>
     );
   }
   const wanted = state === "wanted";
+  const title = wanted ? "Voulu (cliquer pour annuler)"
+    : state === "previous" ? "Possédé précédemment (cliquer pour le marquer comme voulu)"
+    : state === "seen" ? "Vu (cliquer pour le marquer comme voulu)"
+    : "Marquer comme voulu";
   return (
     <button
       type="button"
@@ -806,11 +839,23 @@ function PokedexMark({ pokemon, state }: { pokemon: PokemonEntry; state: MarkSta
       data-state={state}
       aria-label={`Voulu : ${pokemon.nameFr}`}
       aria-pressed={wanted}
-      title={wanted ? "Voulu (cliquer pour annuler)" : "Marquer comme voulu"}
-      onClick={() => toggleWanted(pokemon.id)}
+      title={`${title}${shiny ? " — chromatique" : ""}`}
+      onClick={() => toggle(pokemon.id)}
     >
       <img src={captureIcon} alt="" />
       {wanted && <span className="capture-symbol" aria-hidden="true">♥</span>}
+      {/* Drawn (demand of 27/12/2026): a ✓ and its ring in short dots, an eye that reads at this size. */}
+      {state === "previous" && (
+        <span className="capture-symbol capture-symbol-previous" aria-hidden="true">
+          <svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="5.2" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="1.3 1.1" /><path d="M3.4 6.3l1.8 1.8 3.6-3.8" fill="none" stroke="currentColor" strokeWidth="1.3" strokeDasharray="1.2 .8" strokeLinecap="round" /></svg>
+        </span>
+      )}
+      {state === "seen" && (
+        <span className="capture-symbol capture-symbol-seen" aria-hidden="true">
+          <svg viewBox="0 0 12 12"><path d="M1.3 6C2.6 3.6 4.2 2.7 6 2.7S9.4 3.6 10.7 6C9.4 8.4 7.8 9.3 6 9.3S2.6 8.4 1.3 6Z" fill="none" stroke="currentColor" strokeWidth="1.1" /><circle cx="6" cy="6" r="1.9" fill="currentColor" /><circle cx="6.6" cy="5.4" r=".55" fill="var(--field)" /></svg>
+        </span>
+      )}
+      {stars}
     </button>
   );
 }
@@ -822,6 +867,8 @@ const PokemonRow = memo(function PokemonRow({
   title,
   selected,
   mark,
+  shiny,
+  typesKnown,
   isMaster,
   artworkWidth,
   onSelect,
@@ -832,15 +879,20 @@ const PokemonRow = memo(function PokemonRow({
   title?: string;
   selected: boolean;
   mark: MarkState;
+  /** It had a shiny one: stars on its Poké Ball. */
+  shiny: boolean;
+  /** A character of the account has it, or had it: its types are known. */
+  typesKnown: boolean;
   isMaster: boolean;
   /** Width of the artwork in pixels, or null when the spoiler mode hides it. */
   artworkWidth: number | null;
   onSelect: (pokemon: PokemonEntry) => void;
 }) {
   // The mode « Emoji »: the emoji of the Pokémon stands for its artwork, and one that no character of the account has
-  // (its ball is not red) shows neither its types nor their colours around its row (decision of 26/12/2026).
+  // (its ball is not red) shows neither its types nor their colours around its row (decision of 26/12/2026); nor one
+  // that no character had before (pink).
   const emojiMode = artworkWidth === null;
-  const typesShown = !emojiMode || mark === "owned";
+  const typesShown = !emojiMode || typesKnown;
   return (
     <div
       className={`pokemon-row${typesShown ? " type-frame" : ""}${selected ? " selected" : ""}${emojiMode ? " without-art" : ""}`}
@@ -850,7 +902,7 @@ const PokemonRow = memo(function PokemonRow({
       {emojiMode
         ? <span className="pokemon-list-emoji" aria-hidden="true">{pokemon.emoji ?? "❔"}</span>
         : <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" lazy thumbnail={artworkWidth} />}
-      <PokedexMark pokemon={pokemon} state={mark} />
+      <PokedexMark pokemon={pokemon} state={mark} shiny={shiny} />
       <button className="pokemon-row-open" type="button" aria-current={selected || undefined} onClick={() => onSelect(pokemon)}>
         <span className="pokemon-list-name">
           <strong>{pokemon.nameFr}</strong>
@@ -881,6 +933,7 @@ function PokemonDetails({
   pokemon: entry,
   isMaster,
   mark,
+  markShiny = false,
   formIndex,
   onFormChange,
   relatives,
@@ -889,6 +942,8 @@ function PokemonDetails({
   pokemon: PokemonEntry | null;
   isMaster: boolean;
   mark: MarkState;
+  /** It had a shiny one: stars on its Poké Ball. */
+  markShiny?: boolean;
   /** The form shown: 0 for the main one, otherwise one more than its place in `pokemon.forms`. */
   formIndex: number;
   onFormChange: (index: number) => void;
@@ -1071,7 +1126,7 @@ function PokemonDetails({
           {pokemon.emoji && <> · <span className="pokemon-emoji" aria-hidden="true">{pokemon.emoji}</span></>}
           {" ·"}
         </span>
-        <PokedexMark pokemon={entry} state={mark} />
+        <PokedexMark pokemon={entry} state={mark} shiny={markShiny} />
       </p>
       <h2>
         {/* The name of an official Pokémon leads to its page; another one to where the artwork shown comes from. */}
@@ -1197,7 +1252,10 @@ function PokemonDetails({
   );
 }
 
-export default function PokedexScreen({ onBack, backLabel = "Retour aux tables", isMaster = false, owned = NO_POKEMON, initialPokemonId }: {
+export default function PokedexScreen({
+  onBack, backLabel = "Retour aux tables", isMaster = false, owned = NO_POKEMON, initialPokemonId, adapter, characters = NO_CHARACTERS,
+  initialCharacterId = null, pick,
+}: {
   onBack: () => void;
   /** Where the button ↩️ leads: the tables, or the character sheet the Pokédex was opened from. */
   backLabel?: string;
@@ -1206,12 +1264,100 @@ export default function PokedexScreen({ onBack, backLabel = "Retour aux tables",
   owned?: ReadonlySet<string>;
   /** Opened from a character sheet: on the sheet of this Pokémon, in its tab (questionnaire 111). */
   initialPokemonId?: string;
+  /** The base, for the Pokédex of each character (migration 0011, questionnaires 70 to 76). */
+  adapter?: Pick<GameAdapter, "loadPokedex" | "setPokedexWanted">;
+  /** The characters of the account (not its NPCs): each has a Pokédex of its own. */
+  characters?: ReadonlyArray<{ id: string; name: string }>;
+  /** The Pokédex shown first: that of the character of the sheet, or of the active one of the table it was opened from. */
+  initialCharacterId?: string | null;
+  /** Opened to choose a Pokémon (the test fight, 📕): the one shown is chosen with a button of the header. */
+  pick?: { onPick: (pokemon: PokemonEntry) => void; allows?: (pokemon: PokemonEntry) => boolean; refused?: string };
 }) {
   // Only a game master may switch between both views; anyone else stays in the player view.
   const [masterChoice, setMasterChoice] = useState<boolean | null>(null);
   const masterView = isMaster && (masterChoice ?? true);
   const { spoilers, wanted, phobias } = useUserData();
-  const markOf = useCallback((pokemonId: string): MarkState => owned.has(pokemonId) ? "owned" : wanted.has(pokemonId) ? "wanted" : "none", [owned, wanted]);
+  // The Pokédex of each character (migration 0011): read once; without it (base not up to date, no character), the
+  // Poké Balls say what the account owns and wants, as before.
+  const [characterMarks, setCharacterMarks] = useState<Record<string, CharacterMark[]> | null>(null);
+  const [pokedexOf, setPokedexOf] = useState<string>(
+    () => initialCharacterId && characters.some((character) => character.id === initialCharacterId) ? initialCharacterId : "all");
+  const hasCharacters = characters.length > 0;
+  const readMarks = useCallback(() => {
+    if (!adapter || !hasCharacters) return () => undefined;
+    let current = true;
+    adapter.loadPokedex().then((found) => { if (current) setCharacterMarks(found); }, () => undefined);
+    return () => { current = false; };
+  }, [adapter, hasCharacters]);
+  useEffect(() => readMarks(), [readMarks]);
+  const marks = hasCharacters ? characterMarks : null;
+  // A character who has not seen anything yet has a Pokédex too, empty.
+  const shownPokedex = marks && characters.some((character) => character.id === pokedexOf) ? pokedexOf : "all";
+  // PROVISOIRE (combatTrialMarks.ts): what the test fights made owned before or seen, in this browser.
+  const [trialMarks] = useState(readTrialMarks);
+  /** The marks of each species in the Pokédex shown; together, those of every character add up. */
+  const speciesMarks = useMemo(() => {
+    const found = new Map<string, SpeciesMarks>();
+    if (!marks) return found;
+    const none = { seen: false, owned: false, current: false, shiny: false, wanted: false };
+    for (const id of trialMarks.owned) found.set(id, { ...none, owned: true });
+    for (const id of trialMarks.seen) found.set(id, { ...(found.get(id) ?? none), seen: true });
+    for (const [characterId, list] of Object.entries(marks)) {
+      if (shownPokedex !== "all" && characterId !== shownPokedex) continue;
+      for (const mark of list) {
+        const was = found.get(mark.pokemonId);
+        found.set(mark.pokemonId, was
+          ? { seen: was.seen || mark.seen, owned: was.owned || mark.owned, current: was.current || mark.current, shiny: was.shiny || mark.shiny, wanted: was.wanted || mark.wanted }
+          : { seen: mark.seen, owned: mark.owned, current: mark.current, shiny: mark.shiny, wanted: mark.wanted });
+      }
+    }
+    return found;
+  }, [marks, shownPokedex, trialMarks]);
+  const markOf = useCallback((pokemonId: string): MarkState => {
+    if (!marks) {
+      return owned.has(pokemonId) ? "owned" : wanted.has(pokemonId) ? "wanted"
+        : trialMarks.owned.has(pokemonId) ? "previous" : trialMarks.seen.has(pokemonId) ? "seen" : "none";
+    }
+    const found = speciesMarks.get(pokemonId);
+    if (found?.current) return "owned";
+    // Every character together: what the account wants too (the characters made later get it).
+    if (found?.wanted || (shownPokedex === "all" && wanted.has(pokemonId))) return "wanted";
+    return found?.owned ? "previous" : found?.seen ? "seen" : "none";
+  }, [marks, speciesMarks, shownPokedex, owned, wanted, trialMarks]);
+  const shinyOf = useCallback((pokemonId: string) => speciesMarks.get(pokemonId)?.shiny === true, [speciesMarks]);
+  /** Seen in the Pokédex shown: a species owned, even before, counts as seen (questionnaire 75). */
+  const seenOf = useCallback((pokemonId: string) => {
+    const found = speciesMarks.get(pokemonId);
+    return found !== undefined && (found.seen || found.owned);
+  }, [speciesMarks]);
+  /** The choices of « Possession » a species answers: a Pokémon owned before is « owned » too. */
+  const marksOf = useCallback((pokemonId: string): MarkFilter[] => {
+    const state = markOf(pokemonId);
+    const found = speciesMarks.get(pokemonId);
+    const ownedEver = state === "owned" || state === "previous" || found?.owned === true;
+    return [
+      ...(ownedEver ? ["owned" as const] : ["missing" as const]),
+      ...(state === "wanted" || found?.wanted === true ? ["wanted" as const] : []),
+      ...(seenOf(pokemonId) ? ["seen" as const] : []),
+    ];
+  }, [markOf, speciesMarks, seenOf]);
+  /** Its types are known: a character of the account has it, or had it. */
+  const typesKnownOf = useCallback((pokemonId: string) => owned.has(pokemonId) || speciesMarks.get(pokemonId)?.owned === true, [owned, speciesMarks]);
+  /**
+   * A click on a Poké Ball: wanted, or no longer, in the Pokédex of the character shown; together, in that of every
+   * character and in the list of the account, that the characters made later get.
+   */
+  const toggleMark = useCallback((pokemonId: string) => {
+    if (!adapter || !marks) {
+      toggleWanted(pokemonId);
+      return;
+    }
+    const next = markOf(pokemonId) !== "wanted";
+    if (shownPokedex === "all" && wanted.has(pokemonId) !== next) toggleWanted(pokemonId);
+    setCharacterMarks((current) => current && Object.fromEntries(Object.entries(current).map(([characterId, list]) =>
+      [characterId, shownPokedex === "all" || characterId === shownPokedex ? withWanted(list, pokemonId, next) : list])));
+    adapter.setPokedexWanted(shownPokedex === "all" ? null : shownPokedex, pokemonId, next).catch(() => { readMarks(); });
+  }, [adapter, marks, markOf, shownPokedex, wanted, readMarks]);
   // Until the user chooses: hidden for players, shown for game masters.
   const chosenSpoilers: SpoilerMode = spoilers ?? (isMaster ? "shown" : "hidden");
   // « Affichés » is for the game masters: a player chooses between « cachés » and « vignettes », and one who had
@@ -1235,7 +1381,8 @@ export default function PokedexScreen({ onBack, backLabel = "Retour aux tables",
   const [zonesFolded, setZonesFolded] = useState(storedZonesFolded);
   // The types unticked in the filter: none at first, so every type is shown.
   const [excludedTypes, setExcludedTypes] = useState<ReadonlySet<string>>(() => new Set());
-  const [markFilter, setMarkFilter] = useState<MarkFilter>("all");
+  // The choices of « Possession » unticked: none at first, so every Pokémon is shown.
+  const [excludedMarks, setExcludedMarks] = useState<ReadonlySet<MarkFilter>>(() => new Set());
   const [selected, setSelected] = useState<PokemonEntry | null>(null);
   // The form shown in the sheet of an official Pokémon, for as long as that sheet stays open.
   const [formChoice, setFormChoice] = useState<{ id: string; index: number } | null>(null);
@@ -1278,11 +1425,8 @@ export default function PokedexScreen({ onBack, backLabel = "Retour aux tables",
   /** The filters shared by every habitat: a Pokémon stays when one of its types is ticked, and for its capture. */
   const passesFilters = useCallback((pokemon: PokemonEntry) =>
     (excludedTypes.size === 0 || pokemon.types.some((type) => !excludedTypes.has(getTypeGroup(type))))
-    && (markFilter === "all"
-      || (markFilter === "owned" && owned.has(pokemon.id))
-      || (markFilter === "missing" && !owned.has(pokemon.id))
-      || (markFilter === "wanted" && markOf(pokemon.id) === "wanted")),
-  [excludedTypes, markFilter, owned, markOf]);
+    && (excludedMarks.size === 0 || marksOf(pokemon.id).some((choice) => !excludedMarks.has(choice))),
+  [excludedTypes, excludedMarks, marksOf]);
   const categoryPokemon = useMemo(() => {
     const listed = availablePokemon.filter((pokemon) => pokemon.category === category);
     // The lists of the workbook keep their order (the families already stand together there); the official one takes it.
@@ -1384,20 +1528,54 @@ export default function PokedexScreen({ onBack, backLabel = "Retour aux tables",
         title={methods || undefined}
         selected={selectedId === pokemon.id}
         mark={markOf(pokemon.id)}
+        shiny={shinyOf(pokemon.id)}
+        typesKnown={typesKnownOf(pokemon.id)}
         isMaster={masterView}
         artworkWidth={artworkWidth}
         onSelect={setSelected}
       />
     );
-  }), [listing, selectedId, markOf, masterView, artworkWidth]);
+  }), [listing, selectedId, markOf, shinyOf, typesKnownOf, masterView, artworkWidth]);
   // The Pokémon of the tab of the sheet, among which its evolution chain is drawn.
   const relatives = useMemo(
     () => selected ? availablePokemon.filter((pokemon) => pokemon.category === selected.category) : [],
     [availablePokemon, selected?.category],
   );
-  // « N Pokémon, dont X possédés » (questionnaire 75; the Pokémon seen will come with the Pokédex of each character).
-  const ownedCount = useMemo(() => listing.pokemon.filter((pokemon) => owned.has(pokemon.id)).length, [listing, owned]);
-  const resultCount = `${listing.pokemon.length} Pokémon${ownedCount && markFilter === "all" ? `, dont ${ownedCount} possédé${ownedCount > 1 ? "s" : ""}` : ""}`;
+  // « N Pokémon, dont X possédés et Y vus » (questionnaire 75; a species owned, even before, counts as seen).
+  const ownedCount = useMemo(() => listing.pokemon.filter((pokemon) => markOf(pokemon.id) === "owned").length, [listing, markOf]);
+  const seenCount = useMemo(() => (marks ? listing.pokemon.filter((pokemon) => seenOf(pokemon.id)).length : 0), [listing, marks, seenOf]);
+  const countParts = [
+    ownedCount ? `${ownedCount} possédé${ownedCount > 1 ? "s" : ""}` : "",
+    seenCount ? `${seenCount} vu${seenCount > 1 ? "s" : ""}` : "",
+  ].filter(Boolean);
+  const withParts = countParts.length > 0 && excludedMarks.size === 0;
+  const resultCount = `${listing.pokemon.length} Pokémon${withParts ? `, dont ${countParts.join(" et ")}` : ""}`;
+  // Shorter when it does not hold on the line of the habitat and of « Ordre officiel ».
+  const shortResultCount = `${listing.pokemon.length} Pkmn${withParts ? `, ${countParts.join(", ")}` : ""}`;
+  const listHeaderRef = useRef<HTMLDivElement>(null);
+  const [countTooLong, setCountTooLong] = useState(false);
+  useLayoutEffect(() => {
+    const header = listHeaderRef.current;
+    if (!header) return;
+    const measure = () => {
+      const count = header.querySelector<HTMLElement>(".pokedex-result-count");
+      // Not laid out (a test, a hidden page): nothing to measure.
+      if (!count || header.clientWidth === 0) return;
+      const context = document.createElement("canvas").getContext("2d");
+      if (!context) return;
+      const style = getComputedStyle(count);
+      context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const others = [...header.children].filter((child) => child !== count) as HTMLElement[];
+      const gap = parseFloat(getComputedStyle(header).columnGap) || 0;
+      const needed = others.reduce((sum, child) => sum + child.scrollWidth, 0) + gap * others.length + context.measureText(resultCount).width;
+      setCountTooLong(needed > header.clientWidth);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [resultCount]);
 
   function changeCategory(value: Category) {
     setCategory(value);
@@ -1431,8 +1609,8 @@ export default function PokedexScreen({ onBack, backLabel = "Retour aux tables",
     setSelected(null);
   }
 
-  function changeMarkFilter(value: MarkFilter) {
-    setMarkFilter(value);
+  function changeMarkFilter(excluded: Set<MarkFilter>) {
+    setExcludedMarks(excluded);
     setSelected(null);
   }
 
@@ -1491,6 +1669,8 @@ export default function PokedexScreen({ onBack, backLabel = "Retour aux tables",
   return (
     // While no sheet is open, the page fits in the window and only the lists scroll.
     // Once a sheet is open, the lists are as tall as that sheet.
+    // A click on a Poké Ball marks the Pokémon as wanted in the Pokédex shown.
+    <WantedToggle.Provider value={toggleMark}>
     <main
       className={`pokedex-page ${selected ? "shows-sheet" : "fits-window"}`}
       style={{ "--list-art-size": `${listArtSize}px`, "--list-name-lines": Math.max(1, Math.floor(listArtSize / 18)) } as CSSProperties}
@@ -1519,6 +1699,19 @@ export default function PokedexScreen({ onBack, backLabel = "Retour aux tables",
           >
             <span aria-hidden="true">{spoilerMode === "hidden" ? emojiModeAnimal(phobias) : spoilerChoice.emoji}</span>
           </button>
+          {pick && (selected
+            ? (
+              <button
+                className="primary"
+                type="button"
+                disabled={pick.allows ? !pick.allows(selected) : false}
+                title={pick.allows && !pick.allows(selected) ? pick.refused : undefined}
+                onClick={() => pick.onPick(selected)}
+              >
+                Choisir {selected.nameFr}
+              </button>
+            )
+            : <span className="pokedex-pick-hint">Ouvrez la fiche d'un Pokémon pour le choisir.</span>)}
           <SiteControls className="secondary" suggestions />
           <button className="secondary" type="button" aria-label={backLabel} title={backLabel} onClick={onBack}>↩️</button>
         </div>
@@ -1547,15 +1740,30 @@ export default function PokedexScreen({ onBack, backLabel = "Retour aux tables",
           />
         </label>
         <TypeFilter types={types} excluded={excludedTypes} isMaster={masterView} onChange={changeTypes} />
-        <label>
-          <span>Possession</span>
-          <select value={markFilter} onChange={(event) => changeMarkFilter(event.target.value as MarkFilter)}>
-            <option value="all">Tous</option>
-            <option value="owned">Possédés</option>
-            <option value="missing">Non possédés</option>
-            <option value="wanted">Voulus</option>
-          </select>
-        </label>
+        {/* Each character has a Pokédex of its own, that only its player sees (questionnaires 70 to 72). */}
+        {marks && (
+          <label>
+            <span>Pokédex de</span>
+            <select value={shownPokedex} onChange={(event) => { setPokedexOf(event.target.value); setSelected(null); }}>
+              <option value="all">Pokédex total</option>
+              {characters.map((character) => (
+                <option key={character.id} value={character.id}>{character.name || "Personnage sans nom"}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        <ChoiceFilter
+          label="Possession"
+          choices={[
+            { value: "owned", label: "Possédés" },
+            { value: "wanted", label: "Voulus" },
+            ...(marks ? [{ value: "seen" as const, label: "Vus" }] : []),
+            // Last (demand of 27/12/2026).
+            { value: "missing", label: "Non possédés" },
+          ]}
+          excluded={excludedMarks}
+          onChange={changeMarkFilter}
+        />
         {spoilerMode !== "hidden" && (
           <label className="list-art-size">
             <span>Taille des vignettes</span>
@@ -1595,7 +1803,7 @@ export default function PokedexScreen({ onBack, backLabel = "Retour aux tables",
           )}
         </section>
         <section className="pokedex-list-panel panel" aria-label="Résultats du Pokédex">
-          <div className="pokedex-list-header">
+          <div className="pokedex-list-header" ref={listHeaderRef}>
             <h2>{listing.searchesZones && listing.zone === ALL_ZONES ? `${shownZones.length} habitats` : zoneLabel(listing.zone)}</h2>
             {/* Pressed, the list follows the national numbers; a click again gives back the order of the families. */}
             <button
@@ -1607,7 +1815,9 @@ export default function PokedexScreen({ onBack, backLabel = "Retour aux tables",
             >
               Ordre officiel
             </button>
-            <div className="pokedex-result-count">{category === "official" && officials !== "loaded" ? "" : resultCount}</div>
+            <div className="pokedex-result-count" title={countTooLong ? resultCount : undefined}>
+              {category === "official" && officials !== "loaded" ? "" : countTooLong ? shortResultCount : resultCount}
+            </div>
           </div>
           {category === "official" && officials !== "loaded" ? (
             <p className="empty" role="status">
@@ -1641,6 +1851,7 @@ export default function PokedexScreen({ onBack, backLabel = "Retour aux tables",
             pokemon={selected}
             isMaster={masterView}
             mark={selected ? markOf(selected.id) : "none"}
+            markShiny={selected ? shinyOf(selected.id) : false}
             formIndex={formIndex}
             onFormChange={(index) => selected && setFormChoice({ id: selected.id, index })}
             relatives={relatives}
@@ -1649,6 +1860,7 @@ export default function PokedexScreen({ onBack, backLabel = "Retour aux tables",
         </aside>
       </div>
     </main>
+    </WantedToggle.Provider>
   );
 }
 

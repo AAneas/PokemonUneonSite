@@ -3,9 +3,10 @@ import {
 } from "../domain/character";
 import { cleanSpeciesChanges } from "../speciesChanges";
 import type {
-  AppUser, Character, CharacterChanges, CharacterSheet, CharacterSummary, IllustrationFile, IllustrationList, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokemonChanges,
-  PseudonymeLookup, RestorePoint, RestoreReason, Scenario, SpeciesChanges, Suggestion, SuggestionAttachment, SuggestionCategory, SuggestionComment, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter,
-  TableEvent, TableExport, TableMembership, UserSettings,
+  AppUser, BagItem, BallThrow, Character, CharacterChanges, CharacterSheet, CharacterSummary, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile,
+  IllustrationList, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, RestoreReason, Scenario, SpeciesChanges,
+  Suggestion, SuggestionAttachment, SuggestionCategory, SuggestionComment, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table,
+  TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowRequest, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
 import { attachmentsFor, cleanAttachments, cleanCategory } from "../suggestions/attachments";
@@ -14,6 +15,9 @@ import { baseHpOf, evolvesByLevel } from "./localRules";
 import TITLE_FORMS_DATA from "./trainerTitleForms.json";
 import TRAINER_TITLES from "./trainerTitles.json";
 import { hpAtLevel } from "../domain/rules/stats";
+import { captureScore, CAPTURE_THRESHOLD, type Ball } from "../domain/rules/capture";
+import { MAJOR_STATUSES, VOLATILE_STATUSES, type StatusName } from "../domain/rules/status";
+import { currentSeason, encounterBlock, loadEncounters } from "./encounterRules";
 
 const TITLE_FORMS = TITLE_FORMS_DATA as Array<{ name: string; disabled?: boolean; numeric?: { kind?: string; value?: unknown } }>;
 
@@ -56,6 +60,12 @@ type MasterSpeciesChanges = Record<string, Record<string, { changes: SpeciesChan
 /** The restore points of the tables (migration 0011): the last 50 of each. */
 const RESTORE_POINTS_KEY = "capture-styler.restore-points";
 const RESTORE_POINTS_KEPT = 50;
+/** As `table_encounters` (0011): the encounters of the tables. */
+const ENCOUNTERS_KEY = "capture-styler.encounters";
+/** As `pokemon_id_ok` (0011): an identifier of a Pokémon of the site. */
+const POKEMON_ID = /^[A-Za-z0-9+/&?-]{1,40}$/;
+/** The Balls thrown at a wild Pokémon (0011); the Snatch Ball is for the Pokémon of a trainer. */
+const WILD_BALLS = ["Poké Ball", "Super Ball", "Hyper Ball", "Master Ball", "Rapide Ball", "Filet Ball", "Faiblo Ball", "Chrono Ball", "Soin Ball", "Safari Ball"];
 const MASKED_SPECIES_CHANGE = "Modification d'espèce proposée par un meneur (détail réservé aux meneurs).";
 
 /**
@@ -191,6 +201,30 @@ function write<T>(key: string, value: T): void {
   channel?.postMessage({ type: "changed", key });
 }
 
+/**
+ * The session of this tab (demand of 27/12/2026): one connection per tab, kept by the browser while the tab stays
+ * open, so that two tabs may be signed in with two accounts. Another tab is not told of it.
+ */
+function readSession<T>(): T | null {
+  try {
+    const value = sessionStorage.getItem(SESSION_KEY);
+    return value ? JSON.parse(value) as T : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSession<T>(value: T): void {
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify(value));
+  // The session once kept for the whole browser is given up.
+  localStorage.removeItem(SESSION_KEY);
+}
+
+function clearSession(): void {
+  sessionStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem(SESSION_KEY);
+}
+
 const channel = typeof BroadcastChannel !== "undefined"
   ? new BroadcastChannel(CHANNEL_NAME)
   : null;
@@ -211,14 +245,122 @@ interface StoredCharacter extends Omit<Character, "ownerName" | "tableIds" | "ac
   tables: Array<{ tableId: string; addedAt: string }>;
   /** As `characters.title_bonuses` (0010): the titles whose one-time bonus the character already got (Richard). */
   titleBonuses?: string[];
+  /** As `character_pokedex` (0011): its Pokédex, without « current », which its Pokémon tell. */
+  pokedex?: StoredMark[];
+  /** As `characters.pokedex_seen_reward` and `pokedex_owned_reward` (0011): the tiers of the Pokédex already rewarded. */
+  pokedexSeenReward?: number;
+  pokedexOwnedReward?: number;
+}
+
+type StoredMark = Omit<PokedexMark, "current">;
+
+/** The mark of a species in the Pokédex of a character, made if missing. */
+function markOf(character: StoredCharacter, pokemonId: string): StoredMark {
+  character.pokedex ??= [];
+  let mark = character.pokedex.find((item) => item.pokemonId === pokemonId);
+  if (!mark) {
+    mark = { pokemonId, seen: false, owned: false, shiny: false, wanted: false };
+    character.pokedex.push(mark);
+  }
+  return mark;
+}
+
+/** A Pokédex keeps no mark where nothing is marked. */
+function tidyPokedex(character: StoredCharacter): void {
+  character.pokedex = (character.pokedex ?? []).filter((mark) => mark.seen || mark.owned || mark.shiny || mark.wanted);
+}
+
+/** As the trigger `note_pokemon_in_pokedex` (0011): the species of each Pokémon of a character are owned, and shiny if it is. */
+function notePokemonInPokedex(character: StoredCharacter): void {
+  for (const pokemon of character.pokemon) {
+    const mark = markOf(character, pokemon.formId);
+    mark.owned = true;
+    if (pokemon.shiny) mark.shiny = true;
+  }
+}
+
+/** As `copy_account_wanted` (0011): the Pokémon the account marked as wanted without a character. */
+function copyAccountWanted(character: StoredCharacter): void {
+  for (const pokemonId of readLocalUserSettings(character.userId)?.wanted ?? []) {
+    if (typeof pokemonId === "string" && POKEMON_ID.test(pokemonId)) markOf(character, pokemonId).wanted = true;
+  }
+}
+
+/** As `table_custom_items` (0012): by table, the pockets its game masters chose for objects of no list. */
+const TABLE_ITEMS_KEY = "capture-styler.tableItems";
+function readTableItems(): Record<string, Record<string, string>> {
+  try {
+    const stored = JSON.parse(localStorage.getItem(TABLE_ITEMS_KEY) ?? "{}") as unknown;
+    return stored && typeof stored === "object" ? stored as Record<string, Record<string, string>> : {};
+  } catch {
+    return {};
+  }
+}
+/**
+ * A bag as the base gives it (`character_items_json`, 0012): each line with the pocket of an object named by a game
+ * master of one of the tables of the character (the first that named it).
+ */
+function withPockets(character: { items?: readonly BagItem[]; tables: ReadonlyArray<{ tableId: string }> }): BagItem[] {
+  const byTable = readTableItems();
+  return (character.items ?? []).map(({ item, quantity }) => {
+    const category = character.tables.map((table) => byTable[table.tableId]?.[item]).find((found) => found !== undefined);
+    return category ? { item, quantity, category } : { item, quantity };
+  });
 }
 
 function readCharacters(): StoredCharacter[] {
-  return read<StoredCharacter[]>(CHARACTERS_KEY, []);
+  const characters = read<StoredCharacter[]>(CHARACTERS_KEY, []);
+  for (const character of characters) {
+    if (character.pokedexOwnedReward !== undefined) continue;
+    // As the migration 0011, for a character kept before it: its species are owned, the wanted Pokémon of its account
+    // join its Pokédex, and the tiers it already reached reward nothing afterwards.
+    notePokemonInPokedex(character);
+    if (!character.npc && !character.draft) copyAccountWanted(character);
+    character.pokedexOwnedReward = Math.floor(new Set(character.pokemon.map((pokemon) => pokemon.formId)).size / 10);
+    character.pokedexSeenReward = Math.floor((character.pokedex ?? []).filter((mark) => mark.seen || mark.owned).length / 10);
+  }
+  return characters;
 }
 
 function writeCharacters(characters: StoredCharacter[]): void {
+  for (const character of characters) notePokemonInPokedex(character);
   write(CHARACTERS_KEY, characters);
+}
+
+/** As `item_name` (0011): the name of an object sent by the site, cleaned. */
+function itemName(value: unknown): string {
+  return (typeof value === "string" ? value : "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 60);
+}
+
+/** As `bag_add` (0011): objects added to a bag (`delta` > 0), or taken out of it: never more than it holds. */
+function bagAdd(character: StoredCharacter, item: string, delta: number): void {
+  const items = (character.items ?? []).map(({ item: name, quantity }) => ({ item: name, quantity }));
+  const line = items.find((one) => one.item === item);
+  const held = line?.quantity ?? 0;
+  if (held + delta < 0) throw new Error(`Il n'y a pas assez de « ${item} » dans le sac.`);
+  if (held + delta > 1_000_000_000) throw new Error("Un sac garde au plus un milliard d'exemplaires d'un objet.");
+  if (line) line.quantity = held + delta;
+  else if (delta > 0) items.push({ item, quantity: delta });
+  character.items = items.filter((one) => one.quantity > 0).sort((a, b) => a.item.localeCompare(b.item));
+}
+
+/** As an element of the column throw_requests (0012): with the moves the site sent. */
+type StoredThrowRequest = ThrowRequest & { moves: string[] };
+
+/** As `table_encounters` (0011, 0012): an encounter, with what only the game masters see. */
+interface StoredEncounter extends Omit<Encounter, "capturedByName" | "hpPercent" | "hp" | "maxHp" | "bonus" | "wantsToJoin" | "throwRequests" | "capturedPokemonId" | "typesKnown"> {
+  throwRequests?: StoredThrowRequest[];
+  hp: number | null;
+  maxHp: number | null;
+  bonus: number;
+  wantsToJoin: boolean;
+  startedBy: string | null;
+  pokemonId: string | null;
+}
+
+/** As `form_base_hp` (0011): the base HP of a species changed for the whole site, else those of the Pokédex. */
+async function formBaseHp(formId: string): Promise<number | undefined> {
+  return readSpeciesOverrides()[formId]?.baseStats?.[0] ?? await baseHpOf(formId);
 }
 
 function activeKey(tableId: string, userId: string): string {
@@ -306,7 +448,7 @@ export function localSettingsFor(pseudonyme: string): { settings: UserSettings; 
     const settings = readLocalUserSettings(same.id);
     return settings ? { settings, mark: () => undefined } : null;
   }
-  const session = read<LocalSession | null>(SESSION_KEY, null);
+  const session = readSession<LocalSession | null>();
   const other = users.find((item) => item.id === session?.id) ?? (users.length === 1 ? users[0] : undefined);
   const stored = read<unknown>(GIVEN_SETTINGS_KEY, []);
   const given = Array.isArray(stored) ? stored.filter((id): id is string => typeof id === "string") : [];
@@ -341,7 +483,7 @@ export class LocalAdapter implements GameAdapter {
       user.resetRequestedAt = null;
       write(USERS_KEY, users);
     }
-    write(SESSION_KEY, toSession(user));
+    writeSession(toSession(user));
     return toAccount(user);
   }
 
@@ -354,12 +496,12 @@ export class LocalAdapter implements GameAdapter {
     const user: LocalUser = { id: crypto.randomUUID(), pseudonyme: clean, displayName: clean, passwordHash };
     users.push(user);
     write(USERS_KEY, users);
-    write(SESSION_KEY, toSession(user));
+    writeSession(toSession(user));
     return toAccount(user);
   }
 
   async signOut(): Promise<void> {
-    localStorage.removeItem(SESSION_KEY);
+    clearSession();
   }
 
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
@@ -379,7 +521,7 @@ export class LocalAdapter implements GameAdapter {
     const user = this.sessionUser(users);
     if (!user) throw new Error("Vous devez être connecté.");
     this.setPseudonyme(users, user, pseudonyme);
-    write(SESSION_KEY, toSession(user));
+    writeSession(toSession(user));
     return toAccount(user);
   }
 
@@ -416,8 +558,20 @@ export class LocalAdapter implements GameAdapter {
     write(SUGGESTIONS_KEY, suggestions);
     // Its characters and their Pokémon go with it.
     writeCharacters(readCharacters().filter((character) => character.userId !== user.id));
+    // As `forget_profile_in_restore_points` (0011, right to erasure): they leave the copies of the restore points too,
+    // and the account the members those copies keep. The points of a table deleted with it go with it.
+    write(RESTORE_POINTS_KEY, read<StoredRestorePoint[]>(RESTORE_POINTS_KEY, [])
+      .filter((point) => tables.some((table) => table.id === point.tableId))
+      .map((point) => ({
+        ...point,
+        snapshot: {
+          ...point.snapshot,
+          characters: (Array.isArray(point.snapshot.characters) ? point.snapshot.characters : []).filter((saved) => saved.row?.userId !== user.id),
+          members: (Array.isArray(point.snapshot.members) ? point.snapshot.members : []).filter((member) => member.userId !== user.id),
+        },
+      })));
     removeLocalUserSettings(user.id);
-    localStorage.removeItem(SESSION_KEY);
+    clearSession();
   }
 
   /** Gives its pseudonym to an account, if no other account has it. */
@@ -432,7 +586,7 @@ export class LocalAdapter implements GameAdapter {
 
   /** The account of the session, read again: it may have been renamed, or asked for a password, elsewhere. */
   private sessionUser(users: LocalUser[] = read<LocalUser[]>(USERS_KEY, [])): LocalUser | null {
-    const session = read<LocalSession | null>(SESSION_KEY, null);
+    const session = readSession<LocalSession | null>();
     return (session && users.find((item) => item.id === session.id)) || null;
   }
 
@@ -619,7 +773,7 @@ export class LocalAdapter implements GameAdapter {
   }
 
   async leaveTable(tableId: string): Promise<void> {
-    const session = read<AppUser | null>(SESSION_KEY, null);
+    const session = readSession<AppUser | null>();
     if (!session) throw new Error("Vous devez être connecté.");
     if (this.ownerOf(tableId) === session.id) throw new Error("Le créateur ne quitte pas sa table : il peut la supprimer.");
     this.dropMembership(tableId, session.id, "Vous n'êtes pas dans cette table.");
@@ -632,7 +786,7 @@ export class LocalAdapter implements GameAdapter {
 
   /** As the database does (`list_masterless_tables`): for a game master of the site, of one table at least. */
   async listMasterlessTables(): Promise<MasterlessTable[]> {
-    const session = read<AppUser | null>(SESSION_KEY, null);
+    const session = readSession<AppUser | null>();
     if (!session) throw new Error("Vous devez être connecté.");
     const memberships = read<TableMembership[]>(MEMBERSHIPS_KEY, []);
     if (!memberships.some((item) => item.userId === session.id && item.role === "mj")) return [];
@@ -656,7 +810,7 @@ export class LocalAdapter implements GameAdapter {
    * of a table left without one, whether they were one of its players or not.
    */
   async takeOverTable(tableId: string): Promise<Table> {
-    const session = read<AppUser | null>(SESSION_KEY, null);
+    const session = readSession<AppUser | null>();
     if (!session) throw new Error("Vous devez être connecté.");
     const memberships = read<TableMembership[]>(MEMBERSHIPS_KEY, []);
     if (!memberships.some((item) => item.userId === session.id && item.role === "mj")) {
@@ -682,10 +836,11 @@ export class LocalAdapter implements GameAdapter {
   }
 
   async deleteTable(tableId: string): Promise<void> {
-    const session = read<AppUser | null>(SESSION_KEY, null);
+    const session = readSession<AppUser | null>();
     if (!session || this.ownerOf(tableId) !== session.id) throw new Error("Seul le créateur de la table peut la supprimer.");
     write(TABLES_KEY, read<Table[]>(TABLES_KEY, []).filter((item) => item.id !== tableId));
     write(MEMBERSHIPS_KEY, read<TableMembership[]>(MEMBERSHIPS_KEY, []).filter((item) => item.tableId !== tableId));
+    write(ENCOUNTERS_KEY, read<StoredEncounter[]>(ENCOUNTERS_KEY, []).filter((item) => item.tableId !== tableId));
   }
 
   async regenerateInviteCode(tableId: string): Promise<string> {
@@ -717,7 +872,7 @@ export class LocalAdapter implements GameAdapter {
 
   /** As the functions of the database do: only a game master of the table goes further. */
   private requireMaster(tableId: string, message: string): void {
-    const session = read<AppUser | null>(SESSION_KEY, null);
+    const session = readSession<AppUser | null>();
     const isMaster = Boolean(session) && read<TableMembership[]>(MEMBERSHIPS_KEY, [])
       .some((item) => item.tableId === tableId && item.userId === session?.id && item.role === "mj");
     if (!isMaster) throw new Error(message);
@@ -760,7 +915,8 @@ export class LocalAdapter implements GameAdapter {
   }
 
   private toCharacter(stored: StoredCharacter, characters = readCharacters()): Character {
-    const { tables, ...character } = stored;
+    // As character_json: never the Pokédex, which only its player reads (load_pokedex).
+    const { tables, pokedex: _pokedex, pokedexSeenReward: _seen, pokedexOwnedReward: _owned, ...character } = stored;
     const owner = read<LocalUser[]>(USERS_KEY, []).find((user) => user.id === stored.userId);
     const tableIds = [...tables].sort((a, b) => a.addedAt.localeCompare(b.addedAt) || a.tableId.localeCompare(b.tableId)).map((item) => item.tableId);
     return {
@@ -770,7 +926,8 @@ export class LocalAdapter implements GameAdapter {
       ownerName: owner?.displayName ?? "Joueur inconnu",
       tableIds,
       activeIn: tableIds.filter((tableId) => this.activeCharacterOf(tableId, stored.userId, characters) === stored.id).sort(),
-      pokemon: [...stored.pokemon].sort((a, b) => (a.slot ?? 7) - (b.slot ?? 7) || byCreation(a, b)),
+      pokemon: [...stored.pokemon].sort((a, b) => (a.slot ?? 7) - (b.slot ?? 7) || byCreation(a, b)).map((pokemon) => ({ ...pokemon, sealed: pokemon.sealed === true })),
+      items: withPockets(stored),
     };
   }
 
@@ -787,6 +944,8 @@ export class LocalAdapter implements GameAdapter {
     return {
       id: stored.id, userId: stored.userId, ownerName: owner?.displayName ?? "Joueur inconnu", npc: stored.npc, draft: stored.draft,
       title: stored.title, name: stored.sheet.name, gender: stored.sheet.gender, illustration: stored.sheet.illustration,
+      // As character_summary_json (0011): the whole table sees the bag and the Capstick.
+      capstick: stored.capstick === true, items: withPockets(stored),
     };
   }
 
@@ -848,7 +1007,7 @@ export class LocalAdapter implements GameAdapter {
     const now = new Date().toISOString();
     const character: StoredCharacter = {
       id: crypto.randomUUID(), userId: user.id, npc, draft: true, sheet: cleanSheet({ tableId }, true), ptdr: 2000, expertise: "debutant",
-      nuzlocke: false, title: null, createdAt: now, updatedAt: now, pokemon: [], tables: [],
+      nuzlocke: false, title: null, createdAt: now, updatedAt: now, pokemon: [], tables: [], pokedexSeenReward: 0, pokedexOwnedReward: 0,
     };
     writeCharacters([...characters, character]);
     return this.toCharacter(character);
@@ -879,6 +1038,8 @@ export class LocalAdapter implements GameAdapter {
       character.nuzlocke = character.sheet.nuzlocke === true;
       character.sheet = cleanSheet(character.sheet, false);
       character.draft = false;
+      // As the database (0011): the wanted Pokémon of the account join the Pokédex of the new character.
+      if (!character.npc) copyAccountWanted(character);
     });
   }
 
@@ -1214,6 +1375,542 @@ export class LocalAdapter implements GameAdapter {
     return pokemon;
   }
 
+  // ---------------------------------------------------------------------------------------------------------
+  // The Pokédex of each character, its bag, the encounters and the simple capture: as the sections 8 to 10 of
+  // supabase/migrations/0011_export_propositions_restauration.sql, with their messages.
+
+  /**
+   * As `pokedex_rewards`: 50 PtdR every 10 species seen (owned counts as seen), 100 every 10 species owned now; a tier
+   * already rewarded never pays again. Not for an NPC. The caller saves the characters.
+   */
+  private pokedexRewards(authorId: string, character: StoredCharacter, from: string | null): void {
+    if (character.npc || character.draft) return;
+    notePokemonInPokedex(character);
+    const tiers = [
+      { kind: "seen", reached: Math.floor((character.pokedex ?? []).filter((mark) => mark.seen || mark.owned).length / 10), ptdr: 50, key: "pokedexSeenReward" },
+      { kind: "owned", reached: Math.floor(new Set(character.pokemon.map((pokemon) => pokemon.formId)).size / 10), ptdr: 100, key: "pokedexOwnedReward" },
+    ] as const;
+    for (const tier of tiers) {
+      const before = character[tier.key] ?? 0;
+      if (tier.reached <= before) continue;
+      character.ptdr += tier.ptdr * (tier.reached - before);
+      character[tier.key] = tier.reached;
+      character.updatedAt = new Date().toISOString();
+      this.logCharacterEvent(authorId, character, from, "pokedex", { kind: tier.kind, count: tier.reached * 10, ptdr: tier.ptdr * (tier.reached - before) });
+    }
+  }
+
+  /**
+   * As `mark_pokedex_seen`: a wild Pokémon is seen by the active character of each member of the table, from the tier
+   * Confirmé; the tiers reached pay their PtdR. The caller saves the characters.
+   */
+  private markPokedexSeen(authorId: string, tableId: string, pokemonId: string, characters: StoredCharacter[]): void {
+    const active = read<TableMembership[]>(MEMBERSHIPS_KEY, []).filter((item) => item.tableId === tableId)
+      .map((member) => this.activeCharacterOf(tableId, member.userId, characters))
+      .filter((id): id is string => id !== null)
+      .sort();
+    for (const id of active) {
+      const character = characters.find((item) => item.id === id);
+      if (!character || character.npc || character.draft || character.expertise === "debutant") continue;
+      markOf(character, pokemonId).seen = true;
+      this.pokedexRewards(authorId, character, tableId);
+    }
+  }
+
+  async loadPokedex(): Promise<Record<string, PokedexMark[]>> {
+    const user = this.actingUser();
+    const result: Record<string, PokedexMark[]> = {};
+    for (const character of readCharacters()) {
+      if (character.userId !== user.id || character.npc || character.draft) continue;
+      notePokemonInPokedex(character);
+      const current = new Set(character.pokemon.map((pokemon) => pokemon.formId));
+      result[character.id] = (character.pokedex ?? [])
+        .filter((mark) => mark.seen || mark.owned || mark.shiny || mark.wanted)
+        .map((mark) => ({ pokemonId: mark.pokemonId, seen: mark.seen, owned: mark.owned, current: current.has(mark.pokemonId), shiny: mark.shiny, wanted: mark.wanted }))
+        .sort((a, b) => (a.pokemonId < b.pokemonId ? -1 : a.pokemonId > b.pokemonId ? 1 : 0));
+    }
+    return result;
+  }
+
+  async setPokedexWanted(characterId: string | null, pokemonId: string, wanted: boolean): Promise<void> {
+    const user = this.actingUser();
+    if (typeof pokemonId !== "string" || !POKEMON_ID.test(pokemonId)) throw new Error("Pokémon inconnu.");
+    const characters = readCharacters();
+    const mine = characters.filter((item) => item.userId === user.id && !item.npc && !item.draft);
+    if (characterId !== null && !mine.some((item) => item.id === characterId)) throw new Error("Personnage introuvable.");
+    for (const character of mine) {
+      if (characterId !== null && character.id !== characterId) continue;
+      if (wanted) markOf(character, pokemonId).wanted = true;
+      else {
+        const mark = character.pokedex?.find((item) => item.pokemonId === pokemonId);
+        if (mark) mark.wanted = false;
+        tidyPokedex(character);
+      }
+    }
+    writeCharacters(characters);
+  }
+
+  async addItem(tableId: string, characterId: string, item: string, quantity: number): Promise<BagItem[]> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    if (!this.mastersCharacter(user.id, tableId, characterId, characters)) throw new Error("Seul un meneur d'une table où joue ce personnage remplit son sac.");
+    const name = itemName(item);
+    if (!name) throw new Error("Objet inconnu.");
+    if (name.toLowerCase() === "capstick") throw new Error("Le Capstick se donne par la case de la fiche du personnage.");
+    if (!Number.isInteger(quantity) || quantity === 0 || Math.abs(quantity) > 1_000_000_000) throw new Error("La quantité est un nombre entier différent de 0.");
+    const character = characters.find((one) => one.id === characterId) as StoredCharacter;
+    bagAdd(character, name, quantity);
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    this.logCharacterEvent(user.id, character, tableId, "item", { action: quantity > 0 ? "add" : "remove", item: name, quantity: Math.abs(quantity) });
+    return withPockets(character);
+  }
+
+  async setItemPocket(tableId: string, item: string, category: string): Promise<void> {
+    const user = this.actingUser();
+    if (!read<TableMembership[]>(MEMBERSHIPS_KEY, []).some((line) => line.userId === user.id && line.tableId === tableId && line.role === "mj")) {
+      throw new Error("Seul un meneur de la table range un objet dans une poche.");
+    }
+    const name = itemName(item);
+    const pocket = category.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 40);
+    if (!name || !pocket) throw new Error("Il faut un objet et une poche.");
+    const byTable = readTableItems();
+    localStorage.setItem(TABLE_ITEMS_KEY, JSON.stringify({ ...byTable, [tableId]: { ...byTable[tableId], [name]: pocket } }));
+  }
+
+  async listTableItems(tableId: string): Promise<TableItem[]> {
+    const user = this.actingUser();
+    if (this.roleIn(user.id, tableId) === null) throw new Error("Vous n'êtes pas dans cette table.");
+    return Object.entries(readTableItems()[tableId] ?? {})
+      .map(([item, category]) => ({ item, category }))
+      .sort((a, b) => a.category.localeCompare(b.category) || a.item.localeCompare(b.item));
+  }
+
+  async giveItem(tableId: string, characterId: string, item: string, quantity: number, toCharacterId: string): Promise<BagItem[]> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const name = itemName(item);
+    const character = characters.find((one) => one.id === characterId && one.userId === user.id && !one.draft);
+    if (!character) throw new Error("Seul son joueur donne les objets d'un personnage.");
+    if (!this.tablesOf(character).includes(tableId)) throw new Error("Ce personnage ne joue pas à cette table.");
+    const to = characters.find((one) => one.id === toCharacterId);
+    if (!to || to.id === character.id || !this.tablesOf(to).includes(tableId)) throw new Error("Un objet se donne à un autre personnage de la table.");
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 1_000_000_000) throw new Error("La quantité est un nombre entier positif.");
+    if (((character.items ?? []).find((line) => line.item === name)?.quantity ?? 0) < quantity) throw new Error(`Il n'y a pas assez de « ${name} » dans le sac.`);
+    // An exchange between players: a restore point before it.
+    this.addRestorePoint(tableId, "gift", { characterName: character.sheet.name, toName: to.sheet.name, item: name, quantity }, characters);
+    bagAdd(character, name, -quantity);
+    bagAdd(to, name, quantity);
+    const now = new Date().toISOString();
+    character.updatedAt = now;
+    to.updatedAt = now;
+    writeCharacters(characters);
+    this.logCharacterEvent(user.id, character, tableId, "item", { action: "give", item: name, quantity, toName: to.sheet.name });
+    return withPockets(character);
+  }
+
+  /** The character of a Pokémon and the Pokémon, for its trainer or a game master of a table where it plays. */
+  private pokemonFor(user: LocalUser, tableId: string | null, pokemonId: string, refusal: string, characters: StoredCharacter[]) {
+    const character = characters.find((one) => !one.draft && one.pokemon.some((pokemon) => pokemon.id === pokemonId));
+    const pokemon = character?.pokemon.find((one) => one.id === pokemonId);
+    if (!character || !pokemon) throw new Error("Pokémon introuvable.");
+    if (character.userId !== user.id && !(tableId !== null && this.mastersCharacter(user.id, tableId, character.id, characters))) throw new Error(refusal);
+    return { character, pokemon };
+  }
+
+  async holdItem(tableId: string | null, pokemonId: string, item: string | null, label: string): Promise<OwnedPokemon> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const { character, pokemon } = this.pokemonFor(user, tableId, pokemonId,
+      "Seul son dresseur, ou un meneur d'une table où il joue, fait tenir un objet à un Pokémon.", characters);
+    if (pokemon.sealed) throw new Error("Ce Pokémon est dans une Ball fermée.");
+    const name = itemName(item) || null;
+    const held = itemName(pokemon.heldItem) || null;
+    if (name === null && held === null) return { ...pokemon, sealed: false };
+    // The object held before goes back to the bag.
+    if (name !== null) bagAdd(character, name, -1);
+    if (held !== null) bagAdd(character, held, 1);
+    pokemon.heldItem = name;
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    this.logCharacterEvent(user.id, character, tableId, "item", { action: name === null ? "take" : "hold", item: name ?? held, pokemon: eventLabel(label) });
+    return { ...pokemon, sealed: false };
+  }
+
+  async releasePokemon(tableId: string | null, pokemonId: string, label: string): Promise<Character> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const character = characters.find((one) => one.userId === user.id && !one.draft && one.pokemon.some((pokemon) => pokemon.id === pokemonId));
+    const pokemon = character?.pokemon.find((one) => one.id === pokemonId);
+    if (!character || !pokemon) throw new Error("Seul son dresseur relâche un Pokémon.");
+    const name = eventLabel(label);
+    for (const playedAt of this.tablesOf(character)) {
+      this.addRestorePoint(playedAt, "release", { characterName: character.sheet.name, pokemon: name }, characters);
+    }
+    const held = itemName(pokemon.heldItem) || null;
+    if (held !== null) bagAdd(character, held, 1);
+    // Its species stays « owned before » in the Pokédex.
+    character.pokemon = character.pokemon.filter((one) => one.id !== pokemonId);
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    this.logCharacterEvent(user.id, character, tableId, "release", { pokemon: name });
+    return this.toCharacter(character, characters);
+  }
+
+  async digitizePokemon(tableId: string | null, pokemonId: string): Promise<OwnedPokemon> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const { character, pokemon } = this.pokemonFor(user, tableId, pokemonId,
+      "Seul son dresseur, ou un meneur d'une table où il joue, numérise un Pokémon.", characters);
+    if (!character.capstick) throw new Error("Il faut le Capstick pour numériser un Pokémon vers le PC.");
+    if (pokemon.sealed) {
+      // As every deposit in the PC: a restore point before, in each table of the character.
+      for (const playedAt of this.tablesOf(character)) {
+        this.addRestorePoint(playedAt, "deposit", { characterName: character.sheet.name, formId: pokemon.formId, nickname: pokemon.nickname }, characters);
+      }
+      pokemon.sealed = false;
+      character.updatedAt = new Date().toISOString();
+      writeCharacters(characters);
+    }
+    return { ...pokemon, sealed: false };
+  }
+
+  /**
+   * As `encounter_json` (0012): the HP as a share for everyone; in numbers, with the bonus and « wants to join », for
+   * game masters. The types for game masters, else for a player whose active character saw or owns the species.
+   */
+  private encounterJson(encounter: StoredEncounter, master: boolean, characters = readCharacters()): Encounter {
+    const { hp, maxHp, bonus, wantsToJoin, startedBy: _startedBy, pokemonId, throwRequests = [], turnThrows = [], ...seen } = encounter;
+    const viewer = this.sessionUser();
+    const activeId = viewer ? this.activeCharacterOf(encounter.tableId, viewer.id, characters) : null;
+    const mark = characters.find((item) => item.id === activeId)?.pokedex?.find((one) => one.pokemonId === encounter.formId);
+    const typesKnown = master || mark?.seen === true || mark?.owned === true;
+    return {
+      ...seen,
+      types: typesKnown ? [...seen.types] : [],
+      typesKnown,
+      throwRequests: throwRequests.map(({ moves: _moves, ...request }) => ({ ...request })),
+      turnThrows: turnThrows.map((thrown) => ({ ...thrown })),
+      capturedPokemonId: encounter.state === "captured" ? pokemonId : null,
+      lastThrow: seen.lastThrow ? { ...seen.lastThrow } : null,
+      capturedByName: characters.find((character) => character.id === encounter.capturedBy)?.sheet.name ?? null,
+      hpPercent: maxHp === null ? 100 : Math.round((100 * Math.min(hp ?? maxHp, maxHp)) / maxHp),
+      ...(master ? { hp, maxHp, bonus, wantsToJoin } : {}),
+    };
+  }
+
+  async startEncounter(tableId: string, zone: string, place: EncounterPlace, period: "jour" | "nuit" | null): Promise<Encounter> {
+    return this.drawEncounter(tableId, zone, place, period, () => undefined);
+  }
+
+  /** As `start_encounter`: `beforeWrite` runs once everything was checked, before anything is saved. */
+  private async drawEncounter(tableId: string, zone: string, place: EncounterPlace, period: "jour" | "nuit" | null, beforeWrite: () => void): Promise<Encounter> {
+    const user = this.actingUser();
+    if (this.roleIn(user.id, tableId) !== "mj") throw new Error("Seul un meneur de la table lance une rencontre.");
+    if (!["herbes", "visible", "eau"].includes(place)) throw new Error("Lieu de rencontre inconnu.");
+    const data = await loadEncounters();
+    const zoneData = Object.prototype.hasOwnProperty.call(data, zone) ? data[zone] : undefined;
+    // The block of the zone: the moment and the season count only when it depends on them.
+    const block = zoneData ? encounterBlock(zoneData, place, period === "jour" || period === "nuit" ? period : null, currentSeason()) : null;
+    if (!block || block.slots.length === 0) throw new Error("Aucun Pokémon ne se rencontre ici à ce moment.");
+    // The die of the block, without the bonus range of the Capstick (none yet at Bourg Saint Fines-Herbes).
+    const sides = Math.max(...block.slots.map((slot) => slot.max));
+    const roll = Math.min(sides, Math.floor(Math.random() * sides) + 1);
+    const slot = block.slots.find((item) => roll >= item.min && roll <= item.max);
+    if (!slot) throw new Error("Aucun Pokémon ne se rencontre ici à ce moment.");
+    const base = await formBaseHp(slot.pokemonId);
+    beforeWrite();
+    const now = new Date().toISOString();
+    const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
+    // One encounter at a time in a table: the one before ends.
+    for (const item of encounters) {
+      if (item.tableId === tableId && item.state === "active") Object.assign(item, { state: "ended", endedAt: now });
+    }
+    const encounter: StoredEncounter = {
+      id: crypto.randomUUID(), tableId, zone, place, period: block.period ?? "", season: block.season ?? "",
+      formId: slot.pokemonId, level: slot.level,
+      sex: slot.femaleRatio === null ? null : Math.random() < slot.femaleRatio ? "f" : "m",
+      shiny: rollD1000() === SHINY_ROLL, types: [...slot.types], restricted: slot.restricted,
+      maxHp: base !== undefined ? Math.max(1, hpAtLevel(base, slot.level)) : null, hp: null, status: null,
+      turns: 0, attacked: false, bonus: 0, wantsToJoin: false, awaiting: false, rerollRequest: null, throws: 0, lastThrow: null,
+      throwRequests: [], turnThrows: [], state: "active", startedBy: user.id, capturedBy: null, pokemonId: null, createdAt: now, endedAt: null,
+    };
+    // The browser keeps the last 20 encounters of each table.
+    const ofTable = encounters.filter((item) => item.tableId === tableId).slice(-19);
+    write(ENCOUNTERS_KEY, [...encounters.filter((item) => item.tableId !== tableId), ...ofTable, encounter]);
+    this.addEvents([{
+      tableId, authorId: user.id, characterId: null, type: "encounter", secret: false,
+      payload: { action: "start", formId: encounter.formId, level: encounter.level, shiny: encounter.shiny, place: encounter.place },
+    }]);
+    const characters = readCharacters();
+    this.markPokedexSeen(user.id, tableId, encounter.formId, characters);
+    writeCharacters(characters);
+    return this.encounterJson(encounter, true, characters);
+  }
+
+  async getTableEncounter(tableId: string): Promise<Encounter | null> {
+    const user = this.actingUser();
+    const role = this.roleIn(user.id, tableId);
+    if (role === null) throw new Error("Vous n'êtes pas dans cette table.");
+    // The encounter going on, else the last one that ended less than 5 minutes ago: everyone sees how it ended.
+    const since = Date.now() - 5 * 60 * 1000;
+    const found = read<StoredEncounter[]>(ENCOUNTERS_KEY, [])
+      .filter((item) => item.tableId === tableId && (item.state === "active" || (item.endedAt !== null && Date.parse(item.endedAt) > since)))
+      .sort((a, b) => Number(b.state === "active") - Number(a.state === "active") || b.createdAt.localeCompare(a.createdAt))[0];
+    return found ? this.encounterJson(found, role === "mj") : null;
+  }
+
+  async updateEncounter(encounterId: string, changes: EncounterChanges): Promise<Encounter> {
+    const user = this.actingUser();
+    const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
+    const encounter = encounters.find((item) => item.id === encounterId);
+    if (!encounter || this.roleIn(user.id, encounter.tableId) !== "mj") throw new Error("Seul un meneur de la table change la rencontre.");
+    if (encounter.state !== "active") throw new Error("Cette rencontre est terminée.");
+    const sent = (changes && typeof changes === "object" ? changes : {}) as Record<string, unknown>;
+    // As the database, which reads what the site sends: a field left undefined is not sent.
+    const has = (key: keyof EncounterChanges) => Object.prototype.hasOwnProperty.call(sent, key) && sent[key] !== undefined;
+    const whole = (value: unknown, min: number, max: number) => typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
+    if (has("level") && !whole(sent.level, 1, 1000)) throw new Error("Le niveau doit être un nombre entier de 1 à 1000.");
+    if (has("hp") && sent.hp !== null && !whole(sent.hp, 0, 100_000)) throw new Error("Les PV doivent être un nombre entier positif.");
+    if (has("turns") && !whole(sent.turns, 0, 1000)) throw new Error("Les tours écoulés sont un nombre entier de 0 à 1000.");
+    if (has("bonus") && !whole(sent.bonus, -100, 100)) throw new Error("Le bonus de capture est un nombre entier de -100 à 100.");
+    let status = encounter.status;
+    if (has("status")) {
+      status = cleanText(typeof sent.status === "string" ? sent.status : "", 30) || null;
+      if (status !== null && ![...MAJOR_STATUSES, ...VOLATILE_STATUSES].includes(status as StatusName)) throw new Error("Statut inconnu.");
+    }
+    const level = has("level") ? sent.level as number : encounter.level;
+    const base = await formBaseHp(encounter.formId);
+    // The most HP follow the level; the HP stay within them.
+    const maxHp = base !== undefined ? Math.max(1, hpAtLevel(base, level)) : encounter.maxHp;
+    let hp = encounter.hp;
+    if (has("hp")) hp = sent.hp === null ? null : maxHp === null ? sent.hp as number : Math.min(sent.hp as number, maxHp);
+    else if (hp !== null && maxHp !== null) hp = Math.min(hp, maxHp);
+    Object.assign(encounter, {
+      level, maxHp, hp, status,
+      turns: has("turns") ? sent.turns as number : encounter.turns,
+      attacked: has("attacked") ? sent.attacked === true : encounter.attacked,
+      bonus: has("bonus") ? sent.bonus as number : encounter.bonus,
+      wantsToJoin: has("wantsToJoin") ? sent.wantsToJoin === true : encounter.wantsToJoin,
+    });
+    write(ENCOUNTERS_KEY, encounters);
+    return this.encounterJson(encounter, true);
+  }
+
+  async encounterAction(encounterId: string, action: EncounterAction): Promise<Encounter> {
+    const user = this.actingUser();
+    const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
+    const encounter = encounters.find((item) => item.id === encounterId);
+    if (!encounter || this.roleIn(user.id, encounter.tableId) === null) throw new Error("Rencontre introuvable.");
+    if (encounter.state !== "active") throw new Error("Cette rencontre est terminée.");
+    const master = this.roleIn(user.id, encounter.tableId) === "mj";
+    const characters = readCharacters();
+    const note = (payload: Record<string, unknown>) => this.addEvents([{ tableId: encounter.tableId, authorId: user.id, characterId: null, type: "encounter", secret: false, payload }]);
+    if (action === "scan") {
+      // A player scans the wild Pokémon: « seen » for their character, even a beginner; then they see its types.
+      const scanner = characters.find((item) => item.id === this.activeCharacterOf(encounter.tableId, user.id, characters));
+      if (!scanner || scanner.draft) throw new Error("Seul un joueur qui a un personnage à la table scanne le Pokémon.");
+      const mark = markOf(scanner, encounter.formId);
+      if (!mark.seen) {
+        this.addEvents([{
+          tableId: encounter.tableId, authorId: user.id, characterId: scanner.id, type: "encounter", secret: false,
+          payload: { action: "scan", characterName: scanner.sheet.name ?? "", formId: encounter.formId },
+        }]);
+      }
+      mark.seen = true;
+      this.pokedexRewards(user.id, scanner, encounter.tableId);
+      writeCharacters(characters);
+      return this.encounterJson(encounter, master, characters);
+    }
+    if (action === "request_reroll") {
+      const activeId = this.activeCharacterOf(encounter.tableId, user.id, characters);
+      const name = characters.find((item) => item.id === activeId)?.sheet.name;
+      if (activeId === null || name === undefined) throw new Error("Seul un joueur qui a un personnage à la table demande une relance.");
+      encounter.rerollRequest = name;
+      write(ENCOUNTERS_KEY, encounters);
+      note({ action: "reroll_request", characterName: name, formId: encounter.formId });
+      return this.encounterJson(encounter, master, characters);
+    }
+    if (!master) throw new Error("Seul un meneur de la table décide de la suite de la rencontre.");
+    switch (action) {
+      case "stay":
+      case "attack":
+        // The next turn; attacked, the Rapide Ball loses its bonus.
+        encounter.turns = Math.min(encounter.turns + 1, 1000);
+        encounter.attacked = encounter.attacked || action === "attack";
+        encounter.awaiting = false;
+        break;
+      case "flee":
+      case "end":
+        // The Balls ready stay in the bags.
+        Object.assign(encounter, { state: action === "flee" ? "fled" : "ended", endedAt: new Date().toISOString(), awaiting: false, throwRequests: [] });
+        note({ action, formId: encounter.formId });
+        break;
+      case "refuse_reroll":
+        note({ action: "reroll_refused", characterName: encounter.rerollRequest ?? "", formId: encounter.formId });
+        encounter.rerollRequest = null;
+        break;
+      case "reroll":
+        // Another encounter at the same place, at the same moment.
+        return this.drawEncounter(encounter.tableId, encounter.zone, encounter.place, encounter.period === "jour" || encounter.period === "nuit" ? encounter.period : null,
+          () => { note({ action: "reroll", formId: encounter.formId }); });
+      default:
+        throw new Error("Action inconnue.");
+    }
+    write(ENCOUNTERS_KEY, encounters);
+    return this.encounterJson(encounter, true, characters);
+  }
+
+  /** As `throw_ball` (0012): a Ball of the bag made ready; it leaves the bag only when the game master throws it. */
+  async throwBall(encounterId: string, characterId: string, ball: string, moves: string[]): Promise<ThrowResult> {
+    const user = this.actingUser();
+    const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
+    const encounter = encounters.find((item) => item.id === encounterId);
+    if (!encounter) throw new Error("Rencontre introuvable.");
+    const characters = readCharacters();
+    const character = characters.find((item) => item.id === characterId && !item.draft);
+    if (!character || !this.tablesOf(character).includes(encounter.tableId)) throw new Error("Ce personnage ne joue pas à cette table.");
+    const master = this.roleIn(user.id, encounter.tableId) === "mj";
+    if (character.userId !== user.id && !master) throw new Error("Seul son joueur, ou un meneur de la table, lance les Balls d'un personnage.");
+    if (encounter.state === "captured") throw new Error("Ce Pokémon a déjà été capturé.");
+    if (encounter.state !== "active") throw new Error("Cette rencontre est terminée.");
+    const name = character.sheet.name ?? "";
+    const ballName = itemName(ball);
+    if (!WILD_BALLS.includes(ballName)) throw new Error("Cette Ball ne sert pas contre un Pokémon sauvage.");
+    if ((encounter.hp ?? 1) <= 0) throw new Error("Un Pokémon K.O. ne peut pas être capturé.");
+    if (encounter.restricted) throw new Error("Ce Pokémon ne peut pas être capturé avant l'amélioration finale du Capstick.");
+    if (!(character.items ?? []).some((line) => line.item === ballName)) throw new Error(`Il n'y a plus de « ${ballName} » dans le sac.`);
+    // One Ball per character: the last one chosen, at the end of the line.
+    encounter.throwRequests = [
+      ...(encounter.throwRequests ?? []).filter((request) => request.characterId !== character.id),
+      { characterId: character.id, characterName: name, ball: ballName, moves: cleanMoves(moves, 4), at: new Date().toISOString() },
+    ];
+    write(ENCOUNTERS_KEY, encounters);
+    this.addEvents([{
+      tableId: encounter.tableId, authorId: user.id, characterId: character.id, type: "encounter", secret: false,
+      payload: { action: "throw_request", characterName: name, ball: ballName, formId: encounter.formId },
+    }]);
+    return {
+      outcome: "requested",
+      message: "Votre Ball est prête : le meneur choisit l'ordre des lancers. Elle ne quitte le sac que si elle est lancée.",
+      encounter: this.encounterJson(encounter, master, characters),
+    };
+  }
+
+  /** As `cancel_throw` (0012). */
+  async cancelThrow(encounterId: string, characterId: string): Promise<Encounter> {
+    const user = this.actingUser();
+    const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
+    const encounter = encounters.find((item) => item.id === encounterId);
+    if (!encounter || this.roleIn(user.id, encounter.tableId) === null) throw new Error("Rencontre introuvable.");
+    const master = this.roleIn(user.id, encounter.tableId) === "mj";
+    const characters = readCharacters();
+    if (!master && !characters.some((item) => item.id === characterId && item.userId === user.id)) {
+      throw new Error("Seul son joueur, ou un meneur de la table, retire la Ball d'un personnage.");
+    }
+    encounter.throwRequests = (encounter.throwRequests ?? []).filter((request) => request.characterId !== characterId);
+    write(ENCOUNTERS_KEY, encounters);
+    return this.encounterJson(encounter, master, characters);
+  }
+
+  /** As `resolve_throws` (0012): the Balls ready, thrown in the order the game master chose, until the Pokémon is caught. */
+  async resolveThrows(encounterId: string, order: string[]): Promise<ThrowsResolved> {
+    const user = this.actingUser();
+    const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
+    const encounter = encounters.find((item) => item.id === encounterId);
+    if (!encounter || this.roleIn(user.id, encounter.tableId) === null) throw new Error("Rencontre introuvable.");
+    if (this.roleIn(user.id, encounter.tableId) !== "mj") throw new Error("Seul un meneur de la table lance les Balls prêtes.");
+    if (encounter.state !== "active") throw new Error("Cette rencontre est terminée.");
+    if (encounter.awaiting) throw new Error("Dites d'abord ce que fait le Pokémon après la Ball ratée.");
+    const requests = encounter.throwRequests ?? [];
+    if (requests.length === 0) throw new Error("Aucune Ball n'est prête.");
+    const wanted = Array.isArray(order) ? order : [];
+    const rank = (id: string, at: number) => (wanted.includes(id) ? wanted.indexOf(id) : 1000 + at);
+    const ordered = requests.map((request, at) => ({ request, at })).sort((a, b) => rank(a.request.characterId, a.at) - rank(b.request.characterId, b.at));
+    const characters = readCharacters();
+    const done: BallThrow[] = [];
+    const left: string[] = [];
+    let caught: OwnedPokemon | null = null;
+    for (const { request } of ordered) {
+      if (caught) {
+        left.push(request.characterName);
+        continue;
+      }
+      const thrown = this.throwOneBall(user.id, encounter, characters, request);
+      if (!thrown) {
+        left.push(request.characterName);
+        continue;
+      }
+      done.push(thrown.ball);
+      caught = thrown.pokemon;
+    }
+    encounter.throwRequests = [];
+    encounter.turnThrows = done;
+    write(ENCOUNTERS_KEY, encounters);
+    writeCharacters(characters);
+    if (left.length > 0) {
+      this.addEvents([{
+        tableId: encounter.tableId, authorId: user.id, characterId: null, type: "encounter", secret: false,
+        payload: { action: "throws_left", names: left, captured: caught !== null, formId: encounter.formId },
+      }]);
+    }
+    return { throws: done, pokemon: caught ? { ...caught } : null, encounter: this.encounterJson(encounter, true, characters) };
+  }
+
+  /** As `throw_one_ball` (0012): one Ball thrown; null when it cannot be (no Ball left, character gone…). */
+  private throwOneBall(userId: string, encounter: StoredEncounter, characters: StoredCharacter[], request: StoredThrowRequest): { ball: BallThrow; pokemon: OwnedPokemon | null } | null {
+    const character = characters.find((item) => item.id === request.characterId && !item.draft);
+    const ballName = request.ball;
+    if (!character || encounter.state !== "active" || (encounter.hp ?? 1) <= 0 || encounter.restricted
+      || !this.tablesOf(character).includes(encounter.tableId) || !(character.items ?? []).some((line) => line.item === ballName)) {
+      return null;
+    }
+    const name = character.sheet.name ?? "";
+    // The Ball leaves the bag, even if it fails.
+    bagAdd(character, ballName, -1);
+    const maxHp = encounter.maxHp ?? 0;
+    const score = captureScore({
+      roll: Math.min(100, Math.floor(Math.random() * 100) + 1), ball: ballName as Ball, hp: Math.min(encounter.hp ?? maxHp, maxHp), maxHp,
+      level: encounter.level, statuses: encounter.status ? [encounter.status as StatusName] : [], capstickLevel: 0, bonus: encounter.bonus,
+      types: encounter.types, attacked: encounter.attacked, turns: encounter.turns,
+    });
+    const captured = encounter.wantsToJoin || ballName === "Master Ball" || score >= CAPTURE_THRESHOLD;
+    const shakes = captured || score >= 80 ? 3 : score >= 65 ? 2 : 1;
+    const at = new Date().toISOString();
+    let destination: BallThrow["destination"] = null;
+    let caught: OwnedPokemon | null = null;
+    if (captured) {
+      // The team if a place is left, else the PC with the Capstick, else a closed Ball.
+      const slot = [1, 2, 3, 4, 5, 6].find((place) => !character.pokemon.some((pokemon) => pokemon.slot === place)) ?? null;
+      destination = slot !== null ? "team" : character.capstick ? "pc" : "closed-ball";
+      caught = {
+        id: crypto.randomUUID(), formId: encounter.formId, nickname: "", sex: encounter.sex, level: encounter.level,
+        // It keeps its HP and its lasting status; the Soin Ball heals it.
+        hp: ballName === "Soin Ball" || encounter.hp === null || (encounter.maxHp !== null && encounter.hp >= encounter.maxHp) ? null : encounter.hp,
+        status: ballName !== "Soin Ball" && (MAJOR_STATUSES as readonly string[]).includes(encounter.status ?? "") ? encounter.status : null,
+        shiny: encounter.shiny, moves: cleanMoves(request.moves, 4), heldItem: null, slot, starter: false, region: "",
+        sealed: destination === "closed-ball", createdAt: at,
+      };
+      character.pokemon.push(caught);
+    }
+    const thrown: BallThrow = {
+      n: encounter.throws + 1, ball: ballName, outcome: captured ? "captured" : "failed", shakes,
+      characterId: character.id, characterName: name, destination, at,
+    };
+    Object.assign(encounter, {
+      throws: encounter.throws + 1, lastThrow: thrown, awaiting: !captured, rerollRequest: null,
+      ...(caught ? { state: "captured", capturedBy: character.id, pokemonId: caught.id, endedAt: at } : {}),
+    });
+    character.updatedAt = at;
+    this.logCharacterEvent(userId, character, encounter.tableId, "capture", {
+      ball: ballName, outcome: thrown.outcome, shakes, destination, formId: encounter.formId, level: encounter.level, shiny: encounter.shiny,
+    });
+    if (captured) this.pokedexRewards(userId, character, encounter.tableId);
+    // A restore point follows each throw.
+    this.addRestorePoint(encounter.tableId, "capture", { characterName: name, formId: encounter.formId, outcome: thrown.outcome }, characters);
+    return { ball: thrown, pokemon: caught };
+  }
+
   async setTeamLevelUp(tableId: string, userId: string, allowed: boolean): Promise<void> {
     this.requireMaster(tableId, "Seul un meneur de la table permet ou non la montée de niveau de toute l'équipe.");
     const memberships = read<TableMembership[]>(MEMBERSHIPS_KEY, []);
@@ -1425,7 +2122,12 @@ export class LocalAdapter implements GameAdapter {
     if (changes.hp !== undefined) pokemon.hp = changes.hp;
     if (changes.status !== undefined) pokemon.status = cleanText(changes.status, 30) || null;
     if (changes.sex !== undefined) pokemon.sex = changes.sex === "m" || changes.sex === "f" ? changes.sex : null;
-    if (changes.shiny !== undefined) pokemon.shiny = changes.shiny === true;
+    if (changes.shiny !== undefined) {
+      const was = pokemon.shiny;
+      pokemon.shiny = changes.shiny === true;
+      // As note_pokemon_in_pokedex (0011): the stars stay only if another Pokémon of the species is shiny.
+      if (was && !pokemon.shiny) markOf(character, pokemon.formId).shiny = character.pokemon.some((item) => item.formId === pokemon.formId && item.shiny);
+    }
     character.updatedAt = new Date().toISOString();
     writeCharacters(characters);
     return { ...pokemon };
@@ -1449,7 +2151,7 @@ export class LocalAdapter implements GameAdapter {
   }
 
   async listSuggestions(): Promise<Suggestion[]> {
-    const userId = read<AppUser | null>(SESSION_KEY, null)?.id;
+    const userId = readSession<AppUser | null>()?.id;
     // As the database (0011): only game masters read what a change of a species says.
     const master = Boolean(userId) && this.mastersAny(userId as string);
     const images = read<Record<string, StoredSuggestionImage>>(SUGGESTION_IMAGES_KEY, {});
@@ -1480,7 +2182,7 @@ export class LocalAdapter implements GameAdapter {
   }
 
   async addSuggestion(text: string, extras?: SuggestionExtras): Promise<Suggestion> {
-    const session = read<AppUser | null>(SESSION_KEY, null);
+    const session = readSession<AppUser | null>();
     if (!session) throw new Error("Vous devez être connecté.");
     const clean = cleanSuggestion(text);
     const category = cleanCategory(extras?.category);
@@ -1524,7 +2226,7 @@ export class LocalAdapter implements GameAdapter {
   }
 
   async editMySuggestion(id: string, authorKey: string, text: string, category: SuggestionCategory | null): Promise<void> {
-    if (!read<AppUser | null>(SESSION_KEY, null)) throw new Error("Vous devez être connecté.");
+    if (!readSession<AppUser | null>()) throw new Error("Vous devez être connecté.");
     const suggestions = read<StoredSuggestion[]>(SUGGESTIONS_KEY, []);
     const suggestion = await this.suggestionOfKey(suggestions, id, authorKey);
     if (suggestion.status !== "pending") throw new Error("Un meneur a déjà répondu à cette proposition : elle ne se modifie plus.");
@@ -1533,7 +2235,7 @@ export class LocalAdapter implements GameAdapter {
   }
 
   async withdrawMySuggestion(id: string, authorKey: string): Promise<void> {
-    if (!read<AppUser | null>(SESSION_KEY, null)) throw new Error("Vous devez être connecté.");
+    if (!readSession<AppUser | null>()) throw new Error("Vous devez être connecté.");
     const suggestions = read<StoredSuggestion[]>(SUGGESTIONS_KEY, []);
     const suggestion = await this.suggestionOfKey(suggestions, id, authorKey);
     this.forgetSuggestionImages(suggestion);
@@ -1550,7 +2252,7 @@ export class LocalAdapter implements GameAdapter {
   }
 
   async loadSuggestionImage(id: string): Promise<SuggestionImage> {
-    const session = read<AppUser | null>(SESSION_KEY, null);
+    const session = readSession<AppUser | null>();
     if (!session) throw new Error("Vous devez être connecté.");
     const image = read<Record<string, StoredSuggestionImage>>(SUGGESTION_IMAGES_KEY, {})[id];
     if (!image) throw new Error("Image introuvable.");
@@ -1559,7 +2261,7 @@ export class LocalAdapter implements GameAdapter {
   }
 
   async reportSuggestionImage(id: string): Promise<void> {
-    const session = read<AppUser | null>(SESSION_KEY, null);
+    const session = readSession<AppUser | null>();
     if (!session) throw new Error("Vous devez être connecté.");
     const images = read<Record<string, StoredSuggestionImage>>(SUGGESTION_IMAGES_KEY, {});
     const image = images[id];
@@ -1569,7 +2271,7 @@ export class LocalAdapter implements GameAdapter {
   }
 
   async hideSuggestionImage(id: string, hidden: boolean): Promise<void> {
-    const session = read<AppUser | null>(SESSION_KEY, null);
+    const session = readSession<AppUser | null>();
     if (!session || !this.mastersAny(session.id)) throw new Error("Seul un meneur masque une image.");
     const images = read<Record<string, StoredSuggestionImage>>(SUGGESTION_IMAGES_KEY, {});
     const image = images[id];
@@ -1580,7 +2282,7 @@ export class LocalAdapter implements GameAdapter {
   }
 
   async answerSuggestion(id: string, status: Exclude<SuggestionStatus, "pending">, answer: string): Promise<void> {
-    const session = read<AppUser | null>(SESSION_KEY, null);
+    const session = readSession<AppUser | null>();
     const isMaster = Boolean(session) && read<TableMembership[]>(MEMBERSHIPS_KEY, [])
       .some((item) => item.userId === session?.id && item.role === "mj");
     if (!isMaster) throw new Error("Seul un meneur peut valider ou refuser une proposition.");
@@ -1721,7 +2423,9 @@ export class LocalAdapter implements GameAdapter {
       characters: characters
         .flatMap((character) => character.tables.filter((item) => item.tableId === table.id).map((item) => {
           const { tables: _tables, ...row } = structuredClone(character);
-          return { id: character.id, addedAt: item.addedAt, row };
+          // As the database (0011): the bag and the Pokédex always, even empty; a point made before has neither, and a
+          // return to it leaves them as they are.
+          return { id: character.id, addedAt: item.addedAt, row: { ...row, items: row.items ?? [], pokedex: row.pokedex ?? [] } };
         }))
         .sort((a, b) => a.addedAt.localeCompare(b.addedAt) || a.id.localeCompare(b.id)),
       members: read<TableMembership[]>(MEMBERSHIPS_KEY, []).filter((item) => item.tableId === table.id)
@@ -1783,6 +2487,15 @@ export class LocalAdapter implements GameAdapter {
       // A Pokémon that went since to another character stays there.
       restored.pokemon = (Array.isArray(restored.pokemon) ? restored.pokemon : [])
         .filter((pokemon) => !characters.some((other) => other.id !== row.id && other.pokemon.some((item) => item.id === pokemon.id)));
+      // As the database (0011): the Pokédex of the point, but its « voulu » as they are now.
+      if (Array.isArray(restored.pokedex)) {
+        const wanted = new Set((current?.pokedex ?? []).filter((mark) => mark.wanted).map((mark) => mark.pokemonId));
+        restored.pokedex = restored.pokedex.map((mark) => ({ ...mark, wanted: wanted.has(mark.pokemonId) }));
+        for (const pokemonId of wanted) {
+          if (!restored.pokedex.some((mark) => mark.pokemonId === pokemonId)) restored.pokedex.push({ pokemonId, seen: false, owned: false, shiny: false, wanted: true });
+        }
+        tidyPokedex(restored as StoredCharacter);
+      }
       if (current) Object.assign(current, restored, { tables: current.tables, updatedAt: new Date().toISOString() });
       else characters.push({ ...restored, draft: false, tables: [] });
     }
@@ -1831,13 +2544,13 @@ export class LocalAdapter implements GameAdapter {
   }
 
   async addSuggestionComment(id: string, text: string): Promise<void> {
-    if (!read<AppUser | null>(SESSION_KEY, null)) throw new Error("Vous devez être connecté.");
+    if (!readSession<AppUser | null>()) throw new Error("Vous devez être connecté.");
     const comment: SuggestionComment = { id: crypto.randomUUID(), text: cleanComment(text), createdAt: new Date().toISOString() };
     this.changeSuggestion(id, (suggestion) => { suggestion.comments = [...(suggestion.comments ?? []), comment]; });
   }
 
   async reactToSuggestion(id: string, reaction: SuggestionReaction | null): Promise<void> {
-    const session = read<AppUser | null>(SESSION_KEY, null);
+    const session = readSession<AppUser | null>();
     if (!session) throw new Error("Vous devez être connecté.");
     this.changeSuggestion(id, (suggestion) => {
       const votes = { ...suggestion.votes };
@@ -1848,7 +2561,7 @@ export class LocalAdapter implements GameAdapter {
   }
 
   async deleteSuggestion(id: string): Promise<void> {
-    const session = read<AppUser | null>(SESSION_KEY, null);
+    const session = readSession<AppUser | null>();
     const isMaster = Boolean(session) && read<TableMembership[]>(MEMBERSHIPS_KEY, [])
       .some((item) => item.userId === session?.id && item.role === "mj");
     if (!isMaster) throw new Error("Seul un meneur peut supprimer une proposition.");

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { CloseIcon } from "./components/Icons";
+import { PLACE_LABELS } from "./data/encounterRules";
 import type { GameAdapter } from "./data/gameAdapter";
 import { isMissingFunction } from "./data/rpc";
+import { loadSpeciesNames, type NameOf } from "./data/speciesNames";
 import { diceOutcome } from "./domain/character";
 import { log } from "./logger";
 import type { Table, TableEvent } from "./types";
@@ -21,6 +23,18 @@ export const TOAST_MS = 8000;
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 /** The HP before or after a change: none stored means the Pokémon was, or is, at its full HP. */
 const hpValue = (value: unknown) => (typeof value === "number" ? String(value) : "pleins");
+/** The name of a Pokémon the journal notes by its form (migration 0011); « un Pokémon » when the names are not there. */
+const species = (formId: unknown, nameOf?: NameOf) => (typeof formId === "string" && nameOf?.(formId)) || "un Pokémon";
+const upper = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+/** Objects of a bag: « Potion », « Poké Ball ×5 ». */
+const amount = (item: unknown, quantity: unknown) => `${text(item) || "un objet"}${typeof quantity === "number" && quantity > 1 ? ` ×${quantity}` : ""}`;
+/** Where a Pokémon caught went (migration 0011). */
+const DESTINATIONS: Record<string, string> = { team: "équipe", pc: "PC", "closed-ball": "Ball fermée (équipe complète)" };
+
+/** The events that name a Pokémon by its form: the names are loaded before they are said. */
+export function namesPokemon(event: TableEvent): boolean {
+  return typeof event.payload.formId === "string";
+}
 
 /** The moment of a restore point, as the lists show it: « 26/12/2026 à 14:03 ». */
 export function restorePointDate(value: unknown): string {
@@ -30,7 +44,7 @@ export function restorePointDate(value: unknown): string {
 }
 
 /** What made a restore point, in a few words: « avant l'évolution de Salamèche (Sacha) ». */
-export function restoreReasonText(reason: unknown, payload: unknown): string {
+export function restoreReasonText(reason: unknown, payload: unknown, nameOf?: NameOf): string {
   const details = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;
   const who = text(details.characterName) || "un personnage";
   switch (reason) {
@@ -44,18 +58,98 @@ export function restoreReasonText(reason: unknown, payload: unknown): string {
       return `avant la suppression de ${who}`;
     case "restore":
       return `avant le retour au point du ${restorePointDate(details.pointAt)}`;
+    // Migration 0011: a point follows each Ball thrown, and comes before a Pokémon released or sent to the PC, or an
+    // object given.
+    case "capture":
+      return details.outcome === "captured"
+        ? `après la capture de ${species(details.formId, nameOf)} par ${who}`
+        : `après le lancer raté de ${who} sur ${species(details.formId, nameOf)}`;
+    case "release":
+      return `avant que ${who} relâche ${text(details.pokemon) || "un Pokémon"}`;
+    case "gift":
+      return `avant le don de ${amount(details.item, details.quantity)} de ${who} à ${text(details.toName) || "un personnage"}`;
+    case "deposit":
+      return `avant que ${who} envoie ${text(details.nickname) || species(details.formId, nameOf)} au PC`;
     default:
       return "";
   }
 }
 
-const restoreReason = (reason: unknown, payload: unknown) => {
-  const words = restoreReasonText(reason, payload);
+const restoreReason = (reason: unknown, payload: unknown, nameOf?: NameOf) => {
+  const words = restoreReasonText(reason, payload, nameOf);
   return words ? ` (${words})` : "";
 };
 
-/** What an event says, in a sentence; `master`: the reader leads its table (the HP in numbers are theirs only). */
-export function eventText(event: TableEvent, master: boolean): string {
+/** What the journal says of an object of a bag (migration 0011). */
+function itemText(payload: Record<string, unknown>, who: string, from: string): string {
+  const pokemon = text(payload.pokemon) || "un Pokémon";
+  switch (payload.action) {
+    case "add":
+      return `🎒 Ajout au sac de ${who} : ${amount(payload.item, payload.quantity)}${from}`;
+    case "remove":
+      return `🎒 Retrait du sac de ${who} : ${amount(payload.item, payload.quantity)}${from}`;
+    case "give":
+      return `🎁 ${who} donne ${amount(payload.item, payload.quantity)} à ${text(payload.toName) || "un personnage"}${from}`;
+    case "hold":
+      return `🎒 ${upper(pokemon)} (${who}) tient ${text(payload.item) || "un objet"}${from}`;
+    case "take":
+      return `🎒 ${who} reprend ${text(payload.item) || "un objet"} à ${pokemon}${from}`;
+    default:
+      return `🎒 Le sac de ${who} change${from}`;
+  }
+}
+
+/** What the journal says of an encounter (migration 0011, slice 1). */
+function encounterText(payload: Record<string, unknown>, who: string, nameOf?: NameOf): string {
+  const name = species(payload.formId, nameOf);
+  switch (payload.action) {
+    case "start": {
+      const place = PLACE_LABELS[text(payload.place) as keyof typeof PLACE_LABELS];
+      return `🌿 Rencontre : ${name} sauvage${payload.shiny === true ? " chromatique ✨" : ""}, niv. ${String(payload.level ?? "?")}${place ? ` (${place})` : ""}`;
+    }
+    case "reroll_request":
+      return `🔁 ${who} demande une autre rencontre que ${name}`;
+    case "reroll_refused":
+      return `🔁 Relance refusée : la rencontre avec ${name} continue (demandée par ${who})`;
+    case "reroll":
+      return `🔁 Rencontre relancée : ${name} s'en va`;
+    case "flee":
+      return `💨 ${upper(name)} s'enfuit`;
+    case "end":
+      return `🏁 Fin de la rencontre avec ${name}`;
+    case "throw_request":
+      return `🎯 ${who} prépare une ${text(payload.ball) || "Ball"} pour ${name}`;
+    case "throws_left": {
+      const names = Array.isArray(payload.names) ? payload.names.map(text).filter(Boolean) : [];
+      const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}` : names[0] ?? "certains personnages";
+      const plural = names.length > 1;
+      const balls = plural ? `les Balls de ${list} ne sont pas parties` : `la Ball de ${list} n'est pas partie`;
+      return `🎯 ${payload.captured === true ? `${upper(name)} est capturé : ${balls}` : upper(balls)} : ${list} ${plural ? "choisissent" : "choisit"} à nouveau quoi faire`;
+    }
+    case "scan":
+      return `📱 ${who} scanne ${name}`;
+    default:
+      return `🌿 Rencontre avec ${name}`;
+  }
+}
+
+/** What the journal says of a Ball thrown: never the roll (migration 0011, slice 1). */
+function captureText(payload: Record<string, unknown>, who: string, from: string, nameOf?: NameOf): string {
+  const name = species(payload.formId, nameOf);
+  const ball = text(payload.ball) || "Ball";
+  const shakes = typeof payload.shakes === "number" ? payload.shakes : 1;
+  if (payload.outcome === "captured") {
+    const where = DESTINATIONS[text(payload.destination)];
+    return `🎉 ${who} capture ${name}${payload.shiny === true ? " chromatique ✨" : ""} (niv. ${String(payload.level ?? "?")}) avec une ${ball}${where ? ` → ${where}` : ""}${from}`;
+  }
+  return `💢 ${upper(name)} sort de la ${ball} de ${who} après ${shakes} secousse${shakes > 1 ? "s" : ""}${from}`;
+}
+
+/**
+ * What an event says, in a sentence; `master`: the reader leads its table (the HP in numbers are theirs only);
+ * `nameOf`: the names of the Pokémon, for the events that note them by their form.
+ */
+export function eventText(event: TableEvent, master: boolean, nameOf?: NameOf): string {
   const payload = event.payload;
   const who = text(payload.characterName) || "Un personnage";
   const from = text(payload.fromTable) ? ` (depuis « ${text(payload.fromTable)} »)` : "";
@@ -84,11 +178,21 @@ export function eventText(event: TableEvent, master: boolean): string {
       return `💖 Toute la table est soignée (${count} personnage${count > 1 ? "s" : ""})`;
     }
     case "restore":
-      return `⏪ La table revient à son point de restauration du ${restorePointDate(payload.pointAt)}${restoreReason(payload.reason, payload.point)}`;
+      return `⏪ La table revient à son point de restauration du ${restorePointDate(payload.pointAt)}${restoreReason(payload.reason, payload.point, nameOf)}`;
     case "hp":
       return master && ("from" in payload || "to" in payload)
         ? `❤️ ${text(payload.label)} (${who}) : PV ${hpValue(payload.from)} → ${hpValue(payload.to)}${from}`
-        : `❤️ Le meneur a changé les PV de ${text(payload.label)} (${who})${from}`;
+        : `❤️ Les PV de ${text(payload.label)} (${who}) ont changé${from}`;
+    case "item":
+      return itemText(payload, who, from);
+    case "release":
+      return `🕊️ ${who} relâche ${text(payload.pokemon) || "un Pokémon"}${from}`;
+    case "pokedex":
+      return `📕 Pokédex de ${who} : ${String(payload.count ?? "?")} Pokémon ${payload.kind === "owned" ? "possédés" : "vus"} → +${String(payload.ptdr ?? 0)} PtdR${from}`;
+    case "encounter":
+      return encounterText(payload, who, nameOf);
+    case "capture":
+      return captureText(payload, who, from, nameOf);
     default:
       return "Événement inconnu";
   }
@@ -130,6 +234,9 @@ export function useTableEvents(adapter: GameAdapter, userId: string, tables: Tab
       try {
         const events = await adapter.listTableEvents(after ?? 0, null);
         if (stopped) return;
+        // The wild Pokémon are noted by their form: their names come first (loaded once).
+        const nameOf = after !== null && events.some(namesPokemon) ? await loadSpeciesNames() : undefined;
+        if (stopped) return;
         const last = events.reduce((most, event) => Math.max(most, event.id ?? 0), after ?? 0);
         if (after !== null && events.length > 0) {
           const { tables: known, masterOf: leads } = context.current;
@@ -137,7 +244,7 @@ export function useTableEvents(adapter: GameAdapter, userId: string, tables: Tab
           const shown = fromOthers.map((event) => ({
             key: event.id as number,
             tableName: known.find((table) => table.id === event.tableId)?.name ?? "Table",
-            text: eventText(event, event.tableId !== null && leads(event.tableId)),
+            text: eventText(event, event.tableId !== null && leads(event.tableId), nameOf),
             rainbow: isShinyRoll(event),
           }));
           shown.forEach((toast) => log("info", `${toast.tableName} — ${toast.text}`));

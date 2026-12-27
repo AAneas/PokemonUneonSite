@@ -4,7 +4,7 @@ import { log, logError } from "./logger";
 import { isSiteColor } from "./palette";
 import { currentFontSize, currentVolume, isFontSize, isVolume, setFontSize, setVolume, subscribePreferences } from "./preferences";
 import { currentSiteColor, currentTheme, setSiteColor, setTheme, subscribeAppearance } from "./theme";
-import type { ButtonLabels, SpoilerMode, StatsView, UserSettings } from "./types";
+import type { ButtonLabels, SpoilerMode, StatsView, TeamCardLayout, UserSettings } from "./types";
 
 /**
  * Settings and wanted Pokémon of the signed-in user: colour of the site, theme, size of the texts, volume of the
@@ -33,6 +33,8 @@ export interface UserData {
   characterIntroDone: boolean;
   /** The buttons that are only an emoji: shown so, or written with their name. */
   buttonLabels: ButtonLabels;
+  /** How the cards of the Pokémon of a sheet are laid out. */
+  teamCard: TeamCardLayout;
 }
 
 /** Longest fear that the user may write down. */
@@ -82,6 +84,7 @@ function clean(value: unknown): UserSettings {
     ...(raw.buttonLabels === "emoji" || raw.buttonLabels === "label" ? { buttonLabels: raw.buttonLabels } : {}),
     ...(isFontSize(raw.fontSize) ? { fontSize: raw.fontSize } : {}),
     ...(isVolume(raw.volume) ? { volume: raw.volume } : {}),
+    ...(raw.teamCard === "B" || raw.teamCard === "C" || raw.teamCard === "D" ? { teamCard: raw.teamCard } : {}),
   };
 }
 
@@ -95,6 +98,7 @@ function toData(value: UserSettings): UserData {
     customPhobias: value.customPhobias ?? [],
     characterIntroDone: value.characterIntroDone === true,
     buttonLabels: value.buttonLabels ?? "emoji",
+    teamCard: value.teamCard ?? "B",
   };
 }
 
@@ -252,6 +256,11 @@ export function setButtonLabels(buttonLabels: ButtonLabels): void {
 
 export function setSpoilers(spoilers: SpoilerMode): void {
   update({ spoilers });
+}
+
+/** How the cards of the Pokémon of a sheet are laid out, for the user. */
+export function setTeamCard(teamCard: TeamCardLayout): void {
+  update({ teamCard });
 }
 
 /** Ticks or clears a phobia: the artworks of the Pokémon it applies to are blurred, or no longer. */

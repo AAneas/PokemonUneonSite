@@ -1,0 +1,88 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
+import { describe, expect, it } from "vitest";
+import { CtPicker } from "./CtPicker";
+
+function Host({ start = "" }: { start?: string }) {
+  const [value, setValue] = useState(start);
+  return <CtPicker value={value} onChange={setValue} />;
+}
+
+const field = () => screen.getByRole("textbox", { name: "Objet" });
+const panel = () => within(screen.getByRole("dialog", { name: "Choisir une CT" }));
+const names = () => [...document.querySelectorAll(".ct-list [role='option'] strong")].map((one) => one.textContent ?? "");
+
+describe("CtPicker", () => {
+  it("lists nothing before an initial is pressed or a name typed, then every move of that initial", () => {
+    render(<Host />);
+    fireEvent.focus(field());
+    expect(panel().queryByRole("listbox")).not.toBeInTheDocument();
+    expect(panel().getByText(/Choisissez une initiale/)).toBeInTheDocument();
+    // An accent counts for its letter (« Zénith » under Z).
+    fireEvent.click(panel().getByRole("button", { name: "Z" }));
+    expect(panel().getByRole("button", { name: "Z" })).toHaveAttribute("aria-pressed", "true");
+    expect(names()).toContain("Zénith");
+    expect(names().every((name) => /^[ZŽ]/iu.test(name.normalize("NFD")))).toBe(true);
+    // « Toutes »: every move, without any limit, in a list that scrolls.
+    fireEvent.click(panel().getByRole("button", { name: "Toutes" }));
+    expect(names().length).toBeGreaterThan(500);
+  });
+
+  it("narrows by what is typed, and a click names the CT and closes the window", () => {
+    render(<Host />);
+    fireEvent.focus(field());
+    fireEvent.change(field(), { target: { value: "lance-flamme" } });
+    expect(names()).toEqual(["Lance-Flammes"]);
+    const row = panel().getByRole("option", { name: /^Lance-Flammes/ });
+    expect(row).toHaveTextContent("90");
+    expect(row).toHaveTextContent("100 %");
+    expect(row).toHaveTextContent("10% brûler cible");
+    fireEvent.click(row);
+    expect(field()).toHaveValue("CT Lance-Flammes");
+    expect(screen.queryByRole("dialog", { name: "Choisir une CT" })).not.toBeInTheDocument();
+  });
+
+  it("filters on the type, the power, the accuracy and the effect", () => {
+    render(<Host />);
+    fireEvent.focus(field());
+    fireEvent.click(panel().getByRole("button", { name: "Toutes" }));
+    fireEvent.change(panel().getByRole("combobox", { name: "Type" }), { target: { value: "Feu" } });
+    expect(names()).toContain("Lance-Flammes");
+    expect(names()).not.toContain("Écume");
+    fireEvent.change(panel().getByRole("spinbutton", { name: "Puissance min." }), { target: { value: "95" } });
+    expect(names()).not.toContain("Lance-Flammes");
+    fireEvent.change(panel().getByRole("spinbutton", { name: "Puissance min." }), { target: { value: "" } });
+    fireEvent.change(panel().getByRole("combobox", { name: "Type" }), { target: { value: "" } });
+    fireEvent.change(panel().getByRole("spinbutton", { name: "Précision min." }), { target: { value: "95" } });
+    expect(names()).not.toContain("Ultralaser");
+    // A move that never misses passes any accuracy.
+    expect(names()).toContain("Abri");
+    fireEvent.change(panel().getByRole("searchbox", { name: "Effet" }), { target: { value: "bruler" } });
+    expect(names()).toContain("Lance-Flammes");
+    expect(names()).not.toContain("Abri");
+  });
+
+  it("sorts by name, reversed too, and by power rising or falling", () => {
+    render(<Host />);
+    fireEvent.focus(field());
+    fireEvent.click(panel().getByRole("button", { name: "Toutes" }));
+    const first = names();
+    expect(first).toEqual([...first].sort((a, b) => a.localeCompare(b, "fr")));
+    fireEvent.click(panel().getByRole("button", { name: "Ordre croissant" }));
+    expect(names()).toEqual([...first].reverse());
+    fireEvent.change(panel().getByRole("combobox", { name: "Trier par" }), { target: { value: "power" } });
+    // Falling: the strongest first.
+    const strongest = names().slice(0, 3);
+    expect(strongest).not.toContain("Abri");
+    fireEvent.click(panel().getByRole("button", { name: "Ordre décroissant" }));
+    expect(names().slice(0, 3)).not.toEqual(strongest);
+  });
+
+  it("closes on Escape", () => {
+    render(<Host start="CT Abri" />);
+    fireEvent.focus(field());
+    expect(panel().getByRole("option", { name: /^Abri/ })).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Choisir une CT" })).not.toBeInTheDocument();
+  });
+});

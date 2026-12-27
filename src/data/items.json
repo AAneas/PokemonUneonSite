@@ -1,0 +1,1341 @@
+{
+ "categories": [
+  "Balls",
+  "Soins",
+  "Objets tenus",
+  "Améliorations",
+  "Évolution",
+  "CT",
+  "Leurres",
+  "Trésors",
+  "Fossiles",
+  "Objets rares",
+  "Divers"
+ ],
+ "items": [
+  {
+   "name": "Poké Ball",
+   "nameEn": "Poké Ball",
+   "emoji": "🔴",
+   "price": 200,
+   "category": "Balls",
+   "effect": "Permet de capturer les Pokémon sauvages",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, D : Route 1 : Plaine Conscience, A&D : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A&D : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
+   "recipe": "Baie Fraive | Baie Ceriz"
+  },
+  {
+   "name": "Super Ball",
+   "nameEn": "Great Ball",
+   "emoji": "🔵",
+   "price": 600,
+   "category": "Balls",
+   "effect": "Offre un bonus de capture",
+   "where": "A&D : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
+   "recipe": "Baie Citrus | Super Potion | Épice bonus"
+  },
+  {
+   "name": "Hyper Ball",
+   "nameEn": "Ultra Ball",
+   "emoji": "⚫",
+   "price": 800,
+   "category": "Balls",
+   "effect": "Offre un important bonus de capture",
+   "where": "A&D : Grande Ville : Métropole Igone",
+   "recipe": "Baie Prine | Hyper Potion | Rappel | Super Bonbon"
+  },
+  {
+   "name": "Faiblo Ball",
+   "nameEn": "Nest Ball",
+   "emoji": "🟢",
+   "price": 500,
+   "category": "Balls",
+   "effect": "Donne un bonus de capture sur les Pokémon à faible niveau",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, D : Route 1 : Plaine Conscience, A&D : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Ville arène roche : Regroupement Chantier, A : Grande Ville : Métropole Igone",
+   "recipe": "Baie Nanab | Repousse | Petit Champignon"
+  },
+  {
+   "name": "Soin Ball",
+   "nameEn": "Heal Ball",
+   "emoji": "🟣",
+   "price": 300,
+   "category": "Balls",
+   "effect": "Soigne les Pokémon capturés",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, D : Route 1 : Plaine Conscience, A : Ville arène roche : Regroupement Chantier, A : Grande Ville : Métropole Igone",
+   "recipe": "Baie Oran | Potion | Miel"
+  },
+  {
+   "name": "Rapide Ball",
+   "nameEn": "Quick Ball",
+   "emoji": "🟡",
+   "price": 1000,
+   "category": "Balls",
+   "effect": "Donne un bonus de capture si elle est lancée dès le début du combat",
+   "where": "A&D : Grande Ville : Métropole Igone",
+   "recipe": "Guérison | Rappel Max"
+  },
+  {
+   "name": "Chrono Ball",
+   "nameEn": "Timer Ball",
+   "emoji": "⚪",
+   "price": 1000,
+   "category": "Balls",
+   "effect": "Donne un bonus de capture selon la durée du combat",
+   "where": "A&D : Ville arène roche : Regroupement Chantier, A : Grande Ville : Métropole Igone",
+   "recipe": "Lait Meumeu"
+  },
+  {
+   "name": "Filet Ball",
+   "nameEn": "Net Ball",
+   "emoji": "🌍",
+   "price": 1000,
+   "category": "Balls",
+   "effect": "Donne un bonus de capture pour un Pokémon de type Eau, Insecte ou Fée",
+   "where": "A : Ville de départ : Bourg Saint Fines-Herbes, A&D : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Ville arène roche : Regroupement Chantier, A : Grande Ville : Métropole Igone",
+   "recipe": "Engrais | Leurre"
+  },
+  {
+   "name": "Master Ball",
+   "nameEn": "Master Ball",
+   "emoji": "🔮",
+   "price": 100000,
+   "category": "Balls",
+   "effect": "Capture à coup sûr",
+   "where": "",
+   "recipe": ""
+  },
+  {
+   "name": "Safari Ball",
+   "nameEn": "Safari Ball",
+   "emoji": "🌍",
+   "price": null,
+   "category": "Balls",
+   "effect": "",
+   "where": "Parc Safari",
+   "recipe": ""
+  },
+  {
+   "name": "Snatch Ball",
+   "nameEn": "Snag Ball",
+   "emoji": "🟤",
+   "price": null,
+   "category": "Balls",
+   "effect": "Permet de capturer les Pokémon des dresseurs",
+   "where": "Repère Team des Teams : Repère φ2 (Phi-deux)",
+   "recipe": ""
+  },
+  {
+   "name": "Potion",
+   "nameEn": "Potion",
+   "emoji": "🥤",
+   "price": 200,
+   "category": "Soins",
+   "effect": "Rend 20 PV",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A&D : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
+   "recipe": "Baie Oran",
+   "heals": "20 PV"
+  },
+  {
+   "name": "Super Potion",
+   "nameEn": "Super Potion",
+   "emoji": "🥤",
+   "price": 700,
+   "category": "Soins",
+   "effect": "Rend 50 PV",
+   "where": "A&D : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
+   "recipe": "Baie Oran + Baie Citrus | Potion + Baie Citrus",
+   "heals": "50 PV"
+  },
+  {
+   "name": "Lait Meumeu",
+   "nameEn": "Moomoo Milk",
+   "emoji": "🍼",
+   "price": 600,
+   "category": "Soins",
+   "effect": "Rend 100 PV",
+   "where": "A&D : Ville arène Eau/Feu/Plante : Coin Plante-au-feu",
+   "recipe": "",
+   "heals": "100 PV"
+  },
+  {
+   "name": "Hyper Potion",
+   "nameEn": "Hyper Potion",
+   "emoji": "🥤",
+   "price": 1500,
+   "category": "Soins",
+   "effect": "Rend 200 PV",
+   "where": "A&D : Grande Ville : Métropole Igone",
+   "recipe": "4 Super Potion",
+   "heals": "200 PV"
+  },
+  {
+   "name": "Guérison",
+   "nameEn": "Full Restore",
+   "emoji": "🥤",
+   "price": 3000,
+   "category": "Soins",
+   "effect": "Rend tous les PV et soigne les altérations d'état",
+   "where": "A : Grande Ville : Métropole Igone",
+   "recipe": "3 Hyper Potion",
+   "heals": "Tous les PV"
+  },
+  {
+   "name": "Rappel",
+   "nameEn": "Revive",
+   "emoji": "🔹",
+   "price": 2000,
+   "category": "Soins",
+   "effect": "Ranime un Pokémon K.O. et restaure la moitié de ses PV max",
+   "where": "D : Route 3 : Mine de rien, A&D : Grande Ville : Métropole Igone",
+   "recipe": "Guérison",
+   "heals": "½ des PV max"
+  },
+  {
+   "name": "Rappel Max",
+   "nameEn": "Max Revive",
+   "emoji": "🔷",
+   "price": 5000,
+   "category": "Soins",
+   "effect": "Ranime un Pokémon K.O. et restaure la totalité de ses PV max",
+   "where": "A : Grande Ville : Métropole Igone",
+   "recipe": "2 Rappel",
+   "heals": "Tous les PV"
+  },
+  {
+   "name": "Cendres Sacrées",
+   "nameEn": "Sacred Ash",
+   "emoji": "🔶",
+   "price": 100000,
+   "category": "Soins",
+   "effect": "Ranime tous les Pokémon K.O. et restaure tous leurs PV.",
+   "where": "Détour : Volcan Fer",
+   "recipe": "",
+   "heals": "Tous les PV"
+  },
+  {
+   "name": "Baie Oran",
+   "nameEn": "Oran Berry",
+   "emoji": "🫐",
+   "price": 100,
+   "category": "Soins",
+   "effect": "Restaure 10 PV + 1D5",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, D : Route 1 : Plaine Conscience, A&D&E : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, D : Route 2 : Forêt Alizé, A&D : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
+   "recipe": "",
+   "heals": "10 PV + 1d5"
+  },
+  {
+   "name": "Baie Citrus",
+   "nameEn": "Sitrus Berry",
+   "emoji": "🍐",
+   "price": 300,
+   "category": "Soins",
+   "effect": "Restaure 25 PV + 1D10",
+   "where": "E : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, D : Route 2 : Forêt Alizé, A&D : Grande Ville : Métropole Igone",
+   "recipe": "",
+   "heals": "25 PV + 1d10"
+  },
+  {
+   "name": "Baie Nanab",
+   "nameEn": "Nanab Berry",
+   "emoji": "🍌",
+   "price": 150,
+   "category": "Soins",
+   "effect": "Rend un Pokémon plus facile à capturer et capsticker",
+   "where": "A : Ville de départ : Bourg Saint Fines-Herbes, D : Route 1 : Plaine Conscience, A&D : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, D : Route 2 : Forêt Alizé, A : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Baie Fraive",
+   "nameEn": "Rawst Berry",
+   "emoji": "🍓",
+   "price": 200,
+   "category": "Soins",
+   "effect": "Soigne l'empoisonnement, la brûlure et la confusion",
+   "where": "A : Ville de départ : Bourg Saint Fines-Herbes, A&D&E : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, D : Route 2 : Forêt Alizé, A&D : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Baie Ceriz",
+   "nameEn": "Cheri Berry",
+   "emoji": "🍒",
+   "price": 200,
+   "category": "Soins",
+   "effect": "Soigne le sommeil, le gel et la paralysie",
+   "where": "A : Ville de départ : Bourg Saint Fines-Herbes, A&D&E : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, D : Route 2 : Forêt Alizé, A : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Baie Prine",
+   "nameEn": "Lum Berry",
+   "emoji": "🍈",
+   "price": 350,
+   "category": "Soins",
+   "effect": "Soigne les altérations d'état",
+   "where": "E : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, D : Route 2 : Forêt Alizé, A&D : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Restes",
+   "nameEn": "Leftovers",
+   "emoji": "🍎",
+   "price": 20000,
+   "category": "Objets tenus",
+   "effect": "Permet de récupérer 1/16e des PV maximum à la fin de chaque tour.",
+   "where": "D&E : Route 2 : Forêt Alizé",
+   "recipe": ""
+  },
+  {
+   "name": "Griffe Rasoir",
+   "nameEn": "Razor Claw",
+   "emoji": "⛏️",
+   "price": 15000,
+   "category": "Objets tenus",
+   "effect": "Augmente la fréquence des coups critiques",
+   "where": "D&E : Ville arène roche : Regroupement Chantier ou E : Route 3 : Mine de rien",
+   "recipe": ""
+  },
+  {
+   "name": "Bandeau",
+   "nameEn": "Focus Band",
+   "emoji": "🧣",
+   "price": 10000,
+   "category": "Objets tenus",
+   "effect": "Empêche parfois d’être mis K.O., ne laissant qu’un PV",
+   "where": "Ville arène sol : Côte Eau",
+   "recipe": ""
+  },
+  {
+   "name": "Grelot Coque",
+   "nameEn": "Shell Bell",
+   "emoji": "🐚",
+   "price": 20000,
+   "category": "Objets tenus",
+   "effect": "Fait récupérer 1/8è des PV que le Pokémon inflige à son adversaire en l'attaquant",
+   "where": "Détour 2 : Épave Enture",
+   "recipe": ""
+  },
+  {
+   "name": "Loupe",
+   "nameEn": "Wide Lens",
+   "emoji": "🔎",
+   "price": 20000,
+   "category": "Objets tenus",
+   "effect": "Augmentant un peu la Précision des capacités",
+   "where": "Ville arène ténèbres : Cité Les Viseurs",
+   "recipe": ""
+  },
+  {
+   "name": "Pièce Rune",
+   "nameEn": "Amulet Coin",
+   "emoji": "🪙",
+   "price": 10000,
+   "category": "Objets tenus",
+   "effect": "Augmente les Points de Réputation gagnés",
+   "where": "Ville arène ténèbres : Cité Les Viseurs : Casino",
+   "recipe": ""
+  },
+  {
+   "name": "Protéine",
+   "nameEn": "Protein",
+   "emoji": "💊",
+   "price": 10000,
+   "category": "Améliorations",
+   "effect": "Augmente l'attaque",
+   "where": "A&D : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Fer",
+   "nameEn": "Iron",
+   "emoji": "💊",
+   "price": 10000,
+   "category": "Améliorations",
+   "effect": "Augmente la défense",
+   "where": "A&D : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Calcium",
+   "nameEn": "Calcium",
+   "emoji": "💊",
+   "price": 10000,
+   "category": "Améliorations",
+   "effect": "Augmente l'attaque spéciale",
+   "where": "A : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Zinc",
+   "nameEn": "Zinc",
+   "emoji": "💊",
+   "price": 10000,
+   "category": "Améliorations",
+   "effect": "Augmente la défense spéciale",
+   "where": "A : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Carbone",
+   "nameEn": "Carbos",
+   "emoji": "💊",
+   "price": 10000,
+   "category": "Améliorations",
+   "effect": "Augmente la vitesse",
+   "where": "A : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "PV Plus",
+   "nameEn": "HP Up",
+   "emoji": "💊",
+   "price": 10000,
+   "category": "Améliorations",
+   "effect": "Augmente les PV max",
+   "where": "A&D : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Double Extra",
+   "nameEn": "Aux Powerguard",
+   "emoji": "🍾",
+   "price": 2500,
+   "category": "Améliorations",
+   "effect": "Augmente de 2 niveaux la puissance offensive et la puissance défensive du Pokémon sur lequel il est utilisé pendant la durée d'un combat. Cependant, si le Pokémon est rappelé dans l'équipe, l'effet se dissipe.",
+   "where": "E : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A&D : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Esquive Extra",
+   "nameEn": "Aux Evasion",
+   "emoji": "🍾",
+   "price": 1500,
+   "category": "Améliorations",
+   "effect": "Augmente d'un niveau l'esquive du Pokémon sur lequel elle est utilisée pendant la durée d'un combat. Cependant, si le Pokémon est rappelé dans l'équipe, l'effet se dissipe.",
+   "where": "E : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A&D : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Épice bonus",
+   "nameEn": "Bonus Spice",
+   "emoji": "🌶️",
+   "price": 800,
+   "category": "Améliorations",
+   "effect": "Donne un bonus momentané sur tout ce qu'un Pokémon peut faire si ajouté au repas camping",
+   "where": "Ville de départ : Bourg Saint Fines-Herbes : Jardin public, A&D&E : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, D : Route 2 : Forêt Alizé",
+   "recipe": ""
+  },
+  {
+   "name": "Super Bonbon",
+   "nameEn": "Rare Candy",
+   "emoji": "🍬",
+   "price": 5000,
+   "category": "Améliorations",
+   "effect": "Fait monter d'un niveau",
+   "where": "A&D : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Pilule Talent",
+   "nameEn": "Ability Capsule",
+   "emoji": "💊",
+   "price": 100000,
+   "category": "Améliorations",
+   "effect": "Permet à un Pokémon de changer de talent",
+   "where": "A&D : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Bloc de Tourbe",
+   "nameEn": "Peat Block",
+   "emoji": "🪨",
+   "price": 3000,
+   "category": "Évolution",
+   "effect": "Fait évoluer certains Pokémon en type Sol",
+   "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Pierre Ovale",
+   "nameEn": "Oval Stone",
+   "emoji": "🪨",
+   "price": 3000,
+   "category": "Évolution",
+   "effect": "Fait évoluer certains Pokémon en type Normal",
+   "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Sachet Senteur",
+   "nameEn": "Sachet",
+   "emoji": "🪨",
+   "price": 3000,
+   "category": "Évolution",
+   "effect": "Fait évoluer certains Pokémon en type Poison",
+   "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Joyau Insecte",
+   "nameEn": "Bug Gem",
+   "emoji": "🪨",
+   "price": 3000,
+   "category": "Évolution",
+   "effect": "Fait évoluer certains Pokémon en type Insecte",
+   "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Pierre Foudre",
+   "nameEn": "Thunder Stone",
+   "emoji": "🪨",
+   "price": 3000,
+   "category": "Évolution",
+   "effect": "Fait évoluer certains Pokémon en type Électrique",
+   "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Protecteur",
+   "nameEn": "Protector",
+   "emoji": "🪨",
+   "price": 3000,
+   "category": "Évolution",
+   "effect": "Fait évoluer certains Pokémon en type Combat",
+   "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Joyau Psy",
+   "nameEn": "Psychic Gem",
+   "emoji": "🪨",
+   "price": 3000,
+   "category": "Évolution",
+   "effect": "Fait évoluer certains Pokémon en type Psy",
+   "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Roche Royale",
+   "nameEn": "King's Rock",
+   "emoji": "🪨",
+   "price": 3000,
+   "category": "Évolution",
+   "effect": "Fait évoluer certains Pokémon en type Roche",
+   "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Pierre Aube",
+   "nameEn": "Dawn Stone",
+   "emoji": "🪨",
+   "price": 3000,
+   "category": "Évolution",
+   "effect": "Fait évoluer certains Pokémon en type Vol",
+   "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Écaille Draco",
+   "nameEn": "Dragon Scale",
+   "emoji": "🪨",
+   "price": 3000,
+   "category": "Évolution",
+   "effect": "Fait évoluer certains Pokémon en type Dragon",
+   "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Pierre Feu",
+   "nameEn": "Fire Stone",
+   "emoji": "🪨",
+   "price": 3000,
+   "category": "Évolution",
+   "effect": "Fait évoluer certains Pokémon en type Feu",
+   "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Pierre Eau",
+   "nameEn": "Water Stone",
+   "emoji": "🪨",
+   "price": 3000,
+   "category": "Évolution",
+   "effect": "Fait évoluer certains Pokémon en type Eau",
+   "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Pierre Plante",
+   "nameEn": "Leaf Stone",
+   "emoji": "🪨",
+   "price": 3000,
+   "category": "Évolution",
+   "effect": "Fait évoluer certains Pokémon en type Plante",
+   "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Pierre Éclat",
+   "nameEn": "Shiny Stone",
+   "emoji": "🪨",
+   "price": 3000,
+   "category": "Évolution",
+   "effect": "Fait évoluer certains Pokémon en type Fée",
+   "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Pierre Glace",
+   "nameEn": "Ice Stone",
+   "emoji": "🪨",
+   "price": 3000,
+   "category": "Évolution",
+   "effect": "Fait évoluer certains Pokémon en type Glace",
+   "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Pierre Lune",
+   "nameEn": "Moon Stone",
+   "emoji": "🪨",
+   "price": 3000,
+   "category": "Évolution",
+   "effect": "Fait évoluer certains Pokémon en type Ténèbres",
+   "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Peau Métal",
+   "nameEn": "Metal Coat",
+   "emoji": "🪨",
+   "price": 3000,
+   "category": "Évolution",
+   "effect": "Fait évoluer certains Pokémon en type Acier",
+   "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Pierre Nuit",
+   "nameEn": "Dusk Stone",
+   "emoji": "🪨",
+   "price": 3000,
+   "category": "Évolution",
+   "effect": "Fait évoluer certains Pokémon en type Spectre",
+   "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Rouleau du Feu",
+   "nameEn": "Scroll of Fire",
+   "emoji": "📜",
+   "price": 10000,
+   "category": "Évolution",
+   "effect": "Fait évoluer Wushours en Shifours style Griffe du Tigre",
+   "where": "Ville arène sol : Côte Eau : Pokéathlon",
+   "recipe": ""
+  },
+  {
+   "name": "Rouleau du Dragon",
+   "nameEn": "Scroll of the Dragon",
+   "emoji": "📜",
+   "price": 10000,
+   "category": "Évolution",
+   "effect": "Fait évoluer Wushours en Shifours style Poing du Dragon",
+   "where": "Ville arène sol : Côte Eau : Pokéathlon",
+   "recipe": ""
+  },
+  {
+   "name": "Lance électrique",
+   "nameEn": "Electric Spear",
+   "emoji": "🗡️",
+   "price": 5000,
+   "category": "Évolution",
+   "effect": "Fait évoluer Charbambin en Feuvalier",
+   "where": "Ville arène spectre et normal : Hameau Diable, Ville arène roche : Regroupement Chantier : Musée et Mini-jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Armure enflammée",
+   "nameEn": "Flaming armour",
+   "emoji": "🛡️",
+   "price": 5000,
+   "category": "Évolution",
+   "effect": "Fait évoluer Charbambin en Chevaliectre",
+   "where": "Ville arène spectre et normal : Hameau Diable, Ville arène roche : Regroupement Chantier : Musée et Mini-jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Casque kabuto",
+   "nameEn": "Kabuto helmet",
+   "emoji": "⛑️",
+   "price": 5000,
+   "category": "Évolution",
+   "effect": "Fait évoluer Charbambin en Étinsecte",
+   "where": "Ville arène spectre et normal : Hameau Diable, Ville arène roche : Regroupement Chantier : Musée et Mini-jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Shuriken sombres",
+   "nameEn": "Shadow shuriken",
+   "emoji": "⚔️",
+   "price": 5000,
+   "category": "Évolution",
+   "effect": "Fait évoluer Charbambin en Shinobscur",
+   "where": "Ville arène spectre et normal : Hameau Diable, Ville arène roche : Regroupement Chantier : Musée et Mini-jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Leurre Acier",
+   "nameEn": "Steel Lure",
+   "emoji": "🎣",
+   "price": 300,
+   "category": "Leurres",
+   "effect": "Augmente les prises de Pokémon Acier lors de la pêche",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
+   "recipe": "Badge Acier"
+  },
+  {
+   "name": "Leurre Combat",
+   "nameEn": "Fighting Lure",
+   "emoji": "🎣",
+   "price": 300,
+   "category": "Leurres",
+   "effect": "Augmente les prises de Pokémon Combat lors de la pêche",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
+   "recipe": "Badge Combat"
+  },
+  {
+   "name": "Leurre Dragon",
+   "nameEn": "Dragon Lure",
+   "emoji": "🎣",
+   "price": 300,
+   "category": "Leurres",
+   "effect": "Augmente les prises de Pokémon Dragon lors de la pêche",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
+   "recipe": "Badge Dragon"
+  },
+  {
+   "name": "Leurre Eau",
+   "nameEn": "Water Lure",
+   "emoji": "🎣",
+   "price": 300,
+   "category": "Leurres",
+   "effect": "Augmente les prises de Pokémon de monotype Eau lors de la pêche",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
+   "recipe": "Badge Plante-Eau-Feu"
+  },
+  {
+   "name": "Leurre Électrique",
+   "nameEn": "Electric Lure",
+   "emoji": "🎣",
+   "price": 300,
+   "category": "Leurres",
+   "effect": "Augmente les prises de Pokémon Électrique lors de la pêche",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
+   "recipe": "Badge Électrique"
+  },
+  {
+   "name": "Leurre Fée",
+   "nameEn": "Fairy Lure",
+   "emoji": "🎣",
+   "price": 300,
+   "category": "Leurres",
+   "effect": "Augmente les prises de Pokémon Fée lors de la pêche",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
+   "recipe": "Badge Fée"
+  },
+  {
+   "name": "Leurre Feu",
+   "nameEn": "Fire Lure",
+   "emoji": "🎣",
+   "price": 300,
+   "category": "Leurres",
+   "effect": "Augmente les prises de Pokémon Feu lors de la pêche",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
+   "recipe": "Badge Plante-Eau-Feu"
+  },
+  {
+   "name": "Leurre Glace",
+   "nameEn": "Ice Lure",
+   "emoji": "🎣",
+   "price": 300,
+   "category": "Leurres",
+   "effect": "Augmente les prises de Pokémon Glace lors de la pêche",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
+   "recipe": "Badge Glace"
+  },
+  {
+   "name": "Leurre Normal",
+   "nameEn": "Normal Lure",
+   "emoji": "🎣",
+   "price": 300,
+   "category": "Leurres",
+   "effect": "Augmente les prises de Pokémon Normal lors de la pêche",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
+   "recipe": "Badge Normal"
+  },
+  {
+   "name": "Leurre Insecte",
+   "nameEn": "Bug Lure",
+   "emoji": "🎣",
+   "price": 300,
+   "category": "Leurres",
+   "effect": "Augmente les prises de Pokémon Insecte lors de la pêche",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
+   "recipe": "Badge Insecte"
+  },
+  {
+   "name": "Leurre Plante",
+   "nameEn": "Grass Lure",
+   "emoji": "🎣",
+   "price": 300,
+   "category": "Leurres",
+   "effect": "Augmente les prises de Pokémon Plante lors de la pêche",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
+   "recipe": "Badge Plante-Eau-Feu"
+  },
+  {
+   "name": "Leurre Poison",
+   "nameEn": "Poison Lure",
+   "emoji": "🎣",
+   "price": 300,
+   "category": "Leurres",
+   "effect": "Augmente les prises de Pokémon Poison lors de la pêche",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
+   "recipe": "Badge Poison"
+  },
+  {
+   "name": "Leurre Psy",
+   "nameEn": "Psychic Lure",
+   "emoji": "🎣",
+   "price": 300,
+   "category": "Leurres",
+   "effect": "Augmente les prises de Pokémon Psy lors de la pêche",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
+   "recipe": "Badge Psy"
+  },
+  {
+   "name": "Leurre Roche",
+   "nameEn": "Rock Lure",
+   "emoji": "🎣",
+   "price": 300,
+   "category": "Leurres",
+   "effect": "Augmente les prises de Pokémon Roche lors de la pêche",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
+   "recipe": "Badge Roche"
+  },
+  {
+   "name": "Leurre Sol",
+   "nameEn": "Ground Lure",
+   "emoji": "🎣",
+   "price": 300,
+   "category": "Leurres",
+   "effect": "Augmente les prises de Pokémon Sol lors de la pêche",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
+   "recipe": "Badge Sol"
+  },
+  {
+   "name": "Leurre Spectre",
+   "nameEn": "Ghost Lure",
+   "emoji": "🎣",
+   "price": 300,
+   "category": "Leurres",
+   "effect": "Augmente les prises de Pokémon Spectre lors de la pêche",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
+   "recipe": "Badge Spectre"
+  },
+  {
+   "name": "Leurre Ténèbres",
+   "nameEn": "Dark Lure",
+   "emoji": "🎣",
+   "price": 300,
+   "category": "Leurres",
+   "effect": "Augmente les prises de Pokémon Ténèbres lors de la pêche",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
+   "recipe": "Badge Ténèbres"
+  },
+  {
+   "name": "Leurre Vol",
+   "nameEn": "Flying Lure",
+   "emoji": "🎣",
+   "price": 300,
+   "category": "Leurres",
+   "effect": "Augmente les prises de Pokémon Vol lors de la pêche",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
+   "recipe": "Badge Vol"
+  },
+  {
+   "name": "Engrais",
+   "nameEn": "Mulch",
+   "emoji": "🌱",
+   "price": 200,
+   "category": "Trésors",
+   "effect": "Fait pousser les baies plus vite et plus nombreuses",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, D : Route 1 : Plaine Conscience, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, D : Route 2 : Forêt Alizé, A : Ville arène roche : Regroupement Chantier, A : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Repousse",
+   "nameEn": "Repel",
+   "emoji": "🍾",
+   "price": 700,
+   "category": "Trésors",
+   "effect": "Permet de ne pas rencontrer de Pokémon sauvage sur une route",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, D : Route 2 : Forêt Alizé, A&D : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
+   "recipe": "Engrais"
+  },
+  {
+   "name": "Miel",
+   "nameEn": "Honey",
+   "emoji": "🍯",
+   "price": 300,
+   "category": "Trésors",
+   "effect": "Lancer de dé de rencontre hautes herbes avec zone bonus menant à jetter un dé pour les Pokémon visibles",
+   "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, D : Route 1 : Plaine Conscience, A&D : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, D : Route 2 : Forêt Alizé, A : Grande Ville : Métropole Igone",
+   "recipe": "Baie Nanab"
+  },
+  {
+   "name": "Petit Champignon",
+   "nameEn": "Tiny Mushroom",
+   "emoji": "🍄",
+   "price": 250,
+   "category": "Trésors",
+   "effect": "",
+   "where": "D : Route 1 : Plaine Conscience, D&E : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, D : Route 2 : Forêt Alizé, D : Route 7 : Marais Veur",
+   "recipe": ""
+  },
+  {
+   "name": "Perle",
+   "nameEn": "Pearl",
+   "emoji": "🦪",
+   "price": 1000,
+   "category": "Trésors",
+   "effect": "",
+   "where": "D : Ville arène roche : Regroupement Chantier, Détour 2 : Épave Enture, D : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Poussière d'Étoile",
+   "nameEn": "Stardust",
+   "emoji": "💫",
+   "price": 1000,
+   "category": "Trésors",
+   "effect": "",
+   "where": "D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Os Rare",
+   "nameEn": "Rare Bone",
+   "emoji": "🦴",
+   "price": 2500,
+   "category": "Trésors",
+   "effect": "",
+   "where": "D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Gros Champignon",
+   "nameEn": "Big Mushroom",
+   "emoji": "🍄",
+   "price": 2500,
+   "category": "Trésors",
+   "effect": "",
+   "where": "D : Route 2 : Forêt Alizé, Route 7 : Marais Veur",
+   "recipe": ""
+  },
+  {
+   "name": "Grande Perle",
+   "nameEn": "Big Pearl",
+   "emoji": "🦪",
+   "price": 4000,
+   "category": "Trésors",
+   "effect": "",
+   "where": "Détour 2 : Épave Enture",
+   "recipe": ""
+  },
+  {
+   "name": "Morceau d'Étoile",
+   "nameEn": "Star Piece",
+   "emoji": "⭐",
+   "price": 4900,
+   "category": "Trésors",
+   "effect": "",
+   "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Pépite",
+   "nameEn": "Nugget",
+   "emoji": "🪙",
+   "price": 5000,
+   "category": "Trésors",
+   "effect": "",
+   "where": "D : Route 3 : Mine de rien : Mini jeu Mine, D : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Champignon Suave",
+   "nameEn": "Balm Mushroom",
+   "emoji": "🍄",
+   "price": 7500,
+   "category": "Trésors",
+   "effect": "",
+   "where": "D : Route 2 : Forêt Alizé, Route 7 : Marais Veur",
+   "recipe": ""
+  },
+  {
+   "name": "Maxi Pépite",
+   "nameEn": "Big Nugget",
+   "emoji": "🪙",
+   "price": 10000,
+   "category": "Trésors",
+   "effect": "",
+   "where": "D : Route 3 : Mine de rien : Mini jeu Mine, D : Grande Ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Perle Triple",
+   "nameEn": "Pearl String",
+   "emoji": "🦪",
+   "price": 15000,
+   "category": "Trésors",
+   "effect": "",
+   "where": "Détour 2 : Épave Enture",
+   "recipe": ""
+  },
+  {
+   "name": "Morceau de Comète",
+   "nameEn": "Comet Shard",
+   "emoji": "☄️",
+   "price": 15000,
+   "category": "Trésors",
+   "effect": "",
+   "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Fossile Dôme",
+   "nameEn": "Dome Fossil",
+   "emoji": "🦖",
+   "price": 7000,
+   "category": "Fossiles",
+   "effect": "Peut être ressuscité en Kabuto",
+   "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Nautile",
+   "nameEn": "Helix Fossil",
+   "emoji": "🦖",
+   "price": 7000,
+   "category": "Fossiles",
+   "effect": "Peut être ressuscité en Amonita",
+   "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Vieil Ambre",
+   "nameEn": "Old Amber",
+   "emoji": "🦖",
+   "price": 7000,
+   "category": "Fossiles",
+   "effect": "Peut être ressuscité en Ptéra",
+   "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Fossile Racine",
+   "nameEn": "Root Fossil",
+   "emoji": "🦖",
+   "price": 7000,
+   "category": "Fossiles",
+   "effect": "Peut être ressuscité en Lilia",
+   "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Fossile Griffe",
+   "nameEn": "Claw Fossil",
+   "emoji": "🦖",
+   "price": 7000,
+   "category": "Fossiles",
+   "effect": "Peut être ressuscité en Anorith",
+   "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Fossile Crâne",
+   "nameEn": "Skull Fossil",
+   "emoji": "🦖",
+   "price": 7000,
+   "category": "Fossiles",
+   "effect": "Peut être ressuscité en Kranidos",
+   "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Fossile Armure",
+   "nameEn": "Armor Fossil",
+   "emoji": "🦖",
+   "price": 7000,
+   "category": "Fossiles",
+   "effect": "Peut être ressuscité en Dinoclier",
+   "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Fossile Plume",
+   "nameEn": "Plume Fossil",
+   "emoji": "🦖",
+   "price": 7000,
+   "category": "Fossiles",
+   "effect": "Peut être ressuscité en Arkéapti",
+   "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Fossile Plaque",
+   "nameEn": "Cover Fossil",
+   "emoji": "🦖",
+   "price": 7000,
+   "category": "Fossiles",
+   "effect": "Peut être ressuscité en Carapagos",
+   "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Fossile Mâchoire",
+   "nameEn": "Jaw Fossil",
+   "emoji": "🦖",
+   "price": 7000,
+   "category": "Fossiles",
+   "effect": "Peut être ressuscité en Ptyranidur",
+   "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Fossile Nageoire",
+   "nameEn": "Sail Fossil",
+   "emoji": "🦖",
+   "price": 7000,
+   "category": "Fossiles",
+   "effect": "Peut être ressuscité en Amagara",
+   "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Fossile Oiseau",
+   "nameEn": "Fossilized Bird",
+   "emoji": "🦖",
+   "price": 7000,
+   "category": "Fossiles",
+   "effect": "Peut être ressuscité en Galvagon",
+   "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Fossile Aileron",
+   "nameEn": "Fossilized Dino",
+   "emoji": "🦖",
+   "price": 7000,
+   "category": "Fossiles",
+   "effect": "Peut être ressuscité en Galvagla",
+   "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Fossile Poisson",
+   "nameEn": "Fossilized Fish",
+   "emoji": "🦖",
+   "price": 7000,
+   "category": "Fossiles",
+   "effect": "Peut être ressuscité en Hydragla",
+   "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Fossile Dragon",
+   "nameEn": "Fossilized Drake",
+   "emoji": "🦖",
+   "price": 7000,
+   "category": "Fossiles",
+   "effect": "Peut être ressuscité en Hydragon",
+   "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
+   "recipe": ""
+  },
+  {
+   "name": "Smartphone",
+   "nameEn": "Smartphone",
+   "emoji": "📱",
+   "price": null,
+   "category": "Objets rares",
+   "effect": "Pokédex, consulter les informations d'un Pokémon, nom d'espèce, illustrations, type, faiblesses, pierre évolutive, jugement de la force du Pokémon (plutôt faible/fort), est-il prêt d'évoluer, lieux de rencontre (habitat), Réseaux sociaux, radio, appareil photo, consultation et gain de points de réputation, contacter personnages, Internet (informations sur la ville, la route, les news, tutoriels sur les mécaniques du jeu, efficacité des attaques selon le type, reproduction possible entre espèces, demander des infos au MJ), Mémo, (lieux de plantation des baies, Pokémon dans la pension), Lumière, Carte, Horloge",
+   "where": "Départ",
+   "recipe": ""
+  },
+  {
+   "name": "Capstick",
+   "nameEn": "Capture styler",
+   "emoji": "🌀",
+   "price": null,
+   "category": "Objets rares",
+   "effect": "Permet de prendre momentanément le contrôle d'un Pokémon, et d'attirer différentes espèces de Pokémon selon le niveau du Capstick,",
+   "where": "Offert par les Pokémon Rangers entre la forêt et la ville minière",
+   "recipe": ""
+  },
+  {
+   "name": "Bracelet Téra",
+   "nameEn": "Tera Bracelet",
+   "emoji": "💍",
+   "price": null,
+   "category": "Objets rares",
+   "effect": "Permet de téracristalliser grâce aux badges d'arène, une fois par combat. Amélioré, il devient le Bracelet Téra-Méga.",
+   "where": "",
+   "recipe": ""
+  },
+  {
+   "name": "Bracelet Téra-Méga",
+   "nameEn": "Tera-Mega Bracelet",
+   "emoji": "💍",
+   "price": null,
+   "category": "Objets rares",
+   "effect": "Permet de téracristalliser grâce aux badges d'arène ou de méga-évoluer : une seule transformation par combat.",
+   "where": "",
+   "recipe": ""
+  },
+  {
+   "name": "Tente",
+   "nameEn": "Tent",
+   "emoji": "🏕️",
+   "price": null,
+   "category": "Objets rares",
+   "effect": "Permet de faire passer la journée et cuisiner en ajoutant des épices bonus",
+   "where": "Offert par les habitants du Coin Plante-au-feu",
+   "recipe": ""
+  },
+  {
+   "name": "Atelier Pokéball",
+   "nameEn": "Pokéball making suitcase",
+   "emoji": "💼",
+   "price": null,
+   "category": "Objets rares",
+   "effect": "",
+   "where": "",
+   "recipe": ""
+  },
+  {
+   "name": "Canne à Pêche",
+   "nameEn": "Fishing Rod",
+   "emoji": "🎣",
+   "price": null,
+   "category": "Objets rares",
+   "effect": "Permet de pêcher",
+   "where": "Donné : Ville de départ : Bourg Saint Fines-Herbes",
+   "recipe": ""
+  },
+  {
+   "name": "Nectar",
+   "nameEn": "Nectar",
+   "emoji": "🥥",
+   "price": 600,
+   "category": "Objets rares",
+   "effect": "Permet de changer le type de Plumeline",
+   "where": "Route 7 : Marais Veur",
+   "recipe": ""
+  },
+  {
+   "name": "Cartouche de jeu vidéo",
+   "nameEn": "Game cartridge",
+   "emoji": "💾",
+   "price": 5000,
+   "category": "Objets rares",
+   "effect": "Permet de faire changer de forme Motisma",
+   "where": "A : Grande ville : Métropole Igone",
+   "recipe": ""
+  },
+  {
+   "name": "Clé USB",
+   "nameEn": "USB drive",
+   "emoji": "🔑",
+   "price": 10000,
+   "category": "Objets rares",
+   "effect": "Permet de changer le type de Genesect et Silvallié robot",
+   "where": "Fondation Æther",
+   "recipe": ""
+  },
+  {
+   "name": "Vase Scellé",
+   "nameEn": "Prison Bottle",
+   "emoji": "🏺",
+   "price": 100000,
+   "category": "Objets rares",
+   "effect": "Permet de faire changer de forme Hoopa",
+   "where": "Ville arène roche : Regroupement Chantier : Musée",
+   "recipe": ""
+  },
+  {
+   "name": "Orbe Platiné",
+   "nameEn": "Griseous Orb",
+   "emoji": "💎",
+   "price": 10000,
+   "category": "Objets rares",
+   "effect": "Transforme Giratina",
+   "where": "Monde Distorsion",
+   "recipe": ""
+  },
+  {
+   "name": "Orbe Adamant",
+   "nameEn": "Adamant Orb",
+   "emoji": "💎",
+   "price": 10000,
+   "category": "Objets rares",
+   "effect": "Transforme Dialga",
+   "where": "Colonnes Lances",
+   "recipe": ""
+  },
+  {
+   "name": "Orbe Perlé",
+   "nameEn": "Lustrous Orb",
+   "emoji": "💎",
+   "price": 10000,
+   "category": "Objets rares",
+   "effect": "Transforme Palkia",
+   "where": "Colonnes Lances",
+   "recipe": ""
+  },
+  {
+   "name": "Plaque Légende",
+   "nameEn": "Legend Plate",
+   "emoji": "⬜",
+   "price": 100000,
+   "category": "Objets rares",
+   "effect": "Permet de changer le type d'Arceus",
+   "where": "Colonnes Lances",
+   "recipe": ""
+  },
+  {
+   "name": "Gracidée",
+   "nameEn": "Gracidea",
+   "emoji": "🌸",
+   "price": 10000,
+   "category": "Objets rares",
+   "effect": "Permet de faire changer de forme Shaymin",
+   "where": "D : Route 1 : Plaine Conscience",
+   "recipe": ""
+  },
+  {
+   "name": "Miroir Sacré",
+   "nameEn": "Reveal Glass",
+   "emoji": "🪞",
+   "price": 10000,
+   "category": "Objets rares",
+   "effect": "Permet de faire changer les Avatar et Totem et vice-versa",
+   "where": "Ville arène fée : Bourgade Âge-Lointain",
+   "recipe": ""
+  }
+ ],
+ "ct": {
+  "emoji": "📀",
+  "effect": "Permet d'apprendre l'attaque contenue dans la CT (réutilisable) si le Pokémon peut l'apprendre"
+ }
+}

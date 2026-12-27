@@ -350,4 +350,36 @@ describe("migration 0011", () => {
     expect(await call("load_my_species_changes", master.token)).toEqual({});
     expect(await evolve("U3")).toMatchObject({ id: herbizarre, formId: "U3" });
   });
+
+  it("forgets the characters of a deleted account in the restore points, keeps a character deleted alone, and their names in the journal", async () => {
+    const leaving = (await call("sign_up", "Partante", "")) as Opened;
+    await call("join_table", leaving.token, table.inviteCode);
+    const lou = await create(leaving, "Lou", { pokemonId: "U1", sex: "f" });
+    const rolled = (await call("roll_dice", leaving.token, table.id, lou.id, 20, "Discrétion", false)) as { id?: number } | null;
+    expect(rolled).toBeTruthy();
+    // Mia, deleted alone by her player: the point made before it keeps her, and Lou.
+    const mia = await create(other, "Mia", { pokemonId: "U4", sex: "f" });
+    await call("delete_character", other.token, mia.id);
+    const copies = async (sql: string) => Number((await base.admin(sql, [leaving.user.id]))[0].count);
+    const ofCharacters = "select count(*) as count from public.restore_points r, jsonb_array_elements(r.snapshot -> 'characters') c where c -> 'row' ->> 'user_id' = $1";
+    const ofMembers = "select count(*) as count from public.restore_points r, jsonb_array_elements(r.snapshot -> 'members') m where m ->> 'userId' = $1";
+    expect(await copies(ofCharacters)).toBeGreaterThan(0);
+    expect(await copies(ofMembers)).toBeGreaterThan(0);
+
+    await call("delete_account", leaving.token);
+    // Her character, its sheet and its Pokémon leave every copy, and she the members they keep.
+    expect(await copies(ofCharacters)).toBe(0);
+    expect(await copies(ofMembers)).toBe(0);
+    // Mia stays in the point made before her deletion: a return brings her back.
+    const [deleted] = (await points()).filter((point) => point.reason === "character_deleted");
+    expect(deleted.payload).toEqual({ characterName: "Mia" });
+    const kept = (await base.admin("select snapshot from public.restore_points where id = $1", [deleted.id]))[0].snapshot as { characters: Array<{ row: { sheet: { name: string } } }> };
+    expect(kept.characters.map((item) => item.row.sheet.name)).toContain("Mia");
+    expect(kept.characters.map((item) => item.row.sheet.name)).not.toContain("Lou");
+    // The journal keeps what Lou did, with her name; the account is « Compte supprimé ».
+    const journal = (await call("list_table_events", master.token, 0, table.id)) as TableEvent[];
+    const louRoll = journal.filter((event) => event.type === "dice" && event.payload.characterName === "Lou");
+    expect(louRoll).toHaveLength(1);
+    expect(louRoll[0]).toMatchObject({ authorId: null, authorName: "Compte supprimé", characterId: null, payload: { characterName: "Lou", label: "Discrétion" } });
+  });
 });

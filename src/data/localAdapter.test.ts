@@ -8,9 +8,26 @@ function storedTables(): string[] {
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 describe("LocalAdapter", () => {
+  it("keeps one connection per tab: the session lives in the tab, not in what the tabs share", async () => {
+    const adapter = new LocalAdapter();
+    // A session kept for the whole browser by an older version is given up at the next sign-in.
+    localStorage.setItem("capture-styler.session", JSON.stringify({ id: "ancienne" }));
+    const user = await adapter.signUp("Ludovic", "");
+    expect(localStorage.getItem("capture-styler.session")).toBeNull();
+    expect(JSON.parse(sessionStorage.getItem("capture-styler.session")!)).toMatchObject({ id: user.id });
+    expect(await adapter.currentUser()).toMatchObject({ id: user.id });
+    // Another tab starts without one: the accounts are shared, the session is not.
+    sessionStorage.clear();
+    expect(await adapter.currentUser()).toBeNull();
+    await adapter.signIn("Ludovic", "");
+    await adapter.signOut();
+    expect(sessionStorage.getItem("capture-styler.session")).toBeNull();
+  });
+
   it("creates a table and assigns the creator as MJ", async () => {
     const adapter = new LocalAdapter();
     const user = await adapter.signUp("Ludovic", "motdepasse");

@@ -1,0 +1,169 @@
+"""Lit les onglets de zone du classeur (« 🌿Bourg Saint Fines-Herbes »…) : les Pokémon sauvages de chaque zone, tirés
+au dé selon le lieu (hautes herbes, Pokémon visibles, dans l'eau), le moment (jour, nuit) et la saison. Écrit
+src/data/encounters.json, que lisent le site (mode local) et la base (npm run rules:sql).
+
+    python -I -X utf8 scripts/import_rencontres.py --workbook <export.xlsx> [--zones V1]
+
+Le classeur n'est jamais modifié. Dans chaque onglet : la cellule J1 donne la « zone bonus du Capstick » (le dé va
+jusqu'à la dernière plage du bloc, plus ce bonus : au-delà, pas de Pokémon) ; à partir de la ligne 5, une ligne par
+Pokémon : la plage du dé (colonnes A et B), son numéro sans le « U » (C), son nom (G), son niveau (K, « Nv7 ») et le
+bloc où il se rencontre (P, « Hautes herbes de jour en printemps ou été »). La ligne 3 est le résultat du tirage du
+tableur : elle est ignorée.
+
+Pour chaque Pokémon sont aussi notés, d'après src/data/pokedex.json et src/data/officiels.json : ses types, s'il est
+légendaire, fabuleux, paradoxe ou Ultra-Chimère (capture impossible avant l'amélioration finale du Capstick), la part
+de femelles de son espèce (null : asexué) et son sexe quand sa forme l'impose (identifiant fini par « m » ou « f »).
+"""
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+from openpyxl import load_workbook
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+FIRST_ROW = 5
+SEASONS = {"printemps ou été": "printemps-ete", "été ou printemps": "printemps-ete",
+           "hiver ou automne": "automne-hiver", "automne ou hiver": "automne-hiver"}
+# Les paradoxes, que l'import des Pokémon officiels ne marque pas comme légendaires (numéros nationaux).
+PARADOXES = set(range(984, 996)) | {1005, 1006, 1009, 1010, 1020, 1021, 1022, 1023}
+
+
+def whole(value):
+    if isinstance(value, (int, float)) and float(value).is_integer():
+        return int(value)
+    if isinstance(value, str) and re.fullmatch(r"\d+(\.0)?", value.strip()):
+        return int(float(value))
+    return None
+
+
+def number_text(value):
+    """« 263f », « 9997.0 » → « 263f », « 9997 »."""
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    text = str(value).strip()
+    return text[:-2] if re.fullmatch(r"\d+\.0", text) else text
+
+
+def block_of(label):
+    """Le lieu, le moment et la saison d'un bloc, d'après son libellé ; None quand il ne se lit pas."""
+    text = re.sub(r"\s+", " ", str(label or "")).strip()
+    match = re.fullmatch(r"Hautes herbes(?: de (jour|nuit))?(?: en (.+))?", text)
+    if match:
+        season = match.group(2)
+        if season is not None and season not in SEASONS:
+            return None
+        return {"place": "herbes", "period": match.group(1), "season": SEASONS.get(season) if season else None}
+    match = re.fullmatch(r"Visibles(?: de (jour|nuit))?", text)
+    if match:
+        return {"place": "visible", "period": match.group(1), "season": None}
+    match = re.fullmatch(r"Dans l'eau(?: de (jour|nuit))?", text.replace("’", "'"))
+    if match:
+        return {"place": "eau", "period": match.group(1), "season": None}
+    return None
+
+
+def fixed_sex(pokemon_id):
+    """Le sexe qu'impose la forme : « U263f » (femelle), « U129Rm » (mâle)."""
+    match = re.search(r"[0-9A-Z]([mf])$", pokemon_id)
+    return match.group(1) if match else None
+
+
+def national_of(pokemon_id):
+    match = re.match(r"U(\d+)", pokemon_id)
+    return int(match.group(1)) if match else None
+
+
+def read_zone(sheet, pokedex, officials):
+    rows = list(sheet.iter_rows(values_only=True))
+    first = (list(rows[0]) + [None] * 10)[:10]
+    bonus = whole(first[9]) or 0
+    blocks, order, problems = {}, [], []
+    for number, row in enumerate(rows[FIRST_ROW - 1:], FIRST_ROW):
+        cells = (list(row) + [None] * 16)[:16]
+        if cells[0] is None and cells[2] is None:
+            continue
+        label = re.sub(r"\s+", " ", str(cells[15] or "")).strip()
+        where = block_of(label)
+        if where is None:
+            problems.append(f"ligne {number} : bloc illisible « {label} »")
+            continue
+        low, high = whole(cells[0]), whole(cells[1])
+        pokemon_id = "U" + number_text(cells[2]) if cells[2] is not None else None
+        level_match = re.fullmatch(r"Nv\s*(\d+)", str(cells[10] or "").strip())
+        if low is None or high is None or high < low:
+            problems.append(f"ligne {number} : plage illisible pour « {cells[6]} »")
+            continue
+        if pokemon_id not in pokedex:
+            problems.append(f"ligne {number} : {pokemon_id} (« {cells[6]} ») absent du Pokédex")
+            continue
+        if not level_match:
+            problems.append(f"ligne {number} : niveau illisible « {cells[10]} » pour « {cells[6]} »")
+            continue
+        entry = pokedex[pokemon_id]
+        national = national_of(pokemon_id)
+        official = officials.get(national)
+        sex = fixed_sex(pokemon_id)
+        if label not in blocks:
+            blocks[label] = {**where, "label": label, "slots": []}
+            order.append(label)
+        blocks[label]["slots"].append({
+            "min": low,
+            "max": high,
+            "pokemonId": pokemon_id,
+            "level": int(level_match.group(1)),
+            "types": entry.get("types") or [],
+            "restricted": bool(official and (official.get("legendary") or national in PARADOXES)),
+            # La part de femelles de l'espèce officielle (null : asexuée) ; 0,5 pour une espèce propre à Uneon.
+            "femaleRatio": (1.0 if sex == "f" else 0.0) if sex else (official.get("femaleRatio") if official else 0.5),
+        })
+    result = []
+    for label in order:
+        block = blocks[label]
+        expected = 1
+        for slot in block["slots"]:
+            if slot["min"] != expected:
+                problems.append(f"« {label} » : la plage de {slot['pokemonId']} commence à {slot['min']}, {expected} attendu")
+            expected = slot["max"] + 1
+        block["sides"] = block["slots"][-1]["max"] + bonus
+        result.append(block)
+    return {"capstickBonus": bonus, "blocks": result}, problems
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--workbook", type=Path, default=PROJECT_ROOT / "Unean_Pokemon.xlsx")
+    parser.add_argument("--zones", default="V1", help="identifiants des zones à lire, séparés par des virgules (V1 par défaut)")
+    parser.add_argument("--output", type=Path, default=PROJECT_ROOT / "src" / "data" / "encounters.json")
+    args = parser.parse_args()
+
+    zones = json.loads((PROJECT_ROOT / "src" / "data" / "zones.json").read_text(encoding="utf-8"))
+    pokedex = {entry["id"]: entry for entry in json.loads((PROJECT_ROOT / "src" / "data" / "pokedex.json").read_text(encoding="utf-8"))}
+    officials = {entry["national"]: entry for entry in json.loads((PROJECT_ROOT / "src" / "data" / "officiels.json").read_text(encoding="utf-8"))
+                 if entry.get("form") is None}
+    wanted = [zone.strip() for zone in args.zones.split(",") if zone.strip()]
+    book = load_workbook(args.workbook, read_only=True, data_only=True)
+    titles = {sheet.title.strip(): sheet for sheet in book.worksheets}
+    output, failed = {}, False
+    for zone_id in wanted:
+        zone = next((item for item in zones if item["id"] == zone_id), None)
+        sheet = next((sheet for title, sheet in titles.items() if zone and title.endswith(zone["name"])), None)
+        if sheet is None:
+            print(f"{zone_id} : onglet introuvable", file=sys.stderr)
+            failed = True
+            continue
+        data, problems = read_zone(sheet, pokedex, officials)
+        output[zone_id] = {"name": zone["name"], **data}
+        for problem in problems:
+            print(f"{zone_id} : {problem}", file=sys.stderr)
+        count = sum(len(block["slots"]) for block in data["blocks"])
+        print(f"{zone_id} ({zone['name']}) : {len(data['blocks'])} blocs, {count} lignes")
+    if failed:
+        sys.exit(1)
+    args.output.write_text(json.dumps(output, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,302 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { GameAdapter } from "../data/gameAdapter";
+import { loadItems } from "../data/itemsData";
+import { RpcError } from "../data/rpc";
+import { emptySheet } from "../domain/character";
+import type { BallThrow, Encounter, EncounterAction, EncounterChanges, TableCharacter, ThrowResult, ThrowsResolved } from "../types";
+import { ENCOUNTER_POLL_MS, EncounterPanel, SHAKE_MS } from "./EncounterPanel";
+
+// The encounter of a table (migration 0011, slice 1): a game master starts it and says what follows, the players throw
+// the Balls of their bag, the Ball shakes, then closes or opens.
+
+function encounter(overrides: Partial<Encounter> = {}): Encounter {
+  return {
+    id: "e1", tableId: "t1", zone: "V1", place: "herbes", period: "jour", season: "", formId: "U1", level: 4, sex: "f",
+    shiny: false, types: ["Glace"], restricted: false, status: null, turns: 0, attacked: false, awaiting: false,
+    rerollRequest: null, throws: 0, lastThrow: null, state: "active", capturedBy: null, capturedByName: null, hpPercent: 100,
+    createdAt: "", endedAt: null, ...overrides,
+  };
+}
+
+function thrown(overrides: Partial<BallThrow> = {}): BallThrow {
+  return { n: 1, ball: "Poké Ball", outcome: "failed", shakes: 2, characterId: "iris", characterName: "Iris", destination: null, at: "", ...overrides };
+}
+
+/** The encounter once the Ball of Iris (or another) has closed on the Pokémon « p9 ». */
+function captured(by: Partial<BallThrow> = {}): Encounter {
+  const ball = thrown({ outcome: "captured", shakes: 3, destination: "team", ...by });
+  return encounter({ state: "captured", capturedBy: ball.characterId, capturedByName: ball.characterName, throws: 1, lastThrow: ball, turnThrows: [ball], capturedPokemonId: "p9" });
+}
+
+/** The characters of the table: Iris of the user, active, and Zoé of another player. */
+const CHARACTERS = [
+  {
+    id: "iris", userId: "me", ownerName: "Moi", npc: false, draft: false, sheet: { ...emptySheet("t1"), name: "Iris" }, ptdr: 0,
+    expertise: "confirme", nuzlocke: false, title: null, tableIds: ["t1"], activeIn: ["t1"], pokemon: [], createdAt: "", updatedAt: "",
+    items: [{ item: "Poké Ball", quantity: 3 }, { item: "Potion", quantity: 1 }, { item: "Snatch Ball", quantity: 1 }], full: true, active: true,
+  },
+  { id: "zoe", userId: "other", ownerName: "Sam", npc: false, draft: false, title: null, name: "Zoé", gender: "f", illustration: "", items: [], full: false, active: true },
+] as TableCharacter[];
+
+function fakeAdapter(initial: Encounter | null) {
+  const state = { current: initial };
+  return {
+    state,
+    getTableEncounter: vi.fn(async () => state.current),
+    startEncounter: vi.fn(async (): Promise<Encounter> => (state.current = encounter())),
+    updateEncounter: vi.fn(async (_id: string, changes: EncounterChanges): Promise<Encounter> => (state.current = { ...state.current!, ...changes })),
+    encounterAction: vi.fn(async (_id: string, action: EncounterAction): Promise<Encounter> => (state.current = action === "request_reroll"
+      ? { ...state.current!, rerollRequest: "iris" }
+      : action === "flee" ? { ...state.current!, state: "fled", awaiting: false } : { ...state.current!, awaiting: false })),
+    throwBall: vi.fn(async (_id: string, characterId: string, ball: string): Promise<ThrowResult> => {
+      const after = state.current!.state === "active"
+        ? { ...state.current!, throwRequests: [{ characterId, characterName: "Iris", ball, at: "" }] }
+        : state.current!;
+      state.current = after;
+      return { outcome: "requested", message: "Votre Ball est prête : le meneur choisit l'ordre des lancers. Elle ne quitte le sac que si elle est lancée.", encounter: after };
+    }),
+    cancelThrow: vi.fn(async (_id: string, characterId: string): Promise<Encounter> => (state.current = {
+      ...state.current!, throwRequests: (state.current!.throwRequests ?? []).filter((one) => one.characterId !== characterId),
+    })),
+    resolveThrows: vi.fn(async (_id: string, order: string[]): Promise<ThrowsResolved> => {
+      const throws = order.map((characterId, index) => thrown({
+        n: index + 1, characterId, characterName: characterId === "iris" ? "Iris" : "Zoé", ball: characterId === "iris" ? "Poké Ball" : "Super Ball", shakes: index + 1,
+      }));
+      state.current = { ...state.current!, throwRequests: [], awaiting: true, throws: throws.length, lastThrow: throws[throws.length - 1], turnThrows: throws };
+      return { throws, pokemon: null, encounter: state.current };
+    }),
+    updatePokemon: vi.fn(async () => ({}) as never),
+  };
+}
+
+function show(adapter: ReturnType<typeof fakeAdapter>, master = false, onThrown = vi.fn()) {
+  return render(<EncounterPanel adapter={adapter as unknown as GameAdapter} tableId="t1" master={master} userId="me" characters={CHARACTERS} onThrown={onThrown} />);
+}
+
+/** A browser that asks for less motion: the outcome of a Ball is told at once. */
+function lessMotion() {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(prefers-reduced-motion: reduce)" }));
+}
+
+describe("the encounter of a table", () => {
+  beforeAll(async () => { await loadItems(); });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("lets a game master start an encounter for a zone, a place and a moment", async () => {
+    const adapter = fakeAdapter(null);
+    show(adapter, true);
+    const form = within(await screen.findByRole("form", { name: "Lancer une rencontre" }));
+    expect(within(form.getByRole("combobox", { name: "Zone" })).getAllByRole("option").map((option) => option.textContent)).toEqual(["Bourg Saint Fines-Herbes"]);
+    fireEvent.change(form.getByRole("combobox", { name: "Lieu" }), { target: { value: "eau" } });
+    fireEvent.change(form.getByRole("combobox", { name: "Moment" }), { target: { value: "nuit" } });
+    fireEvent.click(form.getByRole("button", { name: "🌿 Lancer une rencontre" }));
+    await waitFor(() => expect(adapter.startEncounter).toHaveBeenCalledWith("t1", "V1", "eau", "nuit"));
+    expect(await screen.findByRole("heading", { name: /Bulbizarre sauvage/ })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Commandes du meneur" })).toBeInTheDocument();
+    // No other encounter while this one lasts.
+    expect(screen.queryByRole("form", { name: "Lancer une rencontre" })).not.toBeInTheDocument();
+  });
+
+  it("shows nothing to a player without an encounter, and tells only a game master when the base lacks the capture", async () => {
+    const none = fakeAdapter(null);
+    const view = show(none);
+    await waitFor(() => expect(none.getTableEncounter).toHaveBeenCalled());
+    expect(view.container).toBeEmptyDOMElement();
+    view.unmount();
+    const old = fakeAdapter(null);
+    old.getTableEncounter.mockRejectedValue(new RpcError("Could not find the function", "PGRST202"));
+    const player = show(old);
+    await waitFor(() => expect(old.getTableEncounter).toHaveBeenCalled());
+    expect(player.container).toBeEmptyDOMElement();
+    player.unmount();
+    show(old, true);
+    expect(await screen.findByText("La capture attend la mise à jour de la base (migration 0011).")).toBeInTheDocument();
+  });
+
+  it("lets a player make a Ball of the bag of their character ready, take it back, then name the Pokémon caught", async () => {
+    lessMotion();
+    const adapter = fakeAdapter(encounter());
+    const onThrown = vi.fn();
+    show(adapter, false, onThrown);
+    const form = within(await screen.findByRole("form", { name: "Lancer une Ball" }));
+    // Only their character throws, and only the Balls that serve against a wild Pokémon.
+    expect(form.queryByRole("combobox", { name: "Personnage qui lance" })).not.toBeInTheDocument();
+    expect(within(form.getByRole("combobox", { name: "Ball" })).getAllByRole("option").map((option) => option.textContent)).toEqual(["🔴 Poké Ball (×3)"]);
+    // The HP as a share, never in numbers for a player.
+    expect(screen.getByRole("meter", { name: "PV du Pokémon sauvage" })).toHaveAttribute("aria-valuetext", "100 %");
+
+    fireEvent.click(form.getByRole("button", { name: "Lancer" }));
+    await waitFor(() => expect(adapter.throwBall).toHaveBeenCalledWith("e1", "iris", "Poké Ball", expect.any(Array)));
+    expect(await screen.findByText(/Votre Ball est prête/)).toBeInTheDocument();
+    const queue = within(screen.getByRole("group", { name: "Balls prêtes" }));
+    expect(queue.getByText("Iris : Poké Ball")).toBeInTheDocument();
+    // Another Ball may be made ready meanwhile: it takes the place of the first.
+    expect(form.getByRole("button", { name: "Lancer" })).toBeEnabled();
+    fireEvent.click(queue.getByRole("button", { name: "Retirer ma Ball" }));
+    await waitFor(() => expect(adapter.cancelThrow).toHaveBeenCalledWith("e1", "iris"));
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Balls prêtes" })).not.toBeInTheDocument());
+
+    // The game master throws it: the encounter read again shows the Ball that closes, then the nickname is asked.
+    const prompt = vi.spyOn(window, "prompt").mockReturnValue("Bubu");
+    adapter.state.current = captured();
+    fireEvent.click(form.getByRole("button", { name: "Lancer" }));
+    await waitFor(() => expect(adapter.throwBall).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("🎉 Capturé avec la Poké Ball de Iris après 3 secousses, dans l'équipe !")).toBeInTheDocument();
+    expect(prompt).toHaveBeenCalledWith(expect.stringMatching(/^Quel surnom donner à Bulbizarre \?/), "Bulbizarre");
+    await waitFor(() => expect(adapter.updatePokemon).toHaveBeenCalledWith(null, "p9", { nickname: "Bubu" }));
+    expect(onThrown).toHaveBeenCalled();
+    // The encounter is over: no Ball any more.
+    expect(screen.queryByRole("form", { name: "Lancer une Ball" })).not.toBeInTheDocument();
+  });
+
+  it("asks no nickname for a Pokémon caught with the Ball of another player, and keeps the name of the species", async () => {
+    lessMotion();
+    const adapter = fakeAdapter(encounter());
+    const prompt = vi.spyOn(window, "prompt").mockReturnValue("Bulbizarre");
+    show(adapter);
+    await screen.findByRole("form", { name: "Lancer une Ball" });
+    adapter.state.current = captured({ characterId: "zoe", characterName: "Zoé" });
+    await act(async () => { await new Promise((done) => setTimeout(done, ENCOUNTER_POLL_MS + 50)); });
+    expect(await screen.findByText(/Capturé avec la Poké Ball de Zoé/)).toBeInTheDocument();
+    expect(prompt).not.toHaveBeenCalled();
+    cleanup();
+
+    adapter.state.current = encounter();
+    show(adapter);
+    await screen.findByRole("form", { name: "Lancer une Ball" });
+    adapter.state.current = captured();
+    await act(async () => { await new Promise((done) => setTimeout(done, ENCOUNTER_POLL_MS + 50)); });
+    await waitFor(() => expect(prompt).toHaveBeenCalled());
+    expect(adapter.updatePokemon).not.toHaveBeenCalled();
+  }, 20_000);
+
+  it("lets a game master change the wild Pokémon and say what it does after a Ball that failed", async () => {
+    const adapter = fakeAdapter(encounter({ awaiting: true, hp: 12, maxHp: 20, hpPercent: 60, bonus: 0, wantsToJoin: false, throws: 1, lastThrow: thrown() }));
+    show(adapter, true);
+    const orders = within(await screen.findByRole("group", { name: "Commandes du meneur" }));
+    // The HP in numbers for a game master.
+    expect(screen.getByRole("meter", { name: "PV du Pokémon sauvage" })).toHaveAttribute("aria-valuetext", "60 % (12 / 20)");
+    // The Ball thrown before the page opened is told at once, without shaking (the effect that tells it follows the
+    // first rendering: under load, the line comes a moment after the wild Pokémon).
+    expect(await screen.findByText("💢 Le Pokémon sort de la Poké Ball de Iris après 2 secousses.")).toBeInTheDocument();
+    expect(document.querySelector(".encounter-throw.is-shaking")).toBeNull();
+
+    fireEvent.change(orders.getByRole("combobox", { name: "Statut" }), { target: { value: "Sommeil" } });
+    await waitFor(() => expect(adapter.updateEncounter).toHaveBeenCalledWith("e1", { status: "Sommeil" }));
+    fireEvent.click(orders.getByRole("button", { name: "Tour suivant" }));
+    await waitFor(() => expect(adapter.updateEncounter).toHaveBeenLastCalledWith("e1", { turns: 1 }));
+    fireEvent.click(orders.getByRole("checkbox", { name: /Il a été attaqué/ }));
+    await waitFor(() => expect(adapter.updateEncounter).toHaveBeenLastCalledWith("e1", { attacked: true }));
+    fireEvent.click(orders.getByRole("checkbox", { name: "Il veut rejoindre l'équipe" }));
+    await waitFor(() => expect(adapter.updateEncounter).toHaveBeenLastCalledWith("e1", { wantsToJoin: true }));
+    fireEvent.change(orders.getByRole("spinbutton", { name: "Niveau" }), { target: { value: "9" } });
+    fireEvent.click(within(orders.getByRole("spinbutton", { name: "Niveau" }).closest("form")!).getByRole("button", { name: "Fixer" }));
+    await waitFor(() => expect(adapter.updateEncounter).toHaveBeenLastCalledWith("e1", { level: 9 }));
+    fireEvent.change(orders.getByRole("spinbutton", { name: "PV" }), { target: { value: "5" } });
+    fireEvent.click(within(screen.getByRole("form", { name: "PV de ce Pokémon sauvage" })).getByRole("button", { name: "Retirer" }));
+    await waitFor(() => expect(adapter.updateEncounter).toHaveBeenLastCalledWith("e1", { hp: 7 }));
+
+    fireEvent.click(orders.getByRole("button", { name: "attaque" }));
+    await waitFor(() => expect(adapter.encounterAction).toHaveBeenCalledWith("e1", "attack"));
+    await waitFor(() => expect(orders.queryByRole("button", { name: "attaque" })).not.toBeInTheDocument());
+    fireEvent.click(orders.getByRole("button", { name: "💨 Il s'enfuit" }));
+    expect(await screen.findByText("Bulbizarre s'est enfui.")).toBeInTheDocument();
+    // Another encounter may start.
+    expect(screen.getByRole("form", { name: "Lancer une rencontre" })).toBeInTheDocument();
+  });
+
+  it("lets a game master order the Balls ready, take one back and throw them, told one after the other", async () => {
+    lessMotion();
+    const ready = [
+      { characterId: "zoe", characterName: "Zoé", ball: "Super Ball", at: "" },
+      { characterId: "iris", characterName: "Iris", ball: "Poké Ball", at: "" },
+    ];
+    const adapter = fakeAdapter(encounter({ hp: 20, maxHp: 20, bonus: 0, wantsToJoin: false, throwRequests: ready }));
+    show(adapter, true);
+    const queue = within(await screen.findByRole("group", { name: "Ordre des lancers" }));
+    expect(queue.getAllByRole("listitem").map((item) => item.querySelector("span")!.textContent)).toEqual(["Zoé : Super Ball", "Iris : Poké Ball"]);
+    expect(queue.getByRole("button", { name: "Lancer avant : Zoé" })).toBeDisabled();
+    fireEvent.click(queue.getByRole("button", { name: "Lancer avant : Iris" }));
+    expect(queue.getAllByRole("listitem").map((item) => item.querySelector("span")!.textContent)).toEqual(["Iris : Poké Ball", "Zoé : Super Ball"]);
+    fireEvent.click(queue.getByRole("button", { name: "🎯 Lancer dans cet ordre" }));
+    await waitFor(() => expect(adapter.resolveThrows).toHaveBeenCalledWith("e1", ["iris", "zoe"]));
+    // Both Balls failed: the first is told above the last.
+    expect(await screen.findByText("💢 Le Pokémon sort de la Poké Ball de Iris après 1 secousse.")).toBeInTheDocument();
+    expect(screen.getByText("💢 Le Pokémon sort de la Super Ball de Zoé après 2 secousses.")).toBeInTheDocument();
+    // What the Pokémon does comes first, before other Balls.
+    expect(screen.getByRole("button", { name: "attaque" })).toBeInTheDocument();
+    cleanup();
+
+    adapter.state.current = encounter({ awaiting: true, throwRequests: ready, hp: 20, maxHp: 20, bonus: 0, wantsToJoin: false, throws: 1, lastThrow: thrown() });
+    show(adapter, true);
+    const later = within(await screen.findByRole("group", { name: "Ordre des lancers" }));
+    expect(later.getByRole("button", { name: "🎯 Lancer dans cet ordre" })).toBeDisabled();
+    fireEvent.click(later.getByRole("button", { name: "Retirer la Ball de Zoé" }));
+    await waitFor(() => expect(adapter.cancelThrow).toHaveBeenCalledWith("e1", "zoe"));
+  });
+
+  it("shows the logo « unknown » for the types not known yet, and lets a player scan the wild Pokémon", async () => {
+    const adapter = fakeAdapter(encounter({ types: [], typesKnown: false }));
+    show(adapter);
+    await screen.findByRole("heading", { name: /Bulbizarre sauvage/ });
+    expect(screen.queryByText("Types : ?")).not.toBeInTheDocument();
+    expect(document.querySelector(".encounter-facts .pokemon-type-icon")!.getAttribute("src")).toMatch(/Type_Inconnu/);
+    fireEvent.click(screen.getByRole("button", { name: "📱 Scanner" }));
+    await waitFor(() => expect(adapter.encounterAction).toHaveBeenCalledWith("e1", "scan"));
+    cleanup();
+    // Known: the types, and no scan.
+    adapter.state.current = encounter({ typesKnown: true });
+    show(adapter);
+    await screen.findByRole("heading", { name: /Bulbizarre sauvage/ });
+    expect(document.querySelector(".encounter-facts .pokemon-type-icon")!.getAttribute("src")).toMatch(/Type_Glace/);
+    expect(screen.queryByRole("button", { name: "📱 Scanner" })).not.toBeInTheDocument();
+  });
+
+  it("lets a player ask for another encounter, which a game master gives or refuses", async () => {
+    const adapter = fakeAdapter(encounter());
+    const player = show(adapter);
+    fireEvent.click(await screen.findByRole("button", { name: "Demander une autre rencontre" }));
+    await waitFor(() => expect(adapter.encounterAction).toHaveBeenCalledWith("e1", "request_reroll"));
+    expect(await screen.findByText("Une autre rencontre est demandée au meneur.", { selector: "[role=status]" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Demander une autre rencontre" })).not.toBeInTheDocument();
+    player.unmount();
+
+    show(adapter, true);
+    expect(await screen.findByText("Un joueur demande une autre rencontre.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Accorder" }));
+    await waitFor(() => expect(adapter.encounterAction).toHaveBeenLastCalledWith("e1", "reroll"));
+  });
+
+  it("shakes the Ball of a throw read from the table, once per shake, then tells how it ended", async () => {
+    vi.useFakeTimers();
+    const adapter = fakeAdapter(encounter());
+    show(adapter);
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getByRole("heading", { name: /Bulbizarre sauvage/ })).toBeInTheDocument();
+    expect(document.querySelector(".encounter-throw")).toBeNull();
+
+    // Another player threw a Ball: the encounter read again shows it.
+    adapter.state.current = encounter({ awaiting: true, throws: 1, lastThrow: thrown() });
+    await act(async () => { vi.advanceTimersByTime(ENCOUNTER_POLL_MS); });
+    await act(async () => { await Promise.resolve(); });
+    const ball = document.querySelector<HTMLElement>(".encounter-throw.is-shaking .encounter-ball")!;
+    expect(ball.style.animationIterationCount).toBe("2");
+    expect(screen.getByText("Iris lance une Poké Ball…")).toBeInTheDocument();
+    // Nothing tells the outcome before the Ball opens.
+    expect(screen.queryByText(/Après la Ball ratée, le meneur dit ce que fait le Pokémon/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/sort de la Poké Ball/)).not.toBeInTheDocument();
+    // Read again meanwhile, it goes on shaking.
+    await act(async () => { vi.advanceTimersByTime(SHAKE_MS); });
+    expect(document.querySelector(".encounter-throw.is-shaking")).not.toBeNull();
+    await act(async () => { vi.advanceTimersByTime(2 * SHAKE_MS); });
+    expect(document.querySelector(".encounter-throw.is-shaking")).toBeNull();
+    expect(screen.getByText("💢 Le Pokémon sort de la Poké Ball de Iris après 2 secousses.")).toBeInTheDocument();
+    expect(screen.getByText(/Après la Ball ratée, le meneur dit ce que fait le Pokémon/)).toBeInTheDocument();
+  });
+});

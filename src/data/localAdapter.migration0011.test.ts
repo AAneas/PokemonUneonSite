@@ -358,4 +358,34 @@ describe("the restore points of the local adapter", () => {
     expect(new Set(listed.map((point) => point.id)).size).toBe(50);
     expect(await adapter.listRestorePoints(second.id)).toHaveLength(1);
   });
+
+  it("forgets the characters of a deleted account in the restore points, and keeps a character deleted alone", async () => {
+    const { adapter, as, create, table } = await setUp();
+    await adapter.signOut();
+    const leaving = await adapter.signUp("Partante", "");
+    await adapter.joinTable(leaving.id, table.inviteCode);
+    await create("Lou", { pokemonId: "U1", sex: "f" });
+    // Mia, deleted alone by her player: the point made before it keeps her, and Lou.
+    await as("Autre");
+    const mia = await create("Mia", { pokemonId: "U4", sex: "f" });
+    await adapter.deleteCharacter(mia.id);
+    const stored = () => JSON.parse(localStorage.getItem("capture-styler.restore-points") ?? "[]") as Array<{
+      reason: string; snapshot: { characters: Array<{ row?: { userId: string; sheet: { name: string } } }>; members: Array<{ userId: string }> };
+    }>;
+    const copies = () => stored().flatMap((point) => [
+      ...point.snapshot.characters.filter((item) => item.row?.userId === leaving.id),
+      ...point.snapshot.members.filter((member) => member.userId === leaving.id),
+    ]).length;
+    expect(copies()).toBeGreaterThan(0);
+
+    await as("Partante");
+    await adapter.deleteAccount();
+    // Her character, its sheet and its Pokémon leave every copy, and she the members they keep.
+    expect(copies()).toBe(0);
+    // Mia stays in the point made before her deletion: a return brings her back.
+    const deleted = stored().find((point) => point.reason === "character_deleted");
+    const names = deleted?.snapshot.characters.map((item) => item.row?.sheet.name);
+    expect(names).toContain("Mia");
+    expect(names).not.toContain("Lou");
+  });
 });

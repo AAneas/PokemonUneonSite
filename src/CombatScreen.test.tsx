@@ -7,6 +7,10 @@ import { endUserSession } from "./userData";
 
 const logOf = (container: HTMLElement) => within(container.querySelector<HTMLElement>(".combat-log")!);
 const hpOf = (container: HTMLElement) => Array.from(container.querySelectorAll(".combat-hp-text"), (element) => element.textContent ?? "");
+/** The moves chosen in a form: its pressed buttons, in the order of the list. */
+const chosenOf = (form: HTMLElement) => Array.from(form.querySelectorAll(".move-choice[aria-pressed='true'] strong"), (name) => name.textContent);
+/** Every move the list of a form offers, and how each is learnt. */
+const listedOf = (form: HTMLElement) => Array.from(form.querySelectorAll(".move-choice"), (button) => `${button.querySelector("strong")?.textContent} (${button.querySelector(".move-how")?.textContent})`);
 
 describe("the fight to try the rules", () => {
   it("opens on two Pokémon of the workbook, with their statistics and the moves of their level", () => {
@@ -16,18 +20,40 @@ describe("the fight to try the rules", () => {
     expect(forms).toHaveLength(2);
     expect(within(forms[0]).getByLabelText("Pokémon")).toHaveValue("Mimiqui [U778]");
     expect(within(forms[0]).getByLabelText("Niveau")).toHaveValue(10);
-    // Mimiqui at level 10: its last four moves.
-    const moves = Array.from(forms[0].querySelectorAll("select"), (select) => select.value);
-    expect(moves).toEqual(["Étonnement", "Photocopie", "Ombre Portée", "Rugissement"]);
+    // Mimiqui at level 10: its last four moves, chosen among every move it may learn.
+    expect(new Set(chosenOf(forms[0]))).toEqual(new Set(["Étonnement", "Ombre Portée", "Photocopie", "Rugissement"]));
     expect(forms[0].querySelector(".combat-stats")?.textContent).toContain("PV38");
   });
 
-  it("gives the moves of the new level when the level changes, and four moves at most", () => {
+  it("gives the moves of the new level when the level changes, and four moves at most, chosen as on the sheet", () => {
     const { container } = render(<CombatScreen onBack={() => undefined} />);
     const form = container.querySelector<HTMLElement>(".combat-fighter-form")!;
     fireEvent.change(within(form).getByLabelText("Niveau"), { target: { value: "1" } });
-    expect(Array.from(form.querySelectorAll("select"), (select) => select.value)).toEqual(["Griffe", "Étonnement", "Photocopie", ""]);
-    expect(form.querySelectorAll("select")).toHaveLength(4);
+    expect([...chosenOf(form)].sort()).toEqual(["Griffe", "Photocopie", "Étonnement"].sort());
+    expect(within(form).getByText("Capacités : 3 / 4")).toBeInTheDocument();
+    // Every move it may learn is offered, its level first, whatever the level of the Pokémon.
+    const free = Array.from(form.querySelectorAll<HTMLElement>(".move-choice[aria-pressed='false']"));
+    expect(free.length).toBeGreaterThan(1);
+    fireEvent.click(free[0]);
+    expect(within(form).getByText("Capacités : 4 / 4")).toBeInTheDocument();
+    // A fifth one is refused: the pointer says why.
+    const fifth = form.querySelector<HTMLElement>(".move-choice[aria-pressed='false']")!;
+    expect(fifth.title).toBe("4 capacités au plus : retirez-en une d'abord.");
+    fireEvent.click(fifth);
+    expect(chosenOf(form)).toHaveLength(4);
+    // Any move of the workbook, with « Toutes les capacités »: first a move is taken away.
+    fireEvent.click(form.querySelector<HTMLElement>(".move-choice[aria-pressed='true']")!);
+    fireEvent.change(within(form).getByRole("combobox", { name: /autre capacité/ }), { target: { value: "Lance-Flammes" } });
+    expect(chosenOf(form)).toContain("Lance-Flammes");
+    expect(listedOf(form)[0]).toBe("Lance-Flammes (Autre)");
+  });
+
+  it("writes a status move without its power, the category between the power and the accuracy", () => {
+    const { container } = render(<CombatScreen onBack={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Lancer le combat" }));
+    const buttons = Array.from(container.querySelector<HTMLElement>(".combat-move-buttons")!.querySelectorAll("button small"), (small) => small.textContent);
+    expect(buttons).toContain("Normal · Statut · 100 %");
+    expect(buttons.some((text) => /^Spectre · \d+ · Physique · 100 %$/.test(text ?? ""))).toBe(true);
   });
 
   it("changes the Pokémon when its name is typed in full", () => {
@@ -41,19 +67,19 @@ describe("the fight to try the rules", () => {
   it("offers a Pokémon the moves of its own lines in a block a family shares, and those without a level apart", () => {
     const { container } = render(<CombatScreen onBack={() => undefined} />);
     const form = container.querySelector<HTMLElement>(".combat-fighter-form")!;
-    const groupOf = (label: string) => Array.from(form.querySelector(`select optgroup[label^="${label}"]`)?.querySelectorAll("option") ?? [], (option) => option.value);
+    const names = () => listedOf(form).map((text) => text.replace(/ \(.*\)$/, ""));
 
     // Motisma Course at level 10: the moves of every Motisma and those of its game, not those of the other games.
     fireEvent.change(within(form).getByLabelText("Pokémon"), { target: { value: "Motisma Course [U479F]" } });
-    expect(groupOf("Apprises")).toEqual(["Frotte-Frimousse", "Danse Flammes", "Charge"]);
-    expect(Array.from(form.querySelectorAll("select"), (select) => select.value)).toEqual(["Frotte-Frimousse", "Danse Flammes", "Charge", ""]);
-    expect(form.querySelector('select optgroup[label^="Sans niveau"]')).toBeNull();
+    expect(chosenOf(form)).toEqual(expect.arrayContaining(["Frotte-Frimousse", "Danse Flammes", "Charge"]));
+    expect(chosenOf(form)).toHaveLength(3);
+    expect(listedOf(form).every((text) => / \(Niv\. \d+\)$| \(Départ\)$/.test(text))).toBe(true);
 
     // Charbi: the workbook has its moves, but not their levels yet.
     fireEvent.change(within(form).getByLabelText("Pokémon"), { target: { value: "Charbi [U837]" } });
-    expect(groupOf("Apprises")).toEqual([]);
-    expect(groupOf("Sans niveau")).toContain("Gyroballe");
-    expect(groupOf("Sans niveau")).not.toContain("Pisto-Poing");
+    expect(chosenOf(form)).toEqual([]);
+    expect(names()).toContain("Gyroballe");
+    expect(names()).not.toContain("Pisto-Poing");
     expect(within(form).queryByText(/ne donne pas encore les capacités/)).not.toBeInTheDocument();
 
     // Hippopotas femelle: the block « Hippopotas » writes the talent of the male only.
@@ -64,7 +90,7 @@ describe("the fight to try the rules", () => {
   it("asks the sex of a Pokémon whose sexes learn differently, and gives a Méga-evolution the moves of its Pokémon", () => {
     const { container } = render(<CombatScreen onBack={() => undefined} />);
     const form = container.querySelector<HTMLElement>(".combat-fighter-form")!;
-    const first = () => form.querySelector("select optgroup")?.querySelector("option")?.value;
+    const first = () => form.querySelector(".move-choice strong")?.textContent;
 
     // Kidgourou: one entry of the Pokédex, a block for the male and one for the female.
     fireEvent.change(within(form).getByLabelText("Pokémon"), { target: { value: "Kidgourou [U115-1]" } });
@@ -129,6 +155,50 @@ describe("the fight to try the rules", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Le combat s'arrête sur une capture.");
     expect(hpOf(container)[1]).toContain("Capturé");
   });
+
+  it("after a Ball that failed, lets the game master say whether the wild Pokémon flees or attacks", () => {
+    const { container } = render(<CombatScreen onBack={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Lancer le combat" }));
+    // A bonus that no die makes up for: the Ball fails.
+    fireEvent.change(screen.getByLabelText("Bonus"), { target: { value: "-500" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lancer la Ball" }));
+    expect(container.querySelector(".combat-log")?.textContent).toMatch(/Poké Ball sur Hippopotas mâle : raté/);
+    // Nothing else until the game master chooses.
+    expect(screen.queryByRole("button", { name: "Jouer le tour" })).not.toBeInTheDocument();
+    expect(screen.getByText(/est sorti de la Ball/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Il attaque" }));
+    expect(logOf(container).getByText(/^Hippopotas mâle utilise /)).toBeInTheDocument();
+    expect(container.querySelector(".combat-log")?.textContent).not.toMatch(/Mimiqui utilise/);
+    expect(screen.getByRole("button", { name: "Jouer le tour" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Lancer la Ball" }));
+    fireEvent.click(screen.getByRole("button", { name: "Il s'enfuit" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Le combat s'arrête sur une fuite.");
+  });
+
+  it("makes teams of up to six Pokémon, all of them in the fight, and marks them in the Pokédex for the tests", () => {
+    localStorage.clear();
+    const { container } = render(<CombatScreen onBack={() => undefined} />);
+    const add = (team: string) => screen.getByRole("button", { name: `Ajouter un Pokémon : ${team}` });
+    for (let count = 2; count <= 6; count += 1) fireEvent.click(add("Équipe du joueur"));
+    expect(screen.queryByRole("button", { name: "Ajouter un Pokémon : Équipe du joueur" })).not.toBeInTheDocument();
+    fireEvent.click(add("Pokémon sauvages"));
+    expect(container.querySelectorAll(".combat-fighter-form")).toHaveLength(8);
+    fireEvent.click(screen.getAllByRole("button", { name: /^Retirer .* de l'équipe$/ })[0]);
+    expect(container.querySelectorAll(".combat-fighter-form")).toHaveLength(7);
+
+    fireEvent.click(screen.getByRole("button", { name: "Lancer le combat" }));
+    expect(container.querySelectorAll(".combat-fighter")).toHaveLength(7);
+    // Two of a species are told apart, and each Pokémon of the fight chooses its move and its target.
+    expect(screen.getByRole("article", { name: "Mimiqui 1" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Cible de Mimiqui 1" })).toBeInTheDocument();
+    expect(container.querySelectorAll(".combat-actions fieldset .combat-move-buttons")).toHaveLength(7);
+    fireEvent.click(screen.getByRole("button", { name: "Jouer le tour" }));
+    expect(logOf(container).getByText("Tour 1")).toBeInTheDocument();
+    // PROVISOIRE: owned before for the Pokédex, those of the left; seen, those of the right.
+    expect(JSON.parse(localStorage.getItem("uneon.combat-trial-pokedex")!)).toEqual({ owned: ["U778"], seen: ["U449m"] });
+    // Eight forms, then seven fighters: slow when every test file runs at once.
+  }, 60_000);
 
   it("lets the game master set the HP and the status of a Pokémon", () => {
     const { container } = render(<CombatScreen onBack={() => undefined} />);

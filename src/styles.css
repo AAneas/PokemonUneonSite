@@ -402,7 +402,7 @@ input.color-code { width: 100%; margin: 0; padding: 4px 6px; font-family: ui-mon
 .pokedex-list-panel.panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 /* The habitat chosen ("Tous" for the whole region), and how many Pokémon are listed. */
 .pokedex-list-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; flex-shrink: 0; }
-.pokedex-list-header h2 { margin: 0; font-size: calc(17px * var(--font-scale, 1)); }
+.pokedex-list-header h2 { min-width: 0; margin: 0; overflow: hidden; font-size: calc(17px * var(--font-scale, 1)); text-overflow: ellipsis; white-space: nowrap; }
 .pokedex-list-header .pokedex-result-count { margin: 0; white-space: nowrap; }
 .pokemon-list { display: grid; align-content: start; gap: 7px; flex: 1; min-height: 0; overflow-y: auto; padding-right: 8px; }
 
@@ -759,13 +759,33 @@ input.color-code { width: 100%; margin: 0; padding: 4px 6px; font-family: ui-mon
 .combat-moves, .combat-actions fieldset { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
 .combat-moves legend, .combat-actions legend { padding: 0 6px; color: var(--heading); font-weight: 700; font-size: calc(14px * var(--font-scale, 1)); }
 .combat-move-choice { margin-bottom: 8px; }
+/* Up to six Pokémon by team (decision of 27/12/2026): the forms of a team one under the other, « + » under them. */
+.combat-team { display: grid; align-content: start; gap: 12px; }
+.combat-team-add { display: grid; place-items: center; justify-self: center; width: 44px; height: 44px; margin: 0; padding: 0; border-radius: 999px; line-height: 0; }
+.combat-team-add svg { display: block; }
+.combat-team-order { display: grid; gap: 4px; font-weight: 600; }
+.combat-team-order select { width: 100%; font-weight: 400; }
+.combat-fighter-form h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.combat-fighter-remove { width: auto; margin: 0; padding: 2px 10px; }
+.combat-pokemon-field { display: flex; width: 100%; }
+.combat-pokedex-button { flex: none; width: auto; margin: 0; padding: 4px 10px; }
+.combat-moves .move-choices { max-height: 22rem; margin: 0 0 10px; overflow-y: auto; padding: 0; }
+.combat-moves .move-choice { display: flex; flex-wrap: wrap; align-items: center; }
+.move-how { margin-left: auto; padding-left: 10px; color: var(--muted); font-size: calc(11px * var(--font-scale, 1)); white-space: nowrap; }
+.combat-other-move { display: grid; gap: 4px; margin: 0; }
+.combat-other-move .combo { width: 100%; }
+.combat-side { display: grid; gap: 12px; align-content: start; }
+.combat-after-ball-title { margin: 0 0 10px; color: var(--heading); font-weight: 700; }
+.combat-pokedex-overlay { position: fixed; inset: 0; z-index: 60; overflow: auto; background: var(--page-bg, var(--bg, #111)); }
+.pokedex-pick-hint { align-self: center; color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); }
 .combat-move-choice small { display: block; margin-top: 2px; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
 .combat-note { margin: 0 0 8px; color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); }
 .combat-start { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
 .combat-start label { margin: 0; }
 .combat-start select { width: auto; }
 .combat-start .primary, .combat-buttons button, .combat-capture button { width: auto; margin: 0; }
-.combat-field { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; margin-bottom: 16px; }
+.combat-field { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 12px; margin-bottom: 16px; }
+.combat-field .combat-versus { align-self: center; }
 .combat-versus { font-size: calc(28px * var(--font-scale, 1)); }
 .combat-fighter { text-align: center; }
 .combat-fighter.is-out .combat-art { filter: grayscale(1); opacity: .5; }
@@ -984,7 +1004,8 @@ dd.missing { color: var(--error); font-weight: 800; }
 .move-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .move-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; padding: 4px 8px; border-radius: 8px; background: var(--soft); font-size: calc(13px * var(--font-scale, 1)); }
 .move-row .move-dot { white-space: pre; }
-.move-effect { flex-basis: 100%; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
+/* After the accuracy when it holds there whole (its width is that of its text on one line), else on a line of its own. */
+.move-effect { color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
 .learnable summary { color: var(--heading); font-size: calc(13px * var(--font-scale, 1)); font-weight: 800; cursor: pointer; }
 .learnable ul { columns: 2 220px; margin: 6px 0 0; padding: 0; list-style: none; font-size: calc(13px * var(--font-scale, 1)); }
 .learnable li { break-inside: avoid; padding: 1px 0; }
@@ -1110,7 +1131,48 @@ dd.missing { color: var(--error); font-weight: 800; }
 .sheet-name-field input { width: min(320px, 60vw); font-size: calc(20px * var(--font-scale, 1)); font-weight: 800; }
 .team-card { position: relative; }
 .team-card-edit { position: absolute; top: 8px; right: 8px; margin: 0; padding: 4px 10px; font-size: calc(13px * var(--font-scale, 1)); }
-.team-card-body h3 { padding-right: 150px; }
+.team-card-head { display: flex; grid-column: 1 / -1; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding-right: 150px; }
+.team-card-head h3, .team-card-head p { margin: 0; }
+/* The two types of a Pokémon side by side, close (demand of 27/12/2026). */
+.team-card-types { display: inline-flex; align-items: center; gap: 3px; }
+.team-card li.move-row { border-left: 4px solid var(--move-color, transparent); }
+.move-empty { display: none; }
+
+/*
+ * The layouts of the cards, chosen by each user with the button of the team (demand of 27/12/2026). B: compact, a small
+ * artwork, the moves in tiles 2 × 2 (their effect under the pointer), the places left as empty tiles.
+ */
+.team-cards-b { grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr)); }
+.team-cards-b .team-card { grid-template-columns: 84px minmax(0, 1fr); gap: 6px 12px; padding: 10px 12px; }
+.team-cards-b .move-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.team-cards-b .move-row { display: block; padding: 5px 8px; font-size: calc(12px * var(--font-scale, 1)); }
+.team-cards-b .move-row strong { display: block; font-size: calc(13px * var(--font-scale, 1)); }
+.team-cards-b .move-row strong + .move-dot { display: none; }
+.team-cards-b .move-row .pokemon-type-icon { height: 14px; vertical-align: -2px; }
+.team-cards-b .move-dot-effect, .team-cards-b .move-effect, .team-cards-c .move-dot-effect, .team-cards-c .move-effect { display: none; }
+.team-cards-b li.move-empty { display: grid; place-items: center; border: 1px dashed var(--line); background: none; color: var(--muted); }
+
+/* C: a card to collect: a band in the colours of its types, a large artwork, several cards on a line. */
+.team-cards-c { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); align-items: start; }
+.team-cards-c .team-card { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0 0 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(40, 20, 25, .12); }
+.team-cards-c .team-card-head { padding: 8px 10px; background: linear-gradient(90deg, var(--type-1), var(--type-2)); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .45); }
+.team-cards-c .team-card-head .pokedex-link, .team-cards-c .team-card-head small { color: inherit; }
+.team-cards-c .team-card-art { padding: 0 18%; }
+.team-cards-c .team-card-body { padding: 0 10px; }
+.team-cards-c .team-card-edit { position: static; order: 10; justify-self: start; margin: 0 10px; }
+.team-cards-c .move-row { font-size: calc(12px * var(--font-scale, 1)); }
+
+/* D: a dense list, a line for each Pokémon; the moves as tags (all they are under the pointer). */
+.team-cards-d { gap: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
+.team-cards-d .team-card { grid-template-columns: 56px minmax(0, 1fr); gap: 4px 12px; padding: 8px 12px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+.team-cards-d .team-card:first-child { border-top: 0; }
+.team-cards-d .team-card-head { grid-column: 2; }
+.team-cards-d .team-card-art { grid-row: 1 / span 2; grid-column: 1; }
+.team-cards-d .team-card-body { grid-column: 2; gap: 4px; }
+.team-cards-d .team-card-body h4 { display: none; }
+.team-cards-d .move-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.team-cards-d .move-row { padding: 1px 8px; border-radius: 999px; }
+.team-cards-d .move-row > :not(strong) { display: none; }
 .dice-box { display: grid; justify-items: end; gap: 2px; }
 .dice-box .dice-actions { flex-wrap: nowrap; align-items: center; gap: 6px; }
 .dice-box .dice-actions > * { margin: 0; }
@@ -1129,7 +1191,7 @@ dd.missing { color: var(--error); font-weight: 800; }
   .characters-page .pokedex-header { align-items: stretch; gap: 12px; }
   .characters-page .pokedex-header h1 { align-self: flex-start; }
   .characters-page .pokedex-header-actions { justify-content: center; margin: 4px 0 8px; }
-  .team-card-body h3 { padding-right: 0; }
+  .team-card-head { padding-right: 0; }
   .team-card-edit { position: static; justify-self: end; }
   .dice-box { justify-items: start; }
   .dice-box .dice-actions { flex-wrap: wrap; }
@@ -1216,6 +1278,12 @@ dd.missing { color: var(--error); font-weight: 800; }
 .fixed-size-switch button[aria-checked="true"] { color: var(--on-accent); }
 .fixed-size-knob { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--accent-fill); transition: transform .2s ease; }
 .fixed-size-switch.right .fixed-size-knob { transform: translateX(100%); }
+/* 27/12/2026: smaller, right of the height of the Pokémon, under the image. */
+.height-inputs .fixed-size { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.height-inputs .fixed-size-title { font-size: calc(12px * var(--font-scale, 1)); color: var(--muted); }
+.height-inputs .fixed-size-switch { padding: 2px; }
+.height-inputs .fixed-size-switch button { padding: 2px 8px; font-size: calc(12px * var(--font-scale, 1)); }
+.height-inputs .fixed-size-knob { top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); }
 .export-tables { display: grid; gap: 8px; margin-top: 12px; justify-items: start; }
 .export-table-choice { display: grid; gap: 6px; margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; }
 .export-table-choice .checkbox { font-weight: 400; }
@@ -1270,6 +1338,130 @@ dd.missing { color: var(--error); font-weight: 800; }
 .zoomable + .artwork-zoom .pokemon-artwork, .zoomable + .artwork-zoom .pokemon-art-placeholder { width: min(80vmin, 720px); max-width: 100%; }
 .artwork-zoom .zoomed-illustration { display: block; max-width: min(92vw, 1000px); max-height: 88vh; width: auto; height: auto; object-fit: contain; filter: drop-shadow(0 10px 30px rgba(0, 0, 0, .45)); }
 .team-card h3 .pokedex-link { margin: 0; padding: 0; color: inherit; font-size: inherit; font-weight: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+
+/* Pokédex de chaque personnage, sac et rencontres (0011) */
+/* The Poké Ball of a species owned before (pink, ✓ in a dotted ring) and of one seen (green, an eye); stars: it had a
+   shiny one (questionnaires 70 to 76). */
+.capture-toggle[data-state="previous"] img,
+.capture-toggle[data-state="seen"] img { opacity: .9; }
+/* Candy pink (demand of 27/12/2026). */
+.capture-toggle[data-state="previous"] img { filter: sepia(1) saturate(5) hue-rotate(285deg) brightness(1.25); }
+.capture-toggle[data-state="seen"] img { filter: hue-rotate(115deg) saturate(1.1); }
+.capture-toggle[data-state="previous"] .capture-symbol { color: #ec4899; box-shadow: none; }
+.capture-toggle[data-state="seen"] .capture-symbol { color: #15803d; box-shadow: none; }
+.capture-symbol-previous, .capture-symbol-seen { width: 12px; min-width: 12px; height: 12px; padding: 0; }
+.capture-symbol svg { display: block; width: 12px; height: 12px; }
+.capture-toggle .capture-stars { position: absolute; left: -4px; top: -5px; font-size: 10px; line-height: 1; pointer-events: none; }
+
+/* The bag of a character: its objects by category, the effect under the pointer (questionnaire 79). */
+.bag-group h3 { margin: 10px 0 4px; color: var(--muted); font-size: calc(14px * var(--font-scale, 1)); }
+.bag-lines { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.bag-line { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--field); font-size: calc(14px * var(--font-scale, 1)); }
+.bag-line[title] { cursor: help; }
+.bag-line b { font-variant-numeric: tabular-nums; }
+/* At the right of an object: what a berry cures, the type of a stone, the Pokémon of a fossil. */
+.item-extra { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; color: var(--muted); font-size: .9em; }
+.item-extra .pokemon-type-icon { height: 16px; }
+/* The triangles of a line of the bag, for a game master: one more, one less (0 takes it out). */
+.bag-stepper { display: inline-flex; flex-direction: column; }
+/* The window of the CT (CtPicker): letters, filters, sorts, then every move found, the list scrolling inside it. */
+.ct-picker { position: relative; min-width: 12rem; }
+.ct-picker > input { width: 100%; }
+.ct-picker-panel { position: fixed; top: 0; left: 0; z-index: 60; display: flex; flex-direction: column; gap: 8px; width: min(46rem, calc(100vw - 8px)); max-height: min(34rem, var(--space-below, calc(100vh - 8px))); padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+.ct-letters { display: flex; flex-wrap: wrap; gap: 3px; }
+.ct-letters button { min-height: 0; min-width: 1.9rem; padding: 2px 6px; font-size: 0.85rem; }
+.ct-letters button[aria-pressed="true"] { background: var(--accent-fill); color: var(--on-accent); border-color: var(--accent-fill); }
+.ct-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 10px; }
+.ct-filters label { display: grid; gap: 2px; font-size: 0.8rem; }
+.ct-filters input[type="number"] { width: 5.5rem; }
+.ct-filters input[type="search"] { width: 10rem; }
+.ct-filters > button { min-height: 0; padding: 4px 10px; }
+.ct-list { flex: 1 1 auto; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.ct-list li { display: grid; grid-template-columns: minmax(8rem, 1.2fr) 6.5rem 3.5rem 5rem minmax(0, 2fr); align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+.ct-list li:hover, .ct-list li[aria-selected="true"] { background: var(--soft-strong, var(--soft)); }
+.ct-list li > span:nth-child(3), .ct-list li > span:nth-child(4) { text-align: right; font-variant-numeric: tabular-nums; }
+.ct-effect { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 0.85rem; }
+@media (max-width: 640px) { .ct-list li { grid-template-columns: 1fr auto auto auto; } .ct-effect { grid-column: 1 / -1; } }
+.bag-stepper .icon-button { width: auto; min-height: 0; padding: 0 5px; border-radius: 0; font-size: 9px; line-height: 12px; }
+.bag-stepper .icon-button:first-child { border-radius: 6px 6px 0 0; border-bottom: 0; }
+.bag-stepper .icon-button:last-child { border-radius: 0 0 6px 6px; }
+.bag-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+.bag-form .combo { flex: 1 1 14rem; min-width: 10rem; }
+.bag-form { position: relative; }
+/* The pocket of an object of no list: a window like the one of the phobias, under the form. */
+.bag-pocket-dialog { position: fixed; top: 0; left: 0; z-index: 60; display: flex; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+.bag-pocket-choices { display: grid; gap: 4px; }
+.bag-pocket-actions { display: flex; gap: 6px; margin-top: 8px; }
+.bag-pocket-actions button { width: auto; margin: 0; }
+/* The list of a field drawn by the site (ComboBox): under the field, over what follows, and it scrolls. */
+.combo { position: relative; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.combo > input { flex: 1 1 auto; width: 100%; min-width: 0; }
+.combo-list { position: fixed; top: 0; left: 0; z-index: 60; min-width: 100%; max-width: min(32rem, 90vw); max-height: 18rem; margin: 0; padding: 4px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel, var(--field)); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); list-style: none; }
+.combo-list li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.combo-list li.active { background: var(--soft-strong, var(--soft)); }
+.combo-emoji { flex: 0 0 1.4em; text-align: center; }
+.combo-label { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; }
+.combo-hint { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; margin-left: 12px; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
+.combo-hint .pokemon-type-icon { height: 16px; width: auto; }
+/* 27/12/2026: two triangles to go to the option before or after, as those of a number. */
+.combo-stepper { display: inline-flex; flex-direction: column; flex: none; }
+.combo-stepper button { width: auto; min-height: 0; margin: 0; padding: 0 6px; border: 1px solid var(--line); background: var(--soft); color: var(--muted); font-size: 9px; line-height: 14px; box-shadow: none; }
+.combo-stepper button:first-child { border-radius: 6px 6px 0 0; border-bottom: 0; }
+.combo-stepper button:last-child { border-radius: 0 0 6px 6px; }
+.bag-form .error { flex-basis: 100%; margin: 0; }
+.bag-quantity { width: 6rem; }
+.bag-gift { margin-top: 10px; }
+.team-card-held select { max-width: 15rem; }
+.release-button { margin-top: 6px; }
+.save-hint { display: inline-flex; }
+.stored-pokemon h3 { margin: 14px 0 6px; font-size: calc(15px * var(--font-scale, 1)); }
+.stored-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.stored-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.character-card-bag { flex-basis: 100%; overflow: hidden; color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); text-overflow: ellipsis; white-space: nowrap; }
+
+/* The encounter of a table (slice 1): the wild Pokémon, its HP as a share, the Ball that shakes, the orders of the game
+   master. */
+.encounter-pokemon { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 18px; }
+.encounter-art { flex: none; width: 120px; }
+.encounter-art .pokemon-artwork, .encounter-art .pokemon-art-placeholder { width: 120px; height: 120px; }
+.encounter-facts { flex: 1 1 16rem; min-width: 0; }
+.encounter-facts h3 { margin: 0 0 4px; }
+.encounter-hp { overflow: hidden; height: 10px; margin: 6px 0; border: 1px solid var(--line); border-radius: 999px; background: var(--field); }
+.encounter-hp i { display: block; height: 100%; background: var(--success, #16a34a); transition: width .4s; }
+.encounter-hp i[data-low] { background: var(--error, #c0392b); }
+.encounter-throw { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+.encounter-throw p { margin: 0; }
+.encounter-ball { width: 32px; height: 32px; object-fit: contain; transform-origin: 50% 85%; }
+.encounter-throw.is-shaking .encounter-ball { animation-name: encounter-shake; animation-timing-function: ease-in-out; }
+.encounter-throw[data-outcome="failed"] .encounter-ball { opacity: .45; filter: grayscale(1); }
+@keyframes encounter-shake {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-22deg); }
+  75% { transform: rotate(22deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .encounter-throw.is-shaking .encounter-ball { animation: none; }
+  .encounter-hp i { transition: none; }
+}
+.encounter-outcome { font-weight: 600; }
+.encounter-master { display: grid; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.encounter-master-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.encounter-field { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.encounter-field input { width: 5rem; }
+.encounter-master .hp-control { margin: 0; }
+.encounter-request, .encounter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.encounter-throw-form, .encounter-start { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+/* The Balls ready (migration 0012): one line each, in the order the game master gives. */
+.encounter-queue { display: grid; gap: 6px; margin-top: 10px; }
+.encounter-queue p { margin: 0; }
+.encounter-queue ol, .encounter-queue ul { display: grid; gap: 4px; margin: 0; padding-left: 1.6em; }
+.encounter-queue li > span:first-child { margin-right: 6px; }
+.encounter-queue li { line-height: 1.8; }
+.encounter-queue > button { justify-self: start; }
+/* The lists of these forms as wide as their choices, side by side, not each on a line of its own. */
+.bag-form select, .encounter-throw-form select, .encounter-start select, .encounter-field select, .team-card-held select { width: auto; max-width: 100%; }
+/* A printed sheet keeps the bag and the Pokémon held, without the buttons and fields that change them. */
+@media print { .bag-form, .bag-gift, .team-card-held select, .team-card-held button, .release-button, .stored-list button { display: none; } }
 
 /* Boîte à propositions : pièces jointes, mode inspection, brouillon (questionnaire 130) */
 .suggestion-done { border-left-color: var(--heading); }

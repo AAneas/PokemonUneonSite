@@ -1,6 +1,7 @@
 import type {
-  AppUser, Character, CharacterChanges, CharacterSheet, IllustrationFile, IllustrationList, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokemonChanges, PseudonymeLookup,
-  RestorePoint, Scenario, SpeciesChanges, Suggestion, SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableMembership, UserSettings,
+  AppUser, BagItem, Character, CharacterChanges, CharacterSheet, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList,
+  MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, Scenario, SpeciesChanges, Suggestion,
+  SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
 import {
@@ -71,15 +72,20 @@ function toTable(row: TableRow): Table {
 }
 
 function toPokemon(row: OwnedPokemon): OwnedPokemon {
-  return { ...row, nickname: row.nickname ?? "", moves: row.moves ?? [], region: row.region ?? "" };
+  return { ...row, nickname: row.nickname ?? "", moves: row.moves ?? [], region: row.region ?? "", sealed: row.sealed === true };
 }
 
 function toCharacter(row: Character): Character {
-  return { ...row, capstick: row.capstick === true, levelUpLockedIn: row.levelUpLockedIn ?? [], tableIds: row.tableIds ?? [], activeIn: row.activeIn ?? [], pokemon: (row.pokemon ?? []).map(toPokemon) };
+  return {
+    ...row, capstick: row.capstick === true, levelUpLockedIn: row.levelUpLockedIn ?? [], tableIds: row.tableIds ?? [], activeIn: row.activeIn ?? [],
+    pokemon: (row.pokemon ?? []).map(toPokemon), items: row.items ?? [],
+  };
 }
 
 function toTableCharacter(row: TableCharacter): TableCharacter {
-  return row.full ? { ...toCharacter(row), full: true, active: row.active === true } : { ...row, active: row.active === true };
+  return row.full
+    ? { ...toCharacter(row), full: true, active: row.active === true }
+    : { ...row, capstick: row.capstick === true, items: row.items ?? [], active: row.active === true };
 }
 
 function toSuggestion({ up, down, mine, ...suggestion }: SuggestionRow): Suggestion {
@@ -571,6 +577,76 @@ export class SupabaseAdapter implements GameAdapter {
 
   async changePokemonForm(tableId: string | null, pokemonId: string, formId: string, moves: string[]): Promise<OwnedPokemon> {
     return toPokemon((await this.call("change_pokemon_form", { p_table: tableId, p_pokemon: pokemonId, p_form_id: formId, p_moves: moves })) as OwnedPokemon);
+  }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // The Pokédex of each character, the bag and the simple capture (migration 0011)
+
+  async loadPokedex(): Promise<Record<string, PokedexMark[]>> {
+    return ((await this.call("load_pokedex")) as Record<string, PokedexMark[]> | null) ?? {};
+  }
+
+  async setPokedexWanted(characterId: string | null, pokemonId: string, wanted: boolean): Promise<void> {
+    await this.call("set_pokedex_wanted", { p_character: characterId, p_pokemon: pokemonId, p_wanted: wanted });
+  }
+
+  async addItem(tableId: string, characterId: string, item: string, quantity: number): Promise<BagItem[]> {
+    return ((await this.call("add_item", { p_table: tableId, p_character: characterId, p_item: item, p_quantity: quantity })) as BagItem[] | null) ?? [];
+  }
+
+  async setItemPocket(tableId: string, item: string, category: string): Promise<void> {
+    await this.call("set_item_pocket", { p_table: tableId, p_item: item, p_category: category });
+  }
+
+  async listTableItems(tableId: string): Promise<TableItem[]> {
+    return ((await this.call("list_table_items", { p_table: tableId })) as TableItem[] | null) ?? [];
+  }
+
+  async giveItem(tableId: string, characterId: string, item: string, quantity: number, toCharacterId: string): Promise<BagItem[]> {
+    return ((await this.call("give_item", {
+      p_table: tableId, p_character: characterId, p_item: item, p_quantity: quantity, p_to: toCharacterId,
+    })) as BagItem[] | null) ?? [];
+  }
+
+  async holdItem(tableId: string | null, pokemonId: string, item: string | null, label: string): Promise<OwnedPokemon> {
+    return toPokemon((await this.call("hold_item", { p_table: tableId, p_pokemon: pokemonId, p_item: item, p_label: label })) as OwnedPokemon);
+  }
+
+  async releasePokemon(tableId: string | null, pokemonId: string, label: string): Promise<Character> {
+    return toCharacter((await this.call("release_pokemon", { p_table: tableId, p_pokemon: pokemonId, p_label: label })) as Character);
+  }
+
+  async digitizePokemon(tableId: string | null, pokemonId: string): Promise<OwnedPokemon> {
+    return toPokemon((await this.call("digitize_pokemon", { p_table: tableId, p_pokemon: pokemonId })) as OwnedPokemon);
+  }
+
+  async startEncounter(tableId: string, zone: string, place: EncounterPlace, period: "jour" | "nuit" | null): Promise<Encounter> {
+    return (await this.call("start_encounter", { p_table: tableId, p_zone: zone, p_place: place, p_period: period })) as Encounter;
+  }
+
+  async getTableEncounter(tableId: string): Promise<Encounter | null> {
+    return ((await this.call("get_table_encounter", { p_table: tableId })) as Encounter | null) ?? null;
+  }
+
+  async updateEncounter(encounterId: string, changes: EncounterChanges): Promise<Encounter> {
+    return (await this.call("update_encounter", { p_encounter: encounterId, p_changes: changes })) as Encounter;
+  }
+
+  async encounterAction(encounterId: string, action: EncounterAction): Promise<Encounter> {
+    return (await this.call("encounter_action", { p_encounter: encounterId, p_action: action })) as Encounter;
+  }
+
+  async throwBall(encounterId: string, characterId: string, ball: string, moves: string[]): Promise<ThrowResult> {
+    return (await this.call("throw_ball", { p_encounter: encounterId, p_character: characterId, p_ball: ball, p_moves: moves })) as ThrowResult;
+  }
+
+  async cancelThrow(encounterId: string, characterId: string): Promise<Encounter> {
+    return (await this.call("cancel_throw", { p_encounter: encounterId, p_character: characterId })) as Encounter;
+  }
+
+  async resolveThrows(encounterId: string, order: string[]): Promise<ThrowsResolved> {
+    const result = (await this.call("resolve_throws", { p_encounter: encounterId, p_order: order })) as ThrowsResolved;
+    return { ...result, throws: result.throws ?? [], pokemon: result.pokemon ? toPokemon(result.pokemon) : null };
   }
 
   // ---------------------------------------------------------------------------------------------------------

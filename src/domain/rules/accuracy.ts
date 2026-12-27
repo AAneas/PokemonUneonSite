@@ -49,6 +49,17 @@ export function rollCritical(dice: Dice, options: { griffeRasoir?: boolean } = {
   return { critical: roll >= (options.griffeRasoir ? 19 : 20), roll };
 }
 
+/**
+ * How many times a move of 2 to 5 hits strikes, as in the games (DOCUMENT_CODAGE.md, « Slice verticale 2 »;
+ * questionnaire 134, 27/12/2026): 2 hits 35 % of the time, 3 hits 35 %, 4 hits 15 %, 5 hits 15 %. One d20: 1 to 7 → 2
+ * hits, 8 to 14 → 3, 15 to 17 → 4, 18 to 20 → 5. Another range, which no move has, is drawn evenly.
+ */
+export function rollHitCount(dice: Dice, hits: { min: number; max: number }): number {
+  if (hits.min !== 2 || hits.max !== 5) return dice.range(hits.min, hits.max, "Nombre de coups");
+  const roll = dice.d20("Nombre de coups");
+  return roll <= 7 ? 2 : roll <= 14 ? 3 : roll <= 17 ? 4 : 5;
+}
+
 /** The third roll: a secondary effect that has `chance` chances out of 100 happens when the d100 is at most `chance`. */
 export function rollEffect(dice: Dice, chance: number, label = "Effet"): { happens: boolean; roll: number | null } {
   if (chance >= 100) return { happens: true, roll: null };

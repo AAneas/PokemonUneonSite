@@ -1,6 +1,7 @@
 import type {
-  AppUser, Character, CharacterChanges, CharacterSheet, IllustrationFile, IllustrationList, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokemonChanges, PseudonymeLookup,
-  RestorePoint, Scenario, SpeciesChanges, Suggestion, SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableMembership, UserSettings,
+  AppUser, BagItem, Character, CharacterChanges, CharacterSheet, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList,
+  MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, Scenario, SpeciesChanges, Suggestion,
+  SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
 
 /** The longest proposal, and the longest answer of a game master, in characters. */
@@ -96,8 +97,9 @@ export interface GameAdapter {
    */
   listRestorePoints(tableId: string): Promise<RestorePoint[]>;
   /**
-   * A game master of the table goes back to one of its restore points, which the page confirms first: the data of the
-   * table become those of the point (never a sheet, a team or PtdR); the return is noted in its journal. Gives the table.
+   * A game master of the table goes back to one of its restore points, which the page confirms first: the table and
+   * the characters playing there become those of the point (sheet, team and PC, PtdR, bag, Pokédex but its « voulu »);
+   * the return is noted in its journal. Gives the table.
    */
   restoreTable(pointId: number): Promise<Table>;
   /** Calls `callback` when the tables may have changed elsewhere; gives what stops it. */
@@ -183,6 +185,46 @@ export interface GameAdapter {
    * the form left are kept, and those kept for the new one come back; else `moves`.
    */
   changePokemonForm(tableId: string | null, pokemonId: string, formId: string, moves: string[]): Promise<OwnedPokemon>;
+  // The Pokédex of each character and the bag (migration 0011, questionnaires 70 to 79).
+  /** The Pokédex of each character of the account (not the NPCs): seen by its player only, not even a game master. */
+  loadPokedex(): Promise<Record<string, PokedexMark[]>>;
+  /** Marks a Pokémon as wanted, or no longer, for a character of the account; null: for all its characters. */
+  setPokedexWanted(characterId: string | null, pokemonId: string, wanted: boolean): Promise<void>;
+  /** A game master of a table where the character plays adds objects to its bag, or takes some out (`quantity` < 0). */
+  addItem(tableId: string, characterId: string, item: string, quantity: number): Promise<BagItem[]>;
+  /** A game master of the table puts an object of no list in a pocket of the bag, for this table (migration 0012). */
+  setItemPocket(tableId: string, item: string, category: string): Promise<void>;
+  /** The objects of no list the game masters of the table named, with their pockets (migration 0012). */
+  listTableItems(tableId: string): Promise<TableItem[]>;
+  /** The player gives objects of the bag to another character of the table, an NPC too; a restore point comes first. */
+  giveItem(tableId: string, characterId: string, item: string, quantity: number, toCharacterId: string): Promise<BagItem[]>;
+  /** Makes a Pokémon hold an object of the bag (the one it held goes back to the bag); null: takes it back. */
+  holdItem(tableId: string | null, pokemonId: string, item: string | null, label: string): Promise<OwnedPokemon>;
+  /** The player releases a Pokémon, after a restore point; what it held goes back to the bag. Gives the character. */
+  releasePokemon(tableId: string | null, pokemonId: string, label: string): Promise<Character>;
+  /** Sends to the PC a Pokémon kept in its closed Ball, when its trainer has the Capstick. */
+  digitizePokemon(tableId: string | null, pokemonId: string): Promise<OwnedPokemon>;
+  // The simple capture (migration 0011, slice 1).
+  /** A game master of the table starts an encounter: a wild Pokémon drawn by the database for the place and moment. */
+  startEncounter(tableId: string, zone: string, place: EncounterPlace, period: "jour" | "nuit" | null): Promise<Encounter>;
+  /** The encounter of the table: the current one, else the last ended a few minutes ago; null: none. */
+  getTableEncounter(tableId: string): Promise<Encounter | null>;
+  /** A game master changes the current encounter of the table. */
+  updateEncounter(encounterId: string, changes: EncounterChanges): Promise<Encounter>;
+  /** What follows in the encounter (see `EncounterAction`); a new encounter for « reroll ». */
+  encounterAction(encounterId: string, action: EncounterAction): Promise<Encounter>;
+  /**
+   * Makes a Ball of the bag of a character ready for the wild Pokémon: its player, or a game master of the table. It
+   * leaves the bag only when the game master throws it. `moves`: those of the Pokémon at its level, should it be caught.
+   */
+  throwBall(encounterId: string, characterId: string, ball: string, moves: string[]): Promise<ThrowResult>;
+  /** Takes back a Ball made ready, before it is thrown: the player of the character, or a game master. */
+  cancelThrow(encounterId: string, characterId: string): Promise<Encounter>;
+  /**
+   * A game master throws the Balls ready in the order of `order` (identifiers of characters): one after the other
+   * until the Pokémon is caught. The database rolls each d100, which nobody sees.
+   */
+  resolveThrows(encounterId: string, order: string[]): Promise<ThrowsResolved>;
   /** The settings and captured Pokémon of a user; null when nothing was saved yet. */
   loadUserSettings(userId: string): Promise<UserSettings | null>;
   saveUserSettings(userId: string, settings: UserSettings): Promise<void>;

@@ -1,20 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
 import type { GameAdapter } from "./data/gameAdapter";
 import { isMissingFunction } from "./data/rpc";
+import { loadSpeciesNames, type NameOf } from "./data/speciesNames";
 import { restorePointDate, restoreReasonText } from "./tableEvents";
 import type { RestorePoint, Table } from "./types";
 
 /**
  * The restore points of a table, for its game masters (DOCUMENT_CODAGE.md, questionnaire complet; migration 0011): the
- * site makes them by itself before what changes the table, and keeps the last 50. A game master goes back to one
- * after a confirmation; only the data of the table go back, and the return is noted in its journal.
+ * site makes them by itself before what changes the table (and after each Ball thrown), and keeps the last 50. A game
+ * master goes back to one after a confirmation: the data of the table and its characters go back, and the return is
+ * noted in its journal.
  */
 
 type RestoreStore = Pick<GameAdapter, "listRestorePoints" | "restoreTable">;
 
 /** What a point is called in the list: when, and before what. */
-export function restorePointLabel(point: RestorePoint): string {
-  const reason = restoreReasonText(point.reason, point.payload);
+export function restorePointLabel(point: RestorePoint, nameOf?: NameOf): string {
+  const reason = restoreReasonText(point.reason, point.payload, nameOf);
   return `${restorePointDate(point.createdAt)}${reason ? ` — ${reason}` : ""}`;
 }
 
@@ -29,6 +31,13 @@ export default function RestorePointsDialog({ adapter, table, onClose, onRestore
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  // The points of a capture name the wild Pokémon by its form: their names come once loaded.
+  const [nameOf, setNameOf] = useState<NameOf | undefined>(undefined);
+  useEffect(() => {
+    let current = true;
+    void loadSpeciesNames().then((found) => { if (current) setNameOf(() => found); });
+    return () => { current = false; };
+  }, []);
 
   const read = useCallback(async () => {
     try {
@@ -52,9 +61,10 @@ export default function RestorePointsDialog({ adapter, table, onClose, onRestore
   }, [onClose]);
 
   async function restore(point: RestorePoint) {
-    const question = `Revenir au point du ${restorePointLabel(point)} ?\n\n`
+    const question = `Revenir au point du ${restorePointLabel(point, nameOf)} ?\n\n`
       + `Les données de la table « ${table.name} » redeviennent celles de ce moment : son scénario, ses découvertes, les personnages qui y jouent, `
-      + "le personnage actif et la montée de niveau de chaque membre. Les fiches, les équipes et les PtdR ne changent pas.";
+      + "le personnage actif et la montée de niveau de chaque membre, ainsi que la fiche, l'équipe et le PC, les PtdR, le sac et le Pokédex "
+      + "de chacun de ses personnages (les Pokémon voulus restent). Un personnage supprimé depuis revient. La rencontre en cours ne change pas.";
     if (!window.confirm(question)) return;
     setError("");
     setNotice("");
@@ -80,8 +90,8 @@ export default function RestorePointsDialog({ adapter, table, onClose, onRestore
         </header>
         <section className="panel restore-points">
           <p className="hint">
-            Le site crée un point avant chaque évolution, avant l'arrivée, le retrait ou la suppression d'un personnage, et avant chaque retour.
-            Les 50 derniers sont gardés. Un retour ne touche que les données de la table.
+            Le site crée un point avant chaque évolution, avant l'arrivée, le retrait ou la suppression d'un personnage, avant qu'un Pokémon soit
+            relâché ou envoyé au PC, ou qu'un objet soit donné, après chaque Ball lancée, et avant chaque retour. Les 50 derniers sont gardés.
           </p>
           {notice && <p className="success" role="status">{notice}</p>}
           {error && <p className="error" role="alert">{error}</p>}
@@ -93,7 +103,7 @@ export default function RestorePointsDialog({ adapter, table, onClose, onRestore
             <ul className="restore-point-list" aria-label="Points de restauration">
               {points.map((point) => (
                 <li key={point.id}>
-                  <span>{restorePointLabel(point)}</span>
+                  <span>{restorePointLabel(point, nameOf)}</span>
                   <button type="button" className="secondary" disabled={busy} onClick={() => { void restore(point); }}>Revenir</button>
                 </li>
               ))}

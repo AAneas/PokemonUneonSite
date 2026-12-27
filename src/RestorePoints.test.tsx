@@ -67,7 +67,8 @@ describe("The restore points of a table", () => {
     // The question says to which point, and what goes back.
     expect(confirm.mock.calls[0][0]).toContain("Revenir au point du 26/12/2026 à 14:03 — avant l'évolution de Bulbizarre en Herbizarre (Iris) ?");
     expect(confirm.mock.calls[0][0]).toContain("Les données de la table « Table de Chen » redeviennent celles de ce moment");
-    expect(confirm.mock.calls[0][0]).toContain("Les fiches, les équipes et les PtdR ne changent pas.");
+    expect(confirm.mock.calls[0][0]).toContain("ainsi que la fiche, l'équipe et le PC, les PtdR, le sac et le Pokédex de chacun de ses personnages");
+    expect(confirm.mock.calls[0][0]).toContain("La rencontre en cours ne change pas.");
     expect(adapter.restoreTable).not.toHaveBeenCalled();
 
     confirm.mockReturnValue(true);

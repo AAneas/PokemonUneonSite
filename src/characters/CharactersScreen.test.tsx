@@ -88,8 +88,8 @@ describe("the sheet of a character", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    // The name of its species opens its sheet in the Pokédex.
+    // The name of its species opens its sheet in the Pokédex, that of the character (migration 0011).
     fireEvent.click(within(screen.getByRole("article", { name: "Bulbizarre" })).getByRole("button", { name: "Bulbizarre" }));
-    expect(open).toHaveBeenCalledWith("U1");
+    expect(open).toHaveBeenCalledWith("U1", iris.id);
   }, 20000);
 });

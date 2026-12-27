@@ -97,8 +97,8 @@ describe("a turn of a fight", () => {
 
   it("rolls accuracy and critical hit for each hit of a move of 2 to 5 hits", () => {
     const fury: Move = { ...charge, name: "Combo-Griffe", power: 18, hits: { min: 2, max: 5 } };
-    // The number of hits (4 on a die of 4: 5 hits), then a d100 and a d20 for each hit.
-    const dice = scriptedDice([4, 1, 1, 1, 20, 100, 1, 1, 1, 1]);
+    // The number of hits (18 on the d20: 5 hits), then a d100 and a d20 for each hit.
+    const dice = scriptedDice([18, 1, 1, 1, 20, 100, 1, 1, 1, 1]);
     const next = playTurn(battle([{ ...player, moves: [{ ...fury, accuracy: 90 }] }]), [attack("j", "s")], dice);
     expect(dice.rolls.filter((roll) => roll.label === "Critique")).toHaveLength(4);
     expect(dice.rolls.filter((roll) => roll.label === "Précision")).toHaveLength(5);
@@ -195,6 +195,36 @@ describe("the end of a fight", () => {
     // Chenipan aimed at Pichu, who left: it hits Évoli.
     expect(hpOf(next, "j")).toBe(60 - 6);
     expect(hpOf(next, "j2")).toBe(60);
+  });
+});
+
+describe("a side whose Pokémon fight one after the other", () => {
+  const weak = { ...wild, hp: 5 };
+  const reserve = { ...wild, id: "s2", name: "Chenipan", waiting: true };
+
+  it("keeps the next Pokémon in reserve, out of reach, until the one before faints: it enters at the end of the turn", () => {
+    const start = battle([player], [weak, reserve]);
+    expect(start.combatants[2].waiting).toBe(true);
+    // Not a target while it waits: the move aimed at it goes to the Pokémon in the fight.
+    expect(suggestAction(start, "j")).toMatchObject({ target: "s" });
+    const next = playTurn(start, [attack("j", "s"), attack("s", "j")], scriptedDice([1, 1]));
+    expect(next.outcome).toBeNull();
+    expect(hpOf(next, "s")).toBe(0);
+    expect(next.combatants[2].waiting).toBeUndefined();
+    expect(next.log.map((event) => event.kind)).toEqual(["move", "damage", "faint", "enter"]);
+    expect(next.log.at(-1)!.text).toBe("Chenipan entre en combat.");
+    // Then it fights; once it faints too, the fight is won.
+    const won = playTurn(withCombatant(next, "s2", (combatant) => { combatant.hp = 5; }), [attack("j", "s2")], scriptedDice([1, 1]));
+    expect(won.outcome).toBe("victoire");
+  });
+
+  it("brings the next one in after a capture, and leaves with the whole side on a flight", () => {
+    const { state } = throwBall(battle([player], [wild, reserve]), "s", { ball: "Master Ball" }, scriptedDice([1]));
+    expect(state.outcome).toBeNull();
+    expect(state.log.map((event) => event.text).at(-1)).toBe("Chenipan entre en combat.");
+    const fled = playTurn(battle([player, { ...player, id: "j2", name: "Pichu", waiting: true }]), [{ kind: "flee", actor: "j" }], scriptedDice([]));
+    expect(fled.outcome).toBe("fuite");
+    expect(fled.combatants.find((combatant) => combatant.id === "j2")!.fled).toBe(true);
   });
 });
 

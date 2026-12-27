@@ -6,7 +6,7 @@
  * given: it returns the next one, with what happened added to its journal.
  */
 import { createDice, randomSeed, type Dice, type DiceRoll } from "../dice";
-import { rollCritical, rollEffect, rollHit } from "../rules/accuracy";
+import { rollCritical, rollEffect, rollHit, rollHitCount } from "../rules/accuracy";
 import { attemptCapture, type Ball, type CaptureOutcome } from "../rules/capture";
 import { BURN_ATTACK, computeDamage, effectivenessText, weatherMultiplier, stabMultiplier, type Weather } from "../rules/damage";
 import {
@@ -27,7 +27,7 @@ export interface Move {
   power: number;
   /** null: the move always hits (written "-" in the workbook). */
   accuracy: number | null;
-  /** Hits in one use: a number, or a range the dice choose in. One when left out. */
+  /** Hits in one use: a number, or a range the dice choose in (2 to 5: as in the games, see rollHitCount). One when left out. */
   hits?: number | { min: number; max: number };
   /** The power of each hit when they differ ("20+40+60"): as many hits as powers. */
   powers?: number[];
@@ -79,13 +79,18 @@ export interface Combatant {
   fled: boolean;
   /** Caught in this fight: it left it for the team, the PC or a closed Ball. */
   captured: boolean;
+  /**
+   * In reserve, for a side whose Pokémon fight one after the other (demand of 27/12/2026): it enters at the end of the
+   * turn when none of its side is left in the fight.
+   */
+  waiting?: boolean;
 }
 
 export type BattleOutcome = "victoire" | "défaite" | "fuite" | "capture";
 
 export type BattleEventKind =
   | "move" | "miss" | "damage" | "no-effect" | "status" | "status-end" | "status-damage" | "weather-damage"
-  | "skip" | "faint" | "flee" | "effect" | "capture" | "outcome";
+  | "skip" | "faint" | "flee" | "effect" | "capture" | "enter" | "outcome";
 
 export interface BattleEvent {
   turn: number;
@@ -138,6 +143,8 @@ export interface CombatantInput {
   status?: StatusName[];
   item?: HeldItem | null;
   bonus?: number;
+  /** In reserve: it enters when none of its side is left in the fight. */
+  waiting?: boolean;
 }
 
 const NO_STAGES: Stages = { attack: 0, defense: 0, specialAttack: 0, specialDefense: 0, speed: 0, accuracy: 0, evasion: 0 };
@@ -162,6 +169,7 @@ export function createCombatant(input: CombatantInput): Combatant {
     bonus: input.bonus ?? 1,
     fled: false,
     captured: false,
+    ...(input.waiting ? { waiting: true } : {}),
   };
   for (const status of input.status ?? []) {
     // A fight that starts with a sleeping Pokémon: the game master sets the turns afterwards if needed.
@@ -187,7 +195,26 @@ export function createBattle(options: { combatants: readonly CombatantInput[]; w
 }
 
 export function isActive(combatant: Combatant): boolean {
+  return combatant.hp > 0 && !combatant.fled && !combatant.captured && !combatant.waiting;
+}
+
+/** In the fight, or in reserve and able to enter it. */
+function remains(combatant: Combatant): boolean {
   return combatant.hp > 0 && !combatant.fled && !combatant.captured;
+}
+
+/** For each side with nobody left in the fight, the first Pokémon in reserve enters it. Gives the ones that entered. */
+function bringIn(state: BattleState): Combatant[] {
+  const entered: Combatant[] = [];
+  for (const side of ["joueurs", "adversaires"] as const) {
+    const of = state.combatants.filter((combatant) => combatant.side === side);
+    if (of.some(isActive)) continue;
+    const next = of.find((combatant) => combatant.waiting && remains(combatant));
+    if (!next) continue;
+    delete next.waiting;
+    entered.push(next);
+  }
+  return entered;
 }
 
 /** The statuses of a Pokémon, the one it keeps after the fight first. */
@@ -204,8 +231,9 @@ export function effectiveSpeed(combatant: Combatant): number {
 /** The fight is over when a side has nobody left: fainted or gone. */
 export function outcomeOf(state: BattleState): BattleOutcome | null {
   const side = (name: Side) => state.combatants.filter((combatant) => combatant.side === name);
-  if (!side("joueurs").some(isActive)) return side("joueurs").some((combatant) => combatant.fled) ? "fuite" : "défaite";
-  if (!side("adversaires").some(isActive)) {
+  // The Pokémon in reserve still count: the fight goes on with them.
+  if (!side("joueurs").some(remains)) return side("joueurs").some((combatant) => combatant.fled) ? "fuite" : "défaite";
+  if (!side("adversaires").some(remains)) {
     if (side("adversaires").some((combatant) => combatant.captured)) return "capture";
     return side("adversaires").some((combatant) => combatant.hp <= 0) ? "victoire" : "fuite";
   }
@@ -248,6 +276,7 @@ export function playTurn(previous: BattleState, actions: readonly BattleAction[]
     told = rolled.rolls.length;
   };
   const finish = () => {
+    for (const entered of bringIn(state)) tell("enter", `${entered.name} entre en combat.`, { actor: entered.id });
     state.outcome = outcomeOf(state);
     if (state.outcome) tell("outcome", OUTCOME_TEXTS[state.outcome]);
     state.turn = turn;
@@ -274,6 +303,8 @@ export function playTurn(previous: BattleState, actions: readonly BattleAction[]
     if (action.kind !== "flee" || !isActive(actor)) continue;
     actor.fled = true;
     tell("flee", `${actor.name} prend la fuite.`, { actor: actor.id });
+    // Its side leaves with it: the Pokémon in reserve do not enter.
+    for (const other of state.combatants) if (other.side === actor.side && other.waiting && remains(other)) other.fled = true;
   }
   if (outcomeOf(state)) return finish();
 
@@ -362,7 +393,7 @@ export function playTurn(previous: BattleState, actions: readonly BattleAction[]
     } else {
       state.attacked = true;
       const hits = hitsAsked ?? move.powers?.length
-        ?? (typeof move.hits === "number" ? move.hits : move.hits ? rolled.range(move.hits.min, move.hits.max, "Nombre de coups") : 1);
+        ?? (typeof move.hits === "number" ? move.hits : move.hits ? rollHitCount(rolled, move.hits) : 1);
       const physical = move.category === "Physique";
       for (let hit = 1; hit <= hits && target.hp > 0; hit += 1) {
         const label = hits > 1 ? ` (coup ${hit} sur ${hits})` : "";
@@ -532,6 +563,7 @@ export function throwBall(previous: BattleState, targetId: string, options: Ball
   else {
     target.captured = true;
     tell("capture", `${options.ball} sur ${target.name} : capturé${score} !${result.reason ? ` ${result.reason}` : ""}`, [...rolled.rolls]);
+    for (const entered of bringIn(state)) state.log.push({ turn, kind: "enter", text: `${entered.name} entre en combat.`, actor: entered.id, rolls: [] });
     state.outcome = outcomeOf(state);
     if (state.outcome) tell("outcome", OUTCOME_TEXTS[state.outcome]);
   }

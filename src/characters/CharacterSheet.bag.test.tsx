@@ -1,0 +1,165 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { PokedexLink } from "../components/Zoomable";
+import { loadItems } from "../data/itemsData";
+import { CHARACTERS_KEY, LocalAdapter } from "../data/localAdapter";
+import { resetOfficials } from "../data/pokemonData";
+import { emptySheet } from "../domain/character";
+import type { Character, OwnedPokemon, Table } from "../types";
+import { CharacterSheetView } from "./CharacterSheet";
+
+// The sheet with the bag (migration 0011, questionnaire 79): a Pokémon holds an object of the bag and gives it back,
+// its trainer releases it, the Pokémon of a closed Ball go to the PC with the Capstick. In the browser (local mode).
+
+const SLOW = { timeout: 8000 };
+
+/** A Pokémon put by hand with a character: in the team at `slot`, or out of it. */
+function extra(formId: string, slot: number | null, sealed = false): OwnedPokemon {
+  return {
+    id: crypto.randomUUID(), formId, nickname: "", sex: null, level: 7, hp: null, status: null, shiny: false, moves: [], heldItem: null,
+    slot, starter: false, region: "", sealed, createdAt: new Date().toISOString(),
+  };
+}
+
+/** The sheet, changed as the site changes it: with what the adapter gave back. */
+function Sheet({ adapter, initial, own, masterTable, tableId, tables }: {
+  adapter: LocalAdapter; initial: Character; own: boolean; masterTable: string | null; tableId: string; tables: Table[];
+}) {
+  const [character, setCharacter] = useState(initial);
+  return (
+    <CharacterSheetView adapter={adapter} character={character} own={own} masterTable={masterTable} contextTable={tableId}
+      masteredTables={masterTable ? [masterTable] : []} tables={tables} onChanged={setCharacter} onDeleted={vi.fn()} />
+  );
+}
+
+describe("the bag on the sheet of a character", () => {
+  const adapter = new LocalAdapter();
+  const as = async (pseudonyme: string) => { await adapter.signOut(); return adapter.signIn(pseudonyme, ""); };
+  let tableId: string;
+  let irisId: string;
+  let tables: Table[];
+  const characterOf = async () => (await adapter.listTableCharacters(tableId)).find((one) => one.id === irisId) as Character & { full: true };
+
+  beforeAll(async () => {
+    localStorage.clear();
+    await loadItems();
+    const master = await adapter.signUp("Meneuse", "");
+    const table = await adapter.createTable(master.id, "Uneon");
+    tableId = table.id;
+    await adapter.signOut();
+    const player = await adapter.signUp("Joueur", "");
+    await adapter.joinTable(player.id, table.inviteCode);
+    tables = (await adapter.listTables(player.id)).tables;
+    const draft = await adapter.createCharacter({ tableId });
+    await adapter.saveCharacter(draft.id, { ...emptySheet(tableId), name: "Iris", starter: { pokemonId: "U1", nickname: "", sex: "f", shiny: false } });
+    irisId = (await adapter.completeCharacter(draft.id, { 5: ["Charge"] })).id;
+    // A Pokémon at the PC, one in its closed Ball (caught while the team was full, without the Capstick).
+    const rows = JSON.parse(localStorage.getItem(CHARACTERS_KEY)!) as Array<{ id: string; pokemon: OwnedPokemon[] }>;
+    rows.find((row) => row.id === irisId)!.pokemon.push(extra("U7", null), extra("U4", null, true));
+    localStorage.setItem(CHARACTERS_KEY, JSON.stringify(rows));
+    await as("Meneuse");
+    await adapter.addItem(tableId, irisId, "Baie Oran", 2);
+    await adapter.addItem(tableId, irisId, "Restes", 1);
+  });
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+  afterAll(async () => {
+    await adapter.signOut();
+    localStorage.clear();
+    resetOfficials();
+  });
+
+  it("lets its trainer give a Pokémon an object of the bag and take it back, release a Pokémon, and open its Pokédex", async () => {
+    await as("Joueur");
+    const open = vi.fn();
+    render(
+      <PokedexLink.Provider value={open}>
+        <Sheet adapter={adapter} initial={await characterOf()} own masterTable={null} tableId={tableId} tables={tables} />
+      </PokedexLink.Provider>,
+    );
+    const card = () => within(screen.getByRole("article", { name: "Bulbizarre" }));
+    const bag = () => [...document.querySelectorAll(".bag-line")].map((line) => line.textContent);
+    await waitFor(() => expect(bag()).toEqual(["🫐 Baie Oran×2", "🍎 Restes×1"]));
+
+    const holdChoice = card().getByRole("combobox", { name: "Faire tenir un objet à Bulbizarre" });
+    expect(within(holdChoice).getAllByRole("option").map((option) => option.textContent)).toEqual(["Faire tenir…", "🫐 Baie Oran (×2)", "🍎 Restes (×1)"]);
+    fireEvent.change(holdChoice, { target: { value: "Restes" } });
+    expect(await card().findByText("Tient : 🍎 Restes")).toBeInTheDocument();
+    expect(bag()).toEqual(["🫐 Baie Oran×2"]);
+    let iris = await characterOf();
+    expect(iris.pokemon.find((one) => one.slot === 1)!.heldItem).toBe("Restes");
+    expect(iris.items).toEqual([{ item: "Baie Oran", quantity: 2 }]);
+
+    // Another object instead: the one it held goes back to the bag.
+    fireEvent.change(card().getByRole("combobox", { name: "Faire tenir un objet à Bulbizarre" }), { target: { value: "Baie Oran" } });
+    expect(await card().findByText("Tient : 🫐 Baie Oran")).toBeInTheDocument();
+    expect(bag()).toEqual(["🫐 Baie Oran×1", "🍎 Restes×1"]);
+    fireEvent.click(card().getByRole("button", { name: "Reprendre" }));
+    await waitFor(() => expect(card().queryByText(/^Tient :/)).not.toBeInTheDocument());
+    expect(bag()).toEqual(["🫐 Baie Oran×2", "🍎 Restes×1"]);
+    iris = await characterOf();
+    expect(iris.pokemon.find((one) => one.slot === 1)!.heldItem).toBeNull();
+
+    // Out of the team: the closed Ball waits for the Capstick; the PC.
+    expect(screen.getByRole("heading", { name: "🔒 Balls fermées (1)" })).toBeInTheDocument();
+    expect(screen.getByText(/il faut le Capstick pour les envoyer au PC/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "💾 Numériser vers le PC" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "💻 PC (1)" })).toBeInTheDocument();
+    expect(screen.getByText(/Carapuce · Niv\. 7$/)).toBeInTheDocument();
+
+    // Released after a confirmation: it is gone, and a restore point comes first.
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const pcLine = () => screen.getByText(/Carapuce · Niv\. 7$/).closest("li")!;
+    fireEvent.click(within(pcLine()).getByRole("button", { name: "Relâcher" }));
+    expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/^Relâcher Carapuce \? Il quitte Iris pour de bon\./));
+    fireEvent.click(within(pcLine()).getByRole("button", { name: "Relâcher" }));
+    await waitFor(() => expect(screen.queryByText(/Carapuce · Niv\. 7$/)).not.toBeInTheDocument());
+    expect((await characterOf()).pokemon.map((one) => one.formId)).toEqual(["U1", "U4"]);
+
+    // The name of the species opens the Pokédex of the character.
+    fireEvent.click(card().getByRole("button", { name: "Bulbizarre" }));
+    expect(open).toHaveBeenCalledWith("U1", irisId);
+  }, 20000);
+
+  it("lets a game master of its table fill the bag and, with the Capstick, send a Pokémon of a closed Ball to the PC", async () => {
+    await as("Meneuse");
+    await adapter.updateCharacter(tableId, irisId, { capstick: true });
+    const masterTables = (await adapter.listTables((await adapter.currentUser())!.id)).tables;
+    render(<Sheet adapter={adapter} initial={await characterOf()} own={false} masterTable={tableId} tableId={tableId} tables={masterTables} />);
+    // The Capstick is a rare object of the bag; the game master fills the bag, but releases nothing.
+    await waitFor(() => expect([...document.querySelectorAll(".bag-line")].map((line) => line.textContent)).toContain("🌀 Capstick"));
+    expect(screen.getByRole("form", { name: "Remplir le sac" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "🕊️ Relâcher" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Relâcher" })).not.toBeInTheDocument();
+    expect(within(screen.getByRole("article", { name: "Bulbizarre" })).getByRole("combobox", { name: "Faire tenir un objet à Bulbizarre" })).toBeInTheDocument();
+
+    fireEvent.click(await screen.findByRole("button", { name: "💾 Numériser vers le PC" }, SLOW));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: /Balls fermées/ })).not.toBeInTheDocument());
+    expect(screen.getByRole("heading", { name: "💻 PC (1)" })).toBeInTheDocument();
+    expect(screen.getByText(/Salamèche · Niv\. 7$/)).toBeInTheDocument();
+    expect((await characterOf()).pokemon.find((one) => one.formId === "U4")).toMatchObject({ slot: null, sealed: false });
+  }, 20000);
+
+  it("lays the cards of the team out as the user chose, B, C or D, with a button whose emoji changes at each click", async () => {
+    await as("Joueur");
+    render(<Sheet adapter={adapter} initial={await characterOf()} own masterTable={null} tableId={tableId} tables={tables} />);
+    const grid = document.querySelector(".team-grid")!;
+    // B by default: the moves in tiles, the places left as empty tiles.
+    expect(grid).toHaveClass("team-cards-b");
+    expect(grid.querySelectorAll(".move-empty")).toHaveLength(3);
+    expect(grid.querySelector("li.move-row")!.getAttribute("title")).toMatch(/^Charge · Normal · Puissance /);
+    const button = () => screen.getByRole("button", { name: /^Disposition des cartes/ });
+    expect(button()).toHaveTextContent("🔳");
+    fireEvent.click(button());
+    expect(grid).toHaveClass("team-cards-c");
+    expect(button()).toHaveTextContent("🎴");
+    fireEvent.click(button());
+    expect(grid).toHaveClass("team-cards-d");
+    expect(button()).toHaveAccessibleName("Disposition des cartes : liste, une ligne par Pokémon");
+    fireEvent.click(button());
+    expect(grid).toHaveClass("team-cards-b");
+  });
+});

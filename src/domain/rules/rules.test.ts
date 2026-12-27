@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DIVINE_TYPE, TYPE_NAMES, typeMultiplier, typeMultiplierAgainst } from "../../data/typeEffectiveness";
 import { createDice, scriptedDice } from "../dice";
-import { accuracyThreshold, rollCritical, rollEffect, rollHit } from "./accuracy";
+import { accuracyThreshold, rollCritical, rollEffect, rollHit, rollHitCount } from "./accuracy";
 import { attemptCapture, ballBonus, captureDestination, captureScore, statusBonus, type CaptureInput } from "./capture";
 import { computeDamage, stabMultiplier, weatherMultiplier, type Weather } from "./damage";
 import { floor, round } from "./rounding";
@@ -190,6 +190,20 @@ describe("accuracy and critical hits", () => {
     expect(rollEffect(scriptedDice([30]), 30).happens).toBe(true);
     expect(rollEffect(scriptedDice([31]), 30).happens).toBe(false);
     expect(rollEffect(scriptedDice([]), 100)).toEqual({ happens: true, roll: null });
+  });
+
+  it("draws the hits of a move of 2 to 5 hits as in the games: 35 %, 35 %, 15 % and 15 % on a d20", () => {
+    const dice = scriptedDice([1, 7, 8, 14, 15, 17, 18, 20]);
+    expect(Array.from({ length: 8 }, () => rollHitCount(dice, { min: 2, max: 5 }))).toEqual([2, 2, 3, 3, 4, 4, 5, 5]);
+    expect(dice.rolls.every((roll) => roll.sides === 20 && roll.label === "Nombre de coups")).toBe(true);
+    // Each face of the d20 once: 7 faces give 2 hits, 7 give 3, 3 give 4 and 3 give 5.
+    const faces = scriptedDice(Array.from({ length: 20 }, (_, index) => index + 1));
+    const counts = new Map<number, number>();
+    for (let face = 1; face <= 20; face += 1) {
+      const hits = rollHitCount(faces, { min: 2, max: 5 });
+      counts.set(hits, (counts.get(hits) ?? 0) + 1);
+    }
+    expect([...counts]).toEqual([[2, 7], [3, 7], [4, 3], [5, 3]]);
   });
 });
 

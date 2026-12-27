@@ -3,7 +3,7 @@ import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { TRAINER_HEIGHT } from "../domain/character";
 import type { CharacterGender } from "../types";
-import { FixedSizeSwitch, portraitHeights, type FixedSize } from "./TrainerPortrait";
+import { FixedSizeSwitch, portraitHeights, portraitSizes, useFixedSize, type FixedSize } from "./TrainerPortrait";
 
 // The trainer and their first Pokémon side by side, and the switch « Taille fixe » that chooses which of the two keeps
 // its size while the slider of the height moves (decision of 26/12/2026).
@@ -31,6 +31,43 @@ describe("The heights of the portrait", () => {
     // A tiny Pokémon: the trainer at full height.
     expect(portraitHeights(150, 30, 220, "trainer").trainer).toBe(220);
   });
+
+  it("keeps the size given to the one fixed, both shrinking only when the other would go over the frame", () => {
+    expect(portraitHeights(150, 70, 220, "trainer", 180)).toEqual({ trainer: 180, pokemon: 84 });
+    expect(portraitHeights(100, 70, 220, "trainer", 180)).toEqual({ trainer: 180, pokemon: 126 });
+    // A Pokémon taller than the trainer: it would go over, so both shrink together.
+    expect(portraitHeights(60, 120, 220, "trainer", 180)).toEqual({ trainer: 110, pokemon: 220 });
+    expect(portraitHeights(150, 70, 220, "pokemon", 90)).toEqual({ pokemon: 90, trainer: 193 });
+  });
+});
+
+function Sizes() {
+  const [height, setHeight] = useState(150);
+  const fixed = useFixedSize("pokemon");
+  const now = portraitSizes(height, 70, 220, fixed.fixed, fixed.kept);
+  return (
+    <>
+      <FixedSizeSwitch value={fixed.fixed} onChange={(next) => fixed.choose(next, now)} gender="fille" />
+      <button type="button" onClick={() => setHeight(100)}>Plus petite</button>
+      <output data-testid="sizes">{`${now.trainer}/${now.pokemon}`}</output>
+    </>
+  );
+}
+
+describe("Switching « Taille fixe »", () => {
+  it("keeps, for the one that followed the slider, the size it had at that moment", () => {
+    render(<Sizes />);
+    const before = screen.getByTestId("sizes").textContent!;
+    const [trainer] = before.split("/").map(Number);
+    fireEvent.click(screen.getByRole("radio", { name: "Dresseuse" }));
+    // Nothing moves when switching.
+    expect(screen.getByTestId("sizes")).toHaveTextContent(before);
+    // Then the trainer keeps that size, and the Pokémon follows the slider.
+    fireEvent.click(screen.getByRole("button", { name: "Plus petite" }));
+    const [after, pokemon] = screen.getByTestId("sizes").textContent!.split("/").map(Number);
+    expect(after).toBe(trainer);
+    expect(pokemon).toBe(Math.round((trainer * 70) / 100));
+  });
 });
 
 function Switch({ gender }: { gender: CharacterGender }) {
@@ -53,6 +90,11 @@ describe("The switch « Taille fixe »", () => {
     expect(screen.getByTestId("fixed")).toHaveTextContent("trainer");
     expect(screen.getByRole("radio", { name: "Dresseuse" })).toHaveAttribute("aria-checked", "true");
     expect(group).not.toHaveClass("right");
+    // Pressed on the side already chosen, it changes side all the same.
+    fireEvent.click(screen.getByRole("radio", { name: "Dresseuse" }));
+    expect(screen.getByTestId("fixed")).toHaveTextContent("pokemon");
+    fireEvent.click(screen.getByRole("radio", { name: "Dresseuse" }));
+    expect(screen.getByTestId("fixed")).toHaveTextContent("trainer");
     unmount();
 
     render(<Switch gender="garcon" />);

@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { ComboBox } from "./components/ComboBox";
 import { getTypeLabel } from "./components/TypeIcon";
 import { conditionBesidesLevel, stagesFinder } from "./data/evolution";
 import { pokedexEntry, usePokedex } from "./data/pokemonData";
@@ -54,6 +55,7 @@ function SpeciesChangeForm({ pokemon }: { pokemon: PokemonEntry }) {
   );
   // What it may evolve into: the Pokémon of its tab.
   const targets = useMemo(() => pokedex.filter((entry) => entry.category === pokemon.category), [pokedex, pokemon.category]);
+  const targetOptions = useMemo(() => targets.map((entry) => ({ value: labelOf(entry.id), emoji: entry.emoji ?? undefined })), [targets]);
   const [first, setFirst] = useState(pokemon.types[0] ?? "");
   const [second, setSecond] = useState(pokemon.types[1] ?? "");
   const [ability, setAbility] = useState(pokemon.ability ?? "");
@@ -232,7 +234,7 @@ function SpeciesChangeForm({ pokemon }: { pokemon: PokemonEntry }) {
           <div className="species-change-evolution" key={index}>
             <label>
               <span>Évolue en</span>
-              <input list={id("targets")} value={evolution.pokemon} onChange={(event) => changeEvolution(index, "pokemon", event.target.value)} />
+              <ComboBox ariaLabel="Évolue en" value={evolution.pokemon} options={targetOptions} onChange={(value) => changeEvolution(index, "pokemon", value)} />
             </label>
             <label>
               <span>Niveau</span>
@@ -266,9 +268,6 @@ function SpeciesChangeForm({ pokemon }: { pokemon: PokemonEntry }) {
             Ajouter une évolution
           </button>
         )}
-        <datalist id={id("targets")}>
-          {targets.map((entry) => <option key={entry.id} value={labelOf(entry.id)} />)}
-        </datalist>
       </fieldset>
       <div className="species-change-actions">
         <button className="primary" type="submit" data-action="tables" disabled={sending}>{sending ? "Envoi…" : "Enregistrer pour mes tables"}</button>

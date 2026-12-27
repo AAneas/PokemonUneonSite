@@ -192,9 +192,8 @@ describe("PokedexScreen", () => {
       disconnect = disconnect;
     });
     render(<PokedexScreen onBack={vi.fn()} />);
-    // The list of habitats is open at first.
-    expect(observed).toHaveLength(1);
-    expect(observed[0]).toBe(document.querySelector(".habitat-list"));
+    // The list of habitats is open at first (the header is watched too, for the count of the Pokémon).
+    expect(observed.filter((target) => target.matches(".habitat-list"))).toEqual([document.querySelector(".habitat-list")]);
 
     // Folded away, it has no name left to measure.
     fireEvent.click(foldButton());
@@ -1188,20 +1187,34 @@ describe("PokedexScreen", () => {
     expect(row.queryByRole("button", { name: /^Voulu/ })).not.toBeInTheDocument();
     expect(resultCount()).toHaveTextContent(/^1 Pokémon, dont 1 possédé$/);
 
-    const filter = () => screen.getByRole("combobox", { name: "Possession" });
+    // « Possession »: several choices at once, with « Tous » / « Aucun » as the filter of the types; « Non possédés » last.
     search("");
-    fireEvent.change(filter(), { target: { value: "owned" } });
+    fireEvent.click(screen.getByRole("button", { name: "Filtrer : Possession" }));
+    const menu = within(screen.getByRole("group", { name: "Filtrer : Possession" }));
+    expect(menu.getAllByRole("button").map((button) => button.textContent)).toEqual(["Aucun", "Possédés", "Voulus", "Non possédés"]);
+    /** Only these choices ticked. */
+    const only = (...labels: string[]) => {
+      // « Tous » ticks them all, then « Aucun » unticks them all.
+      if (menu.getAllByRole("button")[0].textContent === "Tous") fireEvent.click(menu.getByRole("button", { name: "Tous" }));
+      fireEvent.click(menu.getByRole("button", { name: "Aucun" }));
+      for (const label of labels) fireEvent.click(menu.getByRole("button", { name: label }));
+    };
+    only();
+    expect(listedNames(first.container)).toEqual([]);
+    only("Possédés");
     expect(listedNames(first.container)).toEqual(["Salamèche"]);
     expect(resultCount()).toHaveTextContent(/^1 Pokémon$/);
-    fireEvent.change(filter(), { target: { value: "wanted" } });
+    only("Voulus");
     expect(listedNames(first.container)).toEqual(["Bulbizarre"]);
-    fireEvent.change(filter(), { target: { value: "missing" } });
+    only("Possédés", "Voulus");
+    expect(listedNames(first.container)).toEqual(["Bulbizarre", "Salamèche"]);
+    only("Non possédés");
     expect(listedNames(first.container)).not.toContain("Salamèche");
     expect(listedNames(first.container)).toContain("Bulbizarre");
     expect(listedNames(first.container).length).toBeGreaterThan(1000);
 
     // The filter also applies to the habitats.
-    fireEvent.change(filter(), { target: { value: "wanted" } });
+    only("Voulus");
     expect(habitatList().getByRole("button", { name: /Tous 1 Pokémon$/ })).toBeInTheDocument();
     expect(habitatList().getByRole("button", { name: /Pente Nue 1 Pokémon$/ })).toBeInTheDocument();
     expect(habitatList().getByRole("button", { name: /Plaine Conscience 0 Pokémon$/ })).toBeInTheDocument();

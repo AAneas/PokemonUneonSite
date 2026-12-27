@@ -27,6 +27,8 @@ export interface TestDatabase {
   admin(sql: string, values?: unknown[]): Promise<Record<string, unknown>[]>;
   /** The files applied, in order. */
   migrations: string[];
+  /** Applies a file of supabase/migrations once more, as the owner: to try what it does to the rows of before. */
+  reapply(file: string): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -94,6 +96,14 @@ export async function openTestDatabase(): Promise<TestDatabase> {
       await db.exec("reset role");
       try {
         return await query(sql, values);
+      } finally {
+        await db.exec("set role anon");
+      }
+    },
+    async reapply(file) {
+      await db.exec("reset role");
+      try {
+        await apply(file);
       } finally {
         await db.exec("set role anon");
       }

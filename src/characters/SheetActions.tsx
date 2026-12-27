@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CloseIcon } from "../components/Icons";
 import captureIcon from "../assets/capture.png";
 import type { GameAdapter } from "../data/gameAdapter";
@@ -162,6 +162,9 @@ export function HpControl({ hp, max, label, onSet }: { hp: number | null; max: n
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const current = hp ?? max;
+  // The arrows of an empty field start from the HP it shows as a hint: the current ones (pointer on the arrows, or keys).
+  const onArrows = useRef({ at: 0, step: 0 });
+  const stepFromCurrent = (step: number) => { if (current !== null) setAmount(String(Math.max(0, current + step))); };
   const value = Math.trunc(Number(amount));
   const valid = amount.trim() !== "" && Number.isFinite(value) && value >= 0;
 
@@ -184,7 +187,32 @@ export function HpControl({ hp, max, label, onSet }: { hp: number | null; max: n
     <form className="hp-control" onSubmit={submit} aria-label={`PV de ${label}`}>
       <label>
         PV
-        <input type="number" min={0} value={amount} placeholder={current === null ? "" : String(current)} onChange={(event) => setAmount(event.target.value)} />
+        <input
+          type="number"
+          min={0}
+          value={amount}
+          placeholder={current === null ? "" : String(current)}
+          onKeyDown={(event) => {
+            if (amount !== "" || current === null || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+            event.preventDefault();
+            stepFromCurrent(event.key === "ArrowUp" ? 1 : -1);
+          }}
+          onPointerDown={(event) => {
+            const box = event.currentTarget.getBoundingClientRect();
+            // The arrows are at the right of the field: the upper one adds, the lower one takes away.
+            onArrows.current = event.clientX > box.right - 24
+              ? { at: Date.now(), step: event.clientY < box.top + box.height / 2 ? 1 : -1 }
+              : { at: 0, step: 0 };
+          }}
+          onChange={(event) => {
+            // The browser steps an empty field from 0: from the current HP instead.
+            if (amount === "" && current !== null && Date.now() - onArrows.current.at < 1000 && event.target.value !== "") {
+              stepFromCurrent(onArrows.current.step);
+              return;
+            }
+            setAmount(event.target.value);
+          }}
+        />
       </label>
       <button type="submit" className="secondary" disabled={!valid || busy}>Fixer</button>
       <button type="button" className="secondary" disabled={!valid || busy || current === null} onClick={() => { void apply((current ?? 0) + value); }}>Ajouter</button>

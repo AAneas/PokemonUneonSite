@@ -328,8 +328,9 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
   const [phobiasOf, setPhobiasOf] = useState<string | null>(null);
   // The page shown instead of the tables, if any.
   const [page, setPage] = useState<"tables" | "pokedex" | "combat" | "characters">("tables");
-  // The Pokédex opened from a character sheet: on the sheet of a Pokémon, and back to the characters (questionnaire 111).
-  const [pokedexAt, setPokedexAt] = useState<{ pokemonId: string; from: "characters" } | null>(null);
+  // The Pokédex opened from a character sheet (on the sheet of a Pokémon, questionnaire 111) or from the page of a table,
+  // on the Pokédex of a character (migration 0011), and back to the characters.
+  const [pokedexAt, setPokedexAt] = useState<{ pokemonId: string | null; characterId: string | null; from: "characters" } | null>(null);
   // The characters of the account (DOCUMENT_CODAGE.md, §14), and the page of them to show.
   const [characters, setCharacters] = useState<Character[]>([]);
   const [characterView, setCharacterView] = useState<CharacterView>({ kind: "list" });
@@ -618,6 +619,11 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
     () => new Set(characters.filter((character) => !character.draft && !character.npc).flatMap((character) => character.pokemon.map((pokemon) => pokemon.formId))),
     [characters],
   );
+  // Each of them has a Pokédex of its own (migration 0011, questionnaire 72): the Pokédex lets choose whose it shows.
+  const pokedexCharacters = useMemo(
+    () => characters.filter((character) => !character.draft && !character.npc).map((character) => ({ id: character.id, name: character.sheet.name })),
+    [characters],
+  );
 
   if (!loaded) return <main className="loading">Chargement…</main>;
   const eventToasts = <TableEventToasts toasts={journal.toasts} onDismiss={journal.dismiss} />;
@@ -637,9 +643,12 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
   const onlyMaster = ownMemberships.length > 0 && ownMemberships.every((membership) => membership.role === "mj");
   // The Capstick: every game master; a player once one of their characters has it (questionnaire 68).
   const capstickOpen = isMaster || characters.some((character) => character.capstick === true);
-  /** From a character sheet: the Pokédex, on the sheet of one of its Pokémon (questionnaire 111). */
-  const openPokedexAt = (pokemonId: string) => {
-    setPokedexAt({ pokemonId, from: "characters" });
+  /**
+   * From a character sheet: the Pokédex, on the sheet of one of its Pokémon (questionnaire 111); from the page of a
+   * table, on the Pokédex of the active character of the user there (migration 0011).
+   */
+  const openPokedexAt = (pokemonId: string | null, characterId: string | null = null) => {
+    setPokedexAt({ pokemonId, characterId, from: "characters" });
     setPage("pokedex");
   };
   const charactersPage = (view: CharacterView, back: boolean) => (
@@ -674,12 +683,15 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
       <>
         <Suspense fallback={<main className="loading">Chargement du Pokédex…</main>}>
           <PokedexScreen
-            key={pokedexAt?.pokemonId ?? ""}
+            key={`${pokedexAt?.pokemonId ?? ""}:${pokedexAt?.characterId ?? ""}`}
             onBack={() => { setPage(pokedexAt?.from ?? "tables"); setPokedexAt(null); }}
-            backLabel={pokedexAt ? "Retour à la fiche" : undefined}
+            backLabel={pokedexAt ? (pokedexAt.pokemonId ? "Retour à la fiche" : "Retour à la table") : undefined}
             isMaster={isMaster}
             owned={ownedForms}
-            initialPokemonId={pokedexAt?.pokemonId}
+            initialPokemonId={pokedexAt?.pokemonId ?? undefined}
+            adapter={adapter}
+            characters={pokedexCharacters}
+            initialCharacterId={pokedexAt?.characterId ?? null}
           />
         </Suspense>
         {suggestionsWindow}

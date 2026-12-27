@@ -26,6 +26,19 @@ def clean(value):
     return text or None
 
 
+# Les fautes de frappe corrigées à l'import, le classeur restant tel quel : la zone s'écrit « Cimetière Rance »
+# (src/data/zones.json, DOCUMENT_CODAGE.md), et le classeur écrit « Cimetierre Rance » chez Osselait et Ossatué.
+TEXT_FIXES = {"Cimetierre Rance": "Cimetière Rance"}
+
+
+def fixed_text(value):
+    text = clean(value)
+    if text:
+        for wrong, right in TEXT_FIXES.items():
+            text = text.replace(wrong, right)
+    return text
+
+
 def stringify_id(value):
     if isinstance(value, float) and value.is_integer():
         return str(int(value))
@@ -886,9 +899,9 @@ def main():
             "types": types,
             "ability": ability,
             "starterAbility": starter_ability,
-            "evolution": clean(sheet.cell(row_number, 10).value),
-            "movement": clean(sheet.cell(row_number, 11).value),
-            "description": clean(sheet.cell(row_number, 12).value),
+            "evolution": fixed_text(sheet.cell(row_number, 10).value),
+            "movement": fixed_text(sheet.cell(row_number, 11).value),
+            "description": fixed_text(sheet.cell(row_number, 12).value),
             "habitat": clean(sheet.cell(row_number, 13).value),
             "baseStats": stat_variants[0] if stat_variants else None,
             "alternateBaseStats": stat_variants[1:] if len(stat_variants) > 1 else [],

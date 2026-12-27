@@ -7,10 +7,13 @@
 // checks them (src/data/baseRules.test.ts, with WRITE_RULES=1). Once 0011 is applied, they go into a new migration, which
 // the test is then pointed at. Base HP that change go into a new migration too: the test says so.
 //
+// The encounters of the zones (src/data/encounters.json) go into the migration 0011 too, between « -- <rencontres> »
+// and « -- </rencontres> », through src/data/encounterRules.test.ts.
+//
 //   npm run rules:sql
 import { spawnSync } from "node:child_process";
 
-const result = spawnSync("npx", ["vitest", "run", "src/data/baseRules.test.ts"], {
+const result = spawnSync("npx", ["vitest", "run", "src/data/baseRules.test.ts", "src/data/encounterRules.test.ts"], {
   stdio: "inherit",
   shell: process.platform === "win32",
   env: { ...process.env, WRITE_RULES: "1" },
