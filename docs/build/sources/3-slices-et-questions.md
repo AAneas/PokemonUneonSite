@@ -246,6 +246,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Quand le Pokémon qui apparaît est Sapereau ou Excavarenne, même dans les hautes herbes, le combat ne se lance pas tout de suite : le Pokémon propose d'échanger un objet contre une Baie Nanab (« Nabab » dans `a_coder.pdf`).
 - Les deux ont des Baies Oran, Fraive et Ceriz et des Petits Champignons ; seul Excavarenne a aussi 1 Baie Sitrus, 1 Baie Prine, 1 Double Extra, 1 Esquive Extra et 1 Épice bonus. Un objet échangé n'est plus disponible chez ce Pokémon ; un autre Sapereau ou Excavarenne rencontré a de nouveau tout son stock (réponse du 25/12/2026).
 - Si le joueur refuse ou n'a pas de Baie Nanab, le Pokémon refuse et fuit : pas de combat (réponse du 25/12/2026).
+- Précisions (questionnaire 148, 28/12) : autant d'échanges que le joueur a de Baies Nanab (les objets uniques restent uniques par Pokémon) ; c'est le joueur qui arrête le troc. Ensuite, le Pokémon reste tant qu'un joueur est dans la zone : on peut relancer le troc, l'affronter, le capturer ou le capsticker.
 
 **Tests**
 
@@ -525,6 +526,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Mini-jeu : on se déplace dans le ciel et l'on évite (ou percute) les Pokémon volants visibles des zones de départ, d'arrivée et du trajet ; une collision déclenche un combat aérien.
 - Combat aérien : seuls les Pokémon « Volant » y participent ; le Pokémon qui porte le dresseur a un malus s'il combat (valeurs au §8) ; la topologie et les obstacles de la zone comptent. Le titre Dresseur Aérien réduit ce malus.
 - Une attaque dans le dos (vol, plongée ou terrain) est une attaque préemptive qui ouvre le combat (§6).
+- Précisions (questionnaire 148, 28/12) : il faut un Pokémon « Volant » (pas « Vole difficilement ») par personnage, sauf si le meneur accepte de faire voler le groupe. Chaque joueur joue sa partie du mini-jeu ; ceux acceptés sans Pokémon volant regardent sans jouer (les faire aider : à voir en V2).
 
 **Tests**
 
