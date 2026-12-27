@@ -1,7 +1,6 @@
 import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { turnArtwork, useArtworkDirection } from "./artworkDirections";
 import captureIcon from "./assets/capture.png";
-import { readTrialMarks } from "./combatTrialMarks";
 import { EVOLUTIONS, evolutionSteps, writtenCondition } from "./data/evolution";
 import type { GameAdapter } from "./data/gameAdapter";
 import { inPokedexOrder } from "./data/pokedexOrder";
@@ -21,8 +20,12 @@ import { shrinkToLongestLine } from "./components/wrappedText";
 import type { PokedexMark as CharacterMark, SpoilerMode } from "./types";
 import type { PokemonEntry, PokemonForm, PokemonNames } from "./types/pokemon";
 import { useFontSize } from "./preferences";
+import { listTypeLayout } from "./pokedexTypeLayout";
 import { SpeciesChangeProposal } from "./SpeciesChangeForm";
-import { isPhobic, setStatsView, setSpoilers, toggleWanted, useUserData } from "./userData";
+import { isPhobic, setPokedexColumns, setStatsView, setSpoilers, toggleWanted, useUserData } from "./userData";
+import { ColumnSplitter } from "./components/ColumnSplitter";
+import { MAP_ZONES, mapZoneId, RegionMap, ZONE_MAP, type MapDweller } from "./components/RegionMap";
+import type { PokedexColumns } from "./types";
 
 const STAT_LABELS = ["PV", "Attaque", "Défense", "Att. spéciale", "Déf. spéciale", "Vitesse"];
 const MASTER_ONLY_HABITAT = /Ville que l'on crée\s*:\s*Hameau De Lait|Échange avec Crystal|Repère Team des Teams\s*:\s*Repère φ2 \(Phi-deux\)|Colonnes Lances?/i;
@@ -90,6 +93,8 @@ const FIRST_TOWN = "Bourg Saint Fines-Herbes";
 const ZONES_FOLDED_KEY = "pokemon-uneon:habitats-folded";
 /** Under this width the three panels are cramped, or stacked: the list of habitats starts folded away. */
 const NARROW_SCREEN = "(max-width: 1000px)";
+/** Under this width the types of a row go under its name (the stylesheet, `.pokemon-type-tags`). */
+const TYPES_UNDER_NAME = "(max-width: 760px)";
 /** What the "Habitat" column of the workbook still writes, and what the site shows instead. */
 const HABITAT_RENAMES: Array<[RegExp, string]> = [
   [/Mont Strueux/gi, "Mont Struosité"],
@@ -107,6 +112,7 @@ const TIME_OR_WATER = /^(?:de jour|de nuit|dans l['’]eau(?: de (?:jour|nuit))?
 const CONDITION_WITHOUT_COLON = /^(de jour|de nuit|dans l['’]eau)\s+(?=(?:Route|Ville|Grande ville|Détour)(?![\p{L}\p{N}]))/iu;
 /** Conditions that players are not told: the places they come with are hidden from them. */
 const MASTER_ONLY_CONDITION = /^(?:après la fin du jeu|spécifique à un scénario)/i;
+const AFTER_GAME_CONDITION = /^après la fin du jeu/i;
 /** The entries that close the list of a Pokémon: what is written before the earlier places does not apply to them. */
 const HABITAT_LIST_END = /^(?:Échange|Empruntable|Repère|Ville que l['’]on crée)/i;
 const HIDDEN_FROM_PLAYERS = new Set([
@@ -215,6 +221,44 @@ function withWanted(marks: CharacterMark[], pokemonId: string, wanted: boolean):
   return wanted ? [...marks, { pokemonId, seen: false, owned: false, current: false, shiny: false, wanted: true }] : marks;
 }
 
+/** The widths of the columns of the Pokédex, as a ratio, until the user sets theirs (habitats, list, sheet). */
+const DEFAULT_COLUMNS: PokedexColumns = [2, 5, 3];
+/** The least width of each column, in pixels; the habitats folded keep 46 pixels. */
+const COLUMN_LEAST = [150, 200, 280];
+const FOLDED_WIDTH = 46;
+/** The space between two columns, where the line that changes their widths is. */
+const COLUMN_GAP = 18;
+
+/** The columns of the grid of the Pokédex: the three panels and, between them, the lines that change their widths. */
+export function columnsTemplate([habitats, list, sheet]: PokedexColumns, folded: boolean): string {
+  const first = folded ? `${FOLDED_WIDTH}px` : `minmax(${COLUMN_LEAST[0]}px, ${habitats}fr)`;
+  return `${first} ${COLUMN_GAP}px minmax(${folded ? 0 : COLUMN_LEAST[1]}px, ${list}fr) ${COLUMN_GAP}px minmax(${COLUMN_LEAST[2]}px, ${sheet}fr)`;
+}
+
+/**
+ * The ratio after the line `line` (0: between the habitats and the list; 1: between the list and the sheet) moved
+ * by `dx` pixels from the widths `start` the panels had when it was pressed: the two panels beside it share their width
+ * again, each keeping its least width. Folded, the habitats keep their share of the ratio.
+ */
+export function movedColumns(start: readonly number[], line: 0 | 1, dx: number, before: PokedexColumns, folded: boolean): PokedexColumns {
+  const widths = [...start];
+  const pair = widths[line] + widths[line + 1];
+  const least = (index: number) => (folded && index === 1 ? 0 : COLUMN_LEAST[index]);
+  // Too narrow already for both: nothing moves.
+  if (!(pair >= least(line) + least(line + 1))) return before;
+  widths[line] = Math.min(pair - least(line + 1), Math.max(least(line), widths[line] + dx));
+  widths[line + 1] = pair - widths[line];
+  const round = (value: number) => Math.round(value * 100) / 100;
+  if (folded) {
+    // Only the list and the sheet: their share of the ratio is kept.
+    const share = before[1] + before[2];
+    const both = widths[1] + widths[2];
+    return [before[0], round((widths[1] / both) * share), round((widths[2] / both) * share)];
+  }
+  const total = widths[0] + widths[1] + widths[2];
+  return [round((widths[0] / total) * 10), round((widths[1] / total) * 10), round((widths[2] / total) * 10)];
+}
+
 /** Mega and Gigantamax forms are not listed while the spoiler mode hides them. */
 function isSpoilerForm(pokemon: PokemonEntry): boolean {
   return /^Méga-/i.test(pokemon.nameFr) || /\bGigamax\b/i.test(pokemon.nameFr);
@@ -263,7 +307,7 @@ function lowerFirst(text: string): string {
  * sheets of the workbook confirm it. Players read neither the kind of a place ("Route 1 : ") nor the places and
  * conditions kept for the game master.
  */
-function habitatLines(pokemon: PokemonEntry, isMaster: boolean): string[] {
+function habitatLines(pokemon: PokemonEntry, isMaster: boolean, postGame = false): string[] {
   const lines: Array<{ line: string; rank: number }> = [];
   // The conditions of the last place that had some.
   let inherited: string[] = [];
@@ -293,8 +337,9 @@ function habitatLines(pokemon: PokemonEntry, isMaster: boolean): string[] {
       ? [...sheet.conditions, ...written.filter((condition) => !TIME_OR_WATER.test(condition))]
       : written;
 
+    // Once a table of the player is over (« Partie terminée », questionnaire 138), the encounters of after the game too.
     const masterOnly = MASTER_ONLY_HABITAT.test(raw) || /casino|monde distorsion/i.test(raw)
-      || conditions.some((condition) => MASTER_ONLY_CONDITION.test(condition));
+      || conditions.some((condition) => MASTER_ONLY_CONDITION.test(condition) && !(postGame && AFTER_GAME_CONDITION.test(condition)));
     if (masterOnly && !isMaster) continue;
     const place = isMaster
       ? segments.join(" : ")
@@ -320,17 +365,20 @@ function habitatRank(raw: string): number {
 }
 
 type HabitatEntry = { zone: string; methods: string[] };
-const habitatEntriesCache = new WeakMap<PokemonEntry, { master?: HabitatEntry[]; player?: HabitatEntry[] }>();
+const habitatEntriesCache = new WeakMap<PokemonEntry, { master?: HabitatEntry[]; player?: HabitatEntry[]; after?: HabitatEntry[] }>();
 
-/** The habitats of a Pokémon that the given role may see, each with the conditions of the encounter. */
-function visibleHabitatEntries(pokemon: PokemonEntry, isMaster: boolean): HabitatEntry[] {
+/**
+ * The habitats of a Pokémon that the given role may see, each with the conditions of the encounter; `postGame`: a
+ * player one of whose tables is over sees the encounters of after the game too (questionnaire 138).
+ */
+function visibleHabitatEntries(pokemon: PokemonEntry, isMaster: boolean, postGame = false): HabitatEntry[] {
   // Asked for every Pokémon of every habitat at each render: computed once per Pokémon and role.
   let cached = habitatEntriesCache.get(pokemon);
   if (!cached) habitatEntriesCache.set(pokemon, cached = {});
-  return cached[isMaster ? "master" : "player"] ??= computeHabitatEntries(pokemon, isMaster);
+  return cached[isMaster ? "master" : postGame ? "after" : "player"] ??= computeHabitatEntries(pokemon, isMaster, postGame);
 }
 
-function computeHabitatEntries(pokemon: PokemonEntry, isMaster: boolean): HabitatEntry[] {
+function computeHabitatEntries(pokemon: PokemonEntry, isMaster: boolean, postGame = false): HabitatEntry[] {
   // An official Pokémon is listed under the region of its first appearance.
   if (pokemon.category === "official") {
     const zone = generationZone(pokemon);
@@ -339,14 +387,14 @@ function computeHabitatEntries(pokemon: PokemonEntry, isMaster: boolean): Habita
   const entries = pokemon.habitats.flatMap(({ zone, encounters }) => {
     if (!isMaster && zone === "Monde distorsion") return [];
     const visibleEncounters = encounters.filter((encounter) =>
-      isMaster || (!encounter.postGame && !encounter.casino && !encounter.scenario),
+      isMaster || ((postGame || !encounter.postGame) && !encounter.casino && !encounter.scenario),
     );
     if (!visibleEncounters.length) return [];
 
     const methods = ENCOUNTER_METHODS.filter((method) =>
       visibleEncounters.some((encounter) => encounter.methods.includes(method)),
     );
-    if (isMaster && visibleEncounters.some((encounter) => encounter.postGame)) methods.push("Après la fin du jeu");
+    if ((isMaster || postGame) && visibleEncounters.some((encounter) => encounter.postGame)) methods.push("Après la fin du jeu");
     if (isMaster && visibleEncounters.some((encounter) => encounter.scenario)) methods.push("Scénario");
     if (isMaster && visibleEncounters.some((encounter) => encounter.casino)) methods.push("Casino");
     return [{ zone, methods }];
@@ -372,8 +420,8 @@ function computeHabitatEntries(pokemon: PokemonEntry, isMaster: boolean): Habita
   return entries;
 }
 
-function isFoundIn(pokemon: PokemonEntry, zone: string, isMaster: boolean): boolean {
-  return visibleHabitatEntries(pokemon, isMaster).some((entry) => entry.zone === zone);
+function isFoundIn(pokemon: PokemonEntry, zone: string, isMaster: boolean, postGame = false): boolean {
+  return visibleHabitatEntries(pokemon, isMaster, postGame).some((entry) => entry.zone === zone);
 }
 
 /** The name of a habitat as the lists show it, after its emoji; "Tous" for the whole region. */
@@ -382,6 +430,55 @@ function zoneLabel(zone: string): string {
   if (GENERATION_ZONES.includes(zone)) return zone;
   const emoji = habitatEmoji(zone);
   return emoji ? `${emoji} ${zone}` : zone;
+}
+
+/** The habitats that the map of the region frames. */
+const MAP_ZONE_NAMES = new Set(MAP_ZONES.filter((zone) => ZONE_MAP.zones[zone.id]).map((zone) => zone.name));
+
+/** Whether one of `pokemon` lives in a zone that the map frames, as the role sees its habitats. */
+function livesOnMap(pokemon: PokemonEntry[], isMaster: boolean, postGame: boolean): boolean {
+  return pokemon.some((one) => visibleHabitatEntries(one, isMaster, postGame).some((entry) => MAP_ZONE_NAMES.has(entry.zone)));
+}
+
+/**
+ * The map of the region with the Pokémon of `pokemon` drawn in the zones where they live, as their emojis in the mode
+ * « Emoji » or as their artworks (questionnaire 138, demand of 27/12/2026); the zones where none lives are greyed.
+ * With `zone`, only that habitat is framed, more boldly.
+ */
+function PokedexMap({ pokemon, drawn, isMaster, postGame, emojiMode, zone, label, onClose }: {
+  pokemon: PokemonEntry[];
+  /** The Pokémon drawn in their zones; the others only colour them. None: no Pokémon drawn (demand of 27/12/2026). */
+  drawn?: (pokemon: PokemonEntry) => boolean;
+  isMaster: boolean;
+  postGame: boolean;
+  emojiMode: boolean;
+  zone?: string;
+  label: string;
+  onClose: () => void;
+}) {
+  const dwellers = useMemo(() => {
+    const byZone: Record<string, MapDweller[]> = {};
+    for (const one of pokemon) {
+      const places = new Set(visibleHabitatEntries(one, isMaster, postGame).map((entry) => entry.zone));
+      for (const place of places) {
+        const id = zone === undefined || place === zone ? mapZoneId(place) : undefined;
+        if (!id) continue;
+        byZone[id] ??= [];
+        if (drawn && !drawn(one)) continue;
+        byZone[id].push({
+          key: one.id,
+          name: one.nameFr,
+          picture: emojiMode
+            ? <span aria-hidden="true">{one.emoji ?? "❔"}</span>
+            : <PokemonArtwork pokemon={one} thumbnail={48} interactive={false} />,
+        });
+      }
+    }
+    return byZone;
+  }, [pokemon, drawn, isMaster, postGame, emojiMode, zone]);
+  const chosen = zone === undefined ? undefined : mapZoneId(zone);
+  const zones = chosen ? [chosen] : Object.keys(ZONE_MAP.zones).filter((id) => dwellers[id]);
+  return <RegionMap zones={zones} label={label} onClose={onClose} dwellers={dwellers} grayOthers chosen={chosen} />;
 }
 
 function storedZonesFolded(): boolean {
@@ -781,11 +878,17 @@ function DirectionToggle({ pokemon }: { pokemon: PokemonEntry }) {
   );
 }
 
-function TypeIcons({ types, isMaster, className }: { types: string[]; isMaster: boolean; className?: string }) {
+function TypeIcons({ types, isMaster, className, round = false }: {
+  types: string[];
+  isMaster: boolean;
+  className?: string;
+  /** The round logos of the types, in a row too narrow for the usual pictures. */
+  round?: boolean;
+}) {
   const accessibleTypes = types.map((type) => getTypeLabel(type, isMaster)).join(", ");
   return (
     <span className={`pokemon-type-tags${className ? ` ${className}` : ""}`} aria-label={`Types : ${accessibleTypes}`}>
-      {types.map((type) => <TypeIcon key={type} type={type} isMaster={isMaster} />)}
+      {types.map((type) => <TypeIcon key={type} type={type} isMaster={isMaster} round={round} />)}
     </span>
   );
 }
@@ -821,8 +924,7 @@ function PokedexMark({ pokemon, state, shiny = false }: { pokemon: PokemonEntry;
         aria-label={`Possédé${shiny ? ", chromatique" : ""} : ${pokemon.nameFr}`}
         title={`Possédé par un de vos personnages${shiny ? " (chromatique)" : ""}`}
       >
-        <img src={captureIcon} alt="" />
-        <span className="capture-symbol" aria-hidden="true">✓</span>
+        <BallSymbol state="owned" />
         {stars}
       </span>
     );
@@ -842,8 +944,19 @@ function PokedexMark({ pokemon, state, shiny = false }: { pokemon: PokemonEntry;
       title={`${title}${shiny ? " — chromatique" : ""}`}
       onClick={() => toggle(pokemon.id)}
     >
+      <BallSymbol state={state} />
+      {stars}
+    </button>
+  );
+}
+
+/** The Poké Ball of a state and its symbol, drawn alone. */
+function BallSymbol({ state }: { state: MarkState }) {
+  return (
+    <>
       <img src={captureIcon} alt="" />
-      {wanted && <span className="capture-symbol" aria-hidden="true">♥</span>}
+      {state === "owned" && <span className="capture-symbol" aria-hidden="true">✓</span>}
+      {state === "wanted" && <span className="capture-symbol" aria-hidden="true">♥</span>}
       {/* Drawn (demand of 27/12/2026): a ✓ and its ring in short dots, an eye that reads at this size. */}
       {state === "previous" && (
         <span className="capture-symbol capture-symbol-previous" aria-hidden="true">
@@ -855,9 +968,13 @@ function PokedexMark({ pokemon, state, shiny = false }: { pokemon: PokemonEntry;
           <svg viewBox="0 0 12 12"><path d="M1.3 6C2.6 3.6 4.2 2.7 6 2.7S9.4 3.6 10.7 6C9.4 8.4 7.8 9.3 6 9.3S2.6 8.4 1.3 6Z" fill="none" stroke="currentColor" strokeWidth="1.1" /><circle cx="6" cy="6" r="1.9" fill="currentColor" /><circle cx="6.6" cy="5.4" r=".55" fill="var(--field)" /></svg>
         </span>
       )}
-      {stars}
-    </button>
+    </>
   );
+}
+
+/** The Poké Ball of a choice of the filter « Possession », at the left of its name (demand of 27/12/2026). */
+function FilterBall({ state }: { state: MarkState }) {
+  return <span className="capture-toggle capture-legend" data-state={state} aria-hidden="true"><BallSymbol state={state} /></span>;
 }
 
 /** One Pokémon of a list. A click anywhere on the row opens its sheet, except on the capture logo. */
@@ -871,6 +988,7 @@ const PokemonRow = memo(function PokemonRow({
   typesKnown,
   isMaster,
   artworkWidth,
+  roundTypes = false,
   onSelect,
 }: {
   pokemon: PokemonEntry;
@@ -886,6 +1004,8 @@ const PokemonRow = memo(function PokemonRow({
   isMaster: boolean;
   /** Width of the artwork in pixels, or null when the spoiler mode hides it. */
   artworkWidth: number | null;
+  /** The round logos of the types: the row is too narrow for the usual pictures (`listTypeLayout`). */
+  roundTypes?: boolean;
   onSelect: (pokemon: PokemonEntry) => void;
 }) {
   // The mode « Emoji »: the emoji of the Pokémon stands for its artwork, and one that no character of the account has
@@ -909,7 +1029,7 @@ const PokemonRow = memo(function PokemonRow({
           <small>{details}</small>
         </span>
       </button>
-      {typesShown && <TypeIcons types={pokemon.types} isMaster={isMaster} />}
+      {typesShown && <TypeIcons types={pokemon.types} isMaster={isMaster} round={roundTypes} />}
     </div>
   );
 });
@@ -932,6 +1052,8 @@ function formOptions(entry: PokemonEntry): Array<{ index: number; name: string }
 function PokemonDetails({
   pokemon: entry,
   isMaster,
+  postGame = false,
+  emojiMode = false,
   mark,
   markShiny = false,
   formIndex,
@@ -941,6 +1063,10 @@ function PokemonDetails({
 }: {
   pokemon: PokemonEntry | null;
   isMaster: boolean;
+  /** A table of the player is over: the encounters of after the game are shown (questionnaire 138). */
+  postGame?: boolean;
+  /** The mode spoiler « Emoji »: the map shows the emoji of the Pokémon rather than its artwork. */
+  emojiMode?: boolean;
   mark: MarkState;
   /** It had a shiny one: stars on its Poké Ball. */
   markShiny?: boolean;
@@ -958,6 +1084,8 @@ function PokemonDetails({
   const [pose, setPose] = useState("base");
   // The artwork shown large over the page, after a click on it.
   const [zoomed, setZoomed] = useState(false);
+  const [map, setMap] = useState(false);
+  const closeMap = useCallback(() => setMap(false), []);
   const { phobias, statsView } = useUserData();
 
   useEffect(() => {
@@ -991,7 +1119,7 @@ function PokemonDetails({
   const nextSexLabel = nextSex === "m" || nextSex === "f" ? sexLabel(nextSex) : mainSex ? sexLabel(mainSex) : "principale";
   const source = artworkSource(pokemon, artwork.pose, artwork.shiny);
   const relations = getTypeMatchups(pokemon.types);
-  const habitats = habitatLines(pokemon, isMaster);
+  const habitats = habitatLines(pokemon, isMaster, postGame);
   const statsAtLevel = pokemon.baseStats ? calculateStats(pokemon.baseStats, level) : null;
   const official = pokemon.category === "official";
   const zoomable = !isPhobic(pokemon, phobias);
@@ -1158,7 +1286,24 @@ function PokemonDetails({
       </div>
       {habitats.length > 0 && (
         <section className="pokemon-habitats" aria-labelledby="habitat-title">
-          <h3 id="habitat-title">Habitats</h3>
+          <div className="pokemon-habitats-heading">
+            <h3 id="habitat-title">Habitats</h3>
+            {/* The map of the region: the zones where it lives in colour, with its emoji or artwork (questionnaire 138). */}
+            {livesOnMap([pokemon], isMaster, postGame) && (
+              <button
+                type="button"
+                className="icon-button map-button"
+                aria-label={`Voir sur la carte où vit ${pokemon.nameFr}`}
+                title="Voir sur la carte"
+                onClick={() => setMap(true)}
+              >
+                🗺️
+              </button>
+            )}
+          </div>
+          {map && (
+            <PokedexMap pokemon={[pokemon]} isMaster={isMaster} postGame={postGame} emojiMode={emojiMode} label={`où vit ${pokemon.nameFr}`} onClose={closeMap} />
+          )}
           <ul>{habitats.map((habitat) => (
             <li key={habitat}>
               {habitatEmoji(habitat) && <span aria-hidden="true">{habitatEmoji(habitat)} </span>}
@@ -1254,7 +1399,7 @@ function PokemonDetails({
 
 export default function PokedexScreen({
   onBack, backLabel = "Retour aux tables", isMaster = false, owned = NO_POKEMON, initialPokemonId, adapter, characters = NO_CHARACTERS,
-  initialCharacterId = null, pick,
+  initialCharacterId = null, pick, postGame = false,
 }: {
   onBack: () => void;
   /** Where the button ↩️ leads: the tables, or the character sheet the Pokédex was opened from. */
@@ -1272,11 +1417,19 @@ export default function PokedexScreen({
   initialCharacterId?: string | null;
   /** Opened to choose a Pokémon (the test fight, 📕): the one shown is chosen with a button of the header. */
   pick?: { onPick: (pokemon: PokemonEntry) => void; allows?: (pokemon: PokemonEntry) => boolean; refused?: string };
+  /** A table of the user is over (« Partie terminée », questionnaire 138): its players see the encounters of after the game. */
+  postGame?: boolean;
 }) {
   // Only a game master may switch between both views; anyone else stays in the player view.
   const [masterChoice, setMasterChoice] = useState<boolean | null>(null);
   const masterView = isMaster && (masterChoice ?? true);
-  const { spoilers, wanted, phobias } = useUserData();
+  const afterGame = !masterView && postGame;
+  const { spoilers, wanted, phobias, pokedexColumns } = useUserData();
+  // The widths of the columns while a line is dragged; then those saved for the user (demand of 27/12/2026).
+  const [draggedColumns, setDraggedColumns] = useState<PokedexColumns | null>(null);
+  const columns = draggedColumns ?? pokedexColumns ?? DEFAULT_COLUMNS;
+  const layoutRef = useRef<HTMLDivElement>(null);
+  const dragStart = useRef<number[]>([]);
   // The Pokédex of each character (migration 0011): read once; without it (base not up to date, no character), the
   // Poké Balls say what the account owns and wants, as before.
   const [characterMarks, setCharacterMarks] = useState<Record<string, CharacterMark[]> | null>(null);
@@ -1293,15 +1446,11 @@ export default function PokedexScreen({
   const marks = hasCharacters ? characterMarks : null;
   // A character who has not seen anything yet has a Pokédex too, empty.
   const shownPokedex = marks && characters.some((character) => character.id === pokedexOf) ? pokedexOf : "all";
-  // PROVISOIRE (combatTrialMarks.ts): what the test fights made owned before or seen, in this browser.
-  const [trialMarks] = useState(readTrialMarks);
   /** The marks of each species in the Pokédex shown; together, those of every character add up. */
   const speciesMarks = useMemo(() => {
     const found = new Map<string, SpeciesMarks>();
     if (!marks) return found;
     const none = { seen: false, owned: false, current: false, shiny: false, wanted: false };
-    for (const id of trialMarks.owned) found.set(id, { ...none, owned: true });
-    for (const id of trialMarks.seen) found.set(id, { ...(found.get(id) ?? none), seen: true });
     for (const [characterId, list] of Object.entries(marks)) {
       if (shownPokedex !== "all" && characterId !== shownPokedex) continue;
       for (const mark of list) {
@@ -1312,18 +1461,17 @@ export default function PokedexScreen({
       }
     }
     return found;
-  }, [marks, shownPokedex, trialMarks]);
+  }, [marks, shownPokedex]);
   const markOf = useCallback((pokemonId: string): MarkState => {
     if (!marks) {
-      return owned.has(pokemonId) ? "owned" : wanted.has(pokemonId) ? "wanted"
-        : trialMarks.owned.has(pokemonId) ? "previous" : trialMarks.seen.has(pokemonId) ? "seen" : "none";
+      return owned.has(pokemonId) ? "owned" : wanted.has(pokemonId) ? "wanted" : "none";
     }
     const found = speciesMarks.get(pokemonId);
     if (found?.current) return "owned";
     // Every character together: what the account wants too (the characters made later get it).
     if (found?.wanted || (shownPokedex === "all" && wanted.has(pokemonId))) return "wanted";
     return found?.owned ? "previous" : found?.seen ? "seen" : "none";
-  }, [marks, speciesMarks, shownPokedex, owned, wanted, trialMarks]);
+  }, [marks, speciesMarks, shownPokedex, owned, wanted]);
   const shinyOf = useCallback((pokemonId: string) => speciesMarks.get(pokemonId)?.shiny === true, [speciesMarks]);
   /** Seen in the Pokédex shown: a species owned, even before, counts as seen (questionnaire 75). */
   const seenOf = useCallback((pokemonId: string) => {
@@ -1445,9 +1593,9 @@ export default function PokedexScreen({
   /** The habitats of the tab, in the order of the journey: Sinnoh has its own places, which Uneon has not. */
   const zones = useMemo(
     () => (category === "official" ? GENERATION_ZONES : category === "sinnoh" ? SINNOH_ZONES : UNEON_ZONES).filter((zone) =>
-      (category === "uneon" && zone === FIRST_TOWN) || zoneCandidates.some((pokemon) => isFoundIn(pokemon, zone, masterView)),
+      (category === "uneon" && zone === FIRST_TOWN) || zoneCandidates.some((pokemon) => isFoundIn(pokemon, zone, masterView, afterGame)),
     ),
-    [zoneCandidates, category, masterView],
+    [zoneCandidates, category, masterView, afterGame],
   );
   // A habitat that the view no longer lists (a place of the game master) gives way to the whole region.
   const selectedZone = selectedZones[category] ?? ALL_ZONES;
@@ -1467,13 +1615,13 @@ export default function PokedexScreen({
     const matching = (list: PokemonEntry[]) => search ? byRank(list, (pokemon) => searchRank(pokemon, search)) : list;
     const named = matching(filteredPokemon);
     const namedInZones = zonePool === filteredPokemon ? named : matching(zonePool);
-    const found = zone === ALL_ZONES ? named : namedInZones.filter((pokemon) => isFoundIn(pokemon, zone, masterView));
+    const found = zone === ALL_ZONES ? named : namedInZones.filter((pokemon) => isFoundIn(pokemon, zone, masterView, afterGame));
     const namedZones = search && !found.length ? zones.filter((name) => normalize(name).includes(search)) : [];
     // `counted`: the Pokémon counted beside each habitat. With a search, the counts tell where its Pokémon are found.
     // `all`: those of "Tous", the whole region of the tab.
     if (!namedZones.length) return { pokemon: found, zones, zone, counted: namedInZones, all: named.length, searchesZones: false };
     return {
-      pokemon: zonePool.filter((pokemon) => namedZones.some((name) => isFoundIn(pokemon, name, masterView))),
+      pokemon: zonePool.filter((pokemon) => namedZones.some((name) => isFoundIn(pokemon, name, masterView, afterGame))),
       zones: namedZones,
       // The rows tell how each Pokémon is met in one habitat: none when the search names several.
       zone: namedZones.length === 1 ? namedZones[0] : ALL_ZONES,
@@ -1481,16 +1629,16 @@ export default function PokedexScreen({
       all: filteredPokemon.length,
       searchesZones: true,
     };
-  }, [query, zone, zones, filteredPokemon, zonePool, masterView]);
+  }, [query, zone, zones, filteredPokemon, zonePool, masterView, afterGame]);
   const zoneCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const pokemon of listing.counted) {
-      for (const name of new Set(visibleHabitatEntries(pokemon, masterView).map((entry) => entry.zone))) {
+      for (const name of new Set(visibleHabitatEntries(pokemon, masterView, afterGame).map((entry) => entry.zone))) {
         counts.set(name, (counts.get(name) ?? 0) + 1);
       }
     }
     return counts;
-  }, [listing.counted, masterView]);
+  }, [listing.counted, masterView, afterGame]);
 
   const shownZones = listing.zones;
   const habitatListRef = useRef<HTMLElement>(null);
@@ -1508,13 +1656,43 @@ export default function PokedexScreen({
   // The slider moves by small steps: the reduced images only change when the artwork passes one of these widths.
   // No artwork in the rows while the spoiler mode hides it: the sheet still shows it.
   const artworkWidth = spoilerMode === "hidden" ? null : [48, 96].find((width) => listArtSize <= width) ?? LIST_ART_SIZE.max;
+  // The room of the rows decides how their types are drawn (demand of 27/12/2026): one above the other when the row is
+  // tall enough, smaller pictures and then round logos when the name would not show. Under 760 px the types go under
+  // the name, which keeps its room: the usual pictures, side by side.
+  const [listElement, setListElement] = useState<HTMLDivElement | null>(null);
+  const [listRoom, setListRoom] = useState({ width: 0, narrow: false });
+  useLayoutEffect(() => {
+    if (!listElement) return;
+    const measure = () => {
+      const padding = parseFloat(getComputedStyle(listElement).paddingRight) || 0;
+      const width = listElement.clientWidth - padding;
+      const narrow = typeof matchMedia === "function" && matchMedia(TYPES_UNDER_NAME).matches;
+      setListRoom((current) => current.width === width && current.narrow === narrow ? current : { width, narrow });
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(listElement);
+    return () => observer.disconnect();
+  }, [listElement]);
+  const typeLayout = listRoom.narrow
+    ? { stacked: false, size: "full" as const }
+    : listTypeLayout(listRoom.width, listArtSize, artworkWidth === null, fontSize / 100);
+  const roundTypes = typeLayout.size === "round";
+  // The map of the list: where its Pokémon live, or the habitat chosen with its Pokémon.
+  const [listMap, setListMap] = useState(false);
+  const closeListMap = useCallback(() => setListMap(false), []);
+  const listOnMap = useMemo(
+    () => listing.zone === ALL_ZONES ? livesOnMap(listing.pokemon, masterView, afterGame) : mapZoneId(listing.zone) !== undefined,
+    [listing, masterView, afterGame],
+  );
   const selectedId = selected?.id;
   // Rows are rebuilt only when their content changes, not at each step of the slider (which only sets a CSS variable).
   const rows = useMemo(() => listing.pokemon.map((pokemon) => {
     // In a habitat, each row tells how the Pokémon is met there.
     const methods = listing.zone === ALL_ZONES
       ? ""
-      : visibleHabitatEntries(pokemon, masterView).find((entry) => entry.zone === listing.zone)?.methods.join(", ") ?? "";
+      : visibleHabitatEntries(pokemon, masterView, afterGame).find((entry) => entry.zone === listing.zone)?.methods.join(", ") ?? "";
     return (
       <PokemonRow
         key={pokemon.id}
@@ -1532,10 +1710,11 @@ export default function PokedexScreen({
         typesKnown={typesKnownOf(pokemon.id)}
         isMaster={masterView}
         artworkWidth={artworkWidth}
+        roundTypes={roundTypes}
         onSelect={setSelected}
       />
     );
-  }), [listing, selectedId, markOf, shinyOf, typesKnownOf, masterView, artworkWidth]);
+  }), [listing, selectedId, markOf, shinyOf, typesKnownOf, masterView, afterGame, artworkWidth, roundTypes]);
   // The Pokémon of the tab of the sheet, among which its evolution chain is drawn.
   const relatives = useMemo(
     () => selected ? availablePokemon.filter((pokemon) => pokemon.category === selected.category) : [],
@@ -1592,6 +1771,32 @@ export default function PokedexScreen({
     // A habitat found by its name is now the one chosen: the search has done its work.
     if (listing.searchesZones) setQuery("");
     setSelected(null);
+  }
+
+  /**
+   * The line between two panels, that the user drags to change their widths (demand of 27/12/2026): the ratio is saved
+   * for the user, and the widths follow it when the window changes size.
+   */
+  function splitter(line: 0 | 1) {
+    const panels = () => [...(layoutRef.current?.children ?? [])].filter((child) => !child.classList.contains("column-splitter"))
+      .map((child) => child.getBoundingClientRect().width);
+    let moved: PokedexColumns | null = null;
+    return (
+      <ColumnSplitter
+        label={line === 0 ? "Largeur des habitats et de la liste" : "Largeur de la liste et de la fiche"}
+        onStart={() => { dragStart.current = panels(); }}
+        onMove={(dx) => {
+          if (dragStart.current.length !== 3 || !Number.isFinite(dx)) return;
+          moved = movedColumns(dragStart.current, line, dx, columns, zonesFolded);
+          setDraggedColumns(moved);
+        }}
+        onEnd={() => {
+          if (moved) setPokedexColumns(moved);
+          setDraggedColumns(null);
+        }}
+        onReset={() => setPokedexColumns(null)}
+      />
+    );
   }
 
   function toggleZones() {
@@ -1755,11 +1960,11 @@ export default function PokedexScreen({
         <ChoiceFilter
           label="Possession"
           choices={[
-            { value: "owned", label: "Possédés" },
-            { value: "wanted", label: "Voulus" },
-            ...(marks ? [{ value: "seen" as const, label: "Vus" }] : []),
+            { value: "owned", label: "Possédés", icon: <FilterBall state="owned" /> },
+            { value: "wanted", label: "Voulus", icon: <FilterBall state="wanted" /> },
+            ...(marks ? [{ value: "seen" as const, label: "Vus", icon: <FilterBall state="seen" /> }] : []),
             // Last (demand of 27/12/2026).
-            { value: "missing", label: "Non possédés" },
+            { value: "missing", label: "Non possédés", icon: <FilterBall state="none" /> },
           ]}
           excluded={excludedMarks}
           onChange={changeMarkFilter}
@@ -1779,7 +1984,11 @@ export default function PokedexScreen({
           </label>
         )}
       </div>
-      <div className={`pokedex-layout${zonesFolded ? " zones-folded" : ""}`}>
+      <div
+        ref={layoutRef}
+        className={`pokedex-layout${zonesFolded ? " zones-folded" : ""}`}
+        style={{ "--pokedex-columns": columnsTemplate(columns, zonesFolded) } as CSSProperties}
+      >
         {/* Every tab lists its habitats: "Tous" for the whole region, then each place. The arrow folds the list away. */}
         <section className="habitat-list panel" aria-label="Liste des habitats" ref={habitatListRef}>
           <h2>
@@ -1802,9 +2011,42 @@ export default function PokedexScreen({
             </div>
           )}
         </section>
+        {splitter(0)}
         <section className="pokedex-list-panel panel" aria-label="Résultats du Pokédex">
           <div className="pokedex-list-header" ref={listHeaderRef}>
-            <h2>{listing.searchesZones && listing.zone === ALL_ZONES ? `${shownZones.length} habitats` : zoneLabel(listing.zone)}</h2>
+            <h2>
+              {listing.searchesZones && listing.zone === ALL_ZONES
+                ? `${shownZones.length} habitats`
+                : listOnMap
+                  ? (
+                    <>
+                      {/* The emoji of the habitat opens the map, with the Pokémon of the list where they live. */}
+                      <button
+                        type="button"
+                        className="icon-button map-button"
+                        aria-label={listing.zone === ALL_ZONES ? "Voir sur la carte où vivent ces Pokémon" : `Voir ${listing.zone} sur la carte`}
+                        title="Voir sur la carte"
+                        onClick={() => setListMap(true)}
+                      >
+                        {listing.zone === ALL_ZONES ? "🗺️" : habitatEmoji(listing.zone) || "🗺️"}
+                      </button>
+                      {" "}{listing.zone === ALL_ZONES ? "Tous" : listing.zone}
+                    </>
+                  )
+                  : zoneLabel(listing.zone)}
+            </h2>
+            {listMap && listOnMap && (
+              <PokedexMap
+                pokemon={listing.pokemon}
+                drawn={(one) => one.id === selected?.id}
+                isMaster={masterView}
+                postGame={afterGame}
+                emojiMode={artworkWidth === null}
+                zone={listing.zone === ALL_ZONES ? undefined : listing.zone}
+                label={listing.zone === ALL_ZONES ? "où vivent les Pokémon de la liste" : `${listing.zone} et ses Pokémon`}
+                onClose={closeListMap}
+              />
+            )}
             {/* Pressed, the list follows the national numbers; a click again gives back the order of the families. */}
             <button
               type="button"
@@ -1827,7 +2069,13 @@ export default function PokedexScreen({
               )}
             </p>
           ) : listing.pokemon.length ? (
-            <div className="pokemon-list" data-lazy-scroll>{rows}</div>
+            <div
+              className={`pokemon-list${typeLayout.stacked ? " types-stacked" : ""}${typeLayout.size === "full" ? "" : ` types-${typeLayout.size}`}`}
+              ref={setListElement}
+              data-lazy-scroll
+            >
+              {rows}
+            </div>
           ) : (
             <p className="empty">
               {listing.zone === ALL_ZONES ? "Aucun Pokémon ne correspond à cette recherche." : "Aucun Pokémon trouvé dans cet habitat."}
@@ -1840,6 +2088,7 @@ export default function PokedexScreen({
             </p>
           )}
         </section>
+        {splitter(1)}
         {/* The frame is in the colours of the form shown. */}
         <aside
           className={`pokedex-detail panel${selected ? " type-frame" : ""}`}
@@ -1850,6 +2099,8 @@ export default function PokedexScreen({
             key={selected?.id ?? "empty"}
             pokemon={selected}
             isMaster={masterView}
+            postGame={afterGame}
+            emojiMode={spoilerMode === "hidden"}
             mark={selected ? markOf(selected.id) : "none"}
             markShiny={selected ? shinyOf(selected.id) : false}
             formIndex={formIndex}

@@ -687,6 +687,7 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
             onBack={() => { setPage(pokedexAt?.from ?? "tables"); setPokedexAt(null); }}
             backLabel={pokedexAt ? (pokedexAt.pokemonId ? "Retour à la fiche" : "Retour à la table") : undefined}
             isMaster={isMaster}
+            postGame={tables.some((table) => table.discoveries?.includes("apres-jeu"))}
             owned={ownedForms}
             initialPokemonId={pokedexAt?.pokemonId ?? undefined}
             adapter={adapter}

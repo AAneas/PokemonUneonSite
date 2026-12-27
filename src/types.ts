@@ -132,7 +132,20 @@ export interface OwnedPokemon {
    * (migration 0011).
    */
   sealed?: boolean;
+  /** The vitamins it took, by statistic (« attack »: 2), each one raising it (migration 0013). */
+  vitamins?: Partial<Record<"hp" | "attack" | "defense" | "specialAttack" | "specialDefense" | "speed", number>>;
   createdAt: string;
+}
+
+/**
+ * What the player chose when using an object (migration 0013): the evolution a stone gives (`to`, and its name), the
+ * move a CT makes the Pokémon forget beyond four, the type the Bracelet Téra takes.
+ */
+export interface ItemChoice {
+  to?: string;
+  toLabel?: string;
+  forget?: string;
+  type?: string;
 }
 
 /** An object of a bag and how many (migration 0011, questionnaire 79). */
@@ -174,6 +187,15 @@ export interface Character {
   title: string | null;
   /** The Capstick, a rare object of the character, ticked by a game master (questionnaire 68, migration 0010). */
   capstick?: boolean;
+  /**
+   * The upgrades of its Capstick, one by Centre Ranger (questionnaire 138, migration 0013): 0 none, 1 R2, 2 R5, 3 R6,
+   * 4 R8 (the last one).
+   */
+  capstickUpgrades?: number;
+  /** The badges of the arenas it won, ticked by a game master (demand of 27/12/2026, migration 0013). */
+  badges?: string[];
+  /** The type its Bracelet Téra gives, among those of its badges (migration 0013); null: none chosen. */
+  teraType?: string | null;
   /** The tables where a game master turned off the rise of the whole team for its player (questionnaire 80). */
   levelUpLockedIn?: string[];
   /** The tables it plays in, and those where it is the active character of its player. */
@@ -417,6 +439,8 @@ export interface CharacterChanges {
   nuzlocke?: boolean;
   title?: string | null;
   capstick?: boolean;
+  capstickUpgrades?: number;
+  badges?: string[];
 }
 
 /** What may change in a Pokémon: its player gives a nickname and moves; a game master of the table, the rest too. */
@@ -481,7 +505,15 @@ export interface UserSettings {
   volume?: number;
   /** How the cards of the Pokémon of a sheet are laid out, for this user (demand of 27/12/2026): B by default. */
   teamCard?: TeamCardLayout;
+  /**
+   * The widths of the three columns of the Pokédex (habitats, list, sheet), as a ratio, set by hand by this user
+   * (demand of 27/12/2026); the site's own when none.
+   */
+  pokedexColumns?: PokedexColumns;
 }
+
+/** Three widths in proportion, each above 0. */
+export type PokedexColumns = [number, number, number];
 
 /** B: compact, the moves in tiles 2 × 2; C: a card to collect; D: a dense list, a line for each Pokémon. */
 export type TeamCardLayout = "B" | "C" | "D";

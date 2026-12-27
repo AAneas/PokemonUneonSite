@@ -2,8 +2,8 @@ import { useLayoutEffect, type RefObject } from "react";
 
 /** The space kept between a box that floats and the edges of the window, in pixels. */
 const MARGIN = 4;
-/** The least height of a box made shorter to stay under its anchor. */
-const FIT_LEAST = 260;
+/** The least height of a box made shorter to stay under its anchor (the window of the CT, much larger since 27/12/2026). */
+const FIT_LEAST = 420;
 
 /**
  * Places `floating` under `anchor`, fixed to the window (decision of 27/12/2026): opening it never makes the page

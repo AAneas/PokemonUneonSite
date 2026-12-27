@@ -4,13 +4,15 @@ import { PokedexLink, Zoomable } from "../components/Zoomable";
 import { Required } from "../components/Required";
 import { MoveParts } from "../components/MoveSummary";
 import { getTypeColor, TypeIcon } from "../components/TypeIcon";
+import { BADGES, orderedBadges } from "../data/badges";
 import { stagesFinder, type EvolutionStage } from "../data/evolution";
 import type { GameAdapter } from "../data/gameAdapter";
-import { itemInfo, itemLabel, sortedBag, useItems, type ItemsData } from "../data/itemsData";
+import { isHoldable, itemInfo, itemLabel, sortedBag, useItems, type ItemsData } from "../data/itemsData";
 import { usePokedex } from "../data/pokemonData";
 import { cleanHeight, EXPERTISES, expertiseLabel, genderOf, GENDERS, hpText, pokemonName, SEX_LABELS, SHEET_LIMITS, showsStats } from "../domain/character";
+import { CAPSTICK_FINAL_LEVEL, capstickUpgradeLabel } from "../domain/rules/capture";
 import { MAJOR_STATUSES } from "../domain/rules/status";
-import { statsAtLevel } from "../domain/rules/stats";
+import { statsAtLevel, withVitamins } from "../domain/rules/stats";
 import { log } from "../logger";
 import type { BagItem, Character, CharacterChanges, CharacterSheet, Expertise, OwnedPokemon, PokemonChanges, PokemonSex, Table, TeamCardLayout } from "../types";
 import type { PokemonEntry } from "../types/pokemon";
@@ -22,7 +24,7 @@ import { IllustrationImage, IllustrationModeration, IllustrationPicker, illustra
 import { DiceBox, HpControl, SheetNotices, useSheetNotices } from "./SheetActions";
 import { TitlePicker } from "./TitlePicker";
 import { titleShown, titleTooltip } from "./titles";
-import { learnableMoves, moveData, starterOf, starterVariant, talentOf, usePokemonEntries } from "./pokemonInfo";
+import { ctLearnable, learnableMoves, moveData, starterOf, starterVariant, talentOf, usePokemonEntries } from "./pokemonInfo";
 import { FixedSizeSwitch, portraitSizes, TrainerPortrait, useFixedSize } from "./TrainerPortrait";
 
 /**
@@ -137,9 +139,12 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
   const [nickname, setNickname] = useState(pokemon.nickname);
   useEffect(() => { if (!editing) setNickname(pokemon.nickname); }, [editing, pokemon.nickname]);
   const species = entry?.nameFr ?? starterOf(pokemon.formId)?.name ?? `Pokémon ${pokemon.formId}`;
-  const stats = entry?.baseStats?.length === 6 ? statsAtLevel(entry.baseStats, pokemon.level) : null;
+  // With the vitamins it took (migration 0013).
+  const stats = entry?.baseStats?.length === 6 ? withVitamins(statsAtLevel(entry.baseStats, pokemon.level), pokemon.vitamins) : null;
   const talent = talentOf(entry, pokemon.starter);
   const shown = pokemonName(pokemon.nickname, species);
+  // What it may hold: the berries and the objects held only (demand of 27/12/2026).
+  const holdable = sortedBag(bag ?? [], items).filter((line) => isHoldable(items, line.item, line.category));
   const sexEmoji = pokemon.sex ? <span title={SEX_LABELS[pokemon.sex]}> {SEX_EMOJIS[pokemon.sex]}</span> : null;
   const { phobias } = useUserData();
   const openPokedex = useContext(PokedexLink);
@@ -189,14 +194,14 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
           {talent && <span>Talent : {talent}</span>}
         </p>
         {/* The object it holds; its trainer, or a game master of the table, gives it one of the bag (questionnaire 79). */}
-        {!editing && (pokemon.heldItem || (mayChange && bag?.length)) ? (
+        {!editing && (pokemon.heldItem || (mayChange && holdable.length)) ? (
           <p className="team-card-line team-card-held">
             {pokemon.heldItem && <span title={itemInfo(items, pokemon.heldItem)?.effect || undefined}>Tient : {itemLabel(items, pokemon.heldItem)}</span>}
             {mayChange && pokemon.heldItem && <button type="button" className="link-button" onClick={() => onHold(null)}>Reprendre</button>}
-            {mayChange && bag && bag.length > 0 && (
+            {mayChange && holdable.length > 0 && (
               <select aria-label={`Faire tenir un objet à ${shown}`} value="" onChange={(event) => { if (event.target.value) onHold(event.target.value); }}>
                 <option value="">{pokemon.heldItem ? "Faire tenir autre chose…" : "Faire tenir…"}</option>
-                {sortedBag(bag, items).map((line) => <option key={line.item} value={line.item}>{`${itemLabel(items, line.item)} (×${line.quantity})`}</option>)}
+                {holdable.map((line) => <option key={line.item} value={line.item}>{`${itemLabel(items, line.item)} (×${line.quantity})`}</option>)}
               </select>
             )}
           </p>
@@ -392,6 +397,10 @@ function IdentityEditor({ adapter, character, master, tableNames, onCancel, onSa
   const [expertise, setExpertise] = useState<Expertise>(character.expertise);
   const [title, setTitle] = useState(character.title ?? "");
   const [capstick, setCapstick] = useState(character.capstick === true);
+  const [capstickUpgrades, setCapstickUpgrades] = useState(character.capstickUpgrades ?? 0);
+  // The badges of the arenas, ticked with a click each (demand of 27/12/2026).
+  const [badges, setBadges] = useState(orderedBadges(character.badges));
+  const toggleBadge = (badge: string) => setBadges((current) => orderedBadges(current.includes(badge) ? current.filter((one) => one !== badge) : [...current, badge]));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const field = <K extends keyof CharacterSheet>(key: K) => (value: CharacterSheet[K]) => setSheet((current) => ({ ...current, [key]: value }));
@@ -413,7 +422,7 @@ function IdentityEditor({ adapter, character, master, tableNames, onCancel, onSa
     }
     setBusy(true);
     try {
-      await onSave(sheet, master ? { ptdr: Number(ptdr), expertise, title: title.trim() || null, capstick } : null);
+      await onSave(sheet, master ? { ptdr: Number(ptdr), expertise, title: title.trim() || null, capstick, capstickUpgrades: capstick ? capstickUpgrades : 0, badges } : null);
     } catch (caught) {
       setError(reason(caught, "Modification impossible."));
     } finally {
@@ -477,6 +486,27 @@ function IdentityEditor({ adapter, character, master, tableNames, onCancel, onSa
                 {/* A rare object of the character (questionnaire 68): its player then sees the Capstick in the menu. */}
                 <dt>🌀 Capstick</dt>
                 <dd><label className="checkbox"><input type="checkbox" checked={capstick} onChange={(event) => setCapstick(event.target.checked)} /> Capstick obtenu</label></dd>
+                {/* One upgrade by Centre Ranger (questionnaire 138). */}
+                {capstick && (
+                  <>
+                    <dt><label htmlFor="sheet-capstick-upgrades">🔧 Améliorations</label></dt>
+                    <dd>
+                      <select id="sheet-capstick-upgrades" value={capstickUpgrades} onChange={(event) => setCapstickUpgrades(Number(event.target.value))}>
+                        {Array.from({ length: CAPSTICK_FINAL_LEVEL + 1 }, (_, level) => <option key={level} value={level}>{capstickUpgradeLabel(level)}</option>)}
+                      </select>
+                    </dd>
+                  </>
+                )}
+                <dt>🏅 Badges</dt>
+                <dd>
+                  <div className="badge-toggles" role="group" aria-label="Badges d'arène">
+                    {BADGES.map(({ badge, types }) => (
+                      <button key={badge} type="button" className="badge-toggle" aria-pressed={badges.includes(badge)} title={`Type Téra : ${types.join(", ")}`} onClick={() => toggleBadge(badge)}>
+                        {badge}
+                      </button>
+                    ))}
+                  </div>
+                </dd>
               </>
             )}
             <dt>🗺️ Tables</dt>
@@ -792,7 +822,10 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
                 <abbr className="label-short" title="Points de réputation">PtdR</abbr>
               </dt>
               <dd>{character.ptdr.toLocaleString("fr-FR")}</dd>
-              {character.capstick && <><dt>🌀 Capstick</dt><dd>obtenu</dd></>}
+              {character.capstick && <><dt>🌀 Capstick</dt><dd>obtenu{(character.capstickUpgrades ?? 0) > 0 ? ` (${capstickUpgradeLabel(character.capstickUpgrades ?? 0)})` : ""}</dd></>}
+              {/* The badges won, plainly (demand of 27/12/2026); the type of the Bracelet Téra chosen among theirs. */}
+              {(character.badges?.length ?? 0) > 0 && <><dt>🏅 Badges</dt><dd className="badge-list">{orderedBadges(character.badges).join(", ")}</dd></>}
+              {character.teraType && <><dt>💎 Type Téra</dt><dd className="tera-type"><TypeIcon type={character.teraType} round /> {character.teraType}</dd></>}
               <dt>🗺️ Tables</dt>
               <dd>{tableNames.length === 0 ? "—" : tableNames.join(", ")}</dd>
             </dl>
@@ -878,7 +911,12 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
         )}
       </section>
 
-      <BagPanel adapter={adapter} character={character} own={own} masterTable={masterTable} contextTable={contextTable} tables={tables} onChanged={onChanged} />
+      <BagPanel
+        adapter={adapter} character={character} own={own} masterTable={masterTable} contextTable={contextTable} tables={tables} labelOf={labelOf}
+        stagesOf={(pokemon) => stagesOf.get(pokemon.id) ?? []}
+        learnsCt={(pokemon, move) => ctLearnable(pokemon.formId, pokemon.sex, move)}
+        onChanged={onChanged}
+      />
 
     </div>
   );

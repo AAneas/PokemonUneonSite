@@ -94,10 +94,29 @@ function itemText(payload: Record<string, unknown>, who: string, from: string): 
       return `🎒 ${upper(pokemon)} (${who}) tient ${text(payload.item) || "un objet"}${from}`;
     case "take":
       return `🎒 ${who} reprend ${text(payload.item) || "un objet"} à ${pokemon}${from}`;
+    case "use": {
+      // Migration 0013: what the object did, when the base did it.
+      const did = [
+        typeof payload.healed === "number" && payload.healed > 0 ? `+${payload.healed} PV` : "",
+        typeof payload.revived === "number" ? (payload.revived > 1 ? `${payload.revived} Pokémon ranimés` : "ranimé") : "",
+        typeof payload.cured === "string" ? `${payload.cured.toLowerCase()} soignée` : "",
+        typeof payload.level === "number" ? `niveau ${payload.level}` : "",
+        typeof payload.learned === "string" ? `apprend ${payload.learned}${typeof payload.forgot === "string" ? ` à la place de ${payload.forgot}` : ""}` : "",
+        typeof payload.raised === "string" ? `${RAISED[payload.raised] ?? payload.raised} +2` : "",
+        typeof payload.evolved === "string" ? `évolue en ${payload.evolved}` : "",
+        typeof payload.teraType === "string" ? `type Téra ${payload.teraType}` : "",
+      ].filter(Boolean).join(", ");
+      return `🎒 ${who} utilise ${text(payload.item) || "un objet"}${payload.pokemon ? ` sur ${text(payload.pokemon)}` : ""}${did ? ` (${did})` : ""}${from}`;
+    }
     default:
       return `🎒 Le sac de ${who} change${from}`;
   }
 }
+
+/** The statistics a vitamin raises (migration 0013). */
+const RAISED: Record<string, string> = {
+  hp: "PV", attack: "Attaque", defense: "Défense", specialAttack: "Attaque spéciale", specialDefense: "Défense spéciale", speed: "Vitesse",
+};
 
 /** What the journal says of an encounter (migration 0011, slice 1). */
 function encounterText(payload: Record<string, unknown>, who: string, nameOf?: NameOf): string {

@@ -48,6 +48,13 @@ EFFECT_FIXES = {
 TERA_BRACELET = {"name": "Bracelet Téra", "nameEn": "Tera Bracelet",
                  "effect": "Permet de téracristalliser grâce aux badges d'arène, une fois par combat. "
                            "Amélioré, il devient le Bracelet Téra-Méga."}
+# Les objets absents du classeur, ajoutés après un autre de leur poche. Masques : seul objet « En questionnement » retenu
+# pour la V1, un objet pour changer la forme d'Ogerpon de Uneon ou officiel, après le Miroir Sacré (questionnaire 138,
+# 27/12/2026).
+ADDED = [
+    ("Miroir Sacré", {"name": "Masques", "nameEn": "Masks", "emoji": "👹", "price": None, "category": "Objets rares",
+                      "effect": "Permet de changer la forme d'Ogerpon de Uneon ou officiel", "where": "", "recipe": ""}),
+]
 
 
 def clean(value):
@@ -163,6 +170,15 @@ def main():
         if moved and anchor and moved["category"] == anchor["category"]:
             items.remove(moved)
             items.insert(items.index(anchor) + 1, moved)
+    for before, added in ADDED:
+        anchor = next((item for item in items if item["name"] == before), None)
+        if added["name"] in seen:
+            continue
+        if anchor is None:
+            problems.append(f"« {added['name']} » : « {before} » introuvable, ajouté à la fin")
+            items.append(added)
+        else:
+            items.insert(items.index(anchor) + 1, added)
     for problem in problems:
         print(problem, file=sys.stderr)
     counts = {category: sum(1 for item in items if item["category"] == category) for category in CATEGORIES}

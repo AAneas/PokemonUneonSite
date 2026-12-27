@@ -195,8 +195,6 @@ describe("the fight to try the rules", () => {
     expect(container.querySelectorAll(".combat-actions fieldset .combat-move-buttons")).toHaveLength(7);
     fireEvent.click(screen.getByRole("button", { name: "Jouer le tour" }));
     expect(logOf(container).getByText("Tour 1")).toBeInTheDocument();
-    // PROVISOIRE: owned before for the Pokédex, those of the left; seen, those of the right.
-    expect(JSON.parse(localStorage.getItem("uneon.combat-trial-pokedex")!)).toEqual({ owned: ["U778"], seen: ["U449m"] });
     // Eight forms, then seven fighters: slow when every test file runs at once.
   }, 60_000);
 
@@ -207,6 +205,145 @@ describe("the fight to try the rules", () => {
     fireEvent.change(wild.getByLabelText("PV"), { target: { value: "7" } });
     fireEvent.change(wild.getByLabelText("Statut"), { target: { value: "Paralysie" } });
     expect(hpOf(container)[1]).toBe("PV 7 / 40 · Paralysie");
+  });
+});
+
+describe("the effects of the moves in the fight to try the rules", () => {
+  /** Gives a Pokémon of the teams these moves only, chosen among all those of the workbook. */
+  function setMoves(form: HTMLElement, names: string[]) {
+    for (let chosen = form.querySelector<HTMLElement>(".move-choice[aria-pressed='true']"); chosen; chosen = form.querySelector<HTMLElement>(".move-choice[aria-pressed='true']")) fireEvent.click(chosen);
+    for (const name of names) fireEvent.change(within(form).getByRole("combobox", { name: /autre capacité/ }), { target: { value: name } });
+    expect(chosenOf(form)).toEqual(names);
+  }
+  /** A fight of Mimiqui against Hippopotas mâle, each with these moves. */
+  function fightWith(left: string[], right: string[]) {
+    const view = render(<CombatScreen onBack={() => undefined} />);
+    const forms = view.container.querySelectorAll<HTMLElement>(".combat-fighter-form");
+    setMoves(forms[0], left);
+    setMoves(forms[1], right);
+    fireEvent.click(screen.getByRole("button", { name: "Lancer le combat" }));
+    return view;
+  }
+  const play = () => fireEvent.click(screen.getByRole("button", { name: "Jouer le tour" }));
+  const cardOf = (name: string) => within(screen.getByRole("article", { name }));
+  const panelOf = (name: string) => within(screen.getByRole("group", { name: new RegExp(`^Capacité de ${name}`) }));
+
+  it("plays what a move does by itself, says it under the move and shows it on the Pokémon", () => {
+    const { container } = fightWith(["Danse Lames"], ["Armure"]);
+    expect(container.querySelector(".combat-move-text")?.textContent).toBe("Danse Lames : Augmente attaque de deux niveaux");
+    play();
+    expect(logOf(container).getByText("L'Attaque de Mimiqui augmente beaucoup (+2).")).toBeInTheDocument();
+    expect(cardOf("Mimiqui").getByText("Attaque +2")).toBeInTheDocument();
+    expect(cardOf("Hippopotas mâle").getByText("Défense +1")).toBeInTheDocument();
+  });
+
+  it("holds a Pokémon to the move it prepares, and refuses a Ball thrown at a Pokémon out of reach", () => {
+    const { container } = fightWith(["Vol"], ["Vol"]);
+    play();
+    expect(logOf(container).getByText("Mimiqui prépare Vol : il est hors d'atteinte.")).toBeInTheDocument();
+    expect(panelOf("Mimiqui").getByText("Capacité imposée ce tour : Vol sur Hippopotas mâle.")).toBeInTheDocument();
+    expect(panelOf("Hippopotas mâle").getByText("Capacité imposée ce tour : Vol sur Mimiqui.")).toBeInTheDocument();
+    expect(container.querySelector(".combat-move-buttons")).toBeNull();
+    expect(cardOf("Mimiqui").getByText("Prépare Vol (hors d'atteinte)")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Lancer la Ball" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Hippopotas mâle est hors d'atteinte : impossible de lui lancer une Ball.");
+    play();
+    expect(logOf(container).getByText("Tour 2")).toBeInTheDocument();
+    expect(container.querySelectorAll(".combat-move-buttons")).toHaveLength(2);
+  });
+
+  it("blocks the moves a Pokémon may not use, and gives it « Lutte » when none is left", () => {
+    const first = fightWith(["Provoc"], ["Rugissement", "Charge"]);
+    play();
+    expect(logOf(first.container).getByText("Hippopotas mâle ne peut plus utiliser que des capacités qui infligent des dégâts (3 tours).")).toBeInTheDocument();
+    const blocked = panelOf("Hippopotas mâle").getByRole("button", { name: /^Rugissement/ });
+    expect(blocked).toBeDisabled();
+    expect(blocked).toHaveTextContent("Bloquée par Provoc");
+    // The site proposes a move it may use.
+    expect(panelOf("Hippopotas mâle").getByRole("button", { name: /^Charge/, pressed: true })).toBeEnabled();
+    expect(cardOf("Hippopotas mâle").getByText(/^Provoc \(\d tours?\)$/)).toBeInTheDocument();
+    first.unmount();
+
+    const second = fightWith(["Provoc"], ["Rugissement"]);
+    play();
+    expect(panelOf("Hippopotas mâle").getByText("Hippopotas mâle ne peut utiliser aucune de ses capacités : il utilise Lutte.")).toBeInTheDocument();
+    expect(panelOf("Hippopotas mâle").getByRole("button", { name: /^Lutte/, pressed: true })).toBeInTheDocument();
+    play();
+    expect(logOf(second.container).getByText("Hippopotas mâle utilise Lutte sur Mimiqui.")).toBeInTheDocument();
+  });
+
+  it("aims a move at an ally, or at several Pokémon when it may hit several", () => {
+    const { container } = render(<CombatScreen onBack={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter un Pokémon : Équipe du joueur" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter un Pokémon : Équipe du joueur" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter un Pokémon : Pokémon sauvages" }));
+    const forms = container.querySelectorAll<HTMLElement>(".combat-fighter-form");
+    expect(forms).toHaveLength(5);
+    setMoves(forms[0], ["Coup d'Main", "Tempête Florale"]);
+    // Nothing that could make Mimiqui 1 lose its turn.
+    setMoves(forms[3], ["Armure"]);
+    setMoves(forms[4], ["Armure"]);
+    fireEvent.click(screen.getByRole("button", { name: "Lancer le combat" }));
+
+    // « Coup d'Main » is for another Pokémon of its side.
+    const target = screen.getByRole("combobox", { name: "Cible de Mimiqui 1" });
+    expect(Array.from(target.querySelectorAll("option"), (option) => option.textContent)).toEqual(["Mimiqui 2 (allié)", "Mimiqui 3 (allié)"]);
+
+    // « Tempête Florale » hits up to three Pokémon, its power shared between them.
+    fireEvent.click(panelOf("Mimiqui 1").getByRole("button", { name: /^Tempête Florale/ }));
+    const group = within(screen.getByRole("group", { name: "Cibles de Mimiqui 1" }));
+    expect(group.getByText("Cibles (3 au plus, la puissance est partagée entre elles)")).toBeInTheDocument();
+    const boxes = () => group.getAllByRole("checkbox") as HTMLInputElement[];
+    expect(boxes().map((box) => box.checked)).toEqual([true, false, false, false]);
+    // One target at least.
+    expect(boxes()[0]).toBeDisabled();
+    fireEvent.click(group.getByLabelText("Hippopotas mâle 2"));
+    fireEvent.click(group.getByLabelText("Mimiqui 2 (allié)"));
+    expect(boxes().map((box) => box.checked)).toEqual([true, true, true, false]);
+    // Three at most.
+    expect(boxes()[3]).toBeDisabled();
+    fireEvent.click(group.getByLabelText("Mimiqui 2 (allié)"));
+    fireEvent.click(screen.getByRole("button", { name: "Jouer le tour" }));
+    expect(logOf(container).getByText("Mimiqui 1 utilise Tempête Florale sur Hippopotas mâle 1 et Hippopotas mâle 2.")).toBeInTheDocument();
+  }, 60_000);
+
+  it("lets the game master set the stages, the item, the sex and the mass of a Pokémon", () => {
+    fightWith(["Danse Lames"], ["Armure"]);
+    const wild = cardOf("Hippopotas mâle");
+    // Its name tells its sex.
+    expect(wild.getByRole("img", { name: "Mâle" })).toBeInTheDocument();
+    fireEvent.change(wild.getByLabelText("Attaque"), { target: { value: "3" } });
+    fireEvent.change(wild.getByLabelText("Vitesse"), { target: { value: "-9" } });
+    expect(wild.getByText("Attaque +3")).toBeInTheDocument();
+    expect(wild.getByText("Vitesse −6")).toBeInTheDocument();
+    fireEvent.change(wild.getByLabelText("Objet tenu"), { target: { value: "Loupe" } });
+    expect(wild.getByText("Objet : Loupe")).toBeInTheDocument();
+    fireEvent.change(wild.getByLabelText("Sexe"), { target: { value: "f" } });
+    expect(wild.getByRole("img", { name: "Femelle" })).toBeInTheDocument();
+    fireEvent.change(wild.getByLabelText("Masse (kg)"), { target: { value: "12.5" } });
+    expect(wild.getByLabelText("Masse (kg)")).toHaveValue(12.5);
+  });
+
+  it("gives a Pokémon the mass of its species once the official Pokémon are there", async () => {
+    fightWith(["Danse Lames"], ["Armure"]);
+    // Hippopotas weighs 49,5 kg in the official games.
+    await waitFor(() => expect(cardOf("Hippopotas mâle").getByLabelText("Masse (kg)")).toHaveValue(49.5), { timeout: 15_000 });
+  }, 20_000);
+
+  it("starts by night or in another season, and shows what the moves make of the weather and of the field", () => {
+    const { container } = render(<CombatScreen onBack={() => undefined} />);
+    const forms = container.querySelectorAll<HTMLElement>(".combat-fighter-form");
+    setMoves(forms[0], ["Danse Pluie"]);
+    setMoves(forms[1], ["Picots"]);
+    fireEvent.change(screen.getByLabelText("Moment"), { target: { value: "nuit" } });
+    fireEvent.change(screen.getByLabelText("Saison"), { target: { value: "automne-hiver" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lancer le combat" }));
+    const header = () => container.querySelector(".combat-intro")?.textContent ?? "";
+    expect(header()).toContain("Météo : Rien · Nuit · Automne-hiver");
+    play();
+    expect(header()).toContain("Météo : Pluie (4 tours)");
+    expect(within(screen.getByRole("list", { name: "Camp des joueurs" })).getByText("Picots")).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Camp adverse" })).not.toBeInTheDocument();
   });
 });
 

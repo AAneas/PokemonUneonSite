@@ -51,6 +51,10 @@ export interface DamageInput {
   /** The types of the Pokémon that attacks, for the STAB; left out: no STAB (as in the examples of the workbook). */
   attackerTypes?: readonly string[];
   weather?: Weather;
+  /** The multiplier of the types when the fight knows better than the table (a Pokémon brought down to the ground…). */
+  effectiveness?: number;
+  /** What the weather does to this move when it is not what it does to its type (« Hydrovapeur » under Zénith). */
+  weatherFactor?: number;
 }
 
 export interface DamageResult {
@@ -64,9 +68,9 @@ export interface DamageResult {
 }
 
 export function computeDamage(input: DamageInput): DamageResult {
-  const effectiveness = typeMultiplierAgainst(input.moveType, input.defenderTypes);
+  const effectiveness = input.effectiveness ?? typeMultiplierAgainst(input.moveType, input.defenderTypes);
   const stab = input.attackerTypes ? stabMultiplier(input.moveType, input.attackerTypes) : 1;
-  const weather = weatherMultiplier(input.moveType, input.weather ?? "Rien");
+  const weather = input.weatherFactor ?? weatherMultiplier(input.moveType, input.weather ?? "Rien");
   // ASSUMPTION: a move without power deals no damage (the formula alone would give 3 with a power of 0).
   if (input.power <= 0) return { damage: 0, critical: 0, effectiveness, stab, weather };
   // A Defense of 0 cannot divide: a Pokémon always has at least 1.

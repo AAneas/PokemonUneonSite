@@ -176,6 +176,7 @@ export function IllustrationModeration({ adapter, illustration, master }: { adap
   const [busy, setBusy] = useState(false);
   if (source !== "drive" && source !== "file") return null;
 
+  /** `done`: what is told once it is done; empty: nothing, the button itself changes (demand of 27/12/2026). */
   async function act(action: () => Promise<void>, done: string) {
     setBusy(true);
     setMessage("");
@@ -199,7 +200,7 @@ export function IllustrationModeration({ adapter, illustration, master }: { adap
       )}
       {master && (
         <button type="button" className="link-button" disabled={busy}
-          onClick={() => { void act(() => adapter.hideIllustration(illustration, !hidden), hidden ? "Illustration remontrée." : "Illustration masquée."); }}>
+          onClick={() => { void act(() => adapter.hideIllustration(illustration, !hidden), ""); }}>
           {hidden ? "Remontrer l'illustration" : "Masquer l'illustration"}
         </button>
       )}

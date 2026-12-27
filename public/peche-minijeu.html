@@ -794,6 +794,11 @@ function onHostMsg(m){   // Meneur : actions des Joueurs
   else if(m.t==="keys"){for(const k in m.k)keys[k]=m.k[k]}
   else if(m.t==="lure")lure=m.v}
 const toHost=m=>{if(NET.host&&NET.host.open)NET.host.send(m)};
+/* Leurre utilisé depuis le sac du site (demande du 27/12/2026) : choisi d’office pour ce compte ; le dernier utilisé reste choisi. */
+const lureKey=()=>{let id="";try{id=localStorage.getItem("pokemon-uneon:log-user-id")||""}catch(e){}return"pokemon-uneon:fishing-lure"+(id?":"+id:"")};
+function useSavedLure(){let v="";try{v=norm(localStorage.getItem(lureKey())||"")}catch(e){}
+  if(!v||!TYPES.some(t=>norm(t[0])===v))return;lure=v;if(document.activeElement!==$("lure"))$("lure").value=v;if(ROLE==="joueur")toHost({t:"lure",v})}
+addEventListener("storage",e=>{if(e.key===lureKey()||e.key===null)useSavedLure()});
 const bcast=m=>{if(!m)return;for(const c of NET.conns)if(c.open)c.send(m)};
 function setRole(r){ROLE=r;document.body.dataset.role=r;$("role").hidden=true}
 function startHost(tries){
@@ -812,7 +817,7 @@ function startJoin(){
   if(typeof Peer==="undefined"){rmsg("Connexion en ligne indisponible (bibliothèque PeerJS non chargée).");return}
   rmsg("Connexion…");const peer=new Peer();NET.peer=peer;
   peer.on("open",()=>{const c=peer.connect("peche-"+code,{reliable:true});NET.host=c;
-    c.on("open",()=>{setRole("joueur");$("room").textContent="Salle : "+code});
+    c.on("open",()=>{setRole("joueur");$("room").textContent="Salle : "+code;useSavedLure()});
     c.on("data",onClientMsg);
     c.on("close",()=>{msgText="Connexion avec le Meneur perdue.";run=false});
     setTimeout(()=>{if(ROLE!=="joueur")rmsg("Salle introuvable (vérifie le code).")},8000)});
@@ -842,6 +847,7 @@ $("boss").onclick=e=>{ac();   // le boss s’ajoute à la partie en cours (déma
   if(over||!run){if(!run){run=true;acc=0;goUI(true)}reset()}
   startBoss();e.target.blur()};
 $("lure").onchange=e=>{lure=e.target.value;if(ROLE==="joueur")toHost({t:"lure",v:lure});e.target.blur()};
+useSavedLure();
 $("mv").onchange=e=>e.target.blur();
 const rateText=v=>{const t=v*15,m=Math.floor(t/60),r=t%60;return"toutes les "+(m?m+" min"+(r?" "+r:""):r+" s")};
 $("rate").oninput=e=>{$("rv").textContent=rateText(+e.target.value);spawnT=Math.min(spawnT,interval())};

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { folded } from "../components/ComboBox";
 import { useFloatingBelow } from "../components/floating";
+import { TypeFilter } from "../components/TypeFilter";
 import { TypeIcon } from "../components/TypeIcon";
 import { ctName } from "../data/itemsData";
 import type { MoveData } from "../domain/combat/moveData";
@@ -10,7 +11,9 @@ import { allMoveNames, moveData } from "./pokemonInfo";
  * The choice of a CT for the bag (demand of 27/12/2026): « Toutes » then the letters of the alphabet filter by the
  * initial; nothing is listed before a letter is pressed or something typed; the list scrolls, without limit; filters
  * on the type, the power, the accuracy and the effect, sorts on the name (in order or reversed), the type, the power,
- * the accuracy and the effect, rising or falling.
+ * the accuracy and the effect, rising or falling. Changes of 27/12/2026: the letters are plain text, the types are
+ * chosen by their logos (several at once, as in the Pokédex), a power or an accuracy typed as a filter becomes the
+ * sort, and the window is much larger.
  */
 
 const LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
@@ -54,7 +57,7 @@ export function CtPicker({ value, onChange }: { value: string; onChange: (value:
   const [open, setOpen] = useState(false);
   // null: no letter pressed; "": « Toutes ».
   const [letter, setLetter] = useState<string | null>(null);
-  const [type, setType] = useState("");
+  const [excludedTypes, setExcludedTypes] = useState<ReadonlySet<string>>(new Set());
   const [minPower, setMinPower] = useState("");
   const [minAccuracy, setMinAccuracy] = useState("");
   const [effect, setEffect] = useState("");
@@ -75,7 +78,8 @@ export function CtPicker({ value, onChange }: { value: string; onChange: (value:
     const wanted = folded(effect.trim());
     const found = moves.filter((move) => (letter ? initialOf(move.name) === letter : true)
       && (!typed || folded(move.name).includes(typed))
-      && (!type || move.type === type)
+      // A move of a type that varies stays while every type is ticked.
+      && (excludedTypes.size === 0 || (move.type !== null && !excludedTypes.has(move.type)))
       && (!minPower || (move.power ?? -1) >= power)
       && (!minAccuracy || move.alwaysHits || (move.accuracy ?? -1) >= accuracy)
       && (!wanted || folded(move.effect ?? "").includes(wanted)));
@@ -86,7 +90,13 @@ export function CtPicker({ value, onChange }: { value: string; onChange: (value:
       const order = typeof left === "number" && typeof right === "number" ? left - right : String(left).localeCompare(String(right), "fr");
       return sign * order || a.name.localeCompare(b.name, "fr");
     });
-  }, [shown, moves, letter, typed, type, minPower, minAccuracy, effect, sort, falling]);
+  }, [shown, moves, letter, typed, excludedTypes, minPower, minAccuracy, effect, sort, falling]);
+
+  /** A power or an accuracy typed as a filter becomes the sort (demand of 27/12/2026); « Trier par » can change it again. */
+  function changeMinimum(key: "power" | "accuracy", typedValue: string) {
+    (key === "power" ? setMinPower : setMinAccuracy)(typedValue);
+    if (typedValue !== "") setSort(key);
+  }
 
   // A click out of the field and of the window, or Escape, closes it.
   useEffect(() => {
@@ -121,17 +131,12 @@ export function CtPicker({ value, onChange }: { value: string; onChange: (value:
             {LETTERS.map((one) => <button key={one} type="button" aria-pressed={letter === one} onClick={() => setLetter(one)}>{one}</button>)}
           </div>
           <div className="ct-filters">
-            <label>Type
-              <select value={type} onChange={(event) => setType(event.target.value)}>
-                <option value="">Tous</option>
-                {types.map((one) => <option key={one} value={one}>{one}</option>)}
-              </select>
-            </label>
+            <TypeFilter types={types} excluded={excludedTypes} isMaster={false} onChange={setExcludedTypes} />
             <label>Puissance min.
-              <input type="number" min={0} value={minPower} onChange={(event) => setMinPower(event.target.value)} />
+              <input type="number" min={0} value={minPower} onChange={(event) => changeMinimum("power", event.target.value)} />
             </label>
             <label>Précision min.
-              <input type="number" min={0} max={100} value={minAccuracy} onChange={(event) => setMinAccuracy(event.target.value)} />
+              <input type="number" min={0} max={100} value={minAccuracy} onChange={(event) => changeMinimum("accuracy", event.target.value)} />
             </label>
             <label>Effet
               <input type="search" placeholder="brûler, vitesse…" value={effect} onChange={(event) => setEffect(event.target.value)} />

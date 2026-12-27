@@ -4,7 +4,7 @@ import { log, logError } from "./logger";
 import { isSiteColor } from "./palette";
 import { currentFontSize, currentVolume, isFontSize, isVolume, setFontSize, setVolume, subscribePreferences } from "./preferences";
 import { currentSiteColor, currentTheme, setSiteColor, setTheme, subscribeAppearance } from "./theme";
-import type { ButtonLabels, SpoilerMode, StatsView, TeamCardLayout, UserSettings } from "./types";
+import type { ButtonLabels, PokedexColumns, SpoilerMode, StatsView, TeamCardLayout, UserSettings } from "./types";
 
 /**
  * Settings and wanted Pokémon of the signed-in user: colour of the site, theme, size of the texts, volume of the
@@ -35,6 +35,13 @@ export interface UserData {
   buttonLabels: ButtonLabels;
   /** How the cards of the Pokémon of a sheet are laid out. */
   teamCard: TeamCardLayout;
+  /** The widths of the columns of the Pokédex set by hand, as a ratio; null: those of the site. */
+  pokedexColumns: PokedexColumns | null;
+}
+
+/** Three widths in proportion, each a number above 0 and not too far from the others. */
+export function isPokedexColumns(value: unknown): value is PokedexColumns {
+  return Array.isArray(value) && value.length === 3 && value.every((width) => typeof width === "number" && Number.isFinite(width) && width > 0 && width <= 100);
 }
 
 /** Longest fear that the user may write down. */
@@ -85,6 +92,7 @@ function clean(value: unknown): UserSettings {
     ...(isFontSize(raw.fontSize) ? { fontSize: raw.fontSize } : {}),
     ...(isVolume(raw.volume) ? { volume: raw.volume } : {}),
     ...(raw.teamCard === "B" || raw.teamCard === "C" || raw.teamCard === "D" ? { teamCard: raw.teamCard } : {}),
+    ...(isPokedexColumns(raw.pokedexColumns) ? { pokedexColumns: raw.pokedexColumns } : {}),
   };
 }
 
@@ -99,6 +107,7 @@ function toData(value: UserSettings): UserData {
     characterIntroDone: value.characterIntroDone === true,
     buttonLabels: value.buttonLabels ?? "emoji",
     teamCard: value.teamCard ?? "B",
+    pokedexColumns: value.pokedexColumns ?? null,
   };
 }
 
@@ -261,6 +270,17 @@ export function setSpoilers(spoilers: SpoilerMode): void {
 /** How the cards of the Pokémon of a sheet are laid out, for the user. */
 export function setTeamCard(teamCard: TeamCardLayout): void {
   update({ teamCard });
+}
+
+/** The widths of the columns of the Pokédex, set by hand; null gives back those of the site. */
+export function setPokedexColumns(columns: PokedexColumns | null): void {
+  if (columns === null) {
+    const { pokedexColumns: _dropped, ...rest } = settings;
+    replace(rest);
+    save();
+    return;
+  }
+  update({ pokedexColumns: columns });
 }
 
 /** Ticks or clears a phobia: the artworks of the Pokémon it applies to are blurred, or no longer. */

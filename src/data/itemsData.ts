@@ -114,18 +114,17 @@ export function sortedBag<T extends { item: string }>(lines: readonly T[], data:
   return [...lines].sort((a, b) => rank(a.item) - rank(b.item) || a.item.localeCompare(b.item, "fr"));
 }
 
-/** What a berry cures, as told at its right: a type for the statuses that recall one, an emoji for the others. */
+/** What a berry cures, as told at its right: an emoji that recalls each status (demand of 27/12/2026). */
 export interface ItemCure {
   label: string;
-  type?: string;
-  emoji?: string;
+  emoji: string;
 }
 
 const CURES: ReadonlyArray<ItemCure & { words: RegExp }> = [
-  { label: "Poison", type: "Poison", words: /empoisonnement|poison/i },
-  { label: "Brûlure", type: "Feu", words: /brûlure/i },
-  { label: "Paralysie", type: "Électrique", words: /paralysie/i },
-  { label: "Gel", type: "Glace", words: /\bgel\b/i },
+  { label: "Poison", emoji: "🤢", words: /empoisonnement|poison/i },
+  { label: "Brûlure", emoji: "🔥", words: /brûlure/i },
+  { label: "Paralysie", emoji: "⚡", words: /paralysie/i },
+  { label: "Gel", emoji: "🧊", words: /\bgel\b/i },
   { label: "Sommeil", emoji: "💤", words: /sommeil/i },
   { label: "Confusion", emoji: "💫", words: /confusion/i },
 ];
@@ -137,7 +136,9 @@ const CURES: ReadonlyArray<ItemCure & { words: RegExp }> = [
 export function itemExtra(info: ItemInfo | null): { cures?: ItemCure[]; type?: string; pokemon?: string } | null {
   if (!info) return null;
   if (info.name.startsWith("Baie ") && /soigne/i.test(info.effect)) {
-    const named = CURES.filter((cure) => cure.words.test(info.effect));
+    // In the order of its effect, as its tooltip tells it (demand of 27/12/2026).
+    const at = (cure: { words: RegExp }) => info.effect.search(cure.words);
+    const named = CURES.filter((cure) => at(cure) >= 0).sort((a, b) => at(a) - at(b));
     const cures = named.length > 0 ? named : /altérations d'état/i.test(info.effect) ? CURES : [];
     return cures.length > 0 ? { cures: cures.map(({ words: _words, ...cure }) => cure) } : null;
   }
@@ -146,6 +147,100 @@ export function itemExtra(info: ItemInfo | null): { cures?: ItemCure[]; type?: s
   const pokemon = /ressuscité en (\S+)/.exec(info.effect)?.[1];
   return pokemon ? { pokemon } : null;
 }
+
+/** The pocket of the objects a Pokémon holds; the berries are held too, and nothing else (demand of 27/12/2026). */
+export const HELD_CATEGORY = "Objets tenus";
+
+/** A Pokémon may hold it: a berry, or an object of the pocket « Objets tenus » (`pocket`: that of an object of no list). */
+export function isHoldable(data: ItemsData | null, name: string, pocket?: string | null): boolean {
+  if (/^Baie\s/i.test(name)) return true;
+  return (itemInfo(data, name)?.category ?? pocket) === HELD_CATEGORY;
+}
+
+/** The treasures whose price is not told as what they sell for: they are used. */
+const USED_TREASURES = new Set(["repousse", "miel", "engrais"]);
+
+/**
+ * What a treasure sells for, told at its right in the list of the objects to give (demand of 27/12/2026): its price, as
+ * buying and selling cost the same (DOCUMENT_CODAGE.md, section 17), without the word « revente »; not for Repousse,
+ * Miel and Engrais.
+ */
+export function resaleText(info: ItemInfo | null): string | null {
+  if (!info || info.category !== "Trésors" || info.price === null || USED_TREASURES.has(info.name.toLowerCase())) return null;
+  return `${info.price.toLocaleString("fr-FR")} PtdR`;
+}
+
+/** The objects of the pocket « Objets rares » used on a Pokémon: they change its form or its type. */
+const RARE_ON_POKEMON = /\b(Plumeline|Motisma|Genesect|Silvallié|Hoopa|Giratina|Dialga|Palkia|Arceus|Shaymin|Avatar|Totem|Ogerpon)\b/;
+
+/** How an object of the bag is used with a click on it (demand of 27/12/2026). */
+export interface ItemUse {
+  /** It stays in the bag once used: the CT, the lures and the rare objects (demand of 27/12/2026). */
+  keep: boolean;
+  /**
+   * On whom: one Pokémon of the team, the whole team, nobody (`none`: Repousse, Miel, the lures), or one Pokémon if
+   * the player names one (`optional`).
+   */
+  target: "pokemon" | "team" | "optional" | "none";
+}
+
+/** The vitamins (demand of 27/12/2026): each raises a statistic of the Pokémon it is used on. */
+export const VITAMINS: Readonly<Record<string, "hp" | "attack" | "defense" | "specialAttack" | "specialDefense" | "speed">> = {
+  "pv plus": "hp",
+  "protéine": "attack",
+  "fer": "defense",
+  "calcium": "specialAttack",
+  "zinc": "specialDefense",
+  "carbone": "speed",
+};
+
+/** What one vitamin adds to its statistic, and how many of each a Pokémon takes at most (ASSUMPTION, to validate). */
+export { VITAMIN_MOST, VITAMIN_POINTS } from "../domain/rules/stats";
+
+/** The name of each statistic a vitamin raises. */
+export const VITAMIN_LABELS: Readonly<Record<(typeof VITAMINS)[string], string>> = {
+  hp: "PV", attack: "Attaque", defense: "Défense", specialAttack: "Attaque spéciale", specialDefense: "Défense spéciale", speed: "Vitesse",
+};
+
+/** The statistic a vitamin raises, or null. */
+export function vitaminStat(name: string): (typeof VITAMINS)[string] | null {
+  return VITAMINS[name.toLowerCase()] ?? null;
+}
+
+/** The lure an object is (« Leurre Eau » → « Eau »), or null. */
+export function lureType(data: ItemsData | null, name: string): string | null {
+  if (itemInfo(data, name)?.category !== "Leurres") return null;
+  return /^Leurre\s+(.+)$/i.exec(name)?.[1] ?? null;
+}
+
+/**
+ * How an object is used from the bag, or null when it is not (demand of 27/12/2026): neither the Balls, the objects
+ * held, the Épice bonus, the treasures (but Repousse and Miel), the fossils, the Canne à Pêche nor the Capstick. The
+ * CT, the lures and the rare objects (the Nectar too: it is used without end) stay in the bag.
+ */
+export function itemUse(data: ItemsData | null, name: string): ItemUse | null {
+  const info = itemInfo(data, name);
+  const lower = name.toLowerCase();
+  if (["épice bonus", "canne à pêche", "capstick"].includes(lower)) return null;
+  const category = info?.category;
+  if (category === "Balls" || category === HELD_CATEGORY || category === "Fossiles") return null;
+  if (category === "Trésors") return lower === "repousse" || lower === "miel" ? { keep: false, target: "none" } : null;
+  if (lower === "cendres sacrées") return { keep: false, target: "team" };
+  if (category === CT_CATEGORY) return { keep: true, target: "pokemon" };
+  if (category === "Leurres") return { keep: true, target: "none" };
+  if (category === "Soins" || category === "Améliorations" || category === "Évolution") return { keep: false, target: "pokemon" };
+  if (category === "Objets rares") return { keep: true, target: RARE_ON_POKEMON.test(info?.effect ?? "") ? "pokemon" : "optional" };
+  return { keep: false, target: "optional" };
+}
+
+/** The effect told of an object, without what a game master alone does with it (the Bracelet Téra changed). */
+export function itemEffectText(info: ItemInfo | null): string {
+  return (info?.effect ?? "").replace(/\s*Amélioré, il devient le Bracelet Téra-Méga\.?/u, "").trim();
+}
+
+/** The Bracelet Téra, that a game master changes into the Bracelet Téra-Méga (demand of 27/12/2026). */
+export const TERA_BRACELET = "Bracelet Téra";
+export const TERA_MEGA_BRACELET = "Bracelet Téra-Méga";
 
 /** The name of an object with its emoji (« 🔴 Poké Ball »). */
 export function itemLabel(data: ItemsData | null, name: string): string {

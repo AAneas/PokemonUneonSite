@@ -143,6 +143,34 @@ describe("the bag on the sheet of a character", () => {
     expect((await characterOf()).pokemon.find((one) => one.formId === "U4")).toMatchObject({ slot: null, sealed: false });
   }, 20000);
 
+  it("lets its player use an object of the bag with a click, and hold only a berry or an object held (migration 0013)", async () => {
+    await as("Meneuse");
+    const bulbizarre = (await characterOf()).pokemon.find((one) => one.slot === 1)!;
+    await adapter.setPokemonHp(tableId, bulbizarre.id, 2, "Bulbizarre");
+    await adapter.addItem(tableId, irisId, "Potion", 1);
+    await as("Joueur");
+    render(<Sheet adapter={adapter} initial={await characterOf()} own masterTable={null} tableId={tableId} tables={tables} />);
+    const card = () => within(screen.getByRole("article", { name: "Bulbizarre" }));
+    // A Potion is not held: only the berries and the objects held.
+    const holdChoice = await card().findByRole("combobox", { name: "Faire tenir un objet à Bulbizarre" }, SLOW);
+    expect(within(holdChoice).getAllByRole("option").map((option) => option.textContent)).toEqual(["Faire tenir…", "🫐 Baie Oran (×2)", "🍎 Restes (×1)"]);
+    // The Restes are held, not used; the Potion is used on a Pokémon of the team.
+    expect(screen.queryByRole("button", { name: "🍎 Restes" })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "🥤 Potion" }, SLOW));
+    const use = within(screen.getByRole("group", { name: "Utiliser Potion" }));
+    expect(use.getByRole("combobox", { name: "Pokémon sur qui utiliser Potion" })).toHaveValue(bulbizarre.id);
+    fireEvent.click(use.getByRole("button", { name: "Utiliser" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "🥤 Potion" })).not.toBeInTheDocument());
+    expect((await characterOf()).pokemon.find((one) => one.id === bulbizarre.id)!.hp).toBe(22);
+    // A refusal of the rules is told: at full HP, a berry that gives back HP is refused.
+    await as("Meneuse");
+    await adapter.setPokemonHp(tableId, bulbizarre.id, null, "Bulbizarre");
+    await as("Joueur");
+    fireEvent.click(screen.getByRole("button", { name: "🫐 Baie Oran" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Utiliser Baie Oran" })).getByRole("button", { name: "Utiliser" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Ce Pokémon a déjà tous ses PV.");
+  }, 20000);
+
   it("lays the cards of the team out as the user chose, B, C or D, with a button whose emoji changes at each click", async () => {
     await as("Joueur");
     render(<Sheet adapter={adapter} initial={await characterOf()} own masterTable={null} tableId={tableId} tables={tables} />);

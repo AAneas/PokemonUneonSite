@@ -218,13 +218,22 @@ describe("a side whose Pokémon fight one after the other", () => {
     expect(won.outcome).toBe("victoire");
   });
 
-  it("brings the next one in after a capture, and leaves with the whole side on a flight", () => {
+  it("brings the next one in after a capture, and leaves with the whole side on a flight of the whole side", () => {
     const { state } = throwBall(battle([player], [wild, reserve]), "s", { ball: "Master Ball" }, scriptedDice([1]));
     expect(state.outcome).toBeNull();
     expect(state.log.map((event) => event.text).at(-1)).toBe("Chenipan entre en combat.");
-    const fled = playTurn(battle([player, { ...player, id: "j2", name: "Pichu", waiting: true }]), [{ kind: "flee", actor: "j" }], scriptedDice([]));
+    const fled = playTurn(battle([player, { ...player, id: "j2", name: "Pichu", waiting: true }]), [{ kind: "flee", actor: "j", whole: true }], scriptedDice([]));
     expect(fled.outcome).toBe("fuite");
     expect(fled.combatants.find((combatant) => combatant.id === "j2")!.fled).toBe(true);
+  });
+
+  it("brings the next wild Pokémon in when one flees alone (a click), not when its whole team flees (a long click)", () => {
+    const alone = playTurn(battle([player], [wild, reserve]), [{ kind: "flee", actor: "s" }], scriptedDice([]));
+    expect(alone.outcome).toBeNull();
+    expect(alone.combatants.find((combatant) => combatant.id === reserve.id)).toMatchObject({ fled: false });
+    expect(alone.log.map((event) => event.text)).toContain("Chenipan entre en combat.");
+    const all = playTurn(battle([player], [wild, reserve]), [{ kind: "flee", actor: "s", whole: true }], scriptedDice([]));
+    expect(all.outcome).toBe("fuite");
   });
 });
 
@@ -364,9 +373,9 @@ describe("a Ball thrown in a fight", () => {
 
   it("ends the fight on a capture, and never catches the same Pokémon twice", () => {
     const hurt = withCombatant(battle(), "s", (combatant) => { combatant.hp = 6; combatant.status = { name: "Sommeil", turns: 2 }; });
-    // 51 + round(54 / 2,7) + 15 (asleep) + 30 = 116.
+    // 51 + round(40 × 54 / 60) + 15 (asleep) + 30 = 132.
     const { state, result } = throwBall(hurt, "s", { ball: "Poké Ball" }, scriptedDice([51]));
-    expect(result).toEqual({ outcome: "captured", score: 116 });
+    expect(result).toEqual({ outcome: "captured", score: 132 });
     expect(state.combatants[1].captured).toBe(true);
     expect(state.outcome).toBe("capture");
     expect(() => throwBall(state, "s", { ball: "Poké Ball" })).toThrow("terminé");

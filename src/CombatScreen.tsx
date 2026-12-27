@@ -1,23 +1,27 @@
-import { lazy, Suspense, useMemo, useState } from "react";
-import { addTrialMarks } from "./combatTrialMarks";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { ComboBox, type ComboOption } from "./components/ComboBox";
+import { HoldButton } from "./components/HoldButton";
 import { MoveParts } from "./components/MoveSummary";
 import { PokemonArtwork } from "./components/PokemonArtwork";
 import { SiteControls } from "./components/SiteControls";
 import { TypeIcon } from "./components/TypeIcon";
 import capacitesData from "./data/capacites.json";
-import { workbookPokedex } from "./data/pokemonData";
+import { currentSeason, type EncounterSeason } from "./data/encounterRules";
+import { requestOfficials, usePokedex, workbookPokedex } from "./data/pokemonData";
+import { drawSex, sexOptions } from "./domain/character";
 import {
-  MAX_MOVES, createBattle, isActive, playTurn, statusesOf, suggestAction, throwBall, withCombatant,
-  type BattleAction, type BattleState, type Combatant, type Move,
+  HELD_ITEMS, MAX_MOVES, STAGE_NAMES, STRUGGLE, STRUGGLE_MOVE, conditionLabels, createBattle, fieldLabels, forcedAction, isActive, moveAt, playTurn,
+  refusalOf, sideLabels, stageLabels, statusesOf, suggestAction, targetChoices, throwBall, weatherLabel, withCombatant,
+  type BattleAction, type BattleState, type Combatant, type CombatantSex, type HeldItem, type Move, type Season, type Stages,
 } from "./domain/combat/battle";
-import { defaultMoves, learnsetOf as blockOf, movesetOf, sexesOf, toMove, type BattleForms, type Learnset, type MoveData, type Sex } from "./domain/combat/moveData";
-import { BALLS, type Ball } from "./domain/rules/capture";
+import { defaultMoves, learnsetOf as blockOf, movesetOf, sexesOf, type BattleForms, type Learnset, type MoveData, type Sex } from "./domain/combat/moveData";
+import { moveOf } from "./domain/combat/moveEffects";
+import { BALLS, CAPSTICK_BONUSES, CAPSTICK_CENTERS, capstickRefusal, type Ball } from "./domain/rules/capture";
 import { WEATHERS, type Weather } from "./domain/rules/damage";
 import { MAJOR_STATUSES, VOLATILE_STATUSES, type MajorStatus, type Parity } from "./domain/rules/status";
-import { statsAtLevel } from "./domain/rules/stats";
+import { clampStage, statsAtLevel } from "./domain/rules/stats";
 import { log } from "./logger";
-import type { PokemonEntry } from "./types/pokemon";
+import type { PokemonEntry, SpeciesData } from "./types/pokemon";
 
 // The Pokédex, to choose a Pokémon with 📕: downloaded at the first click only.
 const PokedexScreen = lazy(() => import("./PokedexScreen"));
@@ -47,6 +51,26 @@ function learnsetOf(pokemonId: string, sex?: Sex, origin?: string) {
   return LEARNSET_BY_ID.get(key);
 }
 const SEX_LABELS: Record<Sex, string> = { m: "Mâle", f: "Femelle" };
+const SEX_SIGNS: Record<CombatantSex, string> = { m: "♂️", f: "♀️" };
+/** The seasons the moves of the workbook follow, by halves of the year as the encounters do. */
+const SEASONS: ReadonlyArray<{ value: EncounterSeason; label: string; season: Season }> = [
+  { value: "printemps-ete", label: "Printemps-été", season: "printemps" },
+  { value: "automne-hiver", label: "Automne-hiver", season: "automne" },
+];
+const seasonLabel = (season: Season | undefined) => SEASONS[season === "automne" || season === "hiver" ? 1 : 0].label;
+
+/**
+ * The sex a Pokémon enters the fight with: the one chosen for its moves, the one its name tells (« Miaouss mâle »), the
+ * only one its species has; else drawn by the share of females of its species, as at the creation of a character
+ * (decision of 26/12/2026: a Pokémon always has a sex). The game master changes it in the fight.
+ */
+function sexOf(pokemon: PokemonEntry, species: SpeciesData | undefined, chosen: Sex | undefined): CombatantSex {
+  if (chosen) return chosen;
+  if (/ mâle\b|♂/.test(pokemon.nameFr)) return "m";
+  if (/ femelle\b|♀/.test(pokemon.nameFr)) return "f";
+  const possible = sexOptions(species?.femaleRatio);
+  return possible.length === 1 ? possible[0] : drawSex(species?.femaleRatio);
+}
 const NAMES_BY_ID = new Map(workbookPokedex.map((pokemon) => [pokemon.id, pokemon.nameFr]));
 /** An official Pokémon ("0493") is not in the workbook: it is named by its number. */
 const originName = (id: string) => NAMES_BY_ID.get(id) ?? `Pokémon officiel n° ${id}`;
@@ -240,16 +264,36 @@ function FighterForm({ title, choice, onChange, onRemove, onPokedex }: {
   );
 }
 
-function FighterCard({ combatant, pokemon, onChange }: { combatant: Combatant; pokemon: PokemonEntry; onChange: (change: (combatant: Combatant) => void) => void }) {
+function FighterCard({ battle, combatant, pokemon, onChange }: {
+  battle: BattleState;
+  combatant: Combatant;
+  pokemon: PokemonEntry;
+  onChange: (change: (combatant: Combatant) => void) => void;
+}) {
   const statuses = statusesOf(combatant);
   const state = combatant.captured ? "Capturé" : combatant.fled ? "A quitté le combat" : combatant.hp <= 0 ? "K.O." : combatant.waiting ? "En réserve" : statuses.join(", ");
+  // What holds only in the fight: nothing of it is shown for a Pokémon that is out of it.
+  const stages = isActive(combatant) ? stageLabels(combatant) : [];
+  const conditions = isActive(combatant) ? conditionLabels(battle, combatant) : [];
   return (
     <article className={`panel combat-fighter ${isActive(combatant) ? "" : "is-out"}`} aria-label={combatant.name}>
       <PokemonArtwork pokemon={pokemon} className="combat-art" thumbnail={128} />
-      <h2>{combatant.name} <small>Nv {combatant.level}</small></h2>
+      <h2>
+        {combatant.name}{" "}
+        <small>
+          Nv {combatant.level}
+          {combatant.sex && <> <span role="img" aria-label={SEX_LABELS[combatant.sex]} title={SEX_LABELS[combatant.sex]}>{SEX_SIGNS[combatant.sex]}</span></>}
+        </small>
+      </h2>
       <p className="combat-types">{combatant.types.map((type) => <TypeIcon key={type} type={type} isMaster />)}</p>
       <progress className="combat-hp" max={combatant.stats.hp} value={combatant.hp} aria-label={`PV de ${combatant.name}`} />
       <p className="combat-hp-text">PV {combatant.hp} / {combatant.stats.hp}{state && <> · <strong>{state}</strong></>}</p>
+      {stages.length + conditions.length > 0 && (
+        <ul className="combat-tags" aria-label={`État de ${combatant.name}`}>
+          {stages.map((label) => <li key={label} className={`combat-tag ${label.includes("+") ? "is-up" : "is-down"}`}>{label}</li>)}
+          {conditions.map((label) => <li key={label} className="combat-tag">{label}</li>)}
+        </ul>
+      )}
       <details className="combat-adjust">
         <summary>Réglages du meneur</summary>
         <label>PV
@@ -280,8 +324,46 @@ function FighterCard({ combatant, pokemon, onChange }: { combatant: Combatant; p
             {status}
           </label>
         ))}
-        <label title="Multiplicateur des dégâts : objet tenu, talent, Épice bonus, statistiques modifiées…">Bonus (×)
+        <label title="Multiplicateur des dégâts : objet tenu, talent, Épice bonus…">Bonus (×)
           <input type="number" min={0} step={0.05} value={combatant.bonus} onChange={(event) => onChange((target) => { target.bonus = Math.max(0, Number(event.target.value) || 0); })} />
+        </label>
+        <div className="combat-adjust-stages" role="group" aria-label={`Crans de ${combatant.name}`}>
+          {(Object.keys(STAGE_NAMES) as Array<keyof Stages>).map((name) => (
+            <label key={name}>{STAGE_NAMES[name]}
+              <input
+                type="number" min={-6} max={6} step={1} value={combatant.stages[name]}
+                onChange={(event) => onChange((target) => { target.stages[name] = clampStage(Number(event.target.value) || 0); })}
+              />
+            </label>
+          ))}
+        </div>
+        <label title="Loupe et Griffe Rasoir sont jouées par le site ; « Autre objet » compte pour les capacités qui volent, échangent ou retirent un objet.">Objet tenu
+          <select value={combatant.item ?? ""} onChange={(event) => onChange((target) => { target.item = (event.target.value as HeldItem) || null; })}>
+            <option value="">Aucun</option>
+            {HELD_ITEMS.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
+        </label>
+        <label>Sexe
+          <select
+            value={combatant.sex ?? ""}
+            onChange={(event) => onChange((target) => {
+              if (event.target.value) target.sex = event.target.value as CombatantSex;
+              else delete target.sex;
+            })}
+          >
+            <option value="">Inconnu</option>
+            {(["m", "f"] as const).map((sex) => <option key={sex} value={sex}>{SEX_LABELS[sex]}</option>)}
+          </select>
+        </label>
+        <label title="Pour Balayage, Nœud Herbe, Tacle Lourd et Tacle Feu ; vide : masse inconnue.">Masse (kg)
+          <input
+            type="number" min={0} step={0.1} value={combatant.massKg ?? ""} placeholder="Inconnue"
+            onChange={(event) => onChange((target) => {
+              const mass = Number(event.target.value);
+              if (mass > 0) target.massKg = mass;
+              else delete target.massKg;
+            })}
+          />
         </label>
       </details>
     </article>
@@ -291,16 +373,39 @@ function FighterCard({ combatant, pokemon, onChange }: { combatant: Combatant; p
 /** What one Pokémon of the fight does this turn: the move (null: the proposal of the site, for a wild one), at whom. */
 interface ActorChoice {
   move: number | null;
-  target: string | null;
+  /** The Pokémon aimed at, the first one first; none: the first one the move may be aimed at. */
+  targets: string[];
   hits: string;
   bet: Parity;
 }
-const NO_CHOICE: ActorChoice = { move: null, target: null, hits: "", bet: "impair" };
+const NO_CHOICE: ActorChoice = { move: null, targets: [], hits: "", bet: "impair" };
+
+/** What a Pokémon is about to do, once the fight had its say: the move, at whom, and what is left to choose. */
+interface Plan {
+  /** Its place among the moves of the Pokémon; STRUGGLE for « Lutte ». */
+  move: number;
+  used: Move | undefined;
+  /** It loses this turn to rest. */
+  rests: boolean;
+  /** It goes on with a move it prepared or cannot stop: nothing is chosen. */
+  held: boolean;
+  /** « Encore » holds it to this move; it still chooses at whom. */
+  again: boolean;
+  /** Whom the move may be aimed at, and how many of them. */
+  among: Combatant[];
+  upTo: number;
+  targets: string[];
+}
+
+/** What a move does, for the pointer: what the workbook says, then what is left for the game master to apply. */
+function tipOf(move: Move): string | undefined {
+  return [move.description, move.effect && `À appliquer par le meneur : ${move.effect}`].filter(Boolean).join("\n") || undefined;
+}
 
 /**
  * A fight to try the rules (DOCUMENT_CODAGE.md, « Slice verticale 2 — Combat minimal ») and the capture
  * (« Slice verticale 1 »): up to six Pokémon against up to six wild ones, played by the game master alone. Nothing
- * is saved, but what the provisional marks of the Pokédex keep (combatTrialMarks.ts).
+ * is saved.
  */
 export default function CombatScreen({ onBack }: { onBack: () => void }) {
   const [teams, setTeams] = useState<Record<TeamName, FighterChoice[]>>(() => ({
@@ -308,6 +413,9 @@ export default function CombatScreen({ onBack }: { onBack: () => void }) {
     right: [choiceOf(DEFAULT_IDS[1] ?? FIGHTERS[1].id, 10)],
   }));
   const [weather, setWeather] = useState<Weather>("Rien");
+  // Some moves change by night, or with the season: day and the season of today unless the game master says otherwise.
+  const [night, setNight] = useState(false);
+  const [season, setSeason] = useState<EncounterSeason>(() => currentSeason());
   const [battle, setBattle] = useState<BattleState | null>(null);
   const [entries, setEntries] = useState<Record<string, PokemonEntry>>({});
   const [choices, setChoices] = useState<Record<string, ActorChoice>>({});
@@ -321,6 +429,24 @@ export default function CombatScreen({ onBack }: { onBack: () => void }) {
   const [error, setError] = useState("");
   // For each team: all its Pokémon in the fight at once, or one after the other (demand of 27/12/2026).
   const [oneByOne, setOneByOne] = useState<Record<TeamName, boolean>>({ left: false, right: false });
+
+  // What the official games tell of each species (its mass, the share of its females, whether it is legendary) comes
+  // with the official Pokémon: asked for as the page opens, there well before the teams are made.
+  const { pokedex: everyPokemon } = usePokedex();
+  useEffect(() => requestOfficials(), []);
+  const speciesById = useMemo(() => new Map(everyPokemon.map((pokemon) => [pokemon.id, pokemon.species])), [everyPokemon]);
+  // They came after the fight started: the mass they tell is given to the Pokémon that still miss it.
+  useEffect(() => {
+    setBattle((current) => {
+      if (!current) return current;
+      let next = current;
+      for (const combatant of current.combatants) {
+        const mass = speciesById.get(entries[combatant.id]?.id ?? "")?.massG;
+        if (combatant.massKg === undefined && mass) next = withCombatant(next, combatant.id, (target) => { target.massKg = mass / 1000; });
+      }
+      return next;
+    });
+  }, [speciesById, entries]);
 
   const ready = [...teams.left, ...teams.right].every((choice) => choice.moves.length > 0);
 
@@ -343,10 +469,14 @@ export default function CombatScreen({ onBack }: { onBack: () => void }) {
       // Two Pokémon of the same species are told apart in the journal: « Mimiqui 1 », « Mimiqui 2 ».
       const number = (numbers.get(pokemon.nameFr) ?? 0) + 1;
       numbers.set(pokemon.nameFr, number);
+      const species = speciesById.get(pokemon.id);
       return {
         id, side: TEAMS[team].side, name: (counts.get(pokemon.nameFr) ?? 0) > 1 ? `${pokemon.nameFr} ${number}` : pokemon.nameFr,
         level: choice.level, types: pokemon.types, baseStats: pokemon.baseStats!,
-        moves: choice.moves.flatMap((name) => { const data = MOVES_BY_NAME.get(name); return data ? [toMove(data)] : []; }),
+        // Each move with what the fight plays of it by itself (moveEffects.ts).
+        moves: choice.moves.flatMap((name) => { const data = MOVES_BY_NAME.get(name); return data ? [moveOf(data)] : []; }),
+        sex: sexOf(pokemon, species, choice.sex),
+        ...(species?.massG ? { massKg: species.massG / 1000 } : {}),
         // One after the other: the first fights, the others wait in reserve.
         ...(oneByOne[team] && index > 0 ? { waiting: true } : {}),
       };
@@ -356,9 +486,7 @@ export default function CombatScreen({ onBack }: { onBack: () => void }) {
     setAfterBall(null);
     setBallTarget(null);
     setEntries(found);
-    setBattle(createBattle({ combatants: fighters, weather }));
-    // PROVISOIRE (combatTrialMarks.ts): the Pokédex shows them owned before (left) and seen (right).
-    addTrialMarks(teams.left.map((choice) => choice.pokemonId), teams.right.map((choice) => choice.pokemonId));
+    setBattle(createBattle({ combatants: fighters, weather, night, season: SEASONS.find((item) => item.value === season)?.season }));
     log("info", `Combat d'essai : ${teams.left.length} contre ${teams.right.length}`);
   }
 
@@ -457,6 +585,15 @@ export default function CombatScreen({ onBack }: { onBack: () => void }) {
           <select id="combat-weather" value={weather} onChange={(event) => setWeather(event.target.value as Weather)}>
             {WEATHERS.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
+          <label htmlFor="combat-moment">Moment</label>
+          <select id="combat-moment" value={night ? "nuit" : "jour"} onChange={(event) => setNight(event.target.value === "nuit")}>
+            <option value="jour">Jour</option>
+            <option value="nuit">Nuit</option>
+          </select>
+          <label htmlFor="combat-season">Saison</label>
+          <select id="combat-season" value={season} onChange={(event) => setSeason(event.target.value as EncounterSeason)}>
+            {SEASONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+          </select>
           <button className="primary" type="button" disabled={!ready} onClick={start}>Lancer le combat</button>
           {!ready && <span className="combat-note">Chaque Pokémon doit avoir au moins une capacité.</span>}
         </div>
@@ -467,29 +604,48 @@ export default function CombatScreen({ onBack }: { onBack: () => void }) {
 
   const current = battle;
   const active = current.combatants.filter(isActive);
-  const opponentsOf = (combatant: Combatant) => active.filter((other) => other.side !== combatant.side);
   const choiceOfActor = (id: string) => choices[id] ?? NO_CHOICE;
   const setChoice = (id: string, change: Partial<ActorChoice>) => setChoices((all) => ({ ...all, [id]: { ...(all[id] ?? NO_CHOICE), ...change } }));
-  /** The move and the target a Pokémon plays: those chosen, or the proposal of the site for a wild one (the first move for the others). */
-  const planOf = (combatant: Combatant): { move: number; target: string } => {
+  /**
+   * What a Pokémon plays: what the fight holds it to first (a rest, a move it prepares or cannot stop, « Encore »),
+   * then the move chosen if it may use it, or the proposal of the site for a wild one (the first move it may use for
+   * the others, « Lutte » when it may use none); aimed at those chosen among the Pokémon the move may be aimed at.
+   */
+  const planOf = (combatant: Combatant): Plan => {
     const chosen = choiceOfActor(combatant.id);
+    const forced = forcedAction(current, combatant.id);
+    if (forced?.kind === "rest") return { move: STRUGGLE, used: undefined, rests: true, held: true, again: false, among: [], upTo: 0, targets: [] };
+    if (forced?.kind === "move" && forced.target !== undefined) {
+      return { move: forced.move, used: moveAt(combatant, forced.move), rests: false, held: true, again: false, among: [], upTo: 0, targets: [forced.target] };
+    }
+    const allowed = combatant.moves.map((_, index) => index).filter((index) => !refusalOf(current, combatant, index));
     const proposed = combatant.side === "adversaires" ? suggestAction(current, combatant.id) : null;
-    const move = chosen.move ?? (proposed?.kind === "move" ? proposed.move : 0);
-    const targets = opponentsOf(combatant);
-    const target = targets.find((other) => other.id === chosen.target)?.id
-      ?? (proposed?.kind === "move" && chosen.move === null ? proposed.target : undefined)
-      ?? targets[0]?.id ?? "";
-    return { move, target };
+    const wanted = chosen.move !== null && allowed.includes(chosen.move) ? chosen.move : null;
+    const move = forced?.kind === "move" ? forced.move : wanted ?? (proposed?.kind === "move" ? proposed.move : allowed[0] ?? STRUGGLE);
+    const { among, upTo } = targetChoices(current, combatant.id, move);
+    const picked = chosen.targets.filter((id) => among.some((other) => other.id === id)).slice(0, upTo);
+    const suggested = proposed?.kind === "move" && wanted === null ? among.find((other) => other.id === proposed.target)?.id : undefined;
+    const targets = picked.length > 0 ? picked : among.length > 0 ? [suggested ?? among[0].id] : [];
+    return { move, used: moveAt(combatant, move), rests: false, held: false, again: forced?.kind === "move", among, upTo, targets };
   };
-  const actionOf = (combatant: Combatant): BattleAction => {
-    const { move, target } = planOf(combatant);
+  /** null: the Pokémon rests, the fight plays it by itself. */
+  const actionOf = (combatant: Combatant): BattleAction | null => {
+    const plan = planOf(combatant);
+    if (plan.rests) return null;
     const chosen = choiceOfActor(combatant.id);
-    const used = combatant.moves[move];
     const asked = Math.floor(Number(chosen.hits));
-    const asksHits = Boolean(used?.hits && typeof used.hits !== "number");
-    return { kind: "move", actor: combatant.id, move, target, bet: chosen.bet, ...(asksHits && asked > 0 ? { hits: asked } : {}) };
+    const asksHits = Boolean(plan.used?.hits && typeof plan.used.hits !== "number");
+    // A move aimed at nobody still names a Pokémon of the fight: the fight does not read it.
+    const [target = active.find((other) => other.side !== combatant.side)?.id ?? combatant.id, ...others] = plan.targets;
+    return {
+      kind: "move", actor: combatant.id, move: plan.move, target, ...(others.length > 0 ? { targets: others } : {}),
+      bet: chosen.bet, ...(asksHits && asked > 0 ? { hits: asked } : {}),
+    };
   };
+  const actionsOf = (combatants: readonly Combatant[]) => combatants.flatMap((combatant) => actionOf(combatant) ?? []);
   const wildOnes = active.filter((combatant) => combatant.side === "adversaires");
+  const field = fieldLabels(current);
+  const anyLaid = sideLabels(current, "joueurs").length + sideLabels(current, "adversaires").length > 0;
   const aimedBall = wildOnes.find((combatant) => combatant.id === ballTarget) ?? wildOnes[0];
   const waiting = afterBall ? active.find((combatant) => combatant.id === afterBall) : undefined;
 
@@ -500,7 +656,7 @@ export default function CombatScreen({ onBack }: { onBack: () => void }) {
   }
 
   function play() {
-    attempt((state) => playTurn(state, active.map(actionOf)));
+    attempt((state) => playTurn(state, actionsOf(active)));
     setChoices((all) => Object.fromEntries(Object.entries(all).map(([id, choice]) => [id, { ...choice, hits: "" }])));
   }
 
@@ -512,7 +668,7 @@ export default function CombatScreen({ onBack }: { onBack: () => void }) {
         bonus: Number(captureBonus) || 0,
         capstickLevel,
         trainerCapstickLevel: capstickLevel,
-        restricted: entries[target.id]?.species?.legendary ?? false,
+        restricted: speciesById.get(entries[target.id]?.id ?? "")?.legendary ?? false,
       });
       setBattle(state);
       // The turn of the trainer who threw holds only the Ball: the game master then says what the wild Pokémon does.
@@ -524,32 +680,80 @@ export default function CombatScreen({ onBack }: { onBack: () => void }) {
 
   function actorPanel(combatant: Combatant) {
     const chosen = choiceOfActor(combatant.id);
-    const { move, target } = planOf(combatant);
+    const plan = planOf(combatant);
+    const { move, used, among, targets } = plan;
     const wild = combatant.side === "adversaires";
-    const used = combatant.moves[move];
-    const targets = opponentsOf(combatant);
+    const range = used?.hits && typeof used.hits !== "number" ? used.hits : null;
+    const sideOf = (other: Combatant) => (other.side === combatant.side ? " (allié)" : "");
+    const aimedAt = plan.held ? active.find((other) => other.id === targets[0]) : undefined;
+    const most = Math.min(plan.upTo, among.length);
     return (
       <fieldset key={combatant.id}>
         <legend>Capacité de {combatant.name}{wild ? " (jouée par le meneur)" : ""}</legend>
-        {wild && chosen.move === null && <p className="combat-note">Proposition du site : {used?.name ?? "aucune"}</p>}
-        <div className="combat-move-buttons">
-          {combatant.moves.map((item, index) => (
-            <button key={item.name} type="button" className="secondary" aria-pressed={move === index} title={item.effect} onClick={() => setChoice(combatant.id, { move: index })}>
-              {item.name} <small>{moveLine(item)}</small>
-            </button>
-          ))}
-        </div>
-        {targets.length > 1 && (
-          <label>Cible
-            <select aria-label={`Cible de ${combatant.name}`} value={target} onChange={(event) => setChoice(combatant.id, { target: event.target.value, move })}>
-              {targets.map((other) => <option key={other.id} value={other.id}>{other.name}</option>)}
-            </select>
-          </label>
-        )}
-        {used?.hits && typeof used.hits !== "number" && (
-          <label>Nombre de coups (vide : tiré de 2 à 5)
-            <input type="number" min={1} max={10} value={chosen.hits} onChange={(event) => setChoice(combatant.id, { hits: event.target.value })} />
-          </label>
+        {plan.rests ? (
+          <p className="combat-note">{combatant.name} doit se reposer ce tour.</p>
+        ) : plan.held ? (
+          <p className="combat-note">Capacité imposée ce tour : {used?.name}{aimedAt ? ` sur ${aimedAt.name}` : ""}.</p>
+        ) : (
+          <>
+            {plan.again && <p className="combat-note">Encore : {combatant.name} doit réutiliser {used?.name}.</p>}
+            {move === STRUGGLE && <p className="combat-note">{combatant.name} ne peut utiliser aucune de ses capacités : il utilise Lutte.</p>}
+            {wild && chosen.move === null && !plan.again && move !== STRUGGLE && <p className="combat-note">Proposition du site : {used?.name ?? "aucune"}</p>}
+            <div className="combat-move-buttons">
+              {combatant.moves.map((item, index) => {
+                const refusal = refusalOf(current, combatant, index);
+                return (
+                  <button
+                    key={index} type="button" className="secondary" aria-pressed={move === index} disabled={Boolean(refusal)}
+                    title={refusal ? `${refusal} empêche ${combatant.name} de l'utiliser ce tour.` : tipOf(item)}
+                    onClick={() => setChoice(combatant.id, { move: index })}
+                  >
+                    {item.name} <small>{moveLine(item)}</small>
+                    {refusal && <small className="combat-move-refused">Bloquée par {refusal}</small>}
+                  </button>
+                );
+              })}
+              {move === STRUGGLE && (
+                <button type="button" className="secondary" aria-pressed title={tipOf(STRUGGLE_MOVE)}>
+                  {STRUGGLE_MOVE.name} <small>{moveLine(STRUGGLE_MOVE)}</small>
+                </button>
+              )}
+            </div>
+            {/* What the move does, under the eyes of who chooses it: a pointer shows nothing on a phone. */}
+            {used?.description && <p className="combat-note combat-move-text"><strong>{used.name}</strong> : {used.description}</p>}
+            {used?.effect && <p className="combat-note combat-move-text">À appliquer par le meneur : {used.effect}</p>}
+            {most === 1 && among.length > 1 && (
+              <label>Cible
+                <select aria-label={`Cible de ${combatant.name}`} value={targets[0]} onChange={(event) => setChoice(combatant.id, { targets: [event.target.value], move })}>
+                  {among.map((other) => <option key={other.id} value={other.id}>{other.name}{sideOf(other)}</option>)}
+                </select>
+              </label>
+            )}
+            {most > 1 && (
+              <div className="combat-targets" role="group" aria-label={`Cibles de ${combatant.name}`}>
+                <span>Cibles ({most} au plus{used?.split ? ", la puissance est partagée entre elles" : ""})</span>
+                {among.map((other) => {
+                  const aimed = targets.includes(other.id);
+                  return (
+                    <label className="combat-check" key={other.id}>
+                      <input
+                        type="checkbox" checked={aimed}
+                        // One target at least; no more than the move may hit.
+                        disabled={aimed ? targets.length === 1 : targets.length >= most}
+                        onChange={() => setChoice(combatant.id, { targets: aimed ? targets.filter((id) => id !== other.id) : [...targets, other.id], move })}
+                      />
+                      {other.name}{sideOf(other)}
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+            {range && (
+              <label>Nombre de coups (vide : tiré de {range.min} à {range.max})
+                <input type="number" min={1} max={10} value={chosen.hits} onChange={(event) => setChoice(combatant.id, { hits: event.target.value })} />
+              </label>
+            )}
+          </>
         )}
         {combatant.volatile.Confusion !== undefined && (
           <label>Pari {wild ? "du meneur" : "du joueur"} (confusion)
@@ -574,17 +778,34 @@ export default function CombatScreen({ onBack }: { onBack: () => void }) {
         </div>
       </header>
       <p className="combat-intro">
-        Tour {current.turn + (current.outcome ? 0 : 1)} · Météo : {current.weather} · Graine des dés : <code>{current.seed}</code>
+        Tour {current.turn + (current.outcome ? 0 : 1)} · Météo : {weatherLabel(current)} · {current.night ? "Nuit" : "Jour"} · {seasonLabel(current.season)} ·
+        Graine des dés : <code>{current.seed}</code>
       </p>
+      {field.length > 0 && (
+        <ul className="combat-tags combat-field-tags" aria-label="Terrain">
+          {field.map((label) => <li key={label} className="combat-tag">{label}</li>)}
+        </ul>
+      )}
 
       <section className="combat-field">
-        {(["joueurs", "adversaires"] as const).map((side) => (
-          <div className={`combat-side combat-side-${side}`} key={side}>
-            {current.combatants.filter((combatant) => combatant.side === side).map((combatant) => (
-              <FighterCard key={combatant.id} combatant={combatant} pokemon={entries[combatant.id]} onChange={(change) => attempt((state) => withCombatant(state, combatant.id, change))} />
-            ))}
-          </div>
-        )).flatMap((element, index) => (index === 1 ? [<span key="versus" className="combat-versus" aria-hidden="true">⚔️</span>, element] : [element]))}
+        {(["joueurs", "adversaires"] as const).map((side) => {
+          const laid = sideLabels(current, side);
+          return (
+            <div className={`combat-side combat-side-${side}`} key={side}>
+              {laid.length > 0 ? (
+                <ul className="combat-tags combat-side-tags" aria-label={side === "joueurs" ? "Camp des joueurs" : "Camp adverse"}>
+                  {laid.map((label) => <li key={label} className="combat-tag">{label}</li>)}
+                </ul>
+              ) : anyLaid && <div className="combat-tags combat-side-tags" aria-hidden="true" />}
+              {current.combatants.filter((combatant) => combatant.side === side).map((combatant) => (
+                <FighterCard
+                  key={combatant.id} battle={current} combatant={combatant} pokemon={entries[combatant.id]}
+                  onChange={(change) => attempt((state) => withCombatant(state, combatant.id, change))}
+                />
+              ))}
+            </div>
+          );
+        }).flatMap((element, index) => (index === 1 ? [<span key="versus" className="combat-versus" aria-hidden="true">⚔️</span>, element] : [element]))}
       </section>
 
       {current.outcome ? (
@@ -594,8 +815,15 @@ export default function CombatScreen({ onBack }: { onBack: () => void }) {
           <p className="combat-after-ball-title">{waiting.name} est sorti de la Ball : le meneur choisit s'il attaque ou s'enfuit.</p>
           {actorPanel(waiting)}
           <div className="combat-buttons">
-            <button className="primary" type="button" onClick={() => { attempt((state) => playTurn(state, [actionOf(waiting)])); setAfterBall(null); }}>Il attaque</button>
-            <button className="secondary" type="button" onClick={() => { attempt((state) => playTurn(state, [{ kind: "flee", actor: waiting.id }])); setAfterBall(null); }}>Il s'enfuit</button>
+            <button className="primary" type="button" onClick={() => { attempt((state) => playTurn(state, actionsOf([waiting]))); setAfterBall(null); }}>Il attaque</button>
+            {/* A click: this Pokémon flees, the next one enters; a long click: its whole team flees (demand of 27/12/2026). */}
+            <HoldButton
+              title="Clic : il s'enfuit, le suivant entre ; clic maintenu : toute l'équipe sauvage s'enfuit"
+              onClick={() => { attempt((state) => playTurn(state, [{ kind: "flee", actor: waiting.id }])); setAfterBall(null); }}
+              onHold={() => { attempt((state) => playTurn(state, [{ kind: "flee", actor: waiting.id, whole: true }])); setAfterBall(null); }}
+            >
+              Il s'enfuit
+            </HoldButton>
           </div>
         </section>
       ) : (
@@ -603,8 +831,15 @@ export default function CombatScreen({ onBack }: { onBack: () => void }) {
           {active.map(actorPanel)}
           <div className="combat-buttons">
             <button className="primary" type="button" onClick={play}>Jouer le tour</button>
-            <button className="secondary" type="button" title="Le meneur accepte la fuite du joueur" onClick={() => attempt((state) => playTurn(state, active.filter((combatant) => combatant.side === "joueurs").map((combatant) => ({ kind: "flee", actor: combatant.id }))))}>Fuir</button>
-            <button className="secondary" type="button" title="Le meneur fait fuir les Pokémon sauvages" onClick={() => attempt((state) => playTurn(state, wildOnes.map((combatant) => ({ kind: "flee", actor: combatant.id }))))}>Le sauvage fuit</button>
+            <button className="secondary" type="button" title="Le meneur accepte la fuite du joueur" onClick={() => attempt((state) => playTurn(state, active.filter((combatant) => combatant.side === "joueurs").map((combatant) => ({ kind: "flee", actor: combatant.id, whole: true }))))}>Fuir</button>
+            {/* A click: the wild Pokémon flees, the next one enters; a long click: the whole wild team (demand of 27/12/2026). */}
+            <HoldButton
+              title="Clic : le Pokémon sauvage fuit, le suivant entre ; clic maintenu : toute l'équipe sauvage fuit"
+              onClick={() => attempt((state) => playTurn(state, wildOnes.map((combatant) => ({ kind: "flee", actor: combatant.id }))))}
+              onHold={() => attempt((state) => playTurn(state, wildOnes.map((combatant) => ({ kind: "flee", actor: combatant.id, whole: true }))))}
+            >
+              Le sauvage fuit
+            </HoldButton>
           </div>
           {aimedBall && (
             <fieldset className="combat-capture">
@@ -624,9 +859,17 @@ export default function CombatScreen({ onBack }: { onBack: () => void }) {
               <label title="Titre, Baie Nanab (+15)…">Bonus
                 <input type="number" value={captureBonus} placeholder="0" onChange={(event) => setCaptureBonus(event.target.value)} />
               </label>
-              <label title="0 : le Pokémon n'a pas été capstické ; 1 à 4 : capstické, selon les améliorations du Capstick (+5 à +20)">Capstick
+              {/* Capsticked with the upgrades of a Centre Ranger (questionnaire 138): not before R2, the flying ones from R6. */}
+              <label title="Non : le Pokémon n'a pas été capstické ; sinon, le Centre Ranger de la dernière amélioration du Capstick">Capstick
                 <select value={capstickLevel} onChange={(event) => setCapstickLevel(Number(event.target.value))}>
-                  {[0, 1, 2, 3, 4].map((level) => <option key={level} value={level}>{level === 0 ? "Non" : `+${level * 5}`}</option>)}
+                  {CAPSTICK_CENTERS.map((center, level) => {
+                    const refused = level > 0 && aimedBall ? capstickRefusal(level, { types: aimedBall.types }) : null;
+                    return (
+                      <option key={level} value={level} disabled={refused !== null} title={refused ?? undefined}>
+                        {level === 0 ? "Non" : `${center} (+${CAPSTICK_BONUSES[level]})`}
+                      </option>
+                    );
+                  })}
                 </select>
               </label>
               <button className="secondary" type="button" onClick={() => throwAt(aimedBall)}>Lancer la Ball</button>

@@ -4,14 +4,15 @@ import {
 import { cleanSpeciesChanges } from "../speciesChanges";
 import type {
   AppUser, BagItem, BallThrow, Character, CharacterChanges, CharacterSheet, CharacterSummary, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile,
-  IllustrationList, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, RestoreReason, Scenario, SpeciesChanges,
+  IllustrationList, ItemChoice, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, RestoreReason, Scenario, SpeciesChanges,
   Suggestion, SuggestionAttachment, SuggestionCategory, SuggestionComment, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table,
   TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowRequest, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
 import { attachmentsFor, cleanAttachments, cleanCategory } from "../suggestions/attachments";
 import { cleanPseudonyme, pseudonymeKey } from "./pseudonyme";
-import { baseHpOf, evolvesByLevel } from "./localRules";
+import { baseHpOf, evolvesByItem, evolvesByLevel } from "./localRules";
+import { badgeTypes, orderedBadges, BADGES } from "./badges";
 import TITLE_FORMS_DATA from "./trainerTitleForms.json";
 import TRAINER_TITLES from "./trainerTitles.json";
 import { hpAtLevel } from "../domain/rules/stats";
@@ -48,7 +49,7 @@ const ILLUSTRATION_REPORTS_KEY = "capture-styler.illustration-reports";
 const HIDDEN_ILLUSTRATIONS_KEY = "capture-styler.hidden-illustrations";
 const ILLUSTRATION_KEYWORDS_KEY = "capture-styler.illustration-keywords";
 /** The discoveries a game master of a table may tick (migration 0010). */
-const DISCOVERIES = ["sinnoh", "S704", "U328K"];
+const DISCOVERIES = ["sinnoh", "S704", "U328K", "apres-jeu"];
 /** The changes of species applied to the whole site, by the identifier of the Pokémon (migration 0011). */
 export const SPECIES_OVERRIDES_KEY = "capture-styler.species-overrides";
 /**
@@ -328,6 +329,18 @@ function writeCharacters(characters: StoredCharacter[]): void {
 }
 
 /** As `item_name` (0011): the name of an object sent by the site, cleaned. */
+/** The objects use_item knows (migration 0013): always used up. */
+const LOCAL_USED_ITEMS: ReadonlySet<string> = new Set(["Potion", "Super Potion", "Lait Meumeu", "Hyper Potion", "Baie Oran", "Baie Citrus",
+  "Guérison", "Rappel", "Rappel Max", "Cendres Sacrées", "Baie Fraive", "Baie Ceriz", "Baie Prine", "Super Bonbon"]);
+/** As use_item (0013): the rare objects, which stay in the bag, as the CT and the lures. */
+const LOCAL_KEPT_ITEMS: ReadonlySet<string> = new Set(["Smartphone", "Capstick", "Bracelet Téra", "Bracelet Téra-Méga", "Tente",
+  "Atelier Pokéball", "Canne à Pêche", "Nectar", "Cartouche de jeu vidéo", "Clé USB", "Vase Scellé", "Orbe Platiné", "Orbe Adamant",
+  "Orbe Perlé", "Plaque Légende", "Gracidée", "Miroir Sacré", "Masques"]);
+/** As use_item (0013): the statistic each vitamin raises, by 2, 10 times at most. */
+const LOCAL_VITAMINS: Readonly<Record<string, keyof NonNullable<OwnedPokemon["vitamins"]>>> = {
+  "pv plus": "hp", "protéine": "attack", "fer": "defense", "calcium": "specialAttack", "zinc": "specialDefense", "carbone": "speed",
+};
+
 function itemName(value: unknown): string {
   return (typeof value === "string" ? value : "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 60);
 }
@@ -922,11 +935,15 @@ export class LocalAdapter implements GameAdapter {
     return {
       ...character,
       capstick: character.capstick === true,
+      capstickUpgrades: character.capstickUpgrades ?? 0,
+      badges: orderedBadges(character.badges),
+      teraType: character.teraType ?? null,
       levelUpLockedIn: this.levelUpLockedIn(stored),
       ownerName: owner?.displayName ?? "Joueur inconnu",
       tableIds,
       activeIn: tableIds.filter((tableId) => this.activeCharacterOf(tableId, stored.userId, characters) === stored.id).sort(),
-      pokemon: [...stored.pokemon].sort((a, b) => (a.slot ?? 7) - (b.slot ?? 7) || byCreation(a, b)).map((pokemon) => ({ ...pokemon, sealed: pokemon.sealed === true })),
+      pokemon: [...stored.pokemon].sort((a, b) => (a.slot ?? 7) - (b.slot ?? 7) || byCreation(a, b))
+        .map((pokemon) => ({ ...pokemon, sealed: pokemon.sealed === true, vitamins: pokemon.vitamins ?? {} })),
       items: withPockets(stored),
     };
   }
@@ -1135,6 +1152,11 @@ export class LocalAdapter implements GameAdapter {
       throw new Error("Les PtdR doivent être un nombre entier.");
     }
     if (changes.expertise !== undefined && !EXPERTISES.some((item) => item.value === changes.expertise)) throw new Error("Palier d'expertise inconnu.");
+    // As the database (0013): the badges of the arenas, the upgrades of the Capstick from 0 to 4.
+    if (changes.badges !== undefined && (!Array.isArray(changes.badges) || changes.badges.some((badge) => !BADGES.some((one) => one.badge === badge)))) {
+      throw new Error("Badge inconnu.");
+    }
+    if (changes.capstickUpgrades !== undefined && ![0, 1, 2, 3, 4].includes(changes.capstickUpgrades)) throw new Error("Amélioration du Capstick inconnue.");
     const title = changes.title === undefined ? undefined : cleanText(changes.title, SHEET_LIMITS.title);
     // As the database (0010): a title « ??? » is not given yet; one the character already holds stays.
     if (title && title !== character.title
@@ -1157,6 +1179,12 @@ export class LocalAdapter implements GameAdapter {
     if (changes.nuzlocke !== undefined) character.nuzlocke = changes.nuzlocke === true;
     if (title !== undefined) character.title = title || null;
     if (changes.capstick !== undefined) character.capstick = changes.capstick === true;
+    if (changes.capstickUpgrades !== undefined) character.capstickUpgrades = changes.capstickUpgrades;
+    if (changes.badges !== undefined) {
+      character.badges = orderedBadges(changes.badges);
+      // A type that no badge gives any longer goes.
+      if (character.teraType && !badgeTypes(character.badges).includes(character.teraType)) character.teraType = null;
+    }
     character.updatedAt = new Date().toISOString();
     writeCharacters(characters);
     return this.toCharacter(character, characters);
@@ -1516,6 +1544,123 @@ export class LocalAdapter implements GameAdapter {
     if (!character || !pokemon) throw new Error("Pokémon introuvable.");
     if (character.userId !== user.id && !(tableId !== null && this.mastersCharacter(user.id, tableId, character.id, characters))) throw new Error(refusal);
     return { character, pokemon };
+  }
+
+  /** As use_item (migration 0013). */
+  async applyItem(tableId: string | null, characterId: string, item: string, pokemonId: string | null, label: string, choice: ItemChoice = {}): Promise<Character> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const character = characters.find((one) => one.id === characterId && !one.draft);
+    if (!character) throw new Error("Personnage introuvable.");
+    const master = tableId !== null && this.mastersCharacter(user.id, tableId, character.id, characters);
+    if (character.userId !== user.id && !master) {
+      throw new Error("Seul son joueur, ou un meneur d'une table où il joue, utilise les objets d'un personnage.");
+    }
+    const name = itemName(item);
+    if (((character.items ?? []).find((line) => line.item === name)?.quantity ?? 0) < 1) throw new Error(`Il n'y a pas de « ${name} » dans le sac.`);
+    const known = LOCAL_USED_ITEMS.has(name);
+    const ct = /^CT\s/.test(name);
+    const stat = LOCAL_VITAMINS[name.toLowerCase()];
+    const kept = ct || /^Leurre\s/i.test(name) || LOCAL_KEPT_ITEMS.has(name);
+    const payload: Record<string, unknown> = { action: "use", item: name };
+    let pokemon: StoredCharacter["pokemon"][number] | undefined;
+    if (pokemonId !== null) {
+      pokemon = character.pokemon.find((one) => one.id === pokemonId && one.slot !== null && !one.sealed);
+      if (!pokemon) throw new Error("Ce Pokémon n'est pas dans l'équipe de ce personnage.");
+      payload.pokemon = eventLabel(label);
+    } else if ((known && name !== "Cendres Sacrées") || ct || stat !== undefined || choice.to !== undefined) {
+      throw new Error(`Choisissez le Pokémon sur qui utiliser « ${name} ».`);
+    }
+    const heal = ({ Potion: 20, "Super Potion": 50, "Lait Meumeu": 100, "Hyper Potion": 200 } as Record<string, number>)[name]
+      ?? (name === "Baie Oran" ? 11 + Math.floor(Math.random() * 5) : name === "Baie Citrus" ? 26 + Math.floor(Math.random() * 10) : undefined);
+    const maxOf = async (one: { formId: string; level: number; vitamins?: OwnedPokemon["vitamins"] }) => {
+      const base = readSpeciesOverrides()[one.formId]?.baseStats?.[0] ?? await baseHpOf(one.formId);
+      return base === undefined ? null : hpAtLevel(base, one.level) + 2 * (one.vitamins?.hp ?? 0);
+    };
+    if (pokemon && heal !== undefined) {
+      if (pokemon.hp === 0) throw new Error("Ce Pokémon est K.O. : il lui faut un Rappel.");
+      if (pokemon.hp === null) throw new Error("Ce Pokémon a déjà tous ses PV.");
+      const max = await maxOf(pokemon);
+      if (max === null) throw new Error("Les PV max de ce Pokémon ne sont pas connus : un meneur les règle.");
+      payload.healed = Math.min(heal, max - pokemon.hp);
+      pokemon.hp = pokemon.hp + heal >= max ? null : pokemon.hp + heal;
+    } else if (pokemon && name === "Guérison") {
+      if (pokemon.hp === 0) throw new Error("Ce Pokémon est K.O. : il lui faut un Rappel.");
+      if (pokemon.hp === null && pokemon.status === null) throw new Error("Ce Pokémon a déjà tous ses PV, sans altération d'état.");
+      const max = await maxOf(pokemon);
+      if (pokemon.hp !== null && max !== null) payload.healed = max - pokemon.hp;
+      if (pokemon.status !== null) payload.cured = pokemon.status;
+      pokemon.hp = null;
+      pokemon.status = null;
+    } else if (pokemon && (name === "Rappel" || name === "Rappel Max")) {
+      if (pokemon.hp !== 0) throw new Error("Ce Pokémon n'est pas K.O.");
+      const max = name === "Rappel" ? await maxOf(pokemon) : null;
+      if (name === "Rappel" && max === null) throw new Error("Les PV max de ce Pokémon ne sont pas connus : un meneur les règle.");
+      pokemon.hp = max === null ? null : Math.max(1, Math.floor(max / 2));
+      payload.revived = 1;
+    } else if (name === "Cendres Sacrées") {
+      const fainted = character.pokemon.filter((one) => one.slot !== null && one.hp === 0);
+      if (fainted.length === 0) throw new Error("Aucun Pokémon de l'équipe n'est K.O.");
+      for (const one of fainted) one.hp = null;
+      payload.revived = fainted.length;
+    } else if (pokemon && (name === "Baie Fraive" || name === "Baie Ceriz" || name === "Baie Prine")) {
+      const status = pokemon.status;
+      if (status === null || (name === "Baie Fraive" && !["Poison", "Poison grave", "Brûlure"].includes(status))
+        || (name === "Baie Ceriz" && !["Sommeil", "Gel", "Paralysie"].includes(status))) {
+        throw new Error(`« ${name} » ne soigne pas l'état de ce Pokémon.`);
+      }
+      pokemon.status = null;
+      payload.cured = status;
+    } else if (pokemon && name === "Super Bonbon") {
+      if (pokemon.level >= 1000) throw new Error("Ce Pokémon est au niveau le plus haut.");
+      pokemon.hp = await hpAfter(pokemon.hp, pokemon.formId, pokemon.level, pokemon.level + 1);
+      pokemon.level += 1;
+      payload.level = pokemon.level;
+    } else if (pokemon && ct) {
+      const move = name.slice(3).trim();
+      if (pokemon.moves.includes(move)) throw new Error(`Ce Pokémon connaît déjà « ${move} ».`);
+      if (pokemon.moves.length >= 4) {
+        if (!choice.forget || !pokemon.moves.includes(choice.forget)) throw new Error(`Choisissez la capacité que ce Pokémon oublie pour apprendre « ${move} ».`);
+        pokemon.moves = pokemon.moves.map((one) => (one === choice.forget ? move : one));
+        payload.forgot = eventLabel(choice.forget);
+      } else {
+        pokemon.moves = [...pokemon.moves, move];
+      }
+      payload.learned = eventLabel(move);
+    } else if (pokemon && stat !== undefined) {
+      const taken = pokemon.vitamins?.[stat] ?? 0;
+      if (taken >= 10) throw new Error(`Ce Pokémon a déjà pris 10 « ${name} ».`);
+      pokemon.vitamins = { ...pokemon.vitamins, [stat]: taken + 1 };
+      if (stat === "hp" && pokemon.hp !== null && pokemon.hp > 0) pokemon.hp += 2;
+      payload.raised = stat;
+    } else if (pokemon && choice.to !== undefined) {
+      const to = choice.to;
+      if (!/^[A-Za-z0-9+-]{1,20}$/.test(to)) throw new Error("Forme inconnue.");
+      const changed = this.speciesChangesFor(character, tableId, pokemon.formId).evolutions;
+      const level = pokemon.level;
+      if (!master && !(changed
+        ? changed.some((evolution) => evolution.to === to && (evolution.condition ?? "").toLowerCase().includes(name.toLowerCase())
+          && (evolution.level === null || evolution.level <= level))
+        : await evolvesByItem(pokemon.formId, to, name, level))) {
+        throw new Error(`Ce Pokémon n'évolue pas ainsi avec « ${name} ».`);
+      }
+      const toLabel = eventLabel(choice.toLabel ?? to);
+      for (const playedAt of this.tablesOf(character)) {
+        this.addRestorePoint(playedAt, "evolution", { characterName: character.sheet.name, from: eventLabel(label), to: toLabel }, characters);
+      }
+      pokemon.formId = to;
+      payload.evolved = toLabel;
+    } else if ((name === "Bracelet Téra" || name === "Bracelet Téra-Méga") && choice.type !== undefined) {
+      if (!badgeTypes(character.badges).includes(choice.type)) throw new Error("Ce type ne vient d'aucun badge de ce personnage.");
+      character.teraType = choice.type;
+      payload.teraType = choice.type;
+    }
+    if (kept) payload.kept = true;
+    else bagAdd(character, name, -1);
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    this.logCharacterEvent(user.id, character, tableId, "item", payload);
+    return this.toCharacter(character, characters);
   }
 
   async holdItem(tableId: string | null, pokemonId: string, item: string | null, label: string): Promise<OwnedPokemon> {

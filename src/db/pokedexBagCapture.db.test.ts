@@ -225,21 +225,21 @@ describe("migration 0011: the Pokédex of each character, the bag and the simple
     ]);
   });
 
-  it("computes the capture as the workbook does (annexe A.6), and the bonus of each Ball", async () => {
+  it("computes the capture as the workbook does (annexe A.6, HP lost as in the migration 0013), and the bonus of each Ball", async () => {
     const score = async (roll: number, ball: string, hp: number, maxHp: number, level: number, status: string | null, bonus = 0,
       types: string[] = [], attacked = false, turns = 0) => (await base.admin(
       "select public.capture_score($1, $2, $3, $4, $5, $6, 0, $7, $8, $9, $10) as score",
       [roll, ball, hp, maxHp, level, status, bonus, types, attacked, turns]))[0].score as number;
-    // The examples of the tab 💥Combats, with a d100 of 51.
-    expect(await score(51, "Poké Ball", 5, 35, 10, null, 10)).toBe(102);
-    expect(await score(51, "Poké Ball", 7, 51, 18, null)).toBe(94);
+    // The examples of the tab 💥Combats, with a d100 of 51, the HP lost counting 40 × HP lost / max HP (0013).
+    expect(await score(51, "Poké Ball", 5, 35, 10, null, 10)).toBe(125);
+    expect(await score(51, "Poké Ball", 7, 51, 18, null)).toBe(113);
     expect(await score(51, "Poké Ball", 100, 100, 15, null, 18)).toBe(97);
-    expect(await score(51, "Poké Ball", 2, 61, 15, null)).toBe(101);
-    expect(await score(51, "Poké Ball", 19, 38, 8, "Paralysie")).toBe(98);
-    expect(await score(51, "Poké Ball", 1, 18, 3, null)).toBe(89);
-    expect(await score(51, "Poké Ball", 8, 44, 14, "Brûlure", 9)).toBe(106);
+    expect(await score(51, "Poké Ball", 2, 61, 15, null)).toBe(118);
+    expect(await score(51, "Poké Ball", 19, 38, 8, "Paralysie")).toBe(111);
+    expect(await score(51, "Poké Ball", 1, 18, 3, null)).toBe(121);
+    expect(await score(51, "Poké Ball", 8, 44, 14, "Brûlure", 9)).toBe(126);
     // At 100 %, 50 % and 0 % of its HP.
-    expect(await Promise.all([100, 50, 0].map((hp) => score(51, "Poké Ball", hp, 100, 10, null)))).toEqual([81, 100, 118]);
+    expect(await Promise.all([100, 50, 0].map((hp) => score(51, "Poké Ball", hp, 100, 10, null)))).toEqual([81, 101, 121]);
     // The best status only, the level, the bonus, the Balls.
     expect(await score(51, "Poké Ball", 10, 10, 10, "Sommeil")).toBe(96);
     expect(await score(51, "Super Ball", 10, 10, 10, null)).toBe(91);

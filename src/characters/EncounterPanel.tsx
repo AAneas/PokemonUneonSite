@@ -8,8 +8,9 @@ import { itemLabel, useItems } from "../data/itemsData";
 import { isMissingFunction } from "../data/rpc";
 import { SEX_LABELS } from "../domain/character";
 import { MAJOR_STATUSES, VOLATILE_STATUSES } from "../domain/rules/status";
+import { STRENGTH_LABELS, strengthDegree, strengthOf } from "../domain/rules/strength";
 import { log } from "../logger";
-import type { BallThrow, Encounter, EncounterAction, EncounterChanges, EncounterPlace, TableCharacter, ThrowRequest } from "../types";
+import type { BallThrow, Encounter, EncounterAction, EncounterChanges, EncounterPlace, OwnedPokemon, TableCharacter, ThrowRequest } from "../types";
 import { HpControl } from "./SheetActions";
 import { starterOf, starterVariant, startingMoves, usePokemonEntries } from "./pokemonInfo";
 
@@ -155,6 +156,14 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, v
   // What was told of a Ball thrown in an encounter before this one is not shown any more.
   const toldHere = told && encounter && told.key.startsWith(`${encounter.id}:`) ? told.ball : null;
   const choices = throwers(characters, userId, master);
+  // The team beside which the scan tells how strong the wild Pokémon is: the character of the player, the active one of
+  // the table for a game master.
+  const reference = master
+    ? (characters ?? []).find((character): character is Extract<TableCharacter, { full: true }> => character.full && character.active && !character.draft)
+    : throwers(characters, userId, false)[0];
+  const referenceTeam = reference
+    ? { name: reference.sheet.name || "votre personnage", pokemon: reference.pokemon.filter((pokemon) => pokemon.slot !== null) }
+    : undefined;
   // The Balls of the same turn thrown before the last one: told at once, above it.
   const turn = encounter?.turnThrows ?? [];
   const earlier = turn.length > 1 && turn[turn.length - 1].n === encounter?.lastThrow?.n ? turn.slice(0, -1) : [];
@@ -198,7 +207,7 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, v
       <header className="sheet-header">
         <h2 id="encounter-title">🌿 Rencontre</h2>
       </header>
-      {encounter && <WildPokemon encounter={encounter} master={master} shaking={shaking !== null} />}
+      {encounter && <WildPokemon encounter={encounter} master={master} shaking={shaking !== null} team={referenceTeam} />}
       {(shaking || toldHere) && earlier.map((ball) => <ThrowShown key={ball.n} ball={ball} shaking={false} />)}
       {shaking ? <ThrowShown ball={shaking} shaking /> : toldHere && <ThrowShown ball={toldHere} shaking={false} />}
       {/* Not while the Ball shakes: the outcome would be known before it closes or opens. */}
@@ -245,10 +254,26 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, v
   );
 }
 
-/** The wild Pokémon: its artwork, name, level, types, HP as a share (in numbers too for a game master) and status. */
-function WildPokemon({ encounter, master, shaking }: { encounter: Encounter; master: boolean; shaking: boolean }) {
-  const entries = usePokemonEntries([encounter.formId]);
+/**
+ * The wild Pokémon: its artwork, name, level, types, HP as a share (in numbers too for a game master) and status; once
+ * scanned, how strong it is beside the team (questionnaire 138).
+ */
+function WildPokemon({ encounter, master, shaking, team }: {
+  encounter: Encounter;
+  master: boolean;
+  shaking: boolean;
+  team?: { name: string; pokemon: OwnedPokemon[] };
+}) {
+  const entries = usePokemonEntries([encounter.formId, ...(team?.pokemon.map((pokemon) => pokemon.formId) ?? [])]);
   const entry = entries.get(encounter.formId);
+  const strength = (formId: string, level: number) => {
+    const stats = entries.get(formId)?.baseStats;
+    return stats?.length === 6 ? strengthOf(stats, level) : null;
+  };
+  const wildStrength = strength(encounter.formId, encounter.level);
+  const degree = team && encounter.typesKnown !== false && wildStrength !== null
+    ? strengthDegree(wildStrength, team.pokemon.flatMap((pokemon) => strength(pokemon.formId, pokemon.level) ?? []))
+    : null;
   const species = entry?.nameFr ?? starterOf(encounter.formId)?.name ?? `Pokémon ${encounter.formId}`;
   const hpShown = master && encounter.maxHp != null ? ` (${encounter.hp ?? encounter.maxHp} / ${encounter.maxHp})` : "";
   return (
@@ -275,6 +300,11 @@ function WildPokemon({ encounter, master, shaking }: { encounter: Encounter; mas
           <span>Statut : {encounter.status ?? "aucun"}</span>
           {encounter.turns > 0 && <span>Tours : {encounter.turns}</span>}
         </p>
+        {degree && team && (
+          <p className="encounter-strength" data-degree={degree}>
+            📱 {STRENGTH_LABELS[degree]} par rapport à l'équipe {/^[aeiouyhâàäéèêëîïôöûüœ]/i.test(team.name) ? `d'${team.name}` : `de ${team.name}`}.
+          </p>
+        )}
         {encounter.restricted && <p className="hint">Ce Pokémon ne peut pas être capturé avant l'amélioration finale du Capstick.</p>}
         {/* Not while the Ball shakes: it would tell that the Ball failed. */}
         {encounter.awaiting && !shaking && <p className="hint">Après la Ball ratée, le meneur dit ce que fait le Pokémon.</p>}

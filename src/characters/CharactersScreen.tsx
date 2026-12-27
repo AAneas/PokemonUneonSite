@@ -279,6 +279,8 @@ const DISCOVERIES: ReadonlyArray<{ key: string; label: string }> = [
   { key: "sinnoh", label: "La table est allée à Sinnoh (formes de Sinnoh)" },
   { key: "S704", label: "Mucuscule de Sinnoh éclos ou rencontré" },
   { key: "U328K", label: "Kraknoix de Kalos éclos ou rencontré" },
+  // Questionnaire 138 (migration 0013): the game is over, the encounters of after the game open to the players.
+  { key: "apres-jeu", label: "🏁 Partie terminée : les rencontres d'après-jeu s'ouvrent aux joueurs" },
 ];
 
 function TableDiscoveries({ adapter, table }: { adapter: GameAdapter; table: Table }) {
@@ -295,7 +297,8 @@ function TableDiscoveries({ adapter, table }: { adapter: GameAdapter; table: Tab
       setFound(changed.discoveries ?? []);
       log("action", `Découverte de « ${table.name} » : ${key} ${on ? "cochée" : "décochée"}`);
     } catch (caught) {
-      setError(isMissingFunction(caught) ? "La base n'est pas encore à jour (migration 0010)." : reason(caught, "Changement impossible."));
+      const outdated = isMissingFunction(caught) || (key === "apres-jeu" && caught instanceof Error && caught.message === "Découverte inconnue.");
+      setError(outdated ? `La base n'est pas encore à jour (migration ${key === "apres-jeu" ? "0013" : "0010"}).` : reason(caught, "Changement impossible."));
     } finally {
       setBusy(false);
     }

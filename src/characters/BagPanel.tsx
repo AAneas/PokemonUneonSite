@@ -3,23 +3,32 @@ import { ComboBox, folded, type ComboOption } from "../components/ComboBox";
 import { useFloatingBelow } from "../components/floating";
 import { TypeIcon } from "../components/TypeIcon";
 import type { GameAdapter } from "../data/gameAdapter";
-import { categoryLabel, CT_CATEGORY, itemExtra, itemInfo, itemLabel, OTHER_CATEGORY, sortedBag, useItems, type ItemInfo, type ItemsData } from "../data/itemsData";
+import { badgeTypes } from "../data/badges";
+import type { EvolutionStage } from "../data/evolution";
+import {
+  categoryLabel, CT_CATEGORY, itemEffectText, itemExtra, itemInfo, itemLabel, itemUse, lureType, OTHER_CATEGORY, resaleText, sortedBag, TERA_BRACELET,
+  TERA_MEGA_BRACELET, useItems, VITAMIN_LABELS, VITAMIN_MOST, VITAMIN_POINTS, vitaminStat,
+  type ItemInfo, type ItemsData, type ItemUse,
+} from "../data/itemsData";
 import { isMissingFunction } from "../data/rpc";
+import { rememberLure } from "../fishingLure";
 import { log } from "../logger";
-import type { BagItem, Character, Table, TableItem } from "../types";
+import type { BagItem, Character, ItemChoice, OwnedPokemon, Table, TableItem } from "../types";
 import { CtPicker } from "./CtPicker";
 
 /*
  * The bag of a character (migration 0011, questionnaire 79): its objects by category, the effect of each under the
  * pointer; a game master of a table where it plays fills it or takes out of it; its player gives objects to another
- * character of the table. The Capstick is a rare object of the character, given by the box of the sheet.
+ * character of the table. The Capstick is a rare object of the character, given by the box of the sheet. A click on an
+ * object of the bag uses it (migration 0013), but for the Balls, the objects held, the Épice bonus, the treasures (but
+ * Repousse and Miel), the fossils and the Canne à Pêche.
  */
 
 /** The most of one object a bag keeps, as the base. */
 const MOST = 1_000_000_000;
 
-export function bagFailure(caught: unknown, fallback: string): string {
-  if (isMissingFunction(caught)) return `${fallback.replace(/\.$/, "")} : la base n'est pas encore à jour (migration 0011).`;
+export function bagFailure(caught: unknown, fallback: string, migration = "0011"): string {
+  if (isMissingFunction(caught)) return `${fallback.replace(/\.$/, "")} : la base n'est pas encore à jour (migration ${migration}).`;
   return caught instanceof Error ? caught.message : fallback;
 }
 
@@ -40,13 +49,12 @@ export function ItemExtra({ info }: { info: ItemInfo | null }) {
   if (extra.cures) {
     return (
       <span className="item-extra" title={`Soigne : ${extra.cures.map((cure) => cure.label.toLowerCase()).join(", ")}`}>
-        {extra.cures.map((cure) => (cure.type
-          ? <TypeIcon key={cure.label} type={cure.type} />
-          : <span key={cure.label} aria-hidden="true">{cure.emoji}</span>))}
+        {extra.cures.map((cure) => <span key={cure.label} aria-hidden="true">{cure.emoji}</span>)}
       </span>
     );
   }
-  if (extra.type) return <span className="item-extra"><TypeIcon type={extra.type} /> {extra.type}</span>;
+  // The logo of the type is enough (demand of 27/12/2026).
+  if (extra.type) return <span className="item-extra"><TypeIcon type={extra.type} /></span>;
   return <span className="item-extra">{extra.pokemon}</span>;
 }
 
@@ -63,7 +71,143 @@ function bagGroups(bag: readonly BagItem[], data: ItemsData | null, capstick: bo
   return [...groups].sort(([a], [b]) => rank(a) - rank(b));
 }
 
-export function BagPanel({ adapter, character, own, masterTable, contextTable, tables, onChanged }: {
+/** The evolutions an object gives a Pokémon: those whose condition names it (« Pierre Lune », « Nv30, Protecteur »). */
+export function evolutionsWith(stages: readonly EvolutionStage[], item: string): EvolutionStage[] {
+  const name = item.toLowerCase();
+  return stages.filter((stage) => (stage.condition ?? "").toLowerCase().includes(name));
+}
+
+/**
+ * What a click on an object of the bag opens (demand of 27/12/2026): its effect, the Pokémon of the team it is used
+ * on, « Utiliser ». A CT asks which Pokémon learns it (when several may) and, beyond four moves, which one it forgets;
+ * a stone, the Pokémon that evolves and into what; a vitamin tells what it raises; the Bracelet Téra takes the type of a
+ * badge; for a game master, it changes into the Bracelet Téra-Méga. Repousse, Miel and the lures name no Pokémon.
+ */
+function ItemUseForm({ item, info, use, team, labelOf, stagesOf, learnsCt, teraTypes, teraType, lure, upgrade, busy, onUse, onUpgrade, onCancel }: {
+  item: string;
+  info: ItemInfo | null;
+  use: ItemUse | null;
+  team: OwnedPokemon[];
+  labelOf: (pokemon: OwnedPokemon) => string;
+  /** What a Pokémon may evolve into, as the Pokédex says. */
+  stagesOf: (pokemon: OwnedPokemon) => EvolutionStage[];
+  /** False when a Pokémon cannot learn the move of a CT. */
+  learnsCt: (pokemon: OwnedPokemon, move: string) => boolean;
+  /** The types the badges of the character give the Bracelet Téra, and the one chosen. */
+  teraTypes: string[];
+  teraType: string | null;
+  /** The type of a lure. */
+  lure: string | null;
+  /** A game master may change the Bracelet Téra into the Bracelet Téra-Méga. */
+  upgrade: boolean;
+  busy: boolean;
+  onUse: (pokemon: OwnedPokemon | null, choice: ItemChoice) => void;
+  onUpgrade: () => void;
+  onCancel: () => void;
+}) {
+  const ct = info?.category === CT_CATEGORY ? item.replace(/^CT\s+/i, "") : null;
+  const stone = info?.category === "Évolution";
+  const bracelet = item === TERA_BRACELET || item === TERA_MEGA_BRACELET;
+  const stat = vitaminStat(item);
+  // The Pokémon it may be used on: those that learn the CT and do not know it yet, those the stone makes evolve.
+  const candidates = ct !== null ? team.filter((one) => !one.moves.includes(ct) && learnsCt(one, ct))
+    : stone ? team.filter((one) => evolutionsWith(stagesOf(one), item).length > 0)
+    : team;
+  const [chosen, setChosen] = useState(use?.target === "pokemon" ? candidates[0]?.id ?? "" : "");
+  const pokemon = candidates.find((one) => one.id === chosen) ?? null;
+  const stages = stone && pokemon ? evolutionsWith(stagesOf(pokemon), item) : [];
+  const [to, setTo] = useState("");
+  const stage = stages.find((one) => one.entry.id === to) ?? stages[0] ?? null;
+  const [forget, setForget] = useState("");
+  const mustForget = ct !== null && pokemon !== null && pokemon.moves.length >= 4;
+  const [type, setType] = useState(teraType && teraTypes.includes(teraType) ? teraType : teraTypes[0] ?? "");
+  const taken = stat && pokemon ? pokemon.vitamins?.[stat] ?? 0 : 0;
+  const withPokemon = use !== null && !bracelet && (use.target === "pokemon" || use.target === "optional");
+  const ready = use !== null && (!withPokemon || use.target !== "pokemon" || pokemon !== null)
+    && (!stone || stage !== null) && (!mustForget || (pokemon?.moves.includes(forget) ?? false))
+    && (!bracelet || teraTypes.includes(type)) && (!stat || taken < VITAMIN_MOST);
+  const choice = (): ItemChoice => {
+    if (stone && stage) return { to: stage.entry.id, toLabel: stage.entry.nameFr };
+    if (mustForget) return { forget };
+    if (bracelet) return { type };
+    return {};
+  };
+  const effect = itemEffectText(info);
+  return (
+    <div className="bag-use" role="group" aria-label={`Utiliser ${item}`}>
+      {effect && <p className="hint">{effect}</p>}
+      {withPokemon && candidates.length > 0 && (ct === null || candidates.length > 1 || use.target === "optional") && (
+        <label>
+          <span>Sur</span>
+          <select aria-label={`Pokémon sur qui utiliser ${item}`} value={chosen} onChange={(event) => { setChosen(event.target.value); setForget(""); setTo(""); }}>
+            {use.target === "optional" && <option value="">Aucun Pokémon</option>}
+            {candidates.map((one) => <option key={one.id} value={one.id}>{labelOf(one)}</option>)}
+          </select>
+        </label>
+      )}
+      {withPokemon && ct !== null && candidates.length === 1 && use.target === "pokemon" && <p className="hint">Sur {labelOf(candidates[0])}.</p>}
+      {stages.length > 1 && (
+        <label>
+          <span>Évolution</span>
+          <select aria-label="Évolution" value={stage?.entry.id ?? ""} onChange={(event) => setTo(event.target.value)}>
+            {stages.map((one) => <option key={one.entry.id} value={one.entry.id}>{one.entry.nameFr}</option>)}
+          </select>
+        </label>
+      )}
+      {stages.length === 1 && stage && <p className="hint">{pokemon ? labelOf(pokemon) : ""} évolue en {stage.entry.nameFr}.</p>}
+      {mustForget && pokemon && (
+        <label>
+          <span>Oublier</span>
+          <select aria-label={`Capacité que ${labelOf(pokemon)} oublie`} value={forget} onChange={(event) => setForget(event.target.value)}>
+            <option value="" disabled>Choisir une capacité…</option>
+            {pokemon.moves.map((move) => <option key={move} value={move}>{move}</option>)}
+          </select>
+        </label>
+      )}
+      {stat && pokemon && (
+        <p className="hint">
+          {taken < VITAMIN_MOST
+            ? `+${VITAMIN_POINTS} en ${VITAMIN_LABELS[stat]} (${taken} sur ${VITAMIN_MOST} déjà pris).`
+            : `${labelOf(pokemon)} a déjà pris ${VITAMIN_MOST} ${item}.`}
+        </p>
+      )}
+      {bracelet && (teraTypes.length > 0
+        ? (
+          <label>
+            <span>Type Téra</span>
+            <select aria-label="Type Téra" value={type} onChange={(event) => setType(event.target.value)}>
+              {teraTypes.map((one) => <option key={one} value={one}>{one}</option>)}
+            </select>
+          </label>
+        )
+        : <p className="hint">Le type Téra se choisit parmi ceux des badges d'arène, une fois des badges obtenus.</p>)}
+      {lure && <p className="hint">Il est mis d'office dans le mini-jeu de pêche.</p>}
+      {use?.target === "team" && <p className="hint">Sur toute l'équipe.</p>}
+      {withPokemon && use.target === "pokemon" && candidates.length === 0 && (
+        <p className="hint">
+          {ct !== null ? "Aucun Pokémon de l'équipe ne peut apprendre cette capacité." : stone ? `Aucun Pokémon de l'équipe n'évolue avec ${item}.` : "Aucun Pokémon dans l'équipe."}
+        </p>
+      )}
+      <div className="bag-use-actions">
+        {use && (!bracelet || teraTypes.length > 0) && (
+          <button type="button" className="primary" disabled={!ready || busy} onClick={() => onUse(withPokemon ? pokemon : null, choice())}>
+            {bracelet ? "Choisir ce type" : ct !== null ? "Apprendre" : "Utiliser"}
+          </button>
+        )}
+        {upgrade && <button type="button" className="secondary" disabled={busy} onClick={onUpgrade}>Changer en {TERA_MEGA_BRACELET}</button>}
+        <button type="button" className="secondary" disabled={busy} onClick={onCancel}>Annuler</button>
+      </div>
+    </div>
+  );
+}
+
+/** What the journal of the site says of an object used. */
+function usedText(item: string, pokemon: string | null, character: string): string {
+  return `🎒 ${character} utilise ${item}${pokemon ? ` sur ${pokemon}` : ""}`;
+}
+
+export function BagPanel({ adapter, character, own, masterTable, contextTable, tables, labelOf = (pokemon) => pokemon.nickname || pokemon.formId,
+  stagesOf = () => [], learnsCt = () => true, onChanged }: {
   adapter: GameAdapter;
   character: Character;
   /** The viewer is its player. */
@@ -73,12 +217,20 @@ export function BagPanel({ adapter, character, own, masterTable, contextTable, t
   /** The table the sheet was opened from, if any. */
   contextTable: string | null;
   tables: Table[];
+  /** The name of a Pokémon of the team, as the sheet tells it. */
+  labelOf?: (pokemon: OwnedPokemon) => string;
+  /** What a Pokémon may evolve into, for the stones. */
+  stagesOf?: (pokemon: OwnedPokemon) => EvolutionStage[];
+  /** False when a Pokémon cannot learn the move of a CT. */
+  learnsCt?: (pokemon: OwnedPokemon, move: string) => boolean;
   onChanged: (character: Character) => void;
 }) {
   const data = useItems();
   const bag = character.items ?? [];
   const [stepping, setStepping] = useState<string | null>(null);
   const [stepError, setStepError] = useState("");
+  // The object whose use is open under its line.
+  const [using, setUsing] = useState<string | null>(null);
   const groups = useMemo(() => bagGroups(bag, data, character.capstick === true), [bag, data, character.capstick]);
   // Without the migration 0011 the base gives no bag: only a game master is told.
   if (character.items === undefined) {
@@ -98,6 +250,44 @@ export function BagPanel({ adapter, character, own, masterTable, contextTable, t
       setStepping(null);
     }
   };
+  const team = character.pokemon.filter((pokemon) => pokemon.slot !== null && !pokemon.sealed).sort((a, b) => (a.slot ?? 7) - (b.slot ?? 7));
+  const mayUse = own || masterTable !== null;
+  /** Uses an object of the bag, on a Pokémon or not; a lure goes in the fishing game of its player (on this device). */
+  const apply = async (item: string, pokemon: OwnedPokemon | null, choice: ItemChoice) => {
+    if (stepping) return;
+    setStepping(item);
+    setStepError("");
+    try {
+      const label = pokemon ? labelOf(pokemon) : "";
+      const changed = await adapter.applyItem(masterTable ?? contextTable, character.id, item, pokemon?.id ?? null, label, choice);
+      const lure = lureType(data, item);
+      if (lure) rememberLure(character.userId, lure);
+      log("action", usedText(item, pokemon ? label : null, character.sheet.name));
+      onChanged(changed);
+      setUsing(null);
+    } catch (caught) {
+      setStepError(bagFailure(caught, "Impossible d'utiliser cet objet.", "0013"));
+    } finally {
+      setStepping(null);
+    }
+  };
+  /** A game master changes the Bracelet Téra into the Bracelet Téra-Méga: the new one comes in, then the old one leaves. */
+  const upgradeBracelet = async () => {
+    if (!masterTable || stepping) return;
+    setStepping(TERA_BRACELET);
+    setStepError("");
+    try {
+      await adapter.addItem(masterTable, character.id, TERA_MEGA_BRACELET, 1);
+      const items = await adapter.addItem(masterTable, character.id, TERA_BRACELET, -1);
+      log("action", `💍 ${TERA_BRACELET} de ${character.sheet.name} changé en ${TERA_MEGA_BRACELET}`);
+      onChanged({ ...character, items });
+      setUsing(null);
+    } catch (caught) {
+      setStepError(bagFailure(caught, "Changement impossible."));
+    } finally {
+      setStepping(null);
+    }
+  };
   return (
     <section className="panel bag-panel" aria-labelledby="sheet-bag">
       <header className="sheet-header">
@@ -110,9 +300,18 @@ export function BagPanel({ adapter, character, own, masterTable, contextTable, t
           <ul className="bag-lines">
             {lines.map((line) => {
               const info = itemInfo(data, line.item);
+              const use = line.capstick || !mayUse ? null : itemUse(data, line.item);
+              const upgrade = masterTable !== null && line.item === TERA_BRACELET;
+              const name = <>{itemLabel(data, line.item)}<ItemExtra info={info} /></>;
               return (
-                <li key={line.item} className="bag-line" title={info?.effect || undefined}>
-                  <span>{itemLabel(data, line.item)}<ItemExtra info={info} /></span>
+                <li key={line.item} className="bag-line" title={itemEffectText(info) || undefined}>
+                  {use || upgrade
+                    ? (
+                      <button type="button" className="link-button bag-item-use" aria-expanded={using === line.item} onClick={() => setUsing((open) => (open === line.item ? null : line.item))}>
+                        {name}
+                      </button>
+                    )
+                    : <span>{name}</span>}
                   {!line.capstick && <b aria-label={`${line.quantity} exemplaire${line.quantity > 1 ? "s" : ""}`}>×{line.quantity.toLocaleString("fr-FR")}</b>}
                   {!line.capstick && masterTable && (
                     <span className="bag-stepper">
@@ -124,6 +323,31 @@ export function BagPanel({ adapter, character, own, masterTable, contextTable, t
               );
             })}
           </ul>
+          {/* Under the objects of its pocket, the use of the one clicked. */}
+          {lines.filter((line) => line.item === using && !line.capstick).map((line) => {
+            const use = mayUse ? itemUse(data, line.item) : null;
+            const upgrade = masterTable !== null && line.item === TERA_BRACELET;
+            return (use || upgrade) && (
+              <ItemUseForm
+                key={line.item}
+                item={line.item}
+                info={itemInfo(data, line.item)}
+                use={use}
+                team={team}
+                labelOf={labelOf}
+                stagesOf={stagesOf}
+                learnsCt={learnsCt}
+                teraTypes={badgeTypes(character.badges)}
+                teraType={character.teraType ?? null}
+                lure={lureType(data, line.item)}
+                upgrade={upgrade}
+                busy={stepping !== null}
+                onUse={(pokemon, choice) => { if (use) void apply(line.item, pokemon, choice); }}
+                onUpgrade={() => { void upgradeBracelet(); }}
+                onCancel={() => setUsing(null)}
+              />
+            );
+          })}
         </div>
       ))}
       {stepError && <p className="error" role="alert">{stepError}</p>}
@@ -217,16 +441,17 @@ function BagFiller({ adapter, character, tableId, data, onChanged }: {
     adapter.listTableItems(tableId).then((found) => { if (current) setTableItems(found); }, () => undefined);
     return () => { current = false; };
   }, [adapter, tableId]);
-  // The Capstick is given by the box of the sheet, not put in the bag. The pocket of the CT offers a CT of each move
-  // of the game; at the right: what a care gives back (« 20 PV »), what a berry cures, the type of a stone, the Pokémon
-  // of a fossil; then the objects of this table.
+  // The Capstick is given by the box of the sheet, not put in the bag; nor the Bracelet Téra-Méga, that a game master
+  // makes of the Bracelet Téra with a click on it in the bag. The pocket of the CT offers a CT of each move of the
+  // game; at the right: what a care gives back (« 20 PV »), what a berry cures, the type of a stone, the Pokémon of a
+  // fossil, what a treasure sells for; then the objects of this table.
   const choices = useMemo((): ComboOption[] => {
     if (category === CT_CATEGORY) return [];
     const listed = (data?.items ?? [])
-      .filter((item) => item.name.toLowerCase() !== "capstick" && (!category || item.category === category))
+      .filter((item) => item.name.toLowerCase() !== "capstick" && item.name !== TERA_MEGA_BRACELET && (!category || item.category === category))
       .map((item): ComboOption => {
         const extra = itemExtra(item) ? <ItemExtra info={item} /> : undefined;
-        return { value: item.name, emoji: item.emoji, hint: item.heals ?? extra ?? (category ? undefined : item.category), title: item.effect || undefined };
+        return { value: item.name, emoji: item.emoji, hint: item.heals ?? extra ?? resaleText(item) ?? (category ? undefined : item.category), title: item.effect || undefined };
       });
     const named = tableItems
       .filter((item) => !itemInfo(data, item.item) && (!category || item.category === category))

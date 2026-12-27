@@ -1,10 +1,11 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { EvolutionStage } from "../data/evolution";
 import type { GameAdapter } from "../data/gameAdapter";
 import { loadItems } from "../data/itemsData";
 import { RpcError } from "../data/rpc";
 import { emptySheet } from "../domain/character";
-import type { BagItem, Character, Table, TableCharacter } from "../types";
+import type { BagItem, Character, OwnedPokemon, Table, TableCharacter } from "../types";
 import { BagPanel, bagAfterHold } from "./BagPanel";
 
 // The bag of a character (migration 0011, questionnaire 79): its objects by category, a game master fills it, its
@@ -78,13 +79,21 @@ describe("the bag of a character", () => {
     expect(named("🥤 Soins")).toEqual(["Super Potion", "Lait Meumeu", "Hyper Potion", "Baie Fraive"]);
     expect(named("💰 Trésors")).toEqual(["Antique pièce", "Zèbre de bois"]);
     const line = (name: string) => screen.getByText(name, { exact: false, selector: ".bag-line > span" });
-    // The Baie Fraive: the logos of poison and fire, and the emoji of the confusion.
+    // The Baie Fraive: an emoji for each status it cures (demand of 27/12/2026).
     const cures = line("Baie Fraive").querySelector(".item-extra")!;
     expect(cures).toHaveAttribute("title", "Soigne : poison, brûlure, confusion");
-    expect([...cures.querySelectorAll(".pokemon-type-icon")].map((icon) => icon.getAttribute("title"))).toEqual(["Poison", "Feu"]);
-    expect(cures.textContent).toBe("💫");
-    expect(line("Pierre Feu").querySelector(".item-extra")!.textContent).toBe(" Feu");
+    expect(cures.querySelector(".pokemon-type-icon")).toBeNull();
+    expect(cures.textContent).toBe("🤢🔥💫");
+    // A stone: the logo of its type is enough.
+    expect(line("Pierre Feu").querySelector(".item-extra")!.textContent).toBe("");
+    expect(line("Pierre Feu").querySelector(".item-extra .pokemon-type-icon")!.getAttribute("title")).toBe("Feu");
     expect(line("Fossile Dôme").querySelector(".item-extra")!.textContent).toBe("Kabuto");
+    // In the order of its effect, as the tooltip tells it.
+    cleanup();
+    render(<BagPanel adapter={fakeAdapter() as unknown as GameAdapter} character={character({ items: [{ item: "Baie Ceriz", quantity: 1 }] })} own={false} masterTable={null} contextTable={null} tables={TABLES} onChanged={vi.fn()} />);
+    const ceriz = line("Baie Ceriz").querySelector(".item-extra")!;
+    expect(ceriz).toHaveAttribute("title", "Soigne : sommeil, gel, paralysie");
+    expect(ceriz.textContent).toBe("💤🧊⚡");
   });
 
   it("lets a game master take one more or one less of an object with the triangles of its line, 0 taking it out", async () => {
@@ -135,8 +144,13 @@ describe("the bag of a character", () => {
     // The objects the game masters of this table named, after those of the list, with their pocket.
     await waitFor(() => expect(adapter.listTableItems).toHaveBeenCalledWith("t1"));
     await waitFor(() => expect(options().at(-1)).toBe("Carte routièreCartes"));
-    // A stone tells its type, a fossil its Pokémon.
-    expect(options().find((text) => text.includes("Pierre Feu"))).toMatch(/Pierre Feu Feu$/u);
+    // A stone tells its type by its logo alone, a fossil its Pokémon, a treasure what it sells for (but Repousse, Miel
+    // and Engrais); the Bracelet Téra-Méga is not listed: a game master makes it of the Bracelet Téra.
+    expect(options().find((text) => text.includes("Pierre Feu"))).toMatch(/Pierre Feu$/u);
+    expect(options().find((text) => text.includes("Perle Triple"))).toMatch(/Perle Triple15\s000 PtdR$/u);
+    expect(options().find((text) => text.includes("Repousse"))).toMatch(/RepousseTrésors$/u);
+    expect(names()).toContain("Bracelet Téra");
+    expect(names()).not.toContain("Bracelet Téra-Méga");
     expect(options().find((text) => text.includes("Fossile Dôme"))).toMatch(/Fossile DômeKabuto$/u);
     // Every pocket at once: its emoji at the left, its pocket at the right.
     expect(options().find((text) => text.includes("Super Ball"))).toMatch(/^\S+Super BallBalls$/u);
@@ -233,6 +247,115 @@ describe("the bag of a character", () => {
     expect(onChanged).toHaveBeenCalledWith({ ...iris, items: [{ item: "Baie Oran", quantity: 1 }, { item: "Poké Ball", quantity: 5 }] });
     // The form closes.
     expect(screen.queryByRole("form", { name: "Donner un objet" })).not.toBeInTheDocument();
+  });
+
+  it("uses an object with a click on it, but the Balls, the objects held, the Épice bonus, most treasures, the fossils and the rod", async () => {
+    const adapter = { ...fakeAdapter(), applyItem: vi.fn(async (): Promise<Character> => character({ items: [] })) };
+    const onChanged = vi.fn();
+    const pokemon = { id: "p1", formId: "U1", nickname: "Bubu", slot: 1, sealed: false } as OwnedPokemon;
+    const items = ["Poké Ball", "Baie Oran", "Restes", "Épice bonus", "Perle", "Repousse", "Fossile Dôme", "Canne à Pêche", "Smartphone", "Objet perdu"]
+      .map((item) => ({ item, quantity: 1 }));
+    render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items, pokemon: [pokemon] })} own masterTable={null} contextTable="t1"
+      tables={TABLES} labelOf={(one) => `${one.nickname} (Bulbizarre)`} onChanged={onChanged} />);
+    const usable = [...document.querySelectorAll(".bag-item-use")].map((button) => button.textContent!.replace(/^[^\p{L}]+ /u, ""));
+    expect(usable).toEqual(["Baie Oran", "Repousse", "Smartphone", "Objet perdu"]);
+
+    // On a Pokémon of the team: it is chosen first.
+    fireEvent.click(screen.getByRole("button", { name: "🫐 Baie Oran" }));
+    let use = within(screen.getByRole("group", { name: "Utiliser Baie Oran" }));
+    expect(use.getByText("Restaure 10 PV + 1D5")).toBeInTheDocument();
+    fireEvent.click(use.getByRole("button", { name: "Utiliser" }));
+    await waitFor(() => expect(adapter.applyItem).toHaveBeenCalledWith("t1", "iris", "Baie Oran", "p1", "Bubu (Bulbizarre)", {}));
+    await waitFor(() => expect(onChanged).toHaveBeenCalledWith(character({ items: [] })));
+    expect(screen.queryByRole("group", { name: "Utiliser Baie Oran" })).not.toBeInTheDocument();
+    // A rare object stays in the bag, on nobody unless a Pokémon is chosen.
+    fireEvent.click(screen.getByRole("button", { name: "📱 Smartphone" }));
+    use = within(screen.getByRole("group", { name: "Utiliser Smartphone" }));
+    expect(use.getByRole("combobox", { name: "Pokémon sur qui utiliser Smartphone" })).toHaveValue("");
+    fireEvent.click(use.getByRole("button", { name: "Utiliser" }));
+    await waitFor(() => expect(adapter.applyItem).toHaveBeenLastCalledWith("t1", "iris", "Smartphone", null, "", {}));
+    // Repousse names no Pokémon. Without the migration 0013, it says so.
+    adapter.applyItem.mockRejectedValueOnce(new RpcError("Could not find the function", "PGRST202"));
+    fireEvent.click(screen.getByRole("button", { name: /Repousse$/ }));
+    expect(within(screen.getByRole("group", { name: "Utiliser Repousse" })).queryByRole("combobox")).not.toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("group", { name: "Utiliser Repousse" })).getByRole("button", { name: "Utiliser" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Impossible d'utiliser cet objet : la base n'est pas encore à jour (migration 0013).");
+  });
+
+  it("lets a game master change the Bracelet Téra into the Bracelet Téra-Méga with a click on it", async () => {
+    const adapter = fakeAdapter();
+    const onChanged = vi.fn();
+    render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items: [{ item: "Bracelet Téra", quantity: 1 }] })} own={false}
+      masterTable="t1" contextTable="t1" tables={TABLES} onChanged={onChanged} />);
+    fireEvent.click(screen.getByRole("button", { name: "💍 Bracelet Téra" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Utiliser Bracelet Téra" })).getByRole("button", { name: "Changer en Bracelet Téra-Méga" }));
+    await waitFor(() => expect(adapter.addItem).toHaveBeenLastCalledWith("t1", "iris", "Bracelet Téra", -1));
+    expect(adapter.addItem).toHaveBeenNthCalledWith(1, "t1", "iris", "Bracelet Téra-Méga", 1);
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+  });
+
+  it("teaches a CT to a Pokémon that may learn it, which forgets a move beyond four", async () => {
+    const adapter = { ...fakeAdapter(), applyItem: vi.fn(async (): Promise<Character> => character()) };
+    const full = { id: "p1", formId: "U1", nickname: "Bubu", slot: 1, sealed: false, moves: ["Charge", "Rugissement", "Fouet Lianes", "Vampigraine"] } as OwnedPokemon;
+    const other = { id: "p2", formId: "U4", nickname: "Sala", slot: 2, sealed: false, moves: ["Griffe"] } as OwnedPokemon;
+    const knows = { id: "p3", formId: "U7", nickname: "Cara", slot: 3, sealed: false, moves: ["Lance-Soleil"] } as OwnedPokemon;
+    render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items: [{ item: "CT Lance-Soleil", quantity: 1 }], pokemon: [full, other, knows] })}
+      own masterTable={null} contextTable="t1" tables={TABLES} labelOf={(one) => one.nickname} learnsCt={(one) => one.id !== "p2"} onChanged={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /CT Lance-Soleil$/ }));
+    const use = within(screen.getByRole("group", { name: "Utiliser CT Lance-Soleil" }));
+    // Sala cannot learn it, Cara knows it: Bubu alone, named without a list; it forgets one of its four moves.
+    expect(use.queryByRole("combobox", { name: "Pokémon sur qui utiliser CT Lance-Soleil" })).not.toBeInTheDocument();
+    expect(use.getByText("Sur Bubu.")).toBeInTheDocument();
+    expect(use.getByRole("button", { name: "Apprendre" })).toBeDisabled();
+    fireEvent.change(use.getByRole("combobox", { name: "Capacité que Bubu oublie" }), { target: { value: "Rugissement" } });
+    fireEvent.click(use.getByRole("button", { name: "Apprendre" }));
+    await waitFor(() => expect(adapter.applyItem).toHaveBeenCalledWith("t1", "iris", "CT Lance-Soleil", "p1", "Bubu", { forget: "Rugissement" }));
+  });
+
+  it("makes evolve with a stone the Pokémon it makes evolve, tells a vitamin, and puts a lure in the fishing game", async () => {
+    const adapter = { ...fakeAdapter(), applyItem: vi.fn(async (): Promise<Character> => character()) };
+    const nido = { id: "p1", formId: "0030", nickname: "Nini", slot: 1, sealed: false, moves: [], vitamins: { attack: 3 } } as unknown as OwnedPokemon;
+    const bulbi = { id: "p2", formId: "U1", nickname: "Bubu", slot: 2, sealed: false, moves: [] } as unknown as OwnedPokemon;
+    const stage = (id: string, nameFr: string, condition: string) => ({ entry: { id, nameFr }, condition, level: null }) as unknown as EvolutionStage;
+    const items = [{ item: "Pierre Lune", quantity: 1 }, { item: "Protéine", quantity: 1 }, { item: "Leurre Eau", quantity: 1 }];
+    render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items, pokemon: [nido, bulbi] })} own masterTable={null} contextTable="t1"
+      tables={TABLES} labelOf={(one) => one.nickname} onChanged={vi.fn()}
+      stagesOf={(one) => (one.id === "p1" ? [stage("0031", "Nidoqueen", "Pierre Lune"), stage("0032", "Autre", "Nv20")] : [stage("0002", "Herbizarre", "Nv16")])} />);
+    fireEvent.click(screen.getByRole("button", { name: /Pierre Lune$/ }));
+    let use = within(screen.getByRole("group", { name: "Utiliser Pierre Lune" }));
+    expect(use.getByText("Nini évolue en Nidoqueen.")).toBeInTheDocument();
+    expect(use.getAllByRole("option").map((option) => option.textContent)).toEqual(["Nini"]);
+    fireEvent.click(use.getByRole("button", { name: "Utiliser" }));
+    await waitFor(() => expect(adapter.applyItem).toHaveBeenCalledWith("t1", "iris", "Pierre Lune", "p1", "Nini", { to: "0031", toLabel: "Nidoqueen" }));
+
+    fireEvent.click(screen.getByRole("button", { name: /Protéine$/ }));
+    use = within(screen.getByRole("group", { name: "Utiliser Protéine" }));
+    expect(use.getByText("+2 en Attaque (3 sur 10 déjà pris).")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Leurre Eau$/ }));
+    use = within(screen.getByRole("group", { name: "Utiliser Leurre Eau" }));
+    expect(use.queryByRole("combobox")).not.toBeInTheDocument();
+    fireEvent.click(use.getByRole("button", { name: "Utiliser" }));
+    await waitFor(() => expect(adapter.applyItem).toHaveBeenLastCalledWith("t1", "iris", "Leurre Eau", null, "", {}));
+    expect(localStorage.getItem("pokemon-uneon:fishing-lure:u1")).toBe("Eau");
+  });
+
+  it("gives the Bracelet Téra the type of a badge, and does not tell what a game master alone does with it", async () => {
+    const adapter = { ...fakeAdapter(), applyItem: vi.fn(async (): Promise<Character> => character()) };
+    const { rerender } = render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items: [{ item: "Bracelet Téra", quantity: 1 }] })} own
+      masterTable={null} contextTable="t1" tables={TABLES} onChanged={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "💍 Bracelet Téra" }));
+    let use = within(screen.getByRole("group", { name: "Utiliser Bracelet Téra" }));
+    expect(use.getByText(/^Permet de téracristalliser/)).not.toHaveTextContent("Amélioré");
+    expect(use.getByText("Le type Téra se choisit parmi ceux des badges d'arène, une fois des badges obtenus.")).toBeInTheDocument();
+    expect(use.queryByRole("button", { name: "Choisir ce type" })).not.toBeInTheDocument();
+    rerender(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items: [{ item: "Bracelet Téra", quantity: 1 }], badges: ["Piment", "Fossile"] })} own
+      masterTable={null} contextTable="t1" tables={TABLES} onChanged={vi.fn()} />);
+    use = within(screen.getByRole("group", { name: "Utiliser Bracelet Téra" }));
+    expect(use.getAllByRole("option").map((option) => option.textContent)).toEqual(["Eau", "Feu", "Plante", "Roche"]);
+    fireEvent.change(use.getByRole("combobox", { name: "Type Téra" }), { target: { value: "Roche" } });
+    fireEvent.click(use.getByRole("button", { name: "Choisir ce type" }));
+    await waitFor(() => expect(adapter.applyItem).toHaveBeenCalledWith("t1", "iris", "Bracelet Téra", null, "", { type: "Roche" }));
   });
 
   it("gives the bag after a Pokémon holds an object, as the base does", () => {

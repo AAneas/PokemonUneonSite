@@ -50,6 +50,27 @@ export function rollCritical(dice: Dice, options: { griffeRasoir?: boolean } = {
 }
 
 /**
+ * The stages of critical hit (demand of 27/12/2026, effects of the moves): a Griffe Rasoir gives one, a move that
+ * often strikes so (« haut taux critique ») another, « Puissance » two. The lowest d20 result that is a critical hit:
+ * 20 without any, 19 with one, 11 with two (one chance in two, as the workbook says of « Puissance »); with three,
+ * every hit is one. ASSUMPTION: the steps of the official games (1/24, 1/8, 1/2, always) on the d20 of the project.
+ */
+const CRITICAL_THRESHOLDS = [20, 19, 11];
+
+/** The lowest d20 result that is a critical hit; null when every hit is one. */
+export function criticalThreshold(stage: number): number | null {
+  return stage >= CRITICAL_THRESHOLDS.length ? null : CRITICAL_THRESHOLDS[Math.max(0, Math.trunc(stage))];
+}
+
+/** The d20 of the critical hit at that stage; no die is rolled when every hit is one. */
+export function rollCriticalStage(dice: Dice, stage: number): { critical: boolean; roll: number | null } {
+  const threshold = criticalThreshold(stage);
+  if (threshold === null) return { critical: true, roll: null };
+  const roll = dice.d20("Critique");
+  return { critical: roll >= threshold, roll };
+}
+
+/**
  * How many times a move of 2 to 5 hits strikes, as in the games (DOCUMENT_CODAGE.md, « Slice verticale 2 »;
  * questionnaire 134, 27/12/2026): 2 hits 35 % of the time, 3 hits 35 %, 4 hits 15 %, 5 hits 15 %. One d20: 1 to 7 → 2
  * hits, 8 to 14 → 3, 15 to 17 → 4, 18 to 20 → 5. Another range, which no move has, is drawn evenly.

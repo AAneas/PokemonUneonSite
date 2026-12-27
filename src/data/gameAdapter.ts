@@ -1,5 +1,5 @@
 import type {
-  AppUser, BagItem, Character, CharacterChanges, CharacterSheet, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList,
+  AppUser, BagItem, Character, CharacterChanges, CharacterSheet, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
   MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, Scenario, SpeciesChanges, Suggestion,
   SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
@@ -198,6 +198,14 @@ export interface GameAdapter {
   listTableItems(tableId: string): Promise<TableItem[]>;
   /** The player gives objects of the bag to another character of the table, an NPC too; a restore point comes first. */
   giveItem(tableId: string, characterId: string, item: string, quantity: number, toCharacterId: string): Promise<BagItem[]>;
+  /**
+   * Its player, or a game master of a table where it plays, uses an object of the bag, on a Pokémon of the team or not
+   * (migration 0013): the CT, the lures and the rare objects stay in the bag, the others leave it. Cares, Rappels,
+   * berries of status and Super Bonbon do what they say; a stone makes the Pokémon evolve (`choice.to`), a CT teaches
+   * its move (`choice.forget`: the move left beyond four), a vitamin raises a statistic, the Bracelet Téra takes the
+   * type of a badge (`choice.type`). Gives the character.
+   */
+  applyItem(tableId: string | null, characterId: string, item: string, pokemonId: string | null, label: string, choice?: ItemChoice): Promise<Character>;
   /** Makes a Pokémon hold an object of the bag (the one it held goes back to the bag); null: takes it back. */
   holdItem(tableId: string | null, pokemonId: string, item: string | null, label: string): Promise<OwnedPokemon>;
   /** The player releases a Pokémon, after a restore point; what it held goes back to the bag. Gives the character. */

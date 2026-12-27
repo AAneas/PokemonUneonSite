@@ -1,9 +1,10 @@
 /**
  * Capture (workbook, 💥Combats, A17; Mecaniques.docx; DOCUMENT_CODAGE.md, « Slice verticale 1 » and annexe A.6):
  *
- *   result = ⌊d100 + Ball + round((max HP − HP) / 2,7) + status + Capstick + (100 − level) / 3⌋ + bonus
+ *   result = ⌊d100 + Ball + round(40 × (max HP − HP) / max HP) + status + Capstick + (100 − level) / 3⌋ + bonus
  *
- * The capture succeeds from 90.
+ * The HP lost count 40 × HP lost / max HP since the demand of 27/12/2026 (before: HP lost / 2,7); max HP of 0 count as
+ * 1. The capture succeeds from 90.
  */
 import { floor, round } from "./rounding";
 import type { StatusName } from "./status";
@@ -14,10 +15,34 @@ export type Ball = typeof BALLS[number];
 export const CAPTURE_THRESHOLD = 90;
 /** The types a Filet Ball is better against. */
 export const FILET_TYPES = ["Insecte", "Eau", "Fée"];
-/** A Pokémon the Capstick took control of is easier to catch: +5, then +10, +15 and +20 with its upgrades. */
-export const CAPSTICK_BONUSES = [0, 5, 10, 15, 20];
-/** The upgrade of the Capstick that lets legendary Pokémon be caught. ASSUMPTION: the last one, that gives +20. */
-export const CAPSTICK_FINAL_LEVEL = CAPSTICK_BONUSES.length - 1;
+/**
+ * The upgrades of the Capstick, one by Centre Ranger (questionnaire 138, 27/12/2026): R2 brings the control of a
+ * Pokémon (+5 to catch it), R5 the Pokémon under water and with two types (+10), R6 the laser for the flying ones, R8
+ * the capture of the legendary ones (+15). Index 0: no upgrade yet (level 1), the Capstick controls no Pokémon.
+ */
+export const CAPSTICK_CENTERS = ["", "R2", "R5", "R6", "R8"] as const;
+/** What a Pokémon the Capstick took control of adds, by the upgrade of the Capstick (0: not controlled). */
+export const CAPSTICK_BONUSES = [0, 5, 10, 10, 15];
+/** The upgrade of the Capstick that lets legendary Pokémon be caught: that of the Centre Ranger 8. */
+export const CAPSTICK_FINAL_LEVEL = CAPSTICK_CENTERS.length - 1;
+
+/** The name of an upgrade of the Capstick: « Centre Ranger 5 »; « Sans amélioration » for none. */
+export function capstickUpgradeLabel(upgrades: number): string {
+  const center = CAPSTICK_CENTERS[Math.max(0, Math.min(CAPSTICK_FINAL_LEVEL, Math.floor(upgrades)))];
+  return center ? `Centre Ranger ${center.slice(1)}` : "Sans amélioration";
+}
+
+/**
+ * Why the Capstick cannot take control of a Pokémon with these upgrades, or null (questionnaire 138): not before R2;
+ * under water and with two types from R5; the flying Pokémon (type Vol) from R6, with its laser.
+ */
+export function capstickRefusal(upgrades: number, target: { types: readonly string[]; water?: boolean }): string | null {
+  if (upgrades < 1) return "Le Capstick ne prend le contrôle d'un Pokémon qu'après l'amélioration du Centre Ranger 2.";
+  if (target.water && upgrades < 2) return "Sous l'eau, il faut l'amélioration du Centre Ranger 5.";
+  if (target.types.length >= 2 && upgrades < 2) return "Un Pokémon à deux types demande l'amélioration du Centre Ranger 5.";
+  if (target.types.includes("Vol") && upgrades < 3) return "Un Pokémon volant demande le laser du Centre Ranger 6.";
+  return null;
+}
 export const TEAM_SIZE = 6;
 
 const STATUS_BONUSES: Record<StatusName, number> = {
@@ -41,7 +66,7 @@ export interface CaptureInput {
   level: number;
   /** The statuses of the wild Pokémon. ASSUMPTION: with several, only the best bonus counts (the workbook has one). */
   statuses?: readonly StatusName[];
-  /** 0: the Capstick did not take control of the Pokémon; 1 to 4: it did, and the Capstick was upgraded that far (+5 to +20). */
+  /** 0: the Capstick did not take control of the Pokémon; 1 to 4: it did, with the upgrades of R2 to R8 (+5 to +15). */
   capstickLevel?: number;
   /** What is added after rounding: a title, a Baie Nanab (+15)… */
   bonus?: number;
@@ -77,7 +102,7 @@ export function capstickBonus(capstickLevel = 0): number {
 
 /** The result to compare with 90. */
 export function captureScore(input: CaptureInput): number {
-  const wounds = round((input.maxHp - input.hp) / 2.7);
+  const wounds = round((40 * Math.max(0, input.maxHp - input.hp)) / Math.max(input.maxHp, 1));
   const beforeBonus = input.roll + ballBonus(input) + wounds + statusBonus(input.statuses) + capstickBonus(input.capstickLevel)
     + (100 - input.level) / 3;
   return floor(beforeBonus) + (input.bonus ?? 0);
@@ -88,7 +113,7 @@ export interface CaptureAttempt extends CaptureInput {
   wantsToJoin?: boolean;
   /** Legendary or Mythical Pokémon, Paradox Pokémon, Ultra Beast. */
   restricted?: boolean;
-  /** The upgrades of the Capstick of the trainer, from 0 (no Capstick or no upgrade) to 4. */
+  /** The upgrades of the Capstick of the trainer, from 0 (no Capstick or no upgrade) to 4 (R8). */
   trainerCapstickLevel?: number;
 }
 

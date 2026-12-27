@@ -223,6 +223,50 @@ describe("PokedexScreen", () => {
     expect(habitatList().getByRole("button", { name: /Plaine Conscience 0 Pokémon$/ })).toHaveClass("without-pokemon");
   });
 
+  it("opens the map of the region from the emoji of the habitat, with the Pokémon of the list where they live", () => {
+    render(<PokedexScreen onBack={vi.fn()} />);
+    search("Roucool");
+    // « Tous »: the zones where the Pokémon found live in colour, the others greyed; no sheet open, no Pokémon drawn.
+    fireEvent.click(within(listTitle()).getByRole("button", { name: "Voir sur la carte où vivent ces Pokémon" }));
+    let map = screen.getByRole("dialog", { name: "Carte de la région : où vivent les Pokémon de la liste" });
+    expect(map.querySelector('.region-map-zone[title="Plaine Conscience"]:not(.absent)')).toBeInTheDocument();
+    expect(within(map).queryByRole("listitem")).not.toBeInTheDocument();
+    expect(map.querySelectorAll(".region-map-zone.absent").length).toBeGreaterThan(0);
+    fireEvent.keyDown(document, { key: "Escape" });
+    // With the sheet of Roucool open: Roucool alone, as its emoji (mode « Emoji »).
+    fireEvent.click(screen.getByRole("button", { name: /^Roucool ·/ }));
+    fireEvent.click(within(listTitle()).getByRole("button", { name: "Voir sur la carte où vivent ces Pokémon" }));
+    map = screen.getByRole("dialog", { name: "Carte de la région : où vivent les Pokémon de la liste" });
+    const plaine = within(map).getByRole("list", { name: "Pokémon de Plaine Conscience" });
+    expect(within(plaine).getAllByRole("listitem").map((item) => item.getAttribute("aria-label"))).toEqual(["Roucool"]);
+    expect(within(plaine).getByRole("listitem", { name: "Roucool" }).querySelector("img")).not.toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    // A habitat chosen: only it is framed, more boldly, with its Pokémon.
+    search("");
+    selectHabitat("Plaine Conscience");
+    expect(listTitle()).toHaveTextContent(/Plaine Conscience$/);
+    fireEvent.click(within(listTitle()).getByRole("button", { name: "Voir Plaine Conscience sur la carte" }));
+    const zoneMap = screen.getByRole("dialog", { name: "Carte de la région : Plaine Conscience et ses Pokémon" });
+    expect(zoneMap.querySelectorAll(".region-map-zone:not(.absent)")).toHaveLength(1);
+    expect(zoneMap.querySelector(".region-map-zone.chosen")).toHaveAttribute("title", "Plaine Conscience");
+    expect(within(zoneMap).queryByRole("listitem")).not.toBeInTheDocument();
+    // A click anywhere closes it.
+    fireEvent.click(zoneMap);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("opens the map from the sheet: the zones where the Pokémon lives, with its artwork outside the mode « Emoji »", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} isMaster />);
+    openSheet("Roucool");
+    fireEvent.click(within(container.querySelector<HTMLElement>(".pokemon-habitats")!).getByRole("button", { name: "Voir sur la carte où vit Roucool" }));
+    const map = screen.getByRole("dialog", { name: "Carte de la région : où vit Roucool" });
+    const here = within(map).getByRole("list", { name: "Pokémon de Plaine Conscience" });
+    expect(within(here).getByRole("listitem", { name: "Roucool" }).querySelector("img, .pokemon-art-pending, .pokemon-art-placeholder")).toBeInTheDocument();
+    expect(map.querySelectorAll(".region-map-zone.absent").length).toBeGreaterThan(0);
+  });
+
   it("searches Pokémon inside the selected habitat before filtering habitats", () => {
     render(<PokedexScreen onBack={vi.fn()} />);
     const allZones = zoneButtons().length;
@@ -1191,7 +1235,9 @@ describe("PokedexScreen", () => {
     search("");
     fireEvent.click(screen.getByRole("button", { name: "Filtrer : Possession" }));
     const menu = within(screen.getByRole("group", { name: "Filtrer : Possession" }));
-    expect(menu.getAllByRole("button").map((button) => button.textContent)).toEqual(["Aucun", "Possédés", "Voulus", "Non possédés"]);
+    // One column, the Poké Ball of each choice at its left (demand of 27/12/2026).
+    expect(menu.getAllByRole("button").map((button) => button.querySelector(".choice-filter-text")?.textContent ?? button.textContent)).toEqual(["Aucun", "Possédés", "Voulus", "Non possédés"]);
+    expect(menu.getAllByRole("button").slice(1).map((button) => button.querySelector(".capture-legend")?.getAttribute("data-state"))).toEqual(["owned", "wanted", "none"]);
     /** Only these choices ticked. */
     const only = (...labels: string[]) => {
       // « Tous » ticks them all, then « Aucun » unticks them all.

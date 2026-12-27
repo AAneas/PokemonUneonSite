@@ -53,8 +53,9 @@ function onlyMarks(...labels: string[]) {
   const menu = marksMenu();
   const choices = menu.getAllByRole("button").filter((button) => button.hasAttribute("aria-pressed"));
   // Unticks first: a list that empties is quick to draw, a list of every Pokémon is not.
-  for (const button of choices) if (!labels.includes(button.textContent ?? "") && button.getAttribute("aria-pressed") === "true") fireEvent.click(button);
-  for (const button of choices) if (labels.includes(button.textContent ?? "") && button.getAttribute("aria-pressed") !== "true") fireEvent.click(button);
+  const labelOf = (button: HTMLElement) => button.querySelector(".choice-filter-text")?.textContent ?? "";
+  for (const button of choices) if (!labels.includes(labelOf(button)) && button.getAttribute("aria-pressed") === "true") fireEvent.click(button);
+  for (const button of choices) if (labels.includes(labelOf(button)) && button.getAttribute("aria-pressed") !== "true") fireEvent.click(button);
 }
 /** Each choice of the filter draws the Pokédex again, nearly whole for « Non possédés »: slow when every test runs. */
 const SLOW = 60_000;
@@ -108,7 +109,7 @@ describe("PokedexScreen with the Pokédex of each character", () => {
     render(<PokedexScreen onBack={vi.fn()} adapter={fakeAdapter()} characters={CHARACTERS} />);
     await waitFor(() => expect(pokedexSelect()).toBeInTheDocument());
 
-    expect(marksMenu().getAllByRole("button").map((button) => button.textContent)).toEqual(["Aucun", "Possédés", "Voulus", "Vus", "Non possédés"]);
+    expect(marksMenu().getAllByRole("button").map((button) => button.querySelector(".choice-filter-text")?.textContent ?? button.textContent)).toEqual(["Aucun", "Possédés", "Voulus", "Vus", "Non possédés"]);
     onlyMarks("Vus");
     expect(listedNames()).toEqual(["Bulbizarre", "Salamèche", "Carapuce"]);
     // Owned before (Carapuce) is owned too.

@@ -46,14 +46,22 @@ describe("CtPicker", () => {
     render(<Host />);
     fireEvent.focus(field());
     fireEvent.click(panel().getByRole("button", { name: "Toutes" }));
-    fireEvent.change(panel().getByRole("combobox", { name: "Type" }), { target: { value: "Feu" } });
+    // The types by their logos, several at once, as in the Pokédex.
+    fireEvent.click(panel().getByRole("button", { name: "Filtrer par type" }));
+    const types = within(panel().getByRole("group", { name: "Filtrer par type" }));
+    expect(types.getByRole("button", { name: "Feu" }).querySelector("img, svg, .pokemon-type-icon")).not.toBeNull();
+    fireEvent.click(types.getByRole("button", { name: "Aucun type" }));
+    fireEvent.click(types.getByRole("button", { name: "Feu" }));
     expect(names()).toContain("Lance-Flammes");
     expect(names()).not.toContain("Écume");
+    // A power typed as a filter becomes the sort.
     fireEvent.change(panel().getByRole("spinbutton", { name: "Puissance min." }), { target: { value: "95" } });
+    expect(panel().getByRole("combobox", { name: "Trier par" })).toHaveValue("power");
     expect(names()).not.toContain("Lance-Flammes");
     fireEvent.change(panel().getByRole("spinbutton", { name: "Puissance min." }), { target: { value: "" } });
-    fireEvent.change(panel().getByRole("combobox", { name: "Type" }), { target: { value: "" } });
+    fireEvent.click(types.getByRole("button", { name: "Tous les types" }));
     fireEvent.change(panel().getByRole("spinbutton", { name: "Précision min." }), { target: { value: "95" } });
+    expect(panel().getByRole("combobox", { name: "Trier par" })).toHaveValue("accuracy");
     expect(names()).not.toContain("Ultralaser");
     // A move that never misses passes any accuracy.
     expect(names()).toContain("Abri");

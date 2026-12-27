@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronIcon } from "../components/Icons";
 import { PokemonArtwork } from "../components/PokemonArtwork";
+import { mapZoneId, RegionMap } from "../components/RegionMap";
 import { Required } from "../components/Required";
 import { TypeFilter } from "../components/TypeFilter";
 import { getTypeGroup, TypeIcon } from "../components/TypeIcon";
@@ -8,7 +9,6 @@ import type { GameAdapter } from "../data/gameAdapter";
 import { inPokedexOrder } from "../data/pokedexOrder";
 import { requestOfficials, usePokedex } from "../data/pokemonData";
 import { bestRank, byRank, nameRank, searchKey, type NameRank } from "../data/pokemonNames";
-import zoneMapData from "../data/zoneMap.json";
 import zoneData from "../data/zones.json";
 import {
   cleanHeight, DEFAULT_AGE, DEFAULT_SHELL, drawSex, GENDERS, genderOf, keptNickname, MISSING_LABELS, missingFields, movesByLevel, SCENARIOS,
@@ -33,19 +33,6 @@ import { FixedSizeSwitch, portraitSizes, TrainerPortrait, useFixedSize } from ".
  */
 
 export const ZONES = zoneData as Array<{ id: string; name: string; emoji: string; kind: string }>;
-/**
- * Where each zone of Uneon lies on the illustrated map of the region (the Drive image given on 26/12/2026, the one
- * of DOCUMENT_CODAGE): a box in pixels of that image, [left, top, width, height], drawn by the author on a capture of
- * the map (26/12/2026), and the colour of its frame and of its area: the one the author drew it in, or the one they
- * asked for instead ("rainbow" for the Bourg Saint Fines-Herbes). The Coin Plante-au-feu keeps the colour of the
- * site; the Épave Enture is hidden from the map.
- */
-const ZONE_MAP = zoneMapData as unknown as {
-  image: string; width: number; height: number;
-  zones: Record<string, [number, number, number, number]>;
-  colors: Record<string, string>;
-};
-
 
 /** « de Tropius », « d'Agrenon ». */
 function ofName(name: string): string {
@@ -495,49 +482,6 @@ function StarterPicker({ sheet, onChange, missing, officialsOnly, discoveries, m
   );
 }
 
-/** The map of the region, with the zones where the first Pokémon lives framed. A click anywhere closes it. */
-function RegionMap({ zones, name, onClose }: { zones: string[]; name: string; onClose: () => void }) {
-  useEffect(() => {
-    const close = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
-    document.addEventListener("keydown", close);
-    return () => document.removeEventListener("keydown", close);
-  }, [onClose]);
-  const percent = (value: number, total: number) => `${(value / total) * 100}%`;
-  return (
-    <div className="artwork-zoom region-map" role="dialog" aria-modal="true" aria-label={`Carte de la région : où vit ${name}`} onClick={onClose}>
-      <figure className="region-map-figure">
-        <img
-          src={`https://drive.google.com/thumbnail?id=${ZONE_MAP.image}&sz=w1000`}
-          alt="Carte de la région d'Uneon"
-          referrerPolicy="no-referrer"
-          width={ZONE_MAP.width}
-          height={ZONE_MAP.height}
-        />
-        {zones.map((id) => {
-          const box = ZONE_MAP.zones[id];
-          if (!box) return null;
-          const zone = ZONES.find((item) => item.id === id);
-          const color = ZONE_MAP.colors[id];
-          return (
-            <span
-              key={id}
-              className={`region-map-zone${color === "rainbow" ? " rainbow" : ""}`}
-              title={zone?.name}
-              style={{
-                left: percent(box[0], ZONE_MAP.width), top: percent(box[1], ZONE_MAP.height),
-                width: percent(box[2], ZONE_MAP.width), height: percent(box[3], ZONE_MAP.height),
-                ...(color && color !== "rainbow" ? { "--zone-color": color } as CSSProperties : {}),
-              }}
-            >
-              <span className="region-map-label">{zone?.name}</span>
-            </span>
-          );
-        })}
-      </figure>
-    </div>
-  );
-}
-
 /**
  * Where the first Pokémon lives, to help write the story: its habitats in Uneon, the regions of the official games
  * for an official one. Only a hint, never kept (decision of 26/12/2026).
@@ -553,10 +497,7 @@ function HabitatHint({ entry, name }: { entry: PokemonEntry | undefined; name: s
       .filter((habitat) => habitat.encounters.some((encounter) => !encounter.scenario && !encounter.postGame && !encounter.casino))
       .map((habitat) => habitat.zone))];
   // The zones of Uneon that the map frames; the regions of the official games are not on it.
-  const framed = official ? [] : places.flatMap((place) => {
-    const zone = ZONES.find((item) => item.name === place);
-    return zone && ZONE_MAP.zones[zone.id] ? [zone.id] : [];
-  });
+  const framed = official ? [] : places.flatMap((place) => mapZoneId(place) ?? []);
   const icon = framed.length > 0
     ? (
       <button type="button" className="icon-button map-button" aria-label={`Voir sur la carte où vit ${name}`} title="Voir sur la carte" onClick={() => setMap(true)}>
@@ -569,7 +510,7 @@ function HabitatHint({ entry, name }: { entry: PokemonEntry | undefined; name: s
       {places.length
         ? <>{icon} Pour vous inspirer, {name} vit {official ? (places.length > 1 ? "dans ces régions" : "dans cette région") : (places.length > 1 ? "dans ces lieux" : "dans ce lieu")} : {places.join(", ")}.</>
         : <>{icon} Le Pokédex ne dit pas encore où vit {name}.</>}
-      {map && <RegionMap zones={framed} name={name} onClose={closeMap} />}
+      {map && <RegionMap zones={framed} label={`où vit ${name}`} onClose={closeMap} />}
     </p>
   );
 }

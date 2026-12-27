@@ -5,7 +5,7 @@ import type { PokemonEntry } from "../types/pokemon";
  * Pokémon and the evolutions of their lines. The Pokédex is loaded at first need, never with « Mes tables ».
  */
 
-let loading: Promise<{ baseHp: Map<string, number>; evolutions: Map<string, { level: number | null }> }> | null = null;
+let loading: Promise<{ baseHp: Map<string, number>; evolutions: Map<string, { level: number | null; items: string[]; condition: string | null }> }> | null = null;
 
 function rules() {
   loading ??= (async () => {
@@ -15,7 +15,7 @@ function rules() {
     const pokedex = buildPokedex(workbook.default as unknown as PokemonEntry[], officials.default as never, {}, {});
     return {
       baseHp: new Map(formRows(pokedex)),
-      evolutions: new Map(evolutionRows(pokedex).map((row) => [`${row.from}→${row.to}`, { level: row.level }])),
+      evolutions: new Map(evolutionRows(pokedex).map((row) => [`${row.from}→${row.to}`, { level: row.level, items: row.items, condition: row.condition }])),
     };
   })();
   return loading;
@@ -30,4 +30,11 @@ export async function baseHpOf(formId: string): Promise<number | undefined> {
 export async function evolvesByLevel(from: string, to: string, level: number): Promise<boolean> {
   const found = (await rules()).evolutions.get(`${from}→${to}`);
   return found !== undefined && found.level !== null && found.level <= level;
+}
+
+/** As use_item (0013): `from` evolves into `to` with the object `item`, its level (if any) reached at `level`. */
+export async function evolvesByItem(from: string, to: string, item: string, level: number): Promise<boolean> {
+  const found = (await rules()).evolutions.get(`${from}→${to}`);
+  return found !== undefined && (found.items.includes(item) || (found.condition ?? "").toLowerCase().includes(item.toLowerCase()))
+    && (found.level === null || found.level <= level);
 }

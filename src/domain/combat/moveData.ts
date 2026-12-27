@@ -1,10 +1,12 @@
 /**
  * The moves of the workbook (src/data/capacites.json, written by scripts/import_capacites.py) as the fight plays
- * them. What the import could not turn into numbers ("dépend", "Selon masse", a type that changes) stays in the
- * effect of the move, for the game master to apply by hand.
+ * them. What each one does comes from the table of the effects (moveEffects.ts, `moveOf`); for a move the table does
+ * not know, only what is plain is read in its effect, and the rest ("dépend", "Selon masse", a type that changes)
+ * stays in the effect of the move, for the game master to apply by hand.
  */
 import type { StatusName } from "../rules/status";
-import type { Move, MoveCategory } from "./battle";
+import type { MoveRules } from "./moveEffect";
+import type { Move, MoveCategory } from "./state";
 
 export interface MoveData {
   name: string;
@@ -105,21 +107,23 @@ export function readPriority(effect: string): { priority: number; whole: boolean
   return null;
 }
 
-export function toMove(data: MoveData): Move {
-  const power = data.power ?? 0;
-  const inflicted = data.effect ? readInflictedStatus(data.effect) : null;
-  const priority = data.effect ? readPriority(data.effect) : null;
-  // What the fight already plays by itself is not left to the game master a second time.
-  const effect = !data.effect || inflicted?.whole || priority?.whole ? undefined
-    : inflicted ? `${data.effect} (le site a déjà tiré : ${inflicted.status}, ${inflicted.chance} %)` : data.effect;
-  const notes = [
+/**
+ * A move of the workbook as the fight plays it. `known`: what the table of the effects gives it (moveEffects.ts): the
+ * fight then plays all of it, but what the table leaves to the game master. Without it, only a plain status and the
+ * priority are read in what the workbook says, and the rest is for the game master.
+ */
+export function toMove(data: MoveData, known?: MoveRules): Move {
+  const power = known?.power ?? data.power ?? 0;
+  const said = (effect: string | undefined) => [
     data.powerNote && `Force : ${data.powerNote}`,
     data.accuracyNote && `Précision : ${data.accuracyNote}`,
     data.typeNote && `Type : ${data.typeNote}`,
     data.categoryNote && `Catégorie : ${data.categoryNote}`,
     effect,
   ].filter(Boolean).join(" — ");
-  return {
+  const description = said(data.effect);
+  const written = typeof data.hits === "number" ? data.hits : data.hits === "variable" ? VARIABLE_HITS : undefined;
+  const move: Move = {
     name: data.name,
     type: data.type ?? "Normal",
     category: data.category ?? (power > 0 ? "Physique" : "Statut"),
@@ -127,10 +131,35 @@ export function toMove(data: MoveData): Move {
     // A precision that is not written as a number and is not "always" is played as 100: the game master decides.
     accuracy: data.alwaysHits ? null : data.accuracy ?? 100,
     ...(data.powers ? { powers: data.powers } : {}),
-    ...(typeof data.hits === "number" ? { hits: data.hits } : data.hits === "variable" ? { hits: VARIABLE_HITS } : {}),
+  };
+  if (known) {
+    const hits = known.hits ?? written;
+    return {
+      ...move,
+      ...(hits !== undefined && hits !== 1 ? { hits } : {}),
+      ...(known.priority ? { priority: known.priority } : {}),
+      effects: [...known.effects],
+      ...(known.aim ? { aim: known.aim } : {}),
+      ...(known.upTo ? { upTo: known.upTo } : {}),
+      ...(known.split ? { split: true } : {}),
+      ...(known.sound ? { sound: true } : {}),
+      ...(known.manual ? { effect: known.manual } : {}),
+      ...(description ? { description } : {}),
+    };
+  }
+  const inflicted = data.effect ? readInflictedStatus(data.effect) : null;
+  const priority = data.effect ? readPriority(data.effect) : null;
+  // What the fight already plays by itself is not left to the game master a second time.
+  const effect = !data.effect || inflicted?.whole || priority?.whole ? undefined
+    : inflicted ? `${data.effect} (le site a déjà tiré : ${inflicted.status}, ${inflicted.chance} %)` : data.effect;
+  const notes = said(effect);
+  return {
+    ...move,
+    ...(written !== undefined ? { hits: written } : {}),
     ...(priority ? { priority: priority.priority } : {}),
     ...(inflicted ? { inflicts: { status: inflicted.status, chance: inflicted.chance } } : {}),
     ...(notes ? { effect: notes } : {}),
+    ...(description ? { description } : {}),
   };
 }
 

@@ -68,7 +68,7 @@ describe("the characters through the adapter of the site", () => {
     expect(iris.sheet).not.toHaveProperty("starter");
     expect(iris.pokemon).toEqual([{
       id: expect.any(String), formId: "U1", nickname: "Bubu", sex: "f", level: 2, hp: null, status: null, shiny: expect.any(Boolean),
-      moves: ["Charge", "Rugissement"], heldItem: null, slot: 1, starter: true, region: "", formMoves: {}, sealed: false, createdAt: expect.any(String),
+      moves: ["Charge", "Rugissement"], heldItem: null, slot: 1, starter: true, region: "", formMoves: {}, sealed: false, vitamins: {}, createdAt: expect.any(String),
     }]);
     await player.refuseShiny(iris.pokemon[0].id);
     expect((await player.listCharacters())[0].pokemon[0].shiny).toBe(false);

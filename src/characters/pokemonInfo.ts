@@ -239,6 +239,15 @@ export function startingMoves(formId: string, sex: PokemonSex | null, level: num
   return defaultMoves(blockOf(formId, sex), level);
 }
 
+/**
+ * A Pokémon may learn the move of a CT (demand of 27/12/2026): one of its block, learnt by a CT, a level or otherwise
+ * (S27: a Pokémon of level 10 learns by CT a move of its level 50). True when its block is not known.
+ */
+export function ctLearnable(formId: string, sex: PokemonSex | null, move: string): boolean {
+  const block = blockOf(formId, sex);
+  return block === undefined || block.moves.some((learned) => learned.move === move);
+}
+
 /** A move a Pokémon may learn, as its sheet lists it: by a level, or otherwise (an evolution…). */
 export interface LearnableMove {
   name: string;

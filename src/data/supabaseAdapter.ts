@@ -1,5 +1,5 @@
 import type {
-  AppUser, BagItem, Character, CharacterChanges, CharacterSheet, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList,
+  AppUser, BagItem, Character, CharacterChanges, CharacterSheet, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
   MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, Scenario, SpeciesChanges, Suggestion,
   SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
@@ -606,6 +606,12 @@ export class SupabaseAdapter implements GameAdapter {
     return ((await this.call("give_item", {
       p_table: tableId, p_character: characterId, p_item: item, p_quantity: quantity, p_to: toCharacterId,
     })) as BagItem[] | null) ?? [];
+  }
+
+  async applyItem(tableId: string | null, characterId: string, item: string, pokemonId: string | null, label: string, choice: ItemChoice = {}): Promise<Character> {
+    return toCharacter((await this.call("use_item", {
+      p_table: tableId, p_character: characterId, p_item: item, p_pokemon: pokemonId, p_label: label, p_choice: choice,
+    })) as Character);
   }
 
   async holdItem(tableId: string | null, pokemonId: string, item: string | null, label: string): Promise<OwnedPokemon> {

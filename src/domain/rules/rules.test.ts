@@ -274,19 +274,21 @@ describe("turn order", () => {
 describe("capture", () => {
   const base: CaptureInput = { roll: 51, ball: "Poké Ball", hp: 10, maxHp: 10, level: 10 };
 
-  // 💥Combats, rows 17 to 38, with the d100 of C15: 51. HP, maximum HP, status, level, bonus, result.
+  // 💥Combats, rows 17 to 38, with the d100 of C15: 51. HP, maximum HP, status, level, bonus, result. The results are
+  // those of 40 × HP lost / max HP (demand of 27/12/2026); the workbook, with HP lost / 2,7, gave 102, 94, 97, 101,
+  // 98, 89, 106, 97, 95, 90 and 90.
   const examples: Array<[number, number, "Paralysie" | "Brûlure" | null, number, number, number]> = [
-    [5, 35, null, 10, 10, 102],
-    [7, 51, null, 18, 0, 94],
+    [5, 35, null, 10, 10, 125],
+    [7, 51, null, 18, 0, 113],
     [100, 100, null, 15, 18, 97],
-    [2, 61, null, 15, 0, 101],
-    [19, 38, "Paralysie", 8, 0, 98],
-    [1, 18, null, 3, 0, 89],
-    [8, 44, "Brûlure", 14, 9, 106],
-    [8, 60, null, 18, 0, 97],
-    [2, 23, null, 5, 5, 95],
-    [17, 45, null, 12, 0, 90],
-    [2, 24, null, 5, 0, 90],
+    [2, 61, null, 15, 0, 118],
+    [19, 38, "Paralysie", 8, 0, 111],
+    [1, 18, null, 3, 0, 121],
+    [8, 44, "Brûlure", 14, 9, 126],
+    [8, 60, null, 18, 0, 113],
+    [2, 23, null, 5, 5, 124],
+    [17, 45, null, 12, 0, 105],
+    [2, 24, null, 5, 0, 119],
   ];
 
   it.each(examples)("%i HP out of %i, status %s, level %i, bonus %i: %i", (hp, maxHp, status, level, bonus, result) => {
@@ -294,15 +296,18 @@ describe("capture", () => {
   });
 
   it("succeeds from 90", () => {
-    expect(attemptCapture({ roll: 51, ball: "Poké Ball", hp: 17, maxHp: 45, level: 12 })).toEqual({ outcome: "captured", score: 90 });
-    expect(attemptCapture({ roll: 51, ball: "Poké Ball", hp: 1, maxHp: 18, level: 3 })).toEqual({ outcome: "failed", score: 89 });
+    // ⌊51 + round(40 × 3 / 45) + 88 / 3⌋ = ⌊83,3⌋ = 83, + 7 (bonus) = 90; one less fails.
+    expect(attemptCapture({ roll: 51, ball: "Poké Ball", hp: 42, maxHp: 45, level: 12, bonus: 7 })).toEqual({ outcome: "captured", score: 90 });
+    expect(attemptCapture({ roll: 51, ball: "Poké Ball", hp: 42, maxHp: 45, level: 12, bonus: 6 })).toEqual({ outcome: "failed", score: 89 });
   });
 
-  it("counts the wounds at 100 %, 50 % and nearly 0 % of the HP", () => {
+  it("counts the wounds at 100 %, 50 % and nearly 0 % of the HP: 40 × HP lost / max HP", () => {
     const at = (hp: number) => captureScore({ ...base, hp, maxHp: 100, level: 10 });
     expect(at(100)).toBe(51 + 0 + 30);
-    expect(at(50)).toBe(51 + 19 + 30);
-    expect(at(1)).toBe(51 + 37 + 30);
+    expect(at(50)).toBe(51 + 20 + 30);
+    expect(at(1)).toBe(51 + 40 + 30);
+    // Max HP of 0 count as 1.
+    expect(captureScore({ ...base, hp: 0, maxHp: 0, level: 10 })).toBe(51 + 0 + 30);
   });
 
   it("adds the bonus of the status: only the best one", () => {
@@ -340,7 +345,7 @@ describe("capture", () => {
   });
 
   it("adds the bonus of the Capstick, the level and the title", () => {
-    expect([0, 1, 2, 3, 4].map((capstickLevel) => captureScore({ ...base, capstickLevel }) - captureScore(base))).toEqual([0, 5, 10, 15, 20]);
+    expect([0, 1, 2, 3, 4].map((capstickLevel) => captureScore({ ...base, capstickLevel }) - captureScore(base))).toEqual([0, 5, 10, 10, 15]);
     expect(captureScore({ ...base, level: 40 })).toBe(51 + 20);
     expect(captureScore({ ...base, bonus: 15 }) - captureScore(base)).toBe(15);
   });

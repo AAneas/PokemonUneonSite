@@ -258,6 +258,24 @@ describe("the encounter of a table", () => {
     expect(screen.queryByRole("button", { name: "📱 Scanner" })).not.toBeInTheDocument();
   });
 
+  it("tells, once scanned, how strong the wild Pokémon is beside the team of the character", async () => {
+    // Iris has a Bulbizarre of level 20 in her team; the wild one is of level 4.
+    const team = [{
+      id: "p1", formId: "U1", nickname: "", sex: "f", level: 20, hp: null, status: null, shiny: false, moves: [], heldItem: null,
+      slot: 1, starter: true, region: "",
+    }];
+    const characters = CHARACTERS.map((one) => (one.id === "iris" ? { ...one, pokemon: team } : one)) as TableCharacter[];
+    const adapter = fakeAdapter(encounter({ types: [], typesKnown: false }));
+    const panel = () => <EncounterPanel adapter={adapter as unknown as GameAdapter} tableId="t1" master={false} userId="me" characters={characters} onThrown={vi.fn()} />;
+    render(panel());
+    await screen.findByRole("heading", { name: /Bulbizarre sauvage/ });
+    expect(document.querySelector(".encounter-strength")).not.toBeInTheDocument();
+    cleanup();
+    adapter.state.current = encounter({ typesKnown: true });
+    render(panel());
+    expect(await screen.findByText("📱 Très faible par rapport à l'équipe d'Iris.")).toBeInTheDocument();
+  });
+
   it("lets a player ask for another encounter, which a game master gives or refuses", async () => {
     const adapter = fakeAdapter(encounter());
     const player = show(adapter);

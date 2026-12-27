@@ -1332,6 +1332,16 @@
    "effect": "Permet de faire changer les Avatar et Totem et vice-versa",
    "where": "Ville arène fée : Bourgade Âge-Lointain",
    "recipe": ""
+  },
+  {
+   "name": "Masques",
+   "nameEn": "Masks",
+   "emoji": "👹",
+   "price": null,
+   "category": "Objets rares",
+   "effect": "Permet de changer la forme d'Ogerpon de Uneon ou officiel",
+   "where": "",
+   "recipe": ""
   }
  ],
  "ct": {

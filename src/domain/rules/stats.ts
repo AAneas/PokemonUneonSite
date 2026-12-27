@@ -38,6 +38,18 @@ export function statsAtLevel(baseStats: readonly number[], level: number): Stats
   };
 }
 
+/** What one vitamin adds to its statistic, and how many of each a Pokémon takes at most (migration 0013; ASSUMPTION). */
+export const VITAMIN_POINTS = 2;
+export const VITAMIN_MOST = 10;
+
+/** The statistics with the vitamins a Pokémon took (demand of 27/12/2026): 2 points each. */
+export function withVitamins(stats: Stats, vitamins: Partial<Record<StatName, number>> | undefined): Stats {
+  if (!vitamins) return stats;
+  const raised = { ...stats };
+  for (const name of Object.keys(raised) as StatName[]) raised[name] += VITAMIN_POINTS * Math.max(0, Math.floor(vitamins[name] ?? 0));
+  return raised;
+}
+
 export const MIN_STAGE = -6;
 export const MAX_STAGE = 6;
 

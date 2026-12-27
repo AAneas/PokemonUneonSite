@@ -52,7 +52,8 @@ export function TitlePicker({ adapter, value, onChange }: { adapter: GameAdapter
 
   return (
     <fieldset className="title-picker">
-      <legend>Titre</legend>
+      {/* The sheet already says « Titre » at its left (PJ3 of 27/12/2026). */}
+      <legend className="visually-hidden">Titre</legend>
       <div className="phobia-search">
         <input
           type="search"
@@ -76,7 +77,7 @@ export function TitlePicker({ adapter, value, onChange }: { adapter: GameAdapter
           return (
             <label key={title} className={`checkbox${disabled ? " disabled" : ""}`} title={disabled ? "Pas encore disponible (???)" : titleTooltip(title)}>
               <input type="radio" name="trainer-title" aria-label={title} checked={value === title} disabled={disabled} onChange={() => onChange(title)} />
-              {" "}{title}{form && form.feminine !== form.name ? <small> / {form.feminine}</small> : null}
+              <span className="title-name">{title}{form && form.feminine !== form.name ? <small> / {form.feminine}</small> : null}</span>
             </label>
           );
         })}
