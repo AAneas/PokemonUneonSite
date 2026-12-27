@@ -1,0 +1,56 @@
+import { useEffect } from "react";
+import { useUserData } from "./userData";
+
+/**
+ * The buttons that are only an emoji (questionnaire 69): in « Libellé » mode, each one is written with its name, the
+ * one screen readers already read (its aria-label, else its tooltip). The page marks them as they appear; the CSS
+ * writes the name in place of the emoji.
+ */
+
+/** Buttons that stay as they are: a switch drawn with its emoji, the small crosses that close or take away. */
+const KEPT = ".theme-switch, .event-toast-close, .phobia-remove, .color-swatch";
+
+/** A text without any letter nor digit: an emoji, a sign. */
+const NO_WORD = /^[^\p{L}\p{N}]*$/u;
+
+function mark(root: ParentNode): void {
+  root.querySelectorAll<HTMLElement>("button, a.profile-link").forEach((element) => {
+    if (element.matches(KEPT)) return;
+    const name = element.getAttribute("aria-label") || element.getAttribute("title");
+    const text = (element.textContent ?? "").trim();
+    if (name && text && NO_WORD.test(text)) {
+      if (element.dataset.label !== name) element.dataset.label = name;
+    } else if (element.dataset.label !== undefined) {
+      delete element.dataset.label;
+    }
+  });
+}
+
+export function useButtonLabels(): void {
+  const { buttonLabels } = useUserData();
+  useEffect(() => {
+    const root = document.documentElement;
+    if (buttonLabels !== "label") {
+      delete root.dataset.buttonLabels;
+      return;
+    }
+    root.dataset.buttonLabels = "label";
+    mark(document);
+    if (typeof MutationObserver === "undefined") return;
+    let pending = false;
+    const observer = new MutationObserver(() => {
+      if (pending) return;
+      pending = true;
+      // Once per frame at most, whatever the number of changes.
+      requestAnimationFrame(() => {
+        pending = false;
+        mark(document);
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["aria-label", "title"] });
+    return () => {
+      observer.disconnect();
+      delete root.dataset.buttonLabels;
+    };
+  }, [buttonLabels]);
+}

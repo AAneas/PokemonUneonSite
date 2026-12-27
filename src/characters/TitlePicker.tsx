@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { GameAdapter } from "../data/gameAdapter";
 import { isMissingFunction } from "../data/rpc";
 import TRAINER_TITLES from "../data/trainerTitles.json";
+import { titleDisabled, titleForm, titleTooltip, titleWarning } from "./titles";
 
 const reason = (caught: unknown, fallback: string) => (caught instanceof Error ? caught.message : fallback);
 const normalized = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -68,13 +69,20 @@ export function TitlePicker({ adapter, value, onChange }: { adapter: GameAdapter
         {!query && (
           <label className="checkbox"><input type="radio" name="trainer-title" checked={!value} onChange={() => onChange("")} /> Aucun titre</label>
         )}
-        {shown.map((title) => (
-          <label key={title} className="checkbox">
-            <input type="radio" name="trainer-title" checked={value === title} onChange={() => onChange(title)} /> {title}
-          </label>
-        ))}
+        {/* Its forms (masculine / feminine), its effect in the tooltip; a title « ??? » cannot be given yet. */}
+        {shown.map((title) => {
+          const form = titleForm(title);
+          const disabled = titleDisabled(title) && value !== title;
+          return (
+            <label key={title} className={`checkbox${disabled ? " disabled" : ""}`} title={disabled ? "Pas encore disponible (???)" : titleTooltip(title)}>
+              <input type="radio" name="trainer-title" aria-label={title} checked={value === title} disabled={disabled} onChange={() => onChange(title)} />
+              {" "}{title}{form && form.feminine !== form.name ? <small> / {form.feminine}</small> : null}
+            </label>
+          );
+        })}
         {shown.length === 0 && <p className="empty">Aucun titre trouvé : « Ajouter » le met dans la liste.</p>}
       </div>
+      {value && titleWarning(value) && <p className="title-warning" role="note">⚠️ {titleWarning(value)}</p>}
       {error && <p className="error" role="alert">{error}</p>}
     </fieldset>
   );

@@ -114,6 +114,8 @@ export interface PokemonEntry {
   description: string | null;
   habitat: string | null;
   habitats: PokemonHabitat[];
+  /** Official Pokémon: the regions where the games let one get it, after Poképédia (src/data/regionsOfficiels.json). */
+  regions?: string[];
   baseStats: number[] | null;
   alternateBaseStats: number[][];
   baseStatsRaw: string | null;
@@ -148,6 +150,11 @@ export interface PokemonEntry {
   emoji?: string;
   /** Height, mass, egg groups… of the species in the official games (see src/data/pokemonData.ts). */
   species?: SpeciesData;
+  /**
+   * What it evolves into once game masters changed its species (src/speciesChanges.ts), instead of what the Pokédex
+   * says: the identifier of each Pokémon, the level (null: not by a level) and how.
+   */
+  evolutions?: Array<{ to: string; level: number | null; condition: string | null }>;
   /** Official Pokémon with other forms: the name of the one described above, and the others. */
   formName?: string;
   forms?: PokemonForm[];

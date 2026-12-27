@@ -142,7 +142,7 @@ body[data-role="joueur"] #again{display:none}
       <option value="zigzag">Zigzag</option><option value="arc">Grand arc</option><option value="stop">Pause-nage</option></select></label>
     <label class="j">Leurre <select id="lure"><option value="">Aucun</option></select></label>
     <button id="dexb" class="j">Pokédex</button>
-    <label>Son <input type="range" id="vol" min="0" max="100" value="60"></label>
+    <label title="Le son de tout le site">Son <input type="range" id="vol" min="0" max="100" value="100"></label>
     <span id="room"></span><button id="copy" hidden title="Copier le code de la salle">📋</button>
   </div>
   <div class="row m">
@@ -202,7 +202,7 @@ const say=t=>{msgText=t;localMsg=""};
 let ROLE=null;const NET={peer:null,conns:[],host:null,dexMsg:null,evq:[],sendT:0,ptrT:0};   // ROLE : "meneur" | "joueur" | "solo"
 /* ---------- Sensations : sons (WebAudio, sans fichier) ---------- */
 let AC=null;
-const snd=()=>+$("vol").value>0,VOL=()=>(+$("vol").value)/60;
+const snd=()=>+$("vol").value>0,VOL=()=>(+$("vol").value)/100;
 function ac(){if(AC===null){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){AC=false}}if(AC&&AC.state==="suspended")AC.resume();return AC||null}
 function tone(f0,f1,dur,type,vol){if(!snd())return;const a=ac();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();
   o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
@@ -851,6 +851,14 @@ $("maxf").onchange=e=>e.target.blur();
 $("diff").oninput=e=>{$("dv").textContent=e.target.value};
 $("diff").onchange=e=>e.target.blur();
 $("vol").onchange=e=>e.target.blur();
+/* Le son est celui de tout le site (même clé que src/preferences.ts) : le régler ici le règle partout, et le compte le
+   reprend à sa prochaine connexion (pokemon-uneon:volume-changed, comme le thème). */
+(()=>{const K="pokemon-uneon:volume";
+  const read=()=>{try{const t=localStorage.getItem(K);const v=t===null||t.trim()===""?NaN:Number(t);return Number.isInteger(v)&&v>=0&&v<=100?v:100}catch(e){return 100}};
+  $("vol").value=read();
+  $("vol").addEventListener("input",e=>{try{localStorage.setItem("pokemon-uneon:volume-changed","1");localStorage.setItem(K,String(Math.round(+e.target.value)))}catch(err){}});
+  addEventListener("storage",e=>{if(e.key===K||e.key===null)$("vol").value=read()});
+})();
 let pokeOn=false;
 $("dexb").onclick=e=>{pokeOn=!pokeOn;e.target.classList.toggle("on",pokeOn);cv.style.cursor=pokeOn?"none":"crosshair";e.target.blur()};
 const pos=e=>{const r=cv.getBoundingClientRect();mouse.x=(e.clientX-r.left)*W/r.width;mouse.y=(e.clientY-r.top)*H/r.height};

@@ -11,7 +11,9 @@
     "test:e2e": "playwright test",
     "preview": "vite preview",
     "docs": "node docs/build/build-docs.mjs",
-    "budget": "node scripts/check-budget.mjs"
+    "budget": "node scripts/check-budget.mjs",
+    "rules:sql": "node scripts/update-rules-sql.mjs",
+    "schema:sql": "node scripts/build-schema.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",

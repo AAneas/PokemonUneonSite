@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { LocalAdapter } from "./data/localAdapter";
+import { emptySheet, withStarter } from "./domain/character";
 import { endUserSession } from "./userData";
 
 /** Signs in with an account that exists, and waits for the tables. */
@@ -33,17 +34,22 @@ describe("Capstick and game masters of a table", () => {
     vi.restoreAllMocks();
   });
 
-  it("shows the Capstick to a player once a game master of their table pressed 🌀, and the button to game masters only", async () => {
+  it("shows the Capstick to a player once a game master gave it to one of their characters", async () => {
     const { adapter, table } = await tableOfChen();
+    await adapter.signIn("Ondine", "motdepasse-123");
+    const draft = await adapter.createCharacter({ tableId: table.id });
+    await adapter.saveCharacter(draft.id, withStarter({ ...emptySheet(table.id), name: "Iris" }, { pokemonId: "0001" }));
+    const iris = await adapter.completeCharacter(draft.id, { 1: [], 2: [], 5: [] });
+    await adapter.signOut();
     const first = render(<App />);
     await connect("Ondine");
     expect(screen.queryByRole("link", { name: "Capstick" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Capstick obtenu/ })).not.toBeInTheDocument();
     await new LocalAdapter().signOut();
     first.unmount();
 
+    // The Capstick belongs to the character (questionnaire 68): a game master of its table ticks it on its sheet.
     await adapter.signIn("Chen", "motdepasse-123");
-    await adapter.setCapstickObtained(table.id, true);
+    await adapter.updateCharacter(table.id, iris.id, { capstick: true });
     await adapter.signOut();
 
     render(<App />);
@@ -51,19 +57,13 @@ describe("Capstick and game masters of a table", () => {
     expect(await screen.findByRole("link", { name: "Capstick" })).toHaveAttribute("href", expect.stringMatching(/capture-styler-autonome\.html$/));
   }, 20000);
 
-  it("lets a game master press 🌀 and make a player a game master too", async () => {
+  it("shows the Capstick to game masters, without a button of the table, and lets them make a player a game master too", async () => {
     const { adapter, chen, table } = await tableOfChen();
     vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<App />);
     await connect("Chen");
     expect(screen.getByRole("link", { name: "Capstick" })).toBeInTheDocument();
-
-    // A button, grey until pressed.
-    const button = screen.getByRole("button", { name: "Capstick obtenu (Table de Chen)" });
-    expect(button).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(button);
-    await waitFor(() => expect(button).toHaveAttribute("aria-pressed", "true"));
-    expect((await adapter.listTables(chen.id)).tables[0].capstickObtained).toBe(true);
+    expect(screen.queryByRole("button", { name: /Capstick obtenu/ })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Ondine" }));
     await waitFor(async () => {

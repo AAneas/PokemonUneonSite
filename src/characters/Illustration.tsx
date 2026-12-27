@@ -1,8 +1,8 @@
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type ReactNode } from "react";
 import type { GameAdapter } from "../data/gameAdapter";
 import { isMissingFunction } from "../data/rpc";
 import DRIVE_ILLUSTRATIONS from "../data/driveIllustrations.json";
-import type { IllustrationFile, IllustrationList } from "../types";
+import type { CharacterGender, IllustrationFile, IllustrationList } from "../types";
 
 /*
  * The illustration of a character (questionnaires 63 to 66, 26/12/2026): a web address, an image of the Drive
@@ -31,8 +31,33 @@ export function driveImageUrl(ref: string): string {
   return `https://drive.google.com/thumbnail?id=${encodeURIComponent(ref.slice("drive:".length))}&sz=w${ILLUSTRATION_SIZE}`;
 }
 
-/** The images of the Drive folder (scripts/import-drive-illustrations.mjs), as references. */
-export const DRIVE_REFS: readonly string[] = (DRIVE_ILLUSTRATIONS as string[]).map((id) => `drive:${id}`);
+/** Whom an image of the Drive folder shows: its subfolder « garçons » or « filles », or the root (duos, groups). */
+export type DriveGroup = "garcon" | "fille" | "groupe";
+
+/** The images of the Drive folder (scripts/import-drive-illustrations.mjs), as references, with whom they show. */
+export const DRIVE_IMAGES: ReadonlyArray<{ ref: string; group: DriveGroup }> = (DRIVE_ILLUSTRATIONS as Array<{ id: string; group: string }>)
+  .map((image) => ({ ref: `drive:${image.id}`, group: image.group === "garcon" || image.group === "fille" ? image.group : "groupe" }));
+export const DRIVE_REFS: readonly string[] = DRIVE_IMAGES.map((image) => image.ref);
+
+/**
+ * The images of the Drive folder in the order the gender of the trainer asks (decision of 26/12/2026): a boy sees the
+ * boys, then the duos, then the girls; a girl the girls, the duos, the boys; otherwise the duos, the boys, the girls.
+ */
+export function driveRefsFor(gender: CharacterGender): string[] {
+  const order: DriveGroup[] = gender === "garcon" ? ["garcon", "groupe", "fille"]
+    : gender === "fille" ? ["fille", "groupe", "garcon"] : ["groupe", "garcon", "fille"];
+  return order.flatMap((group) => DRIVE_IMAGES.filter((image) => image.group === group).map((image) => image.ref));
+}
+
+/** Without accents nor capitals: « garcon » finds « garçon ». */
+function searchKey(text: string): string {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr").trim();
+}
+
+/** The keywords as typed: separated by commas, each once. */
+export function parseKeywords(text: string): string[] {
+  return [...new Set(text.split(",").map((word) => word.trim().toLocaleLowerCase("fr")).filter(Boolean))];
+}
 
 function mimeOf(base64: string): string {
   return base64.startsWith("/9j/") ? "image/jpeg" : "image/webp";
@@ -198,14 +223,37 @@ function ProposedButton({ adapter, illustration, index, selected, reports, maste
  * folder, then those that players shared). The author of a file may share it, after a warning; a game master takes
  * a proposed illustration out of the list.
  */
-export function IllustrationPicker({ adapter, value, onChange, master, label = "Illustration du dresseur (facultatif)" }: {
+export function IllustrationPicker({ adapter, value, onChange, master, label = "Illustration du dresseur", gender = "indetermine", initialMode, preview, below, beside }: {
   adapter: GameAdapter; value: string; onChange: (illustration: string) => void; master: boolean; label?: string;
+  /** The gender of the trainer: the proposed illustrations that show one like them come first. */
+  gender?: CharacterGender;
+  /** The way of choosing shown first: on a sheet already made, « Adresse web » (decision of 26/12/2026). */
+  initialMode?: "proposed" | "file" | "web";
+  /** What shows the illustration chosen, instead of the image alone: the trainer with their Pokémon at their feet. */
+  preview?: ReactNode;
+  /** What goes right under the image, inside the frame: the height of the trainer (decision of 26/12/2026). */
+  below?: ReactNode;
+  /** What goes right of the image chosen, before its actions: the switch « Taille fixe » (decision of 26/12/2026). */
+  beside?: ReactNode;
 }) {
   const current = illustrationSource(value);
-  const [mode, setMode] = useState<"proposed" | "file" | "web">(current === "web" || (value.trim() && !current) ? "web" : current === "file" ? "file" : "proposed");
+  const [mode, setMode] = useState<"proposed" | "file" | "web">(
+    initialMode ?? (current === "web" || (value.trim() && !current) ? "web" : current === "file" ? "file" : "proposed"),
+  );
+  // The address being typed: the illustration changes only once it is a whole address, the current one staying until
+  // then (decision of 26/12/2026).
+  const [address, setAddress] = useState(current === "web" || (value.trim() && !current) ? value : "");
+  useEffect(() => {
+    if (illustrationSource(value) === "web") setAddress((typed) => (typed.trim() === value.trim() ? typed : value));
+    else if (!value.trim()) setAddress("");
+  }, [value]);
+  const addressValid = illustrationSource(address.trim()) === "web";
   const [list, setList] = useState<IllustrationList>({ shared: [], hidden: [], reports: {} });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [search, setSearch] = useState("");
+  const [keywordDraft, setKeywordDraft] = useState<{ ref: string; text: string } | null>(null);
+  const [keywordMessage, setKeywordMessage] = useState("");
   const { file } = useIllustration(adapter, value);
 
   const refresh = () => adapter.listIllustrations()
@@ -213,7 +261,29 @@ export function IllustrationPicker({ adapter, value, onChange, master, label = "
     .catch((caught: unknown) => { if (!isMissingFunction(caught)) setError(reason(caught, "Liste des illustrations illisible.")); });
   useEffect(() => { void refresh(); }, [adapter]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const proposed = [...DRIVE_REFS, ...list.shared.map((item) => item.ref)].filter((ref) => !list.hidden.includes(ref));
+  const keywords = list.keywords ?? {};
+  const wanted = searchKey(search);
+  const proposed = [...driveRefsFor(gender), ...list.shared.map((item) => item.ref)]
+    .filter((ref) => !list.hidden.includes(ref))
+    .filter((ref) => !wanted || (keywords[ref] ?? []).some((word) => searchKey(word).includes(wanted)));
+  // A game master gives keywords to the proposed illustration chosen (migration 0010).
+  const keywordsEditable = master && (illustrationSource(value) === "drive" || list.shared.some((item) => item.ref === value));
+  const keywordText = keywordDraft?.ref === value ? keywordDraft.text : (keywords[value] ?? []).join(", ");
+
+  async function saveKeywords() {
+    setKeywordMessage("");
+    setBusy(true);
+    try {
+      const saved = await adapter.setIllustrationKeywords(value, parseKeywords(keywordText));
+      setList((current) => ({ ...current, keywords: { ...(current.keywords ?? {}), [value]: saved } }));
+      setKeywordDraft(null);
+      setKeywordMessage("Mots-clés enregistrés.");
+    } catch (caught) {
+      setKeywordMessage(isMissingFunction(caught) ? "La base n'est pas encore à jour (migration 0010)." : reason(caught, "Enregistrement des mots-clés impossible."));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function send(event: ChangeEvent<HTMLInputElement>) {
     const chosen = event.target.files?.[0];
@@ -261,17 +331,24 @@ export function IllustrationPicker({ adapter, value, onChange, master, label = "
       <legend>{label}</legend>
       <div className="illustration-modes" role="radiogroup" aria-label="Origine de l'illustration">
         <label className="checkbox"><input type="radio" name="illustration-mode" checked={mode === "proposed"} onChange={() => setMode("proposed")} /> Illustrations proposées</label>
-        <label className="checkbox"><input type="radio" name="illustration-mode" checked={mode === "file"} onChange={() => setMode("file")} /> Image de l'appareil</label>
         <label className="checkbox"><input type="radio" name="illustration-mode" checked={mode === "web"} onChange={() => setMode("web")} /> Adresse web</label>
+        <label className="checkbox"><input type="radio" name="illustration-mode" checked={mode === "file"} onChange={() => setMode("file")} /> Image de l'appareil</label>
       </div>
 
       {mode === "proposed" && (
-        <ul className="proposed-illustrations" aria-label="Illustrations proposées">
-          {proposed.map((ref, index) => (
-            <ProposedButton key={ref} adapter={adapter} illustration={ref} index={index} selected={ref === value}
-              reports={list.reports[ref] ?? 0} master={master} onPick={() => onChange(ref === value ? "" : ref)} onHide={() => hide(ref)} />
-          ))}
-        </ul>
+        <>
+          <label className="illustration-search">
+            Rechercher par mot-clé
+            <input type="search" value={search} placeholder="ranger, duo, aventurier…" onChange={(event) => setSearch(event.target.value)} />
+          </label>
+          <ul className="proposed-illustrations" aria-label="Illustrations proposées">
+            {proposed.map((ref, index) => (
+              <ProposedButton key={ref} adapter={adapter} illustration={ref} index={index} selected={ref === value}
+                reports={list.reports[ref] ?? 0} master={master} onPick={() => onChange(ref === value ? "" : ref)} onHide={() => hide(ref)} />
+            ))}
+          </ul>
+          {wanted && proposed.length === 0 && <p className="empty">Aucune illustration n'a ce mot-clé.</p>}
+        </>
       )}
       {mode === "file" && (
         <label>
@@ -282,23 +359,48 @@ export function IllustrationPicker({ adapter, value, onChange, master, label = "
       {mode === "web" && (
         <label>
           Adresse de l'image
-          <input type="url" placeholder="https://…" value={current === "web" || !current ? value : ""} maxLength={2000} onChange={(event) => onChange(event.target.value)} />
+          <input
+            type="url"
+            placeholder="https://…"
+            value={address}
+            maxLength={2000}
+            onChange={(event) => {
+              setAddress(event.target.value);
+              if (illustrationSource(event.target.value.trim()) === "web") onChange(event.target.value.trim());
+            }}
+          />
         </label>
       )}
-      {value.trim() && !current && <p className="error">L'adresse doit commencer par https://.</p>}
+      {((mode === "web" && address.trim() && !addressValid) || (value.trim() && !current)) && <p className="error">L'adresse doit commencer par https://.</p>}
 
       {current && (
         <div className="illustration-chosen">
-          <IllustrationImage adapter={adapter} illustration={value} alt="Illustration choisie" />
+          <div className="illustration-shown">
+            {preview ?? <IllustrationImage adapter={adapter} illustration={value} alt="Illustration choisie" />}
+            {below}
+          </div>
           <div className="illustration-chosen-actions">
+            {beside}
             {current === "file" && file?.mine && !file.shared && (
               <button type="button" className="secondary" disabled={busy} onClick={share}>Ajouter aux illustrations proposées</button>
             )}
             {current === "file" && file?.shared && <span className="empty">Dans les illustrations proposées, visible de tous.</span>}
             <button type="button" className="link-button" onClick={() => onChange("")}>Sans illustration</button>
           </div>
+          {keywordsEditable && (
+            <div className="illustration-keywords">
+              <label>
+                Mots-clés de l'illustration (séparés par des virgules)
+                <input value={keywordText} maxLength={700} onChange={(event) => setKeywordDraft({ ref: value, text: event.target.value })} />
+              </label>
+              <button type="button" className="secondary" disabled={busy} onClick={() => { void saveKeywords(); }}>Enregistrer les mots-clés</button>
+              {keywordMessage && <span role="status">{keywordMessage}</span>}
+            </div>
+          )}
         </div>
       )}
+      {/* No illustration yet: what goes under it stays in the frame. */}
+      {!current && below}
       {busy && <p className="loading-line">Envoi…</p>}
       {error && <p className="error" role="alert">{error}</p>}
     </fieldset>

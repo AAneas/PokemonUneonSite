@@ -58,6 +58,11 @@ export interface Table {
   phobias?: string[];
   /** Chosen by its game masters: it gives the starting level of the characters made for it. Absent before migration 0007. */
   scenario?: Scenario;
+  /**
+   * What the table discovered, ticked by its game masters (migration 0010): « sinnoh » (Sinnoh visited), « S704 »
+   * (Mucuscule de Sinnoh) and « U328K » (Kraknoix de Kalos), their egg hatched or met. Absent before 0010.
+   */
+  discoveries?: string[];
 }
 
 /** The scenario of a table: prologue 2 (starting level 1), prologue 1 (level 2) or the campaign (level 5). */
@@ -75,8 +80,8 @@ export interface StarterChoice {
   /** Empty: the name of the species, which follows the evolution. */
   nickname: string;
   sex: PokemonSex | null;
-  /** Where it comes from (Uneon, Classique, Alola…): a mere origin, written on the sheet. */
-  region: string;
+  /** Made shiny by a game master who creates the character (migration 0010). */
+  shiny?: boolean;
 }
 
 /** What the player writes about their character (DOCUMENT_CODAGE.md, §14). */
@@ -84,17 +89,15 @@ export interface CharacterSheet {
   name: string;
   /** Free text: « environ 12 ans » is fine. */
   age: string;
-  height: string;
   gender: CharacterGender;
+  /** « Histoire du dresseur, du Pokémon, et de leur rencontre » (decision of 26/12/2026: one text). */
   story: string;
-  /** How they met their first Pokémon. */
-  encounter: string;
-  /** The zone of Uneon where that Pokémon lives (identifier of src/data/zones.json), "etrangere", or empty. */
-  origin: string;
   /** Address of an artwork of the character; empty when there is none. */
   illustration: string;
-  /** The look of their Smartphone (decision of 26/12/2026: chosen for each character). */
+  /** The look of their Smartphone: « v1 » at first, changed from the menu of the Smartphone (decision of 26/12/2026). */
   shell: string;
+  /** Height of the trainer in centimetres, chosen under their illustration (decision of 26/12/2026); null: not given. */
+  heightCm?: number | null;
   /** During the creation only: the first Pokémon, the table and the Nuzlocke mode chosen. */
   starter?: StarterChoice | null;
   tableId?: string | null;
@@ -122,6 +125,8 @@ export interface OwnedPokemon {
   /** The first Pokémon of its trainer. */
   starter: boolean;
   region: string;
+  /** The moves kept for each other form of a Pokémon that changes its form out of a fight (Motisma, migration 0010). */
+  formMoves?: Record<string, string[]>;
   createdAt: string;
 }
 
@@ -141,6 +146,10 @@ export interface Character {
   nuzlocke: boolean;
   /** Trainer class, given by the game master. */
   title: string | null;
+  /** The Capstick, a rare object of the character, ticked by a game master (questionnaire 68, migration 0010). */
+  capstick?: boolean;
+  /** The tables where a game master turned off the rise of the whole team for its player (questionnaire 80). */
+  levelUpLockedIn?: string[];
   /** The tables it plays in, and those where it is the active character of its player. */
   tableIds: string[];
   activeIn: string[];
@@ -166,6 +175,31 @@ export interface CharacterSummary {
 /** A character of a table: whole for its game masters and its player, the summary for the others. */
 export type TableCharacter = (Character & { full: true; active: boolean }) | (CharacterSummary & { full: false; active: boolean });
 
+/** What the journal of a table notes (migration 0010); « restore »: a return to a restore point (migration 0011). */
+export type TableEventType = "dice" | "level_up" | "level" | "evolution" | "heal" | "heal_table" | "hp" | "restore";
+
+/**
+ * An event of the journal of a table: a die of a sheet, a rise of level, an evolution, a heal, HP given by a game
+ * master. A die rolled for a character who plays nowhere has neither id nor table: it is noted nowhere.
+ */
+export interface TableEvent {
+  id: number | null;
+  tableId: string | null;
+  type: TableEventType;
+  /** Seen by the game masters of the table only (a die rolled in secret). */
+  secret: boolean;
+  authorId: string | null;
+  authorName?: string;
+  characterId: string | null;
+  /**
+   * dice: sides, value, label; level_up: pokemon [{ label, level }]; evolution: from, to; hp: label, and for game
+   * masters from, to; heal_table: count; restore: pointAt, reason, point (what made the point). All but heal_table and
+   * restore: characterName, and fromTable when it comes from another table of the character.
+   */
+  payload: Record<string, unknown>;
+  createdAt: string;
+}
+
 /** A file sent as the illustration of a character (migration 0009); its data is missing when it is hidden. */
 export interface IllustrationFile {
   /** The image in base64 (WebP or JPEG). */
@@ -182,6 +216,34 @@ export interface IllustrationList {
   shared: Array<{ ref: string; mine: boolean }>;
   hidden: string[];
   reports: Record<string, number>;
+  /** The keywords of the proposed illustrations, given by the game masters (migration 0010). */
+  keywords?: Record<string, string[]>;
+}
+
+/**
+ * What a game master exports of one of their tables to the spreadsheet (migration 0011): the table, and the characters
+ * playing in it, whole, in the order of the list of the table.
+ */
+export interface TableExport {
+  table: Table;
+  characters: Character[];
+}
+
+/** What made a restore point (migration 0011): before an evolution, a character coming, leaving or deleted, a return. */
+export type RestoreReason = "evolution" | "character_added" | "character_removed" | "character_deleted" | "restore";
+
+/**
+ * A restore point of a table, made by the site itself before what changes it (DOCUMENT_CODAGE.md, questionnaire
+ * complet): a game master of the table may go back to it. Only the data of the table go back: never a sheet, a team
+ * or PtdR, which belong to the account.
+ */
+export interface RestorePoint {
+  id: number;
+  tableId: string;
+  reason: RestoreReason;
+  /** What tells it apart: characterName; from and to for an evolution; pointAt for a return. */
+  payload: Record<string, unknown>;
+  createdAt: string;
 }
 
 /** What a game master of a table may change in a character playing there; what is left out stays. */
@@ -191,6 +253,7 @@ export interface CharacterChanges {
   expertise?: Expertise;
   nuzlocke?: boolean;
   title?: string | null;
+  capstick?: boolean;
 }
 
 /** What may change in a Pokémon: its player gives a nickname and moves; a game master of the table, the rest too. */
@@ -210,6 +273,8 @@ export interface TableMembership {
   userId: string;
   role: Role;
   displayName?: string;
+  /** False when a game master of the table turned off the rise of the whole team for this player (questionnaire 80). */
+  teamLevelUp?: boolean;
 }
 
 /** A table left without a game master, as the game masters of the site see it in the list of those to take over. */
@@ -220,9 +285,10 @@ export interface MasterlessTable {
   members: string[];
 }
 
-/** What a user chose on the site, and the Pokémon marked as captured. Kept for each account. */
+/** How the base statistics are drawn in a sheet. */
 export type StatsView = "bars" | "radar";
 
+/** What a user chose on the site, and the Pokémon they want. Kept for each account. */
 export interface UserSettings {
   theme?: "light" | "dark";
   /** Colour of the site: "#rrggbb" or "rainbow" (see src/palette.ts). */
@@ -231,8 +297,11 @@ export interface UserSettings {
   spoilers?: SpoilerMode;
   /** How the base statistics are drawn in a sheet: bars (default) or a radar. */
   statsView?: StatsView;
-  /** Identifiers of the captured Pokémon. */
-  captured?: string[];
+  /**
+   * Identifiers of the Pokémon the user wants: their Poké Ball is blue in the Pokédex. Those of their characters are
+   * « possédés » (red); the former marks « capturé » of the site are given up (questionnaire 71).
+   */
+  wanted?: string[];
   /** Keys of the phobias the user ticked (src/data/phobias.ts): the artworks of those Pokémon are blurred. */
   phobias?: string[];
   /** Identifiers of the Pokémon whose blurred artwork the user cleared with a click. */
@@ -241,13 +310,48 @@ export interface UserSettings {
   customPhobias?: string[];
   /** True once the user answered the invitation to make a first character (or put it off). */
   characterIntroDone?: boolean;
+  /** The buttons that are only an emoji: shown so (default), or written with their name (questionnaire 69). */
+  buttonLabels?: ButtonLabels;
+  /** The size of the texts, in percent: one of those of src/preferences.ts (100 by default). */
+  fontSize?: number;
+  /** The volume of the sounds, from 0 (none) to 100 (default). */
+  volume?: number;
 }
+
+export type ButtonLabels = "emoji" | "label";
 
 /**
  * What the Pokédex keeps back: "hidden" leaves out the artworks of the lists, the Mega and Gigantamax forms and the
  * tab of Sinnoh; "thumbnails" does the same but shows the artworks of the lists; "shown" keeps nothing back.
  */
 export type SpoilerMode = "hidden" | "thumbnails" | "shown";
+
+/**
+ * What a change of a species gives it, for the whole site once a game master applied it (migration 0011): what is left
+ * out stays as the Pokédex says. `baseStats`: HP, Attack, Defense, Special Attack, Special Defense, Speed.
+ */
+/** What a species evolves into, as game masters changed it: the Pokémon, the level (null: not by a level) and how. */
+export interface SpeciesEvolution {
+  to: string;
+  level: number | null;
+  condition: string | null;
+}
+
+export interface SpeciesChanges {
+  types?: string[];
+  /** null: no talent. */
+  ability?: string | null;
+  description?: string | null;
+  baseStats?: number[];
+  /** What it evolves into, instead of what the Pokédex says (migration 0011); empty: it does not evolve. */
+  evolutions?: SpeciesEvolution[];
+}
+
+/** A change of a species carried by a proposal: the identifier of the Pokémon in the Pokédex, and what changes. */
+export interface SpeciesChange {
+  pokemonId: string;
+  changes: SpeciesChanges;
+}
 
 /** Where a proposal stands: waiting for a game master, validated or refused by one. */
 export type SuggestionStatus = "pending" | "accepted" | "refused";
@@ -268,6 +372,10 @@ export interface Suggestion {
   comments: SuggestionComment[];
   /** How many liked it (👍) or not (👎), and what the user chose, if anything. */
   reactions: { up: number; down: number; mine: SuggestionReaction | null };
+  /** For a game master only: the change of a species it carries, accepted by « Appliquer » (migration 0011). */
+  speciesChange?: SpeciesChange | null;
+  /** When a game master applied its change of a species to the whole site; null: not applied. */
+  appliedAt?: string | null;
 }
 
 export interface SuggestionComment {

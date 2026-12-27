@@ -1,20 +1,26 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { PokemonArtwork } from "../components/PokemonArtwork";
+import { PokedexLink, Zoomable } from "../components/Zoomable";
+import { Required } from "../components/Required";
 import { TypeIcon } from "../components/TypeIcon";
+import { stagesFinder, type EvolutionStage } from "../data/evolution";
 import type { GameAdapter } from "../data/gameAdapter";
-import {
-  EXPERTISES, expertiseLabel, FOREIGN_ORIGIN, genderOf, GENDERS, hpText, pokemonName, rollD1000, SEX_LABELS, SHEET_LIMITS, SHELLS, showsStats,
-} from "../domain/character";
+import { usePokedex } from "../data/pokemonData";
+import { cleanHeight, EXPERTISES, expertiseLabel, genderOf, GENDERS, hpText, pokemonName, SEX_LABELS, SHEET_LIMITS, showsStats } from "../domain/character";
 import { MAJOR_STATUSES } from "../domain/rules/status";
 import { statsAtLevel } from "../domain/rules/stats";
 import { log } from "../logger";
 import type { Character, CharacterChanges, CharacterSheet, Expertise, OwnedPokemon, PokemonChanges, PokemonSex, Table } from "../types";
 import type { PokemonEntry } from "../types/pokemon";
+import { isPhobic, useUserData } from "../userData";
 import { characterName } from "./CharacterPrompts";
+import { formatHeight, HeightField } from "./HeightField";
 import { IllustrationImage, IllustrationModeration, IllustrationPicker, illustrationSource } from "./Illustration";
+import { DiceBox, HpControl, SheetNotices, useSheetNotices } from "./SheetActions";
 import { TitlePicker } from "./TitlePicker";
-import { ZONES } from "./CharacterWizard";
-import { equipableMoves, learnableMoves, learnedHow, moveData, starterOf, talentOf, usePokemonEntries } from "./pokemonInfo";
+import { titleShown, titleTooltip } from "./titles";
+import { learnableMoves, moveData, starterOf, starterVariant, talentOf, usePokemonEntries } from "./pokemonInfo";
+import { FixedSizeSwitch, TrainerPortrait, type FixedSize } from "./TrainerPortrait";
 
 /**
  * The sheet of a character (DOCUMENT_CODAGE.md, §14): identity, title, badges, PtdR, story, team, dice. Its player
@@ -23,36 +29,62 @@ import { equipableMoves, learnableMoves, learnedHow, moveData, starterOf, talent
  */
 
 const STAT_LABELS = [["hp", "PV"], ["attack", "Attaque"], ["defense", "Défense"], ["specialAttack", "Atq. spé."], ["specialDefense", "Déf. spé."], ["speed", "Vitesse"]] as const;
+const SEX_EMOJIS: Record<PokemonSex, string> = { m: "♂️", f: "♀️" };
+/** The most moves a Pokémon knows at once. */
+const MAX_MOVES = 4;
+/** Motisma of Uneon changes form out of a fight: its moves go, and each form keeps its own list (questionnaire 68). */
+const ROTOM = /^U479[A-Z]?$/;
 
 function reason(caught: unknown, fallback: string): string {
   return caught instanceof Error ? caught.message : fallback;
 }
 
-function originLabel(origin: string): string {
-  if (!origin) return "non précisé";
-  if (origin === FOREIGN_ORIGIN) return "une région étrangère";
-  const zone = ZONES.find((item) => item.id === origin);
-  return zone ? `${zone.emoji} ${zone.name}` : origin;
+/** The moves whose condition is met: learnt at its level or below, or on evolving. The CT wait for the bag. */
+export function unlockedMoves(formId: string, sex: PokemonSex | null, level: number): string[] {
+  return learnableMoves(formId, sex)
+    .filter((move) => (move.level !== undefined && move.level <= level) || move.when === "Evo")
+    .map((move) => move.name);
 }
 
-function MoveRow({ name }: { name: string }) {
+/** What a move is, its parts apart by a middle dot; its effect after them, below when the line is too short. */
+function MoveSummary({ name }: { name: string }) {
   const move = moveData(name);
-  if (!move) return <li><strong>{name}</strong></li>;
+  if (!move) return <><strong>{name}</strong></>;
   const power = move.power === null ? move.powerNote ?? "?" : move.power === 0 ? "—" : String(move.power);
   const accuracy = move.alwaysHits ? "toujours" : move.accuracy !== null ? `${move.accuracy} %` : move.accuracyNote ?? "?";
+  const parts = [
+    <strong key="name">{move.name}</strong>,
+    move.type ? <TypeIcon key="type" type={move.type} /> : <span key="type">type variable</span>,
+    <span key="category">{move.category ?? "catégorie variable"}</span>,
+    <span key="power">Puissance {power}</span>,
+    <span key="accuracy">Précision {accuracy}</span>,
+  ];
   return (
-    <li className="move-row">
-      <strong>{move.name}</strong>
-      {move.type ? <TypeIcon type={move.type} /> : <span>type variable</span>}
-      <span>{move.category ?? "catégorie variable"}</span>
-      <span>Puissance {power}</span>
-      <span>Précision {accuracy}</span>
-      {move.effect && <span className="move-effect">{move.effect}</span>}
-    </li>
+    <>
+      {parts.flatMap((part, index) => index === 0 ? [part] : [<span key={`dot${index}`} className="move-dot" aria-hidden="true"> · </span>, part])}
+      {move.effect && <><span className="move-dot" aria-hidden="true"> · </span><span className="move-effect">{move.effect}</span></>}
+    </>
   );
 }
 
-function PokemonCard({ pokemon, entry, expertise, master, mayChange, onSave }: {
+function MoveRow({ name }: { name: string }) {
+  return <li className="move-row"><MoveSummary name={name} /></li>;
+}
+
+/** The forms of Motisma of Uneon, from the Pokédex. */
+function rotomForms(pokedex: readonly PokemonEntry[]): PokemonEntry[] {
+  return pokedex.filter((entry) => entry.category === "uneon" && ROTOM.test(entry.id));
+}
+
+interface PokemonSave {
+  changes: PokemonChanges;
+  /** A new level a game master sets: noted in the journal of the table. */
+  level?: number;
+  /** A new form of Motisma, with the moves chosen for it. */
+  form?: { formId: string; moves: string[] };
+}
+
+function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, editing, onEditing, onSave, onSetHp, onEvolve }: {
   pokemon: OwnedPokemon;
   entry: PokemonEntry | undefined;
   expertise: Expertise;
@@ -60,35 +92,64 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, onSave }: {
   master: boolean;
   /** Its player, or such a game master. */
   mayChange: boolean;
-  onSave: (changes: PokemonChanges) => Promise<void>;
+  /** What it may evolve into. */
+  stages: EvolutionStage[];
+  editing: boolean;
+  onEditing: (editing: boolean) => void;
+  onSave: (save: PokemonSave) => Promise<void>;
+  onSetHp: (hp: number | null) => Promise<void>;
+  onEvolve: (stage: EvolutionStage) => void;
 }) {
-  const [editing, setEditing] = useState(false);
+  const setEditing = onEditing;
+  const [nickname, setNickname] = useState(pokemon.nickname);
+  useEffect(() => { if (!editing) setNickname(pokemon.nickname); }, [editing, pokemon.nickname]);
   const species = entry?.nameFr ?? starterOf(pokemon.formId)?.name ?? `Pokémon ${pokemon.formId}`;
   const stats = entry?.baseStats?.length === 6 ? statsAtLevel(entry.baseStats, pokemon.level) : null;
-  const learnable = learnableMoves(pokemon.formId, pokemon.sex);
   const talent = talentOf(entry, pokemon.starter);
+  const shown = pokemonName(pokemon.nickname, species);
+  const sexEmoji = pokemon.sex ? <span title={SEX_LABELS[pokemon.sex]}> {SEX_EMOJIS[pokemon.sex]}</span> : null;
+  const { phobias } = useUserData();
+  const openPokedex = useContext(PokedexLink);
+  // The name of its species opens its sheet in the Pokédex: its weaknesses, its evolutions… (questionnaire 111).
+  const speciesName = entry && openPokedex && !editing
+    ? <button type="button" className="link-button pokedex-link" title="Voir sa fiche dans le Pokédex (faiblesses, évolutions…)" onClick={() => openPokedex(entry.id)}>{species}</button>
+    : species;
+  const variant = entry ? starterVariant(entry, pokemon.sex, pokemon.shiny) : null;
   return (
-    <article className="team-card" aria-label={pokemonName(pokemon.nickname, species)}>
+    <article className="team-card" aria-label={shown}>
+      {mayChange && !editing && <button type="button" className="secondary team-card-edit" onClick={() => setEditing(true)}>Modifier le Pokémon</button>}
       <div className="team-card-art">
-        {entry ? <PokemonArtwork pokemon={entry} variant={pokemon.shiny ? "shiny" : "normal"} /> : <span className="pokemon-art-placeholder" aria-hidden="true">?</span>}
+        {/* A click shows it large, as in the Pokédex; on a phobic Pokémon, the click blurs or clears it instead. */}
+        {entry && variant
+          ? isPhobic(entry, phobias)
+            ? <PokemonArtwork pokemon={entry} variant={variant} />
+            : (
+              <Zoomable label={shown} large={<PokemonArtwork pokemon={entry} variant={variant} full interactive={false} />}>
+                <PokemonArtwork pokemon={entry} variant={variant} interactive={false} />
+              </Zoomable>
+            )
+          : <span className="pokemon-art-placeholder" aria-hidden="true">?</span>}
       </div>
       <div className="team-card-body">
         <h3>
-          {pokemon.slot !== null && <span className="team-slot">#{pokemon.slot}</span>} {entry?.emoji} {pokemonName(pokemon.nickname, species)}
-          {pokemon.nickname && <small> ({species})</small>}
-          {pokemon.sex && <span title={SEX_LABELS[pokemon.sex]}> {pokemon.sex === "m" ? "♂️" : "♀️"}</span>}
+          {entry?.emoji}{entry?.emoji ? " " : ""}
+          {/* The nickname is changed where it is written. */}
+          {editing
+            ? <input className="nickname-input" aria-label="Surnom" value={nickname} maxLength={SHEET_LIMITS.nickname} placeholder={species} onChange={(event) => setNickname(event.target.value)} />
+            : pokemon.nickname ? shown : speciesName}
+          {pokemon.nickname || editing ? <small> ({pokemon.nickname && !editing ? speciesName : species}{sexEmoji})</small> : sexEmoji}
           {pokemon.shiny && <span title="Chromatique"> ✨</span>}
         </h3>
         <p className="team-card-line">
           <span>Niv. {pokemon.level}</span>
           {(entry?.types ?? starterOf(pokemon.formId)?.types ?? []).map((type) => <TypeIcon key={type} type={type} />)}
-          {pokemon.region && <span>Origine : {pokemon.region}</span>}
         </p>
         <p className="team-card-line">
           <span>PV : {stats ? hpText(pokemon.hp, stats.hp, expertise, master) : "BST à compléter"}</span>
           <span>Statut : {pokemon.status ?? "aucun"}</span>
           {talent && <span>Talent : {talent}</span>}
         </p>
+        {master && <HpControl hp={pokemon.hp} max={stats?.hp ?? null} label={shown} onSet={onSetHp} />}
         {stats && showsStats(expertise, master) && (
           <table className="team-stats">
             <tbody>
@@ -97,31 +158,29 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, onSave }: {
             </tbody>
           </table>
         )}
-        <h4>Capacités</h4>
-        {pokemon.moves.length === 0
-          ? <p className="empty">Aucune capacité : le tableur n'en donne pas encore à ce Pokémon.</p>
-          : <ul className="move-list">{pokemon.moves.map((name) => <MoveRow key={name} name={name} />)}</ul>}
-        {learnable.length > 0 && (
-          <details className="learnable">
-            <summary>Capacités apprenables ({learnable.length})</summary>
-            <ul>
-              {learnable.map((move) => (
-                <li key={move.name} className={move.level !== undefined && move.level > pokemon.level ? "later" : undefined}>
-                  <span className="learnable-how">{learnedHow(move)}</span> {move.name}
-                  {moveData(move.name)?.type && <> <TypeIcon type={moveData(move.name)!.type!} /></>}
-                </li>
-              ))}
-            </ul>
-          </details>
+        {!editing && (
+          <>
+            <h4>Capacités</h4>
+            {pokemon.moves.length === 0
+              ? <p className="empty">Aucune capacité : le tableur n'en donne pas encore à ce Pokémon.</p>
+              : <ul className="move-list">{pokemon.moves.map((name) => <MoveRow key={name} name={name} />)}</ul>}
+          </>
         )}
-        {mayChange && !editing && <button type="button" className="secondary" onClick={() => setEditing(true)}>Modifier ce Pokémon</button>}
+        {mayChange && !editing && stages
+          // Its player once the level is reached (nothing is announced without the Capstick); a game master at any time.
+          .filter((stage) => master || (stage.level !== null && pokemon.level >= stage.level))
+          .map((stage) => (
+            <button key={stage.entry.id} type="button" className="secondary evolve-button" title={stage.condition ?? undefined} onClick={() => onEvolve(stage)}>
+              Faire évoluer en {stage.entry.nameFr}
+            </button>
+          ))}
         {editing && (
           <PokemonEditor
             pokemon={pokemon}
             master={master}
-            choices={equipableMoves(pokemon.formId, pokemon.sex, pokemon.level)}
+            nickname={nickname}
             onCancel={() => setEditing(false)}
-            onSave={async (changes) => { await onSave(changes); setEditing(false); }}
+            onSave={async (save) => { await onSave(save); setEditing(false); }}
           />
         )}
       </div>
@@ -129,31 +188,53 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, onSave }: {
   );
 }
 
-function PokemonEditor({ pokemon, master, choices, onCancel, onSave }: {
+function PokemonEditor({ pokemon, master, nickname, onCancel, onSave }: {
   pokemon: OwnedPokemon;
   master: boolean;
-  /** The moves it may use at its level; those it has stay offered. */
-  choices: string[];
+  /** Typed in the title of the card. */
+  nickname: string;
   onCancel: () => void;
-  onSave: (changes: PokemonChanges) => Promise<void>;
+  onSave: (save: PokemonSave) => Promise<void>;
 }) {
-  const [nickname, setNickname] = useState(pokemon.nickname);
-  const [moves, setMoves] = useState([...pokemon.moves, "", "", "", ""].slice(0, 4));
+  const { pokedex } = usePokedex();
+  const rotom = ROTOM.test(pokemon.formId);
+  const forms = useMemo(() => (rotom ? rotomForms(pokedex) : []), [rotom, pokedex]);
+  const [formId, setFormId] = useState(pokemon.formId);
+  const [chosen, setChosen] = useState<string[]>(pokemon.moves);
   const [level, setLevel] = useState(String(pokemon.level));
   const [hp, setHp] = useState(pokemon.hp === null ? "" : String(pokemon.hp));
   const [status, setStatus] = useState(pokemon.status ?? "");
   const [sex, setSex] = useState<PokemonSex | "">(pokemon.sex ?? "");
   const [shiny, setShiny] = useState(pokemon.shiny);
   const [error, setError] = useState("");
-  const offered = [...new Set([...choices, ...pokemon.moves])];
+  const [busy, setBusy] = useState(false);
+  const levelNumber = master ? Math.trunc(Number(level)) || pokemon.level : pokemon.level;
+  // The moves it may learn now; those it knows stay until taken away, but for Motisma, whose form takes them.
+  const unlocked = unlockedMoves(formId, pokemon.sex, levelNumber);
+  const offered = rotom ? unlocked : [...new Set([...pokemon.moves, ...unlocked])];
+  const tooMany = chosen.length > MAX_MOVES;
+
+  function changeForm(next: string) {
+    setFormId(next);
+    // Each form keeps its own moves: those chosen the last time it took this form, still learnable.
+    const kept = next === pokemon.formId ? pokemon.moves : pokemon.formMoves?.[next] ?? [];
+    const allowed = new Set(unlockedMoves(next, pokemon.sex, levelNumber));
+    setChosen(kept.filter((name) => allowed.has(name)));
+  }
+
+  function toggle(name: string) {
+    setChosen((current) => current.includes(name) ? current.filter((item) => item !== name) : [...current, name]);
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (tooMany) return;
     setError("");
-    const changes: PokemonChanges = { nickname, moves: moves.filter(Boolean) };
+    setBusy(true);
+    const changes: PokemonChanges = { nickname };
+    if (formId === pokemon.formId) changes.moves = chosen;
     if (master) {
       Object.assign(changes, {
-        level: Number(level),
         hp: hp.trim() === "" ? null : Number(hp),
         status: status || null,
         sex: sex || null,
@@ -161,26 +242,44 @@ function PokemonEditor({ pokemon, master, choices, onCancel, onSave }: {
       });
     }
     try {
-      await onSave(changes);
+      await onSave({
+        changes,
+        ...(master && levelNumber !== pokemon.level ? { level: levelNumber } : {}),
+        ...(formId !== pokemon.formId ? { form: { formId, moves: chosen } } : {}),
+      });
     } catch (caught) {
       setError(reason(caught, "Modification impossible."));
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
     <form className="pokemon-editor" onSubmit={submit}>
-      <label>
-        Surnom
-        <input value={nickname} maxLength={SHEET_LIMITS.nickname} onChange={(event) => setNickname(event.target.value)} />
-      </label>
-      <fieldset>
-        <legend>Capacités (4 au plus)</legend>
-        {moves.map((move, index) => (
-          <select key={index} aria-label={`Capacité ${index + 1}`} value={move} onChange={(event) => setMoves(moves.map((item, at) => at === index ? event.target.value : item))}>
-            <option value="">(aucune)</option>
-            {offered.map((name) => <option key={name} value={name}>{name}</option>)}
+      {rotom && forms.length > 1 && (
+        <label>
+          Forme (hors combat)
+          <select value={formId} onChange={(event) => changeForm(event.target.value)}>
+            {forms.map((form) => <option key={form.id} value={form.id}>{form.nameFr}</option>)}
           </select>
-        ))}
+        </label>
+      )}
+      <fieldset>
+        <legend>Capacités : {chosen.length} / {MAX_MOVES}</legend>
+        {offered.length === 0
+          ? <p className="empty">Aucune capacité apprenable pour l'instant.</p>
+          : (
+            <ul className="move-list move-choices" aria-label="Capacités apprenables">
+              {offered.map((name) => (
+                <li key={name}>
+                  <button type="button" className={`move-row move-choice${chosen.includes(name) ? " selected" : ""}`} aria-pressed={chosen.includes(name)} onClick={() => toggle(name)}>
+                    <MoveSummary name={name} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        {tooMany && <p className="error" role="alert">{MAX_MOVES} capacités au plus : retirez-en {chosen.length - MAX_MOVES}.</p>}
       </fieldset>
       {master && (
         <div className="wizard-row">
@@ -196,7 +295,8 @@ function PokemonEditor({ pokemon, master, choices, onCancel, onSave }: {
           <label>
             Sexe
             <select value={sex} onChange={(event) => setSex(event.target.value as PokemonSex | "")}>
-              <option value="">asexué</option>
+              {/* No Pokémon without sex in this role-play: the empty choice is only there for one made before that rule. */}
+              {!pokemon.sex && <option value="">à choisir</option>}
               <option value="m">{SEX_LABELS.m}</option>
               <option value="f">{SEX_LABELS.f}</option>
             </select>
@@ -206,56 +306,39 @@ function PokemonEditor({ pokemon, master, choices, onCancel, onSave }: {
       )}
       {error && <p className="error" role="alert">{error}</p>}
       <div className="wizard-nav">
-        <button type="submit" className="primary">Enregistrer</button>
+        <button type="submit" className="primary" disabled={tooMany || busy}>Enregistrer</button>
         <button type="button" className="secondary" onClick={onCancel}>Annuler</button>
       </div>
     </form>
   );
 }
 
-/** The dice of the sheet (decision of 25/12/2026): their results are shown, unlike those the rules draw. */
-function DiceBox({ who }: { who: string }) {
-  const [faces, setFaces] = useState("6");
-  const [result, setResult] = useState("");
-  function roll(sides: number) {
-    const value = sides === 1000 ? rollD1000() : Math.floor(Math.random() * sides) + 1;
-    const text = `d${sides} : ${value}`;
-    setResult(text);
-    log("action", `Dé de la fiche de ${who} — ${text}`);
-  }
-  const sides = Math.trunc(Number(faces));
-  const valid = Number.isFinite(sides) && sides >= 2 && sides <= 100000;
-  return (
-    <section className="panel dice-box" aria-labelledby="dice-title">
-      <h2 id="dice-title">Dés</h2>
-      <div className="dice-actions">
-        <label>
-          Faces
-          <input type="number" min={2} max={100000} value={faces} onChange={(event) => setFaces(event.target.value)} />
-        </label>
-        <button type="button" className="secondary" disabled={!valid} onClick={() => roll(sides)}>Lancer le dé</button>
-        <button type="button" className="secondary" title="Capture" onClick={() => roll(100)}>d100</button>
-        <button type="button" className="secondary" title="Chromaticité" onClick={() => roll(1000)}>d1000</button>
-      </div>
-      <p className="dice-result" aria-live="polite">{result}</p>
-    </section>
-  );
-}
-
-function SheetEditor({ adapter, character, master, onCancel, onSave }: {
+/**
+ * The identity of the sheet, changed where it is shown (decision of 26/12/2026): the name, the age, the height, the
+ * story and the illustration become fields in place; a game master of the table also changes the numbers.
+ */
+function IdentityEditor({ adapter, character, master, tableNames, onCancel, onSave }: {
   adapter: GameAdapter;
   character: Character;
   master: boolean;
+  tableNames: string[];
   onCancel: () => void;
   onSave: (sheet: CharacterSheet, numbers: CharacterChanges | null) => Promise<void>;
 }) {
   const [sheet, setSheet] = useState(character.sheet);
   const [ptdr, setPtdr] = useState(String(character.ptdr));
   const [expertise, setExpertise] = useState<Expertise>(character.expertise);
-  const [nuzlocke, setNuzlocke] = useState(character.nuzlocke);
   const [title, setTitle] = useState(character.title ?? "");
+  const [capstick, setCapstick] = useState(character.capstick === true);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const field = <K extends keyof CharacterSheet>(key: K) => (value: CharacterSheet[K]) => setSheet((current) => ({ ...current, [key]: value }));
+  // Their first Pokémon at their feet, as in the recap of the creation.
+  const first = character.pokemon.find((pokemon) => pokemon.starter) ?? character.pokemon[0];
+  const firstEntry = usePokemonEntries(first ? [first.formId] : []).get(first?.formId ?? "");
+  const portraitPokemon = first && firstEntry ? { entry: firstEntry, variant: starterVariant(firstEntry, first.sex, first.shiny) } : null;
+  // « Taille fixe »: the Pokémon keeps its size, the trainer follows the slider of their height (decision of 26/12/2026).
+  const [fixedSize, setFixedSize] = useState<FixedSize>("pokemon");
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -264,88 +347,159 @@ function SheetEditor({ adapter, character, master, onCancel, onSave }: {
       setError("Le nom du dresseur est obligatoire.");
       return;
     }
+    setBusy(true);
     try {
-      await onSave(sheet, master ? { ptdr: Number(ptdr), expertise, nuzlocke, title: title.trim() || null } : null);
+      await onSave(sheet, master ? { ptdr: Number(ptdr), expertise, title: title.trim() || null, capstick } : null);
     } catch (caught) {
       setError(reason(caught, "Modification impossible."));
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
-    <form className="panel sheet-editor" onSubmit={submit} aria-label="Modifier la fiche">
-      <label>Nom du dresseur<input value={sheet.name} maxLength={SHEET_LIMITS.name} onChange={(event) => field("name")(event.target.value)} /></label>
-      <div className="wizard-row">
-        <label>Âge<input value={sheet.age} maxLength={SHEET_LIMITS.age} onChange={(event) => field("age")(event.target.value)} /></label>
-        <label>Taille<input value={sheet.height} maxLength={SHEET_LIMITS.height} onChange={(event) => field("height")(event.target.value)} /></label>
-        <label>
-          Genre
-          <select value={sheet.gender} onChange={(event) => field("gender")(event.target.value as CharacterSheet["gender"])}>
+    <form className="panel sheet-identity editing" onSubmit={submit} aria-label="Modifier la fiche">
+      <header className="sheet-header">
+        <h2 className="sheet-name-field">
+          <select aria-label="Genre" value={sheet.gender} onChange={(event) => field("gender")(event.target.value as CharacterSheet["gender"])}>
             {GENDERS.map((gender) => <option key={gender.value} value={gender.value}>{gender.emoji} {gender.label}</option>)}
           </select>
-        </label>
+          <input aria-label="Nom du dresseur" aria-required="true" value={sheet.name} maxLength={SHEET_LIMITS.name} onChange={(event) => field("name")(event.target.value)} />
+          <Required />
+        </h2>
+        <div className="sheet-actions">
+          <button type="submit" className="primary" disabled={busy}>Enregistrer</button>
+          <button type="button" className="secondary" onClick={onCancel}>Annuler</button>
+        </div>
+      </header>
+      <div className="sheet-identity-body">
+        <div className="sheet-illustration">
+          {/* « Adresse web » first; the illustration stays until another one replaces it (decision of 26/12/2026). */}
+          <IllustrationPicker
+            adapter={adapter}
+            value={sheet.illustration}
+            onChange={field("illustration")}
+            master={master}
+            label="Illustration"
+            gender={sheet.gender}
+            initialMode="web"
+            preview={<TrainerPortrait adapter={adapter} illustration={sheet.illustration} trainerHeightCm={sheet.heightCm} pokemon={portraitPokemon} alt="Illustration choisie" height={220} fixed={fixedSize} />}
+            beside={portraitPokemon && <FixedSizeSwitch value={fixedSize} onChange={setFixedSize} gender={sheet.gender} />}
+            below={(
+              <HeightField
+                value={sheet.heightCm ?? null}
+                onChange={field("heightCm")}
+                companion={first && firstEntry ? { name: pokemonName(first.nickname, firstEntry.nameFr), heightCm: firstEntry.species?.heightCm ?? null } : null}
+              />
+            )}
+          />
+        </div>
+        <div className="sheet-identity-text">
+          <dl className="character-facts">
+            <dt><label htmlFor="sheet-age">🎂 Âge</label></dt>
+            <dd><input id="sheet-age" value={sheet.age} maxLength={SHEET_LIMITS.age} onChange={(event) => field("age")(event.target.value)} /></dd>
+            {master && (
+              <>
+                <dt>🏷️ Titre</dt>
+                <dd><TitlePicker adapter={adapter} value={title} onChange={setTitle} /></dd>
+                <dt><label htmlFor="sheet-expertise">🎓 Expertise</label></dt>
+                <dd>
+                  <select id="sheet-expertise" value={expertise} onChange={(event) => setExpertise(event.target.value as Expertise)}>
+                    {EXPERTISES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                  </select>
+                </dd>
+                <dt><label htmlFor="sheet-ptdr">⭐ Points de réputation</label></dt>
+                <dd><input id="sheet-ptdr" type="number" step={1} value={ptdr} onChange={(event) => setPtdr(event.target.value)} /></dd>
+                {/* A rare object of the character (questionnaire 68): its player then sees the Capstick in the menu. */}
+                <dt>🌀 Capstick</dt>
+                <dd><label className="checkbox"><input type="checkbox" checked={capstick} onChange={(event) => setCapstick(event.target.checked)} /> Capstick obtenu</label></dd>
+              </>
+            )}
+            <dt>🗺️ Tables</dt>
+            <dd>{tableNames.length === 0 ? "—" : tableNames.join(", ")}</dd>
+          </dl>
+          <label className="sheet-story-title" htmlFor="sheet-story">📖 Histoire du dresseur, du Pokémon, et de leur rencontre</label>
+          <textarea id="sheet-story" rows={6} value={sheet.story} maxLength={SHEET_LIMITS.story} onChange={(event) => field("story")(event.target.value)} />
+        </div>
       </div>
-      <label>Histoire<textarea rows={4} value={sheet.story} maxLength={SHEET_LIMITS.story} onChange={(event) => field("story")(event.target.value)} /></label>
-      <label>Rencontre avec son premier Pokémon<textarea rows={3} value={sheet.encounter} maxLength={SHEET_LIMITS.encounter} onChange={(event) => field("encounter")(event.target.value)} /></label>
-      <label>
-        Où vit ce Pokémon
-        <select value={sheet.origin} onChange={(event) => field("origin")(event.target.value)}>
-          <option value="">(non précisé)</option>
-          {ZONES.map((zone) => <option key={zone.id} value={zone.id}>{zone.emoji} {zone.name}</option>)}
-          <option value={FOREIGN_ORIGIN}>Une région étrangère</option>
-        </select>
-      </label>
-      <IllustrationPicker adapter={adapter} value={sheet.illustration} onChange={field("illustration")} master={master} label="Illustration" />
-      <label>
-        Coque du Smartphone
-        <select value={sheet.shell} onChange={(event) => field("shell")(event.target.value)}>
-          {SHELLS.map((shell) => <option key={shell.value} value={shell.value}>{shell.label}</option>)}
-        </select>
-      </label>
-      {master && (
-        <fieldset className="master-fields">
-          <legend>Meneur</legend>
-          <div className="wizard-row">
-            <label>PtdR<input type="number" step={1} value={ptdr} onChange={(event) => setPtdr(event.target.value)} /></label>
-            <label>
-              Expertise
-              <select value={expertise} onChange={(event) => setExpertise(event.target.value as Expertise)}>
-                {EXPERTISES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-              </select>
-            </label>
-            <label className="checkbox"><input type="checkbox" checked={nuzlocke} onChange={(event) => setNuzlocke(event.target.checked)} /> Mode Nuzlocke</label>
-          </div>
-          <TitlePicker adapter={adapter} value={title} onChange={setTitle} />
-        </fieldset>
-      )}
       {error && <p className="error" role="alert">{error}</p>}
-      <div className="wizard-nav">
-        <button type="submit" className="primary">Enregistrer</button>
-        <button type="button" className="secondary" onClick={onCancel}>Annuler</button>
-      </div>
     </form>
   );
 }
 
-export function CharacterSheetView({ adapter, character, own, masterTable, tables, onChanged, onDeleted }: {
+export function CharacterSheetView({ adapter, character, own, masterTable, contextTable = null, masteredTables = [], tables, onChanged, onDeleted }: {
   adapter: GameAdapter;
   character: Character;
   /** The viewer is its player (or the game master who made the NPC). */
   own: boolean;
   /** A table where the character plays and that the viewer leads: they may change everything for it. */
   masterTable: string | null;
+  /** The table the sheet was opened from, if any. */
+  contextTable?: string | null;
+  /** The tables the viewer leads. */
+  masteredTables?: string[];
   tables: Table[];
   onChanged: (character: Character) => void;
   onDeleted: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [editingPokemon, setEditingPokemon] = useState<string | null>(null);
+  const { notices, add: addNotices, dismiss } = useSheetNotices();
   const master = masterTable !== null;
   const entries = usePokemonEntries(character.pokemon.map((pokemon) => pokemon.formId));
+  const { pokedex } = usePokedex();
+  const finder = useMemo(() => stagesFinder(pokedex), [pokedex]);
+  const stagesOf = useMemo(() => {
+    const found = new Map<string, EvolutionStage[]>();
+    character.pokemon.forEach((pokemon) => found.set(pokemon.id, finder(entries.get(pokemon.formId))));
+    return found;
+  }, [character.pokemon, entries, finder]);
+  // The Capstick belongs to the character (questionnaire 68): with it, evolutions within reach are announced.
+  const capstick = master || character.capstick === true;
+  // Where a change comes from, for the journal of the other tables of the character.
+  const fromTable = masterTable ?? (contextTable && character.tableIds.includes(contextTable) ? contextTable : null);
+  const labelOf = (pokemon: OwnedPokemon, formId = pokemon.formId) => {
+    const species = entries.get(formId)?.nameFr ?? starterOf(formId)?.name ?? formId;
+    return pokemonName(pokemon.nickname, species);
+  };
   const gender = genderOf(character.sheet.gender);
   const name = characterName(character);
   const team = character.pokemon.filter((pokemon) => pokemon.slot !== null);
   const stored = character.pokemon.filter((pokemon) => pokemon.slot === null);
   useEffect(() => setEditing(false), [character.id]);
+
+  // A level reached, whoever raised it: its player is told of the moves to learn, and with the Capstick of the
+  // evolutions within reach (questionnaire 68). Not the game master who raised it, unless they play it.
+  const levels = useRef(new Map(character.pokemon.map((pokemon) => [pokemon.id, pokemon.level])));
+  useEffect(() => {
+    const before = levels.current;
+    levels.current = new Map(character.pokemon.map((pokemon) => [pokemon.id, pokemon.level]));
+    if (!own) return;
+    const added: Parameters<typeof addNotices>[0] = [];
+    for (const pokemon of character.pokemon.filter((item) => item.slot !== null)) {
+      const was = before.get(pokemon.id);
+      if (was === undefined || pokemon.level <= was) continue;
+      const moves = learnableMoves(pokemon.formId, pokemon.sex)
+        .filter((move) => move.level !== undefined && move.level > was && move.level <= pokemon.level && !pokemon.moves.includes(move.name))
+        .map((move) => move.name);
+      if (moves.length) {
+        added.push({
+          text: `${labelOf(pokemon)} peut apprendre ${moves.join(", ")} (niv. ${pokemon.level}).`,
+          action: { label: "Voir les capacités", run: () => setEditingPokemon(pokemon.id) },
+        });
+      }
+      if (capstick) {
+        for (const stage of stagesOf.get(pokemon.id) ?? []) {
+          if (stage.level !== null && was < stage.level && pokemon.level >= stage.level) {
+            added.push({ text: `${labelOf(pokemon)} peut évoluer en ${stage.entry.nameFr}.`, action: { label: "Faire évoluer", run: () => evolve(pokemon, stage) } });
+          }
+        }
+      }
+    }
+    if (added.length) addNotices(added);
+  }, [character.pokemon]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function saveSheet(sheet: CharacterSheet, numbers: CharacterChanges | null) {
     const changed = masterTable
@@ -356,9 +510,78 @@ export function CharacterSheetView({ adapter, character, own, masterTable, table
     setEditing(false);
   }
 
-  async function savePokemon(pokemon: OwnedPokemon, changes: PokemonChanges) {
-    const changed = await adapter.updatePokemon(masterTable, pokemon.id, changes);
+  async function savePokemon(pokemon: OwnedPokemon, save: PokemonSave) {
+    let changed = pokemon;
+    if (save.form) {
+      changed = await adapter.changePokemonForm(fromTable, pokemon.id, save.form.formId, save.form.moves);
+      log("action", `🔄 ${labelOf(pokemon)} (${name}) prend la forme ${entries.get(save.form.formId)?.nameFr ?? save.form.formId}`);
+    }
+    changed = await adapter.updatePokemon(masterTable, pokemon.id, save.changes);
+    if (save.level !== undefined && masterTable) {
+      changed = await adapter.setPokemonLevel(masterTable, pokemon.id, save.level, labelOf(changed));
+      log("action", `📏 ${labelOf(changed)} (${name}) passe au niveau ${save.level}`);
+    }
     log("action", `Pokémon modifié : ${changed.nickname || changed.formId} (${name})`);
+    onChanged({ ...character, pokemon: character.pokemon.map((item) => item.id === changed.id ? changed : item) });
+  }
+
+  async function act(action: () => Promise<void>, failure: string) {
+    setError("");
+    setBusy(true);
+    try {
+      await action();
+    } catch (caught) {
+      setError(reason(caught, failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /**
+   * The whole team rises by one level, without asking (questionnaire 68); a game master may also bring it down by one.
+   * The base gives the new HP, and notes it in the journal of the tables.
+   */
+  function levelUp(delta: 1 | -1) {
+    void act(async () => {
+      const labels = Object.fromEntries(team.map((pokemon) => [pokemon.id, labelOf(pokemon)]));
+      const changed = await adapter.levelUpTeam(fromTable, character.id, delta, labels);
+      log("action", delta > 0 ? `⬆️ L'équipe de ${name} monte d'un niveau` : `⬇️ L'équipe de ${name} redescend d'un niveau`);
+      onChanged(changed);
+    }, delta > 0 ? "Montée de niveau impossible." : "Baisse de niveau impossible.");
+  }
+
+  function setTeamLevelUp(allowed: boolean) {
+    if (!masterTable) return;
+    void act(async () => {
+      await adapter.setTeamLevelUp(masterTable, character.userId, allowed);
+      const others = (character.levelUpLockedIn ?? []).filter((id) => id !== masterTable);
+      onChanged({ ...character, levelUpLockedIn: allowed ? others : [...others, masterTable].sort() });
+    }, "Changement impossible.");
+  }
+
+  function evolve(pokemon: OwnedPokemon, stage: EvolutionStage) {
+    const from = labelOf(pokemon);
+    if (!window.confirm(`Faire évoluer ${from} en ${stage.entry.nameFr} ?`)) return;
+    void act(async () => {
+      const changed = await adapter.evolvePokemon(fromTable, pokemon.id, stage.entry.id, from, stage.entry.nameFr);
+      log("action", `✨ ${from} (${name}) évolue en ${stage.entry.nameFr}`);
+      onChanged({ ...character, pokemon: character.pokemon.map((item) => item.id === changed.id ? changed : item) });
+    }, "Évolution impossible.");
+  }
+
+  function healTeam() {
+    if (!masterTable) return;
+    void act(async () => {
+      const changed = await adapter.healTeam(masterTable, character.id);
+      log("action", `💖 L'équipe de ${name} est soignée`);
+      onChanged(changed);
+    }, "Soin impossible.");
+  }
+
+  async function setHp(pokemon: OwnedPokemon, hp: number | null) {
+    if (!masterTable) return;
+    const changed = await adapter.setPokemonHp(masterTable, pokemon.id, hp, labelOf(pokemon));
+    log("action", `❤️ PV de ${labelOf(pokemon)} (${name}) : ${hp ?? "max"}`);
     onChanged({ ...character, pokemon: character.pokemon.map((item) => item.id === changed.id ? changed : item) });
   }
 
@@ -375,8 +598,15 @@ export function CharacterSheetView({ adapter, character, own, masterTable, table
   }
 
   const illustration = character.sheet.illustration;
+  const tableNames = character.tableIds.map((id) => tables.find((table) => table.id === id)?.name ?? "table d'un autre");
+  const heightCm = cleanHeight(character.sheet.heightCm);
+  const locked = (character.levelUpLockedIn ?? []).length > 0;
+  const lockedHere = masterTable !== null && (character.levelUpLockedIn ?? []).includes(masterTable);
   return (
     <div className="character-sheet">
+      {editing ? (
+        <IdentityEditor adapter={adapter} character={character} master={master} tableNames={tableNames} onCancel={() => setEditing(false)} onSave={saveSheet} />
+      ) : (
       <section className="panel sheet-identity" aria-labelledby="sheet-name">
         <header className="sheet-header">
           <h2 id="sheet-name">
@@ -385,8 +615,12 @@ export function CharacterSheetView({ adapter, character, own, masterTable, table
             {character.npc && <small> (PNJ)</small>}
           </h2>
           <div className="sheet-actions">
+            {/* The dice, left of the printer (decision of 26/12/2026). */}
+            {(own || master) && (
+              <DiceBox adapter={adapter} character={character} tables={tables} contextTable={contextTable} masteredTables={masteredTables} />
+            )}
             <button type="button" className="secondary" aria-label="Imprimer la fiche" title="Imprimer la fiche (PDF par le navigateur)" onClick={() => window.print()}>🖨️</button>
-            {(own || master) && !editing && <button type="button" className="secondary" onClick={() => setEditing(true)}>Modifier la fiche</button>}
+            {(own || master) && <button type="button" className="secondary" onClick={() => setEditing(true)}>Modifier la fiche</button>}
             {own && <button type="button" className="secondary" aria-label={`Supprimer ${name}`} title="Supprimer ce personnage partout" onClick={() => { void remove(); }}>🗑️</button>}
           </div>
         </header>
@@ -394,39 +628,69 @@ export function CharacterSheetView({ adapter, character, own, masterTable, table
         <div className="sheet-identity-body">
           {illustrationSource(illustration) && (
             <div className="sheet-illustration">
-              <IllustrationImage adapter={adapter} illustration={illustration} alt={`Illustration de ${name}`} />
+              {/* A click shows it large, as in the Pokédex (questionnaire 111). */}
+              <Zoomable label={name} large={<IllustrationImage adapter={adapter} illustration={illustration} alt={`Illustration de ${name}`} className="zoomed-illustration" />}>
+                <IllustrationImage adapter={adapter} illustration={illustration} alt={`Illustration de ${name}`} />
+              </Zoomable>
               <IllustrationModeration adapter={adapter} illustration={illustration} master={master} />
             </div>
           )}
-          <dl className="character-facts">
-            <dt>Âge</dt><dd>{character.sheet.age || "—"}</dd>
-            <dt>Taille</dt><dd>{character.sheet.height || "—"}</dd>
-            <dt>Genre</dt><dd>{gender.label}</dd>
-            <dt>Titre</dt><dd>{character.title ?? "aucun pour l'instant"}</dd>
-            <dt>Expertise</dt><dd>{expertiseLabel(character.expertise)}</dd>
-            <dt>PtdR</dt><dd>{character.ptdr.toLocaleString("fr-FR")}</dd>
-            <dt>Badges</dt><dd>aucun pour l'instant (8 au plus)</dd>
-            <dt>Mode Nuzlocke</dt><dd>{character.nuzlocke ? "Oui" : "Non"}</dd>
-            <dt>Coque du Smartphone</dt><dd>{SHELLS.find((shell) => shell.value === character.sheet.shell)?.label ?? "Apparence v1"}</dd>
-            <dt>Tables</dt>
-            <dd>{character.tableIds.length === 0 ? "aucune" : character.tableIds.map((id) => tables.find((table) => table.id === id)?.name ?? "table d'un autre").join(", ")}</dd>
-          </dl>
+          <div className="sheet-identity-text">
+            <dl className="character-facts">
+              <dt>🎂 Âge</dt><dd>{character.sheet.age || "—"}</dd>
+              {heightCm !== null && <><dt>📏 Taille</dt><dd>{formatHeight(heightCm)}</dd></>}
+              {/* Its form follows the gender of the character; its effect is in its tooltip (questionnaire 81). */}
+              {character.title && (
+                <>
+                  <dt>🏷️ Titre</dt>
+                  <dd><span className={titleTooltip(character.title) ? "title-with-effect" : undefined} title={titleTooltip(character.title)}>{titleShown(character.title, character.sheet.gender)}</span></dd>
+                </>
+              )}
+              {/* The expertise is the game masters' own: its player does not see it (decision of 26/12/2026). */}
+              {master && <><dt>🎓 Expertise</dt><dd>{expertiseLabel(character.expertise)}</dd></>}
+              <dt>
+                ⭐ <span className="label-long">Points de réputation</span>
+                <abbr className="label-short" title="Points de réputation">PtdR</abbr>
+              </dt>
+              <dd>{character.ptdr.toLocaleString("fr-FR")}</dd>
+              {character.capstick && <><dt>🌀 Capstick</dt><dd>obtenu</dd></>}
+              <dt>🗺️ Tables</dt>
+              <dd>{tableNames.length === 0 ? "—" : tableNames.join(", ")}</dd>
+            </dl>
+            {character.sheet.story.trim() && (
+              <>
+                <h3 className="sheet-story-title">📖 Histoire</h3>
+                <p className="sheet-text">{character.sheet.story}</p>
+              </>
+            )}
+          </div>
         </div>
         {error && <p className="error" role="alert">{error}</p>}
       </section>
-
-      {editing && <SheetEditor adapter={adapter} character={character} master={master} onCancel={() => setEditing(false)} onSave={saveSheet} />}
-
-      <section className="panel" aria-labelledby="sheet-story">
-        <h2 id="sheet-story">Histoire</h2>
-        <p className="sheet-text">{character.sheet.story || "Pas encore écrite."}</p>
-        <h3>Rencontre avec son premier Pokémon</h3>
-        <p className="sheet-text">{character.sheet.encounter || "Pas encore écrite."}</p>
-        <p>Où vit ce Pokémon : {originLabel(character.sheet.origin)}</p>
-      </section>
+      )}
 
       <section className="panel" aria-labelledby="sheet-team">
-        <h2 id="sheet-team">Équipe</h2>
+        <header className="sheet-header">
+          <h2 id="sheet-team">Équipe</h2>
+          <div className="sheet-actions">
+            {(master || (own && !locked)) && team.length > 0 && (
+              <button type="button" className="secondary" disabled={busy} onClick={() => levelUp(1)}>⬆️ Monter toute l'équipe d'un niveau</button>
+            )}
+            {/* Questionnaire 80: a game master of the table turns the rise of the whole team off, player by player. */}
+            {masterTable && !character.npc && !own && (
+              <label className="checkbox team-level-up-switch">
+                <input type="checkbox" checked={!lockedHere} disabled={busy} onChange={(event) => setTeamLevelUp(event.target.checked)} />
+                Montée de l'équipe permise au joueur
+              </label>
+            )}
+            {master && team.length > 0 && (
+              <button type="button" className="secondary" disabled={busy} aria-label="Faire redescendre toute l'équipe d'un niveau" title="Faire redescendre toute l'équipe d'un niveau" onClick={() => levelUp(-1)}>⬇️</button>
+            )}
+            {master && team.length > 0 && <button type="button" className="secondary" disabled={busy} onClick={healTeam}>💖 Soigner l'équipe</button>}
+          </div>
+        </header>
+        {own && !master && locked && <p className="hint">Un meneur de votre table a désactivé la montée de niveau de toute l'équipe.</p>}
+        <SheetNotices notices={notices} onDismiss={dismiss} />
         {team.length === 0 && <p className="empty">Aucun Pokémon dans l'équipe.</p>}
         <div className="team-grid">
           {team.map((pokemon) => (
@@ -437,14 +701,18 @@ export function CharacterSheetView({ adapter, character, own, masterTable, table
               expertise={character.expertise}
               master={master}
               mayChange={own || master}
-              onSave={(changes) => savePokemon(pokemon, changes)}
+              stages={stagesOf.get(pokemon.id) ?? []}
+              editing={editingPokemon === pokemon.id}
+              onEditing={(open) => setEditingPokemon(open ? pokemon.id : null)}
+              onSave={(save) => savePokemon(pokemon, save)}
+              onSetHp={(hp) => setHp(pokemon, hp)}
+              onEvolve={(stage) => evolve(pokemon, stage)}
             />
           ))}
         </div>
         {stored.length > 0 && <p className="hint">{stored.length} Pokémon au PC.</p>}
       </section>
 
-      <DiceBox who={name} />
     </div>
   );
 }

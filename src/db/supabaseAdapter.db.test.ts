@@ -272,11 +272,11 @@ describe("the adapter of the site, on the database", () => {
     await chloe.site.signIn("Chloé", "");
     // An account without settings, in a browser that kept none: nothing to load.
     expect(await chloe.site.loadUserSettings(chloeUser.id)).toBeNull();
-    await chloe.site.saveUserSettings(chloeUser.id, { theme: "light", captured: ["U1", "U2"] });
+    await chloe.site.saveUserSettings(chloeUser.id, { theme: "light", wanted: ["U1", "U2"] });
     // The same account on another device finds them.
     const tablet = visit();
     await tablet.site.signIn("chloe", "");
-    expect(await tablet.site.loadUserSettings(chloeUser.id)).toEqual({ theme: "light", captured: ["U1", "U2"] });
+    expect(await tablet.site.loadUserSettings(chloeUser.id)).toEqual({ theme: "light", wanted: ["U1", "U2"] });
 
     await alice.site.saveArtworkDirection("U12", true);
     await alice.site.saveArtworkDirection("U13", false);

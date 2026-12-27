@@ -3,6 +3,8 @@
  * src/palette.ts and set on the root element (see src/theme.ts); these values are the ones of the default colour.
  */
 :root {
+  /* The size of the texts chosen by the user (src/preferences.ts): every size below is multiplied by it. */
+  font-size: calc(100% * var(--font-scale, 1));
   font-family: Aptos, "Segoe UI", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -71,12 +73,12 @@ button { cursor: pointer; }
   box-shadow: inset 0 0 0 2px var(--line);
 }
 
-.eyebrow { margin: 0 0 6px; color: var(--muted); text-align: center; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; font-weight: 800; }
-.auth-card h1 { margin: 0; text-align: center; color: var(--heading); font-size: 34px; }
+.eyebrow { margin: 0 0 6px; color: var(--muted); text-align: center; text-transform: uppercase; letter-spacing: .12em; font-size: calc(12px * var(--font-scale, 1)); font-weight: 800; }
+.auth-card h1 { margin: 0; text-align: center; color: var(--heading); font-size: calc(34px * var(--font-scale, 1)); }
 .subtitle { margin: 8px 0 24px; text-align: center; color: var(--muted); line-height: 1.5; }
 
 form { display: grid; gap: 9px; }
-label { color: inherit; font-size: 13px; font-weight: 800; margin-top: 5px; }
+label { color: inherit; font-size: calc(13px * var(--font-scale, 1)); font-weight: 800; margin-top: 5px; }
 input, select, textarea {
   width: 100%;
   border: 1px solid var(--line);
@@ -140,7 +142,7 @@ button:disabled { opacity: .55; cursor: wait; }
 
 .table-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, .5fr); gap: 18px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
-.panel h2 { margin: 0 0 16px; color: var(--heading); font-size: 18px; }
+.panel h2 { margin: 0 0 16px; color: var(--heading); font-size: calc(18px * var(--font-scale, 1)); }
 .side-actions { display: grid; align-content: start; gap: 18px; }
 .invite-input-wrapper { display: flex; gap: 8px; align-items: center; }
 .invite-input-wrapper input { flex: 1; min-width: 0; }
@@ -151,7 +153,7 @@ button:disabled { opacity: .55; cursor: wait; }
   border-radius: 10px;
   background: var(--soft);
   color: var(--heading);
-  font-size: 18px;
+  font-size: calc(18px * var(--font-scale, 1));
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -183,25 +185,25 @@ button:disabled { opacity: .55; cursor: wait; }
 .member-promote { display: inline; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline dotted; cursor: pointer; }
 .member-promote:hover { color: var(--heading); }
 /* Grey and raised until pressed: then in colour, and pushed in. */
-.capstick-toggle { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--field); font-size: 20px; cursor: pointer; filter: grayscale(1); opacity: .55; box-shadow: 0 2px 0 var(--line); transition: transform .08s, box-shadow .08s, filter .15s, opacity .15s; }
+.capstick-toggle { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--field); font-size: calc(20px * var(--font-scale, 1)); cursor: pointer; filter: grayscale(1); opacity: .55; box-shadow: 0 2px 0 var(--line); transition: transform .08s, box-shadow .08s, filter .15s, opacity .15s; }
 .capstick-toggle:hover { opacity: .8; }
 /* The buttons of a table: phobias, Capstick, name, code, leaving or deleting it. */
 .table-actions { display: grid; justify-items: end; align-content: center; gap: 6px; }
 .table-actions-row { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .table-actions-row:empty { display: none; }
-.table-action { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--field); font-size: 16px; cursor: pointer; }
+.table-action { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--field); font-size: calc(16px * var(--font-scale, 1)); cursor: pointer; }
 .table-action:hover { border-color: var(--line-strong); background: var(--hover); }
-.member-remove { margin: 0 0 0 3px; padding: 0 3px; border: 0; background: none; color: var(--muted); font-size: 11px; cursor: pointer; }
+.member-remove { margin: 0 0 0 3px; padding: 0 3px; border: 0; background: none; color: var(--muted); font-size: calc(11px * var(--font-scale, 1)); cursor: pointer; }
 .member-remove:hover { color: var(--error); }
 .table-phobias { position: relative; display: inline-flex; }
-.table-phobias-list { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; display: flex; flex-direction: column; gap: 2px; min-width: 200px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); box-shadow: 0 8px 24px var(--shadow); color: var(--text); font-size: 13px; text-align: left; }
+.table-phobias-list { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; display: flex; flex-direction: column; gap: 2px; min-width: 200px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); box-shadow: 0 8px 24px var(--shadow); color: var(--text); font-size: calc(13px * var(--font-scale, 1)); text-align: left; }
 .capstick-toggle[aria-pressed="true"] { filter: none; opacity: 1; transform: translateY(2px); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .25); background: var(--soft-strong); border-color: var(--accent); }
 /* The small print at the bottom of the sign-in page and of « Mes tables ». */
-.legal-footer { max-width: 760px; margin: 24px auto 8px; color: var(--page-text); opacity: .75; font-size: 11px; line-height: 1.45; text-align: center; }
+.legal-footer { max-width: 760px; margin: 24px auto 8px; color: var(--page-text); opacity: .75; font-size: calc(11px * var(--font-scale, 1)); line-height: 1.45; text-align: center; }
 .legal-footer p { margin: 0 0 4px; }
 .legal-footer summary { cursor: pointer; text-decoration: underline; }
 .legal-footer details[open] { text-align: left; }
-.legal-footer h2 { margin: 8px 0 2px; font-size: 12px; color: inherit; }
+.legal-footer h2 { margin: 8px 0 2px; font-size: calc(12px * var(--font-scale, 1)); color: inherit; }
 .legal-footer ul { margin: 0; padding-left: 18px; }
 .legal-footer a { color: inherit; }
 .table-card strong, .table-card small { display: block; }
@@ -212,7 +214,7 @@ button:disabled { opacity: .55; cursor: wait; }
 .table-card > .table-actions { flex: 0 0 auto; margin-left: auto; }
 .table-card > .table-frozen { flex: 1 1 100%; }
 .table-grid > .panel { min-width: 0; }
-.table-members b { color: var(--heading); font-size: 12px; }
+.table-members b { color: var(--heading); font-size: calc(12px * var(--font-scale, 1)); }
 .table-members small { line-height: 1.35; }
 .copy-toast {
   position: fixed;
@@ -226,7 +228,7 @@ button:disabled { opacity: .55; cursor: wait; }
   color: var(--field);
   box-shadow: 0 6px 24px var(--shadow);
 }
-.table-icon { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 10px; background: var(--soft-strong); color: var(--heading); font-size: 22px; }
+.table-icon { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 10px; background: var(--soft-strong); color: var(--heading); font-size: calc(22px * var(--font-scale, 1)); }
 .password-panel { max-width: 420px; margin: 0 0 18px auto; }
 .password-panel form { grid-template-columns: 1fr 1fr; }
 .password-panel form label, .password-panel form input, .password-panel form button, .password-panel form p { grid-column: 1 / -1; }
@@ -234,7 +236,7 @@ button:disabled { opacity: .55; cursor: wait; }
 .account-overlay { position: fixed; inset: 0; z-index: 50; display: flex; justify-content: center; align-items: flex-start; padding: 24px 16px; background: rgba(10, 10, 20, .55); backdrop-filter: blur(4px); overflow-y: auto; }
 .account-dialog { display: grid; gap: 12px; width: min(860px, 100%); }
 .account-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
-.account-dialog-header h2 { margin: 0; color: var(--heading); font-size: 22px; }
+.account-dialog-header h2 { margin: 0; color: var(--heading); font-size: calc(22px * var(--font-scale, 1)); }
 .account-dialog-header button { margin: 0; padding: 6px 10px; }
 .account-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; gap: 12px; }
 .account-panels .password-panel { max-width: none; margin: 0; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
@@ -257,9 +259,9 @@ button:disabled { opacity: .55; cursor: wait; }
 .masterless .secondary { flex-shrink: 0; margin-top: 0; }
 .success { color: var(--success); background: var(--success-bg); border-radius: 8px; padding: 9px 11px; margin: 4px 0 0; }
 /* A text to click, as « Mot de passe oublié » under the sign-in form. */
-.link-button { justify-self: start; margin: 2px 0 0; padding: 2px 0; border: 0; background: none; color: var(--heading); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+.link-button { justify-self: start; margin: 2px 0 0; padding: 2px 0; border: 0; background: none; color: var(--heading); font: inherit; font-size: calc(13px * var(--font-scale, 1)); text-decoration: underline; cursor: pointer; }
 .link-button:hover { filter: brightness(.85); }
-.hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.hint { margin: 0; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); line-height: 1.4; }
 /* What the site tells the user without being asked: the session ended, a forgotten password was signalled. */
 .notice { margin: 0 0 4px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: var(--text); }
 .account-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; max-width: 760px; margin: 0 auto 18px; }
@@ -284,15 +286,15 @@ button:disabled { opacity: .55; cursor: wait; }
 /* Look of the site: a small menu under its button, with the theme and the colours as circles. */
 .color-picker { position: relative; display: inline-flex; }
 /* Phobias: a column of boxes to tick, scrolled when the window is short. */
-.phobia-menu { flex-direction: column; gap: 4px; width: min(280px, calc(100vw - 32px)); max-height: min(70vh, 520px); overflow-y: auto; color: var(--text); font-size: 13px; }
-.phobia-menu p { margin: 0 0 4px; color: var(--muted); font-size: 12px; }
+.phobia-menu { flex-direction: column; gap: 4px; width: min(280px, calc(100vw - 32px)); max-height: min(70vh, 520px); overflow-y: auto; color: var(--text); font-size: calc(13px * var(--font-scale, 1)); }
+.phobia-menu p { margin: 0 0 4px; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
 .phobia-menu label { display: flex; align-items: center; gap: 8px; font-weight: 400; cursor: pointer; }
 .phobia-menu input { width: auto; margin: 0; }
 .phobia-menu .phobia-search { display: flex; gap: 6px; width: 100%; margin: 0 0 4px; }
 .phobia-menu .phobia-search input { flex: 1; min-width: 0; padding: 6px 8px; }
 .phobia-menu .phobia-search button { padding: 6px 10px; }
-.phobia-menu .phobia-custom { color: var(--text); font-size: 13px; margin-top: 4px; }
-.phobia-remove { border: 0; background: none; color: var(--muted); padding: 0 2px; margin-left: 2px; cursor: pointer; font-size: 13px; line-height: 1; }
+.phobia-menu .phobia-custom { color: var(--text); font-size: calc(13px * var(--font-scale, 1)); margin-top: 4px; }
+.phobia-remove { border: 0; background: none; color: var(--muted); padding: 0 2px; margin-left: 2px; cursor: pointer; font-size: calc(13px * var(--font-scale, 1)); line-height: 1; }
 .phobia-remove:hover { color: var(--text); }
 /* The artwork of a Pokémon tagged with a ticked phobia, blurred until a click clears it. */
 .pokemon-artwork.phobia-artwork { cursor: pointer; }
@@ -316,7 +318,7 @@ button:disabled { opacity: .55; cursor: wait; }
  * Light or dark theme: a switch whose knob slides from the sun, at the top, down to the moon. Each emoji sits in the
  * middle of one half, where the knob stops. "button." outweighs the buttons of the menu bar, padded and squarer.
  */
-button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr 1fr; grid-template-columns: 100%; place-items: center; flex-shrink: 0; width: 30px; height: 78px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 15px; background: var(--soft-strong); font-size: 14px; line-height: 1; }
+button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr 1fr; grid-template-columns: 100%; place-items: center; flex-shrink: 0; width: 30px; height: 78px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 15px; background: var(--soft-strong); font-size: calc(14px * var(--font-scale, 1)); line-height: 1; }
 .theme-switch::before { content: ""; position: absolute; top: 7px; left: 50%; width: 24px; height: 24px; margin-left: -12px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--field); box-shadow: 0 1px 3px var(--shadow); transition: transform .2s ease; }
 .theme-switch[aria-checked="true"]::before { transform: translateY(38px); }
 .theme-switch span { position: relative; display: block; line-height: 1; text-align: center; transition: opacity .2s, filter .2s; }
@@ -330,7 +332,7 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 /* Each circle has the colour of the borders that its colour gives to the site. */
 .color-swatches .color-swatch { width: 22px; height: 22px; margin: 0; padding: 0; border: 2px solid var(--line); border-radius: 50%; cursor: pointer; }
 .color-swatches .color-swatch[aria-pressed="true"], .color-swatches .color-custom[data-current] { outline: 2px solid var(--accent); outline-offset: 2px; }
-.color-swatches .color-custom { position: relative; display: grid; place-items: center; background: var(--soft); color: var(--heading); font-size: 14px; line-height: 1; }
+.color-swatches .color-custom { position: relative; display: grid; place-items: center; background: var(--soft); color: var(--heading); font-size: calc(14px * var(--font-scale, 1)); line-height: 1; }
 .color-swatches .color-custom:not([data-current]) { border-style: dashed; border-color: var(--line-strong); }
 .color-swatches .color-custom[data-current] span { display: none; }
 .color-custom input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; cursor: pointer; }
@@ -346,7 +348,7 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 .pokedex-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--page-line); margin-bottom: 18px; }
 .pokedex-tabs button { border: 0; border-bottom: 3px solid transparent; background: transparent; padding: 12px 14px; color: var(--page-muted); font-weight: 800; }
 .pokedex-tabs button.active { border-bottom-color: var(--page-accent); color: var(--page-heading); }
-.pokedex-tabs span { display: inline-block; margin-left: 5px; padding: 2px 7px; border-radius: 999px; background: var(--soft-strong); color: var(--text); font-size: 11px; }
+.pokedex-tabs span { display: inline-block; margin-left: 5px; padding: 2px 7px; border-radius: 999px; background: var(--soft-strong); color: var(--text); font-size: calc(11px * var(--font-scale, 1)); }
 /* The habitats of the tab, the Pokémon of the habitat chosen, then the sheet of the Pokémon chosen. */
 /* Ratios measured with Playwright over the views, spoiler modes and artwork sizes: the list first, whose names are cut when it is narrow, then the sheet, then the habitats, whose counts shorten ("12 Pkmn") without being lost. */
 .pokedex-layout { display: grid; grid-template-columns: minmax(150px, 2fr) minmax(200px, 5fr) minmax(280px, 3fr); gap: 18px; }
@@ -354,11 +356,11 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 .pokedex-layout.zones-folded { grid-template-columns: 46px minmax(0, 4fr) minmax(280px, 3fr); }
 .pokedex-filters { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(150px, .4fr) minmax(130px, .3fr) minmax(120px, .3fr); gap: 12px; align-items: end; margin-bottom: 12px; }
 .pokedex-filters label { display: grid; gap: 6px; margin: 0; }
-.pokedex-filters label span { font-size: 12px; }
+.pokedex-filters label span { font-size: calc(12px * var(--font-scale, 1)); }
 .pokedex-filters select { min-height: 43px; padding: 8px 12px; }
 .list-art-size input { height: 43px; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; accent-color: var(--page-accent); }
 .type-filter { position: relative; display: grid; align-content: end; gap: 6px; }
-.filter-label { font-size: 12px; font-weight: 800; }
+.filter-label { font-size: calc(12px * var(--font-scale, 1)); font-weight: 800; }
 .type-filter-trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 43px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--text); }
 .type-filter-menu { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; display: flex; flex-wrap: wrap; gap: 5px; width: max(100%, min(440px, calc(100vw - 48px))); padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); box-shadow: 0 8px 24px var(--shadow); }
 .type-filter-menu button { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; min-height: 32px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text); }
@@ -370,11 +372,11 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 /* Small enough for the button to keep the height of the other fields. */
 .type-filter-trigger .pokemon-type-icon { width: 75px; height: 25px; }
 .type-filter-menu .pokemon-type-icon { width: 96px; height: 33px; }
-.pokedex-result-count { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+.pokedex-result-count { margin: 0 0 10px; color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); }
 .pokedex-list-panel.panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 /* The habitat chosen ("Tous" for the whole region), and how many Pokémon are listed. */
 .pokedex-list-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; flex-shrink: 0; }
-.pokedex-list-header h2 { margin: 0; font-size: 17px; }
+.pokedex-list-header h2 { margin: 0; font-size: calc(17px * var(--font-scale, 1)); }
 .pokedex-list-header .pokedex-result-count { margin: 0; white-space: nowrap; }
 .pokemon-list { display: grid; align-content: start; gap: 7px; flex: 1; min-height: 0; overflow-y: auto; padding-right: 8px; }
 
@@ -396,7 +398,11 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
   pointer-events: none;
 }
 .pokemon-row { display: grid; grid-template-columns: calc(var(--list-art-size, 40px) + 2px) auto minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 6px; border-radius: 10px; background: var(--field); text-align: left; color: inherit; }
-.pokemon-row.without-art { grid-template-columns: auto minmax(0, 1fr) auto; }
+/* The mode « Emoji »: the emoji of the Pokémon stands for its artwork; one not captured has no frame of its types. */
+.pokemon-row.without-art { grid-template-columns: 1.5em auto minmax(0, 1fr) auto; }
+.pokemon-list-emoji { font-size: calc(20px * var(--font-scale, 1)); line-height: 1; text-align: center; }
+.pokemon-row:not(.type-frame) { position: relative; box-shadow: inset 0 0 0 1px var(--line); }
+.pokemon-row.selected:not(.type-frame) { box-shadow: inset 0 0 0 3px var(--line); }
 .pokemon-row:hover, .pokemon-row.selected { background: var(--hover); }
 .pokemon-row.selected { --frame: 4px; }
 /* The name is the button of the row: its click area covers the whole row, under the capture logo. */
@@ -418,7 +424,7 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 .pokemon-list-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--list-name-lines, 1); line-clamp: var(--list-name-lines, 1); min-width: 0; overflow: hidden; line-height: 18px; overflow-wrap: anywhere; }
 /* Without artwork (spoilers hidden) the row is one line high. */
 .pokemon-row.without-art .pokemon-list-name { -webkit-line-clamp: 1; line-clamp: 1; }
-.pokemon-list-name small { color: var(--muted); font-size: 11px; }
+.pokemon-list-name small { color: var(--muted); font-size: calc(11px * var(--font-scale, 1)); }
 .pokemon-type-tags { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; align-items: center; }
 .pokedex-detail { min-height: 250px; display: flex; flex-direction: column; }
 .pokedex-detail.type-frame { --frame: 4px; border-color: transparent; }
@@ -432,7 +438,7 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 /* The forms as small pictures, when there are few of them. */
 .form-thumbnails { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; width: 100%; }
 .form-thumbnails-nine { grid-template-columns: repeat(3, 1fr); }
-.form-thumbnails button { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 4px 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--text); font-size: 10px; line-height: 1.2; cursor: pointer; }
+.form-thumbnails button { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 4px 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--text); font-size: calc(10px * var(--font-scale, 1)); line-height: 1.2; cursor: pointer; }
 .form-thumbnails button[aria-pressed="true"] { border-color: var(--accent); background: var(--soft-strong); font-weight: 700; }
 .form-thumbnails .pokemon-artwork, .form-thumbnails .pokemon-art-placeholder { width: 40px; height: 40px; object-fit: contain; }
 .form-thumbnails span { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
@@ -447,28 +453,28 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 .artwork-toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--soft-strong); }
 /* Male or female: the sex of the artwork shown stands out, the other one fades. */
 /* Many artworks (Métamorph and its appearances): a list instead of a button. */
-.artwork-select { width: auto; max-width: 100%; min-height: 34px; padding: 4px 8px; border-radius: 9px; font-size: 12px; }
+.artwork-select { width: auto; max-width: 100%; min-height: 34px; padding: 4px 8px; border-radius: 9px; font-size: calc(12px * var(--font-scale, 1)); }
 /* For the game master: which way the artwork faces. Dashed while nobody checked it. */
 .direction-toggle.unchecked { border-style: dashed; opacity: .6; }
-.artwork-caption { margin: 6px 0 0; color: var(--muted); font-size: 11px; text-align: center; }
-.artwork-unavailable { margin: 6px 0 0; color: var(--muted); font-size: 11px; text-align: center; }
+.artwork-caption { margin: 6px 0 0; color: var(--muted); font-size: calc(11px * var(--font-scale, 1)); text-align: center; }
+.artwork-unavailable { margin: 6px 0 0; color: var(--muted); font-size: calc(11px * var(--font-scale, 1)); text-align: center; }
 .pokedex-detail .eyebrow { text-align: left; }
 /* "Pokémon officiel · 0001 · 🐸", then the capture logo. */
 /* The capture logo follows the text, on its line when there is room. */
 .pokemon-detail-eyebrow { display: block; }
 .pokemon-detail-eyebrow .capture-toggle { display: inline-grid; vertical-align: middle; margin-left: 4px; }
-.pokemon-detail-eyebrow .pokemon-emoji { font-size: 15px; letter-spacing: 0; }
+.pokemon-detail-eyebrow .pokemon-emoji { font-size: calc(15px * var(--font-scale, 1)); letter-spacing: 0; }
 /* Evolution chain: the other Pokémon of it open their sheet. */
-.pokemon-evolution { margin: 0 0 10px; color: var(--text); font-size: 13px; }
+.pokemon-evolution { margin: 0 0 10px; color: var(--text); font-size: calc(13px * var(--font-scale, 1)); }
 .evolution-chain { margin-top: 6px; }
 .evolution-step { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.evolution-stage { padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--field); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; line-height: 1.3; }
+.evolution-stage { padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--field); color: var(--text); font: inherit; font-size: calc(13px * var(--font-scale, 1)); font-weight: 600; line-height: 1.3; }
 .evolution-link { cursor: pointer; }
 .evolution-link:hover { border-color: var(--line-strong); background: var(--hover); }
 .evolution-current { border-color: var(--accent); background: var(--soft-strong); color: var(--heading); font-weight: 800; }
 .evolution-arrow { display: inline-grid; justify-items: center; min-width: 28px; max-width: 110px; color: var(--muted); line-height: 1.1; text-align: center; }
-.evolution-arrow > span { font-size: 16px; }
-.evolution-arrow small { font-size: 10px; overflow-wrap: anywhere; }
+.evolution-arrow > span { font-size: calc(16px * var(--font-scale, 1)); }
+.evolution-arrow small { font-size: calc(10px * var(--font-scale, 1)); overflow-wrap: anywhere; }
 .evolution-branches { display: inline-grid; gap: 4px; padding-left: 6px; border-left: 2px solid var(--line); }
 .evolution-branch { display: inline-flex; align-items: center; gap: 4px; }
 .pokemon-detail-eyebrow .capture-toggle { width: 24px; height: 24px; }
@@ -480,9 +486,9 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 /* The names in the other languages, shown while the English name is hovered or focused. */
 .other-names-anchor { position: relative; display: inline-block; }
 .other-names-anchor > span[tabindex] { border-bottom: 1px dotted currentColor; cursor: help; }
-.other-names { position: absolute; z-index: 6; top: calc(100% + 4px); left: 0; display: none; gap: 3px; width: max-content; max-width: min(320px, 70vw); padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); box-shadow: 0 8px 24px var(--shadow); color: var(--text); font-size: 13px; line-height: 1.35; }
+.other-names { position: absolute; z-index: 6; top: calc(100% + 4px); left: 0; display: none; gap: 3px; width: max-content; max-width: min(320px, 70vw); padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); box-shadow: 0 8px 24px var(--shadow); color: var(--text); font-size: calc(13px * var(--font-scale, 1)); line-height: 1.35; }
 .other-names-anchor:hover .other-names, .other-names-anchor:focus-within .other-names { display: grid; }
-.other-names-title { color: var(--muted); font-size: 12px; }
+.other-names-title { color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
 .other-name { overflow-wrap: anywhere; }
 /*
  * The flags, written with the letters of their country: Windows draws these as letters, the font of Twemoji as
@@ -496,49 +502,49 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 }
 .flag { font-family: "Twemoji Country Flags", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
 .detail-types { justify-content: flex-start; margin: 0 0 10px; }
-.pokemon-detail-intro > p:not(.eyebrow) { line-height: 1.45; color: var(--text); font-size: 13px; }
+.pokemon-detail-intro > p:not(.eyebrow) { line-height: 1.45; color: var(--text); font-size: calc(13px * var(--font-scale, 1)); }
 .pokedex-detail a { color: var(--heading); font-weight: 700; text-decoration-thickness: 1px; text-underline-offset: 2px; }
 .pokedex-detail h2 a { font-weight: inherit; }
 .pokemon-habitats, .pokemon-matchups, .pokemon-species { margin-top: 18px; }
-.pokemon-habitats h3, .pokemon-matchups h3, .pokemon-species h3 { margin: 0 0 8px; color: var(--heading); font-size: 14px; }
+.pokemon-habitats h3, .pokemon-matchups h3, .pokemon-species h3 { margin: 0 0 8px; color: var(--heading); font-size: calc(14px * var(--font-scale, 1)); }
 /* The weaknesses and resistances take little room: close to what comes before and after them. */
 .pokemon-matchups { margin-top: 12px; }
 .pokemon-matchups h3 { margin-bottom: 4px; }
 .pokemon-matchups + section { margin-top: 12px; }
-.pokemon-legendary { margin: 6px 0 0; color: var(--text); font-size: 13px; font-weight: 700; }
+.pokemon-legendary { margin: 6px 0 0; color: var(--text); font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; }
 /* Height, mass, egg groups…: a name and its value on each line. */
 /* The values start just after the longest label ("Groupes d’œuf"). */
-.pokemon-species dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; color: var(--text); font-size: 13px; }
+.pokemon-species dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; color: var(--text); font-size: calc(13px * var(--font-scale, 1)); }
 .pokemon-species dl > div { display: contents; }
 .pokemon-species dt { color: var(--muted); }
 .pokemon-species dd { margin: 0; overflow-wrap: anywhere; }
-.pokemon-species-source { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+.pokemon-species-source { margin: 0 0 8px; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
 .pokemon-species details { margin-top: 10px; }
-.pokemon-species summary { color: var(--heading); font-size: 13px; font-weight: 700; cursor: pointer; }
+.pokemon-species summary { color: var(--heading); font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; cursor: pointer; }
 .pokemon-species details dl { margin-top: 6px; }
-.pokemon-habitats ul { margin: 0; padding-left: 20px; color: var(--text); font-size: 13px; line-height: 1.5; }
-.pokemon-habitats p { margin: 0; color: var(--muted); font-size: 13px; }
+.pokemon-habitats ul { margin: 0; padding-left: 20px; color: var(--text); font-size: calc(13px * var(--font-scale, 1)); line-height: 1.5; }
+.pokemon-habitats p { margin: 0; color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); }
 /* The types of one group sit close together; the groups stay apart from each other. */
-.pokemon-matchup-row { display: grid; grid-template-columns: 80px minmax(0, 1fr); align-items: center; gap: 8px; margin: 4px 0; color: var(--text); font-size: 12px; }
+.pokemon-matchup-row { display: grid; grid-template-columns: 80px minmax(0, 1fr); align-items: center; gap: 8px; margin: 4px 0; color: var(--text); font-size: calc(12px * var(--font-scale, 1)); }
 .pokemon-matchup-row > b { padding-left: 8px; }
 .pokemon-matchup-icons { display: flex; flex-wrap: wrap; gap: 3px 6px; }
 /* Elsewhere the picture of a type sits in a taller box, which would keep the types of a group apart. */
 .pokemon-matchup .pokemon-type-icon { height: auto; aspect-ratio: 5; }
 .pokemon-matchup { display: inline-flex; align-items: center; gap: 2px; }
-.pokemon-matchup small { color: var(--muted); font-size: 10px; }
+.pokemon-matchup small { color: var(--muted); font-size: calc(10px * var(--font-scale, 1)); }
 .pokemon-stats { margin-top: 18px; }
-.pokemon-stats h3 { margin: 0 0 8px; font-size: 14px; color: var(--heading); }
+.pokemon-stats h3 { margin: 0 0 8px; font-size: calc(14px * var(--font-scale, 1)); color: var(--heading); }
 .pokemon-level-control { display: grid; grid-template-columns: auto 68px minmax(0, 1fr); align-items: center; gap: 10px; margin-bottom: 12px; }
-.pokemon-level-control label { margin: 0; color: var(--muted); font-size: 12px; }
+.pokemon-level-control label { margin: 0; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
 .pokemon-level-control input { padding: 0; accent-color: var(--accent); }
 .pokemon-level-control input[type="number"] { padding: 6px 7px; }
-.pokemon-stat { display: grid; grid-template-columns: 100px 32px minmax(20px, 1fr) 36px; align-items: center; gap: 7px; margin: 7px 0; font-size: 11px; }
+.pokemon-stat { display: grid; grid-template-columns: 100px 32px minmax(20px, 1fr) 36px; align-items: center; gap: 7px; margin: 7px 0; font-size: calc(11px * var(--font-scale, 1)); }
 .pokemon-stat > span:first-child { color: var(--muted); }
 .pokemon-stat-bar { height: 7px; border-radius: 99px; overflow: hidden; background: var(--soft-strong); }
 .pokemon-stat-bar i { display: block; height: 100%; background: var(--accent-fill); border-radius: inherit; }
 .pokemon-level-stat { text-align: right; color: var(--heading); }
 .habitat-list { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.habitat-list h2 { margin: 0 0 8px; font-size: 17px; }
+.habitat-list h2 { margin: 0 0 8px; font-size: calc(17px * var(--font-scale, 1)); }
 /* The title of the list of habitats folds it away, and brings it back. */
 .habitat-fold { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 0; border: 0; background: none; color: var(--heading); font-weight: inherit; text-align: left; }
 /* A small triangle, pointing where the list goes when it folds. */
@@ -551,8 +557,9 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 .habitat-zones button small { color: var(--muted); white-space: nowrap; }
 /* No Pokémon there with the filters and the search in use. */
 .habitat-zones button.without-pokemon:not(.active) { opacity: .55; }
-/* A name too long for one line is cut into lines of similar lengths, which leaves more room for the count. */
-.habitat-name { text-wrap: balance; }
+/* A name too long for one line is cut into lines of similar lengths, which leaves more room for the count. A word
+   wider than the row (the text enlarged to 150 %) is cut too, rather than making the list scroll sideways. */
+.habitat-name { text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; }
 /* Shows the first of its texts that fits on the line, or none (see FittingText). A text too wide for the line
    pushes the shorter ones, which take no room next to it, onto a second line; only the last line is visible. */
 .fitting-text { display: flex; flex-wrap: wrap; align-content: flex-end; height: 1.3em; line-height: 1.3; min-width: 0; overflow: hidden; overflow: clip; white-space: nowrap; text-align: right; }
@@ -587,52 +594,73 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 .suggestions-dialog { display: grid; align-content: start; gap: 12px; width: min(860px, 100%); outline: none; }
 .suggestions-dialog .panel { background: color-mix(in srgb, var(--panel) 78%, transparent); box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
 .suggestions-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-radius: 14px; background: color-mix(in srgb, var(--panel) 78%, transparent); border: 1px solid var(--line); }
-.suggestions-dialog-header h1 { margin: 0; color: var(--heading); font-size: 22px; }
+.suggestions-dialog-header h1 { margin: 0; color: var(--heading); font-size: calc(22px * var(--font-scale, 1)); }
 .suggestions-dialog-header button { padding: 6px 10px; }
-.suggestions-dialog h2 { margin: 0 0 10px; color: var(--heading); font-size: 17px; }
+.suggestions-dialog h2 { margin: 0 0 10px; color: var(--heading); font-size: calc(17px * var(--font-scale, 1)); }
 .suggestions-dialog .suggestion { background: color-mix(in srgb, var(--field) 80%, transparent); }
 .suggestion-reactions { display: inline-flex; gap: 4px; margin-left: auto; }
-.suggestion-reaction { padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--field); color: var(--text); font-size: 12px; filter: grayscale(.7); }
+.suggestion-reaction { padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--field); color: var(--text); font-size: calc(12px * var(--font-scale, 1)); filter: grayscale(.7); }
 .suggestion-reaction[aria-pressed="true"] { border-color: var(--accent); background: var(--soft-strong); filter: none; }
 .suggestion-comments ul { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
-.suggestion-comment { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--soft); font-size: 13px; overflow-wrap: anywhere; white-space: pre-wrap; }
-.suggestion-comment time { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.suggestion-comment { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--soft); font-size: calc(13px * var(--font-scale, 1)); overflow-wrap: anywhere; white-space: pre-wrap; }
+.suggestion-comment time { color: var(--muted); font-size: calc(11px * var(--font-scale, 1)); white-space: nowrap; }
 .suggestion-comment-form { display: flex; gap: 6px; margin-top: 8px; }
 .suggestion-comment-form input { flex: 1; min-width: 0; padding: 6px 8px; }
 .suggestion-comment-form button { padding: 6px 10px; }
 .suggestion-actions .danger { border-color: var(--error); color: var(--error); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .suggestion-new form { gap: 6px; }
-.suggestion-hint { margin: 0; color: var(--muted); font-size: 12px; }
+.suggestion-hint { margin: 0; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
 .suggestion-new .primary { justify-self: start; }
 .suggestion-list-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .suggestion-list-header h2 { margin: 0; }
 .suggestion-filters { display: flex; flex-wrap: wrap; gap: 6px; }
 .suggestion-filters button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--field); color: var(--text); font-weight: 700; }
 .suggestion-filters button.active { border-color: var(--accent); background: var(--soft-strong); }
-.suggestion-filters span { color: var(--muted); font-size: 12px; }
+.suggestion-filters span { color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
 .suggestion-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .suggestion { padding: 12px 14px; border: 1px solid var(--line); border-left-width: 4px; border-radius: 10px; background: var(--field); }
 .suggestion-accepted { border-left-color: var(--success); }
 .suggestion-refused { border-left-color: var(--error); }
-.suggestion-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; color: var(--muted); font-size: 12px; }
+.suggestion-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
 .suggestion-status { color: var(--heading); font-weight: 800; }
 .suggestion-text { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.suggestion-answer { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--soft); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+.suggestion-answer { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--soft); white-space: pre-wrap; overflow-wrap: anywhere; font-size: calc(13px * var(--font-scale, 1)); }
 .suggestion-answer-form { display: grid; gap: 4px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
-.suggestion-answer-form label { margin: 0; font-size: 12px; }
+.suggestion-answer-form label { margin: 0; font-size: calc(12px * var(--font-scale, 1)); }
 .suggestion-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .suggestion-actions button { margin-top: 2px; padding: 8px 14px; }
+.suggestion-applied { margin: 6px 0 0; color: var(--heading); font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; }
+
+/* Pokédex, for a game master: a change of the species proposed for the whole site. */
+.species-change { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.species-change-toggle { margin: 0; padding: 8px 14px; }
+.species-change-form { display: grid; gap: 6px; margin-top: 10px; }
+.species-change-form label { margin: 0; font-size: calc(13px * var(--font-scale, 1)); }
+.species-change-form .hint { margin: 0 0 4px; }
+.species-change-row { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 6px 8px; align-items: center; }
+.species-change-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px 8px; margin: 4px 0 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.species-change-stats legend { padding: 0 6px; color: var(--heading); font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; }
+.species-change-stats label { display: grid; gap: 2px; }
+.species-change-stats input { width: 100%; }
+.species-change-form button { justify-self: start; margin-top: 6px; }
+
+/* The restore points of a table, for its game masters. */
+.restore-points { display: grid; gap: 8px; }
+.restore-points .hint { margin: 0; }
+.restore-point-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.restore-point-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); font-size: calc(14px * var(--font-scale, 1)); }
+.restore-point-list button { margin: 0; padding: 6px 12px; white-space: nowrap; }
 
 /* Journal: every action and error, the latest first. */
-.logs-summary { margin: 0 0 12px; color: var(--page-muted); font-size: 13px; }
+.logs-summary { margin: 0 0 12px; color: var(--page-muted); font-size: calc(13px * var(--font-scale, 1)); }
 .logs-page > .empty { color: var(--page-muted); border-color: var(--page-line); }
 .logs-list { display: grid; gap: 2px; margin: 0; padding: 10px; list-style: none; }
-.log-entry { display: grid; grid-template-columns: 118px 58px 110px minmax(0, 1fr); align-items: baseline; gap: 4px 10px; padding: 5px 8px; border-radius: 6px; color: var(--text); font-size: 13px; overflow-wrap: anywhere; }
-.log-entry time { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.log-entry b { color: var(--muted); font-size: 12px; }
-.log-user { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.log-entry pre { grid-column: 4; margin: 0; color: var(--muted); font-size: 11px; white-space: pre-wrap; }
+.log-entry { display: grid; grid-template-columns: 118px 58px 110px minmax(0, 1fr); align-items: baseline; gap: 4px 10px; padding: 5px 8px; border-radius: 6px; color: var(--text); font-size: calc(13px * var(--font-scale, 1)); overflow-wrap: anywhere; }
+.log-entry time { color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); font-variant-numeric: tabular-nums; }
+.log-entry b { color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
+.log-user { color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-entry pre { grid-column: 4; margin: 0; color: var(--muted); font-size: calc(11px * var(--font-scale, 1)); white-space: pre-wrap; }
 .log-erreur { background: var(--error-bg); color: var(--error); }
 .log-erreur b, .log-erreur time, .log-erreur pre { color: var(--error); }
 
@@ -659,9 +687,8 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
   .pokedex-filters { grid-template-columns: 1fr; }
   .type-filter { margin-top: 5px; }
   .pokemon-row { grid-template-columns: calc(var(--list-art-size, 40px) + 2px) auto minmax(0, 1fr); }
-  .pokemon-row.without-art { grid-template-columns: auto minmax(0, 1fr); }
+  .pokemon-row.without-art { grid-template-columns: 1.5em auto minmax(0, 1fr); }
   .pokemon-type-tags { grid-column: 3; justify-content: flex-start; }
-  .pokemon-row.without-art .pokemon-type-tags { grid-column: 2; }
   .log-entry { grid-template-columns: 1fr; }
   .log-entry pre { grid-column: 1; }
 }
@@ -672,7 +699,7 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 .stats-radar { display: block; width: min(100%, 300px); margin: 0.5rem auto; overflow: visible; }
 .stats-radar-grid { fill: none; stroke: currentColor; stroke-opacity: 0.25; }
 .stats-radar-value { fill: var(--accent, #3b82f6); fill-opacity: 0.35; stroke: var(--accent, #3b82f6); stroke-width: 2; }
-.stats-radar text { font-size: 10px; fill: currentColor; }
+.stats-radar text { font-size: calc(10px * var(--font-scale, 1)); fill: currentColor; }
 
 /* Boîte à propositions : fond assombri et flou, panneaux légèrement transparents, liste compacte à pastilles. */
 .suggestions-overlay { background: rgba(10, 10, 20, .55); backdrop-filter: blur(4px); }
@@ -681,17 +708,17 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 .suggestions-dialog .suggestion-hint { display: none; }
 .suggestions-dialog .suggestion { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center; padding: 8px 12px; border-width: 0; border-radius: 10px; background: color-mix(in srgb, var(--field) 85%, transparent); }
 .suggestions-dialog .suggestion-meta { display: contents; }
-.suggestions-dialog .suggestion-status { grid-row: 1; grid-column: 1; padding: 2px 10px; border-radius: 999px; font-size: 12px; background: #fff3cd; color: #664d03; }
+.suggestions-dialog .suggestion-status { grid-row: 1; grid-column: 1; padding: 2px 10px; border-radius: 999px; font-size: calc(12px * var(--font-scale, 1)); background: #fff3cd; color: #664d03; }
 .suggestions-dialog .suggestion-accepted .suggestion-status { background: #d1e7dd; color: #0f5132; }
 .suggestions-dialog .suggestion-refused .suggestion-status { background: #f8d7da; color: #842029; }
 .suggestions-dialog .suggestion-text { grid-row: 1; grid-column: 2; margin: 0; font-weight: 600; }
-.suggestions-dialog .suggestion time { grid-row: 2; grid-column: 2; font-size: 11px; }
+.suggestions-dialog .suggestion time { grid-row: 2; grid-column: 2; font-size: calc(11px * var(--font-scale, 1)); }
 .suggestions-dialog .suggestion-reactions { grid-row: 1; grid-column: 3; }
 .suggestions-dialog .suggestion > :not(.suggestion-meta):not(.suggestion-text) { grid-column: 1 / -1; }
 
 /* Combat (essai) : banc d'essai des règles de combat et de capture, pour les meneurs. */
 .combat-page { min-height: 100vh; padding: 0 16px 24px; color: var(--page-text); }
-.combat-intro { margin: 4px 0 14px; color: var(--page-text); font-size: 14px; }
+.combat-intro { margin: 4px 0 14px; color: var(--page-text); font-size: calc(14px * var(--font-scale, 1)); }
 .combat-intro code { padding: 1px 6px; border-radius: 6px; background: var(--soft); color: var(--text); }
 .combat-setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
 .combat-fighter-identity { display: flex; align-items: center; gap: 14px; }
@@ -701,45 +728,45 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 .combat-types { display: flex; gap: 6px; margin: 10px 0; }
 .combat-stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 0 0 12px; text-align: center; }
 .combat-stats div { padding: 6px 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); }
-.combat-stats dt { color: var(--muted); font-size: 11px; }
+.combat-stats dt { color: var(--muted); font-size: calc(11px * var(--font-scale, 1)); }
 .combat-stats dd { margin: 0; font-weight: 800; }
 .combat-moves, .combat-actions fieldset { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
-.combat-moves legend, .combat-actions legend { padding: 0 6px; color: var(--heading); font-weight: 700; font-size: 14px; }
+.combat-moves legend, .combat-actions legend { padding: 0 6px; color: var(--heading); font-weight: 700; font-size: calc(14px * var(--font-scale, 1)); }
 .combat-move-choice { margin-bottom: 8px; }
-.combat-move-choice small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
-.combat-note { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+.combat-move-choice small { display: block; margin-top: 2px; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
+.combat-note { margin: 0 0 8px; color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); }
 .combat-start { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
 .combat-start label { margin: 0; }
 .combat-start select { width: auto; }
 .combat-start .primary, .combat-buttons button, .combat-capture button { width: auto; margin: 0; }
 .combat-field { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; margin-bottom: 16px; }
-.combat-versus { font-size: 28px; }
+.combat-versus { font-size: calc(28px * var(--font-scale, 1)); }
 .combat-fighter { text-align: center; }
 .combat-fighter.is-out .combat-art { filter: grayscale(1); opacity: .5; }
 .combat-fighter h2 { margin: 6px 0 0; }
-.combat-fighter h2 small { color: var(--muted); font-size: 13px; font-weight: 600; }
+.combat-fighter h2 small { color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); font-weight: 600; }
 .combat-fighter .combat-types { justify-content: center; }
 .combat-hp { width: 100%; height: 14px; accent-color: #3a9d4b; }
-.combat-hp-text { margin: 4px 0 8px; font-size: 14px; }
-.combat-adjust { text-align: left; font-size: 13px; }
+.combat-hp-text { margin: 4px 0 8px; font-size: calc(14px * var(--font-scale, 1)); }
+.combat-adjust { text-align: left; font-size: calc(13px * var(--font-scale, 1)); }
 .combat-adjust summary { cursor: pointer; color: var(--muted); }
 .combat-adjust label { display: block; margin: 8px 0 0; }
 .combat-adjust .combat-check { display: inline-flex; align-items: center; gap: 4px; margin-right: 12px; }
 .combat-adjust .combat-check input { width: auto; margin: 0; }
 .combat-move-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
 .combat-move-buttons button { width: auto; margin: 0; text-align: left; }
-.combat-move-buttons small { display: block; font-weight: 500; font-size: 11px; opacity: .85; }
+.combat-move-buttons small { display: block; font-weight: 500; font-size: calc(11px * var(--font-scale, 1)); opacity: .85; }
 .combat-move-buttons button[aria-pressed="true"] { background: var(--soft-strong); border-color: var(--accent); }
 .combat-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .combat-capture { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
-.combat-capture label { display: grid; gap: 2px; margin: 0; font-size: 13px; }
+.combat-capture label { display: grid; gap: 2px; margin: 0; font-size: calc(13px * var(--font-scale, 1)); }
 .combat-capture input, .combat-capture select { width: 120px; }
-.combat-outcome { margin: 0 0 16px; padding: 14px; border: 1px solid var(--accent); border-radius: 12px; background: var(--soft); color: var(--heading); text-align: center; font-size: 18px; font-weight: 800; }
+.combat-outcome { margin: 0 0 16px; padding: 14px; border: 1px solid var(--accent); border-radius: 12px; background: var(--soft); color: var(--heading); text-align: center; font-size: calc(18px * var(--font-scale, 1)); font-weight: 800; }
 .combat-log { margin-top: 16px; }
 .combat-log ol, .combat-log ul { margin: 0; padding: 0; list-style: none; }
 .combat-log ol > li { padding: 8px 0; border-top: 1px solid var(--line); }
 .combat-log ol > li:first-child { border-top: 0; }
-.combat-event { padding: 2px 0 2px 12px; font-size: 14px; }
+.combat-event { padding: 2px 0 2px 12px; font-size: calc(14px * var(--font-scale, 1)); }
 .combat-event small { color: var(--muted); }
 .combat-event-faint, .combat-event-outcome, .combat-event-capture { font-weight: 700; }
 @media (max-width: 640px) {
@@ -766,18 +793,56 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 .character-chooser { padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); width: min(560px, 100%); }
 .character-choices { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .character-choices button { width: 100%; margin: 0; text-align: left; }
-.table-character-choose { margin-left: 6px; font-size: 12px; }
-.table-scenario { width: auto; max-width: 100%; padding: 4px 6px; border-radius: 6px; font-size: 12px; }
+.table-character-choose { margin-left: 6px; font-size: calc(12px * var(--font-scale, 1)); }
+.table-scenario { width: auto; max-width: 100%; padding: 4px 6px; border-radius: 6px; font-size: calc(12px * var(--font-scale, 1)); }
 .character-cards { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .character-card { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
 .character-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
-.character-card-head strong { color: var(--heading); font-size: 16px; }
+.character-card-head strong { color: var(--heading); font-size: calc(16px * var(--font-scale, 1)); }
 .character-card-head button { margin: 0 0 0 auto; padding: 8px 12px; }
+.character-card-open { width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.character-card:has(.character-card-open:hover) { background: var(--hover); }
+.draft-mark { margin-left: auto; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); font-style: italic; }
+/* The buttons written with their name instead of their emoji (questionnaire 69). */
+html[data-button-labels="label"] [data-label] { width: auto; min-width: 0; font-size: 0 !important; }
+html[data-button-labels="label"] [data-label] > * { display: none !important; }
+html[data-button-labels="label"] [data-label]::after { content: attr(data-label); font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; line-height: 1.2; }
+.color-picker-switches { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* Under the theme and the colours: the size of the texts, the volume of the sounds, and what puts them back. */
+.color-picker-menu { flex-wrap: wrap; }
+.display-settings { flex: 1 0 100%; display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); font-size: calc(13px * var(--font-scale, 1)); color: var(--text); }
+.display-setting { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; }
+.display-setting > span:first-child { flex: 1; white-space: nowrap; }
+.display-setting button { min-width: 34px; margin: 0; padding: 2px 6px; font-weight: 800; }
+.display-setting output { min-width: 4.2ch; text-align: right; font-variant-numeric: tabular-nums; }
+.display-setting input[type="range"] { flex: 1; min-width: 70px; width: 90px; margin: 0; padding: 0; }
+.display-settings .link-button { justify-self: end; margin: 0; }
+.display-settings .link-button:disabled { opacity: .5; cursor: default; text-decoration: none; }
+.theme-switch.small { transform: scale(0.8); transform-origin: left center; }
+.button-labels-toggle { min-width: 36px; margin: 0; padding: 4px 8px; font-weight: 800; }
+.dice-button { min-width: 44px; font-size: calc(18px * var(--font-scale, 1)); line-height: 1; }
+.dice-pokeball { width: 20px; height: 20px; object-fit: contain; vertical-align: middle; }
+.journal-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.table-journal-list .link-button { margin: 0 0 0 8px; }
+.table-discoveries { margin-bottom: 10px; }
+.move-dot { color: var(--muted); }
+.move-effect { flex: 0 1 auto; max-width: 100%; }
+.move-choices { list-style: none; }
+.move-choice { width: 100%; margin: 0; border: 1px solid transparent; color: var(--text); text-align: left; cursor: pointer; }
+.move-choice.selected { border-color: var(--accent); background: var(--soft-strong); }
+.nickname-input { width: min(14em, 100%); padding: 2px 6px; font: inherit; }
+.sheet-identity-text { display: grid; gap: 8px; flex: 1 1 300px; min-width: 0; }
+.sheet-story-title { margin: 6px 0 0; color: var(--heading); font-size: calc(15px * var(--font-scale, 1)); }
+.character-facts .label-short { display: none; text-decoration: none; cursor: help; }
+@media (max-width: 480px) {
+  .character-facts .label-long { display: none; }
+  .character-facts .label-short { display: inline; }
+}
 .character-tables { display: grid; gap: 4px; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px dashed var(--line); list-style: none; }
 .character-tables li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .character-tables .checkbox { margin: 0; }
-.active-mark { color: var(--success); font-size: 12px; font-weight: 800; }
-.first-pokemon { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.active-mark { color: var(--success); font-size: calc(12px * var(--font-scale, 1)); font-weight: 800; }
+.first-pokemon { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); }
 .first-pokemon-art { width: 40px; height: 40px; object-fit: contain; }
 .sheet-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-bottom: 12px; }
 .sheet-header h2 { margin: 0; }
@@ -787,7 +852,7 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 /* The creation, in steps. */
 .wizard-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .wizard-header h2 { margin: 0; }
-.wizard-status { color: var(--muted); font-size: 12px; }
+.wizard-status { color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
 .wizard-status.saved { color: var(--success); }
 .wizard-status.error { color: var(--error); font-weight: 800; }
 .wizard-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0; }
@@ -795,7 +860,7 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 .wizard-step.current { border-color: var(--accent); background: var(--soft-strong); color: var(--heading); }
 .wizard-step.missing { border-color: var(--error); color: var(--error); }
 .wizard-section { display: grid; gap: 8px; padding: 12px; border: 1px solid transparent; border-radius: 12px; }
-.wizard-section h2 { margin: 0; font-size: 16px; }
+.wizard-section h2 { margin: 0; font-size: calc(16px * var(--font-scale, 1)); }
 .wizard-section.missing, input.missing { border-color: var(--error); background: var(--error-bg); }
 dd.missing { color: var(--error); font-weight: 800; }
 .wizard-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; align-items: end; }
@@ -807,19 +872,40 @@ dd.missing { color: var(--error); font-weight: 800; }
 .table-choices, .inline-choices, .master-fields, .pokemon-editor fieldset { display: grid; gap: 6px; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
 .table-choices label, .inline-choices label { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; }
 .inline-choices { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-.starter-filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 8px 12px; }
+.starter-filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; align-items: end; gap: 8px 12px; }
+.starter-filters.officials-only { grid-template-columns: minmax(0, 1fr) auto; }
+.starter-filters .checkbox { display: flex; align-items: center; gap: 6px; }
 .starter-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; max-height: 360px; margin: 0; padding: 4px; overflow-y: auto; list-style: none; }
-.starter-choice { display: grid; justify-items: center; gap: 2px; width: 100%; height: 100%; padding: 6px 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--text); font-size: 12px; }
+.starter-choice { display: grid; justify-items: center; gap: 2px; width: 100%; height: 100%; padding: 6px 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--text); font-size: calc(12px * var(--font-scale, 1)); }
 .starter-choice:hover { background: var(--hover); }
 .starter-choice.selected { border-color: var(--accent); background: var(--soft-strong); }
 .starter-art { width: 48px; height: 48px; object-fit: contain; }
 .starter-name { font-weight: 700; text-align: center; overflow-wrap: anywhere; }
-.starter-types { display: inline-flex; flex-wrap: wrap; gap: 3px; margin: 0; }
+.starter-types { display: inline-flex; flex-wrap: wrap; gap: 0; margin: 0; }
 .starter-details { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: 12px 16px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
 .starter-details-art { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
 .starter-details-fields { display: grid; gap: 6px; align-content: start; }
 .starter-details-fields h3, .starter-details-fields p { margin: 0; }
 .starter-details-fields .secondary { justify-self: start; margin: 0; padding: 6px 10px; }
+.starter-details-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.icon-button { margin: 0; padding: 2px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); font-size: calc(16px * var(--font-scale, 1)); line-height: 1.2; }
+.icon-button.active, .icon-button[aria-pressed="true"] { border-color: var(--accent); background: var(--soft-strong); }
+.regional-forms { width: min(640px, 100%); display: grid; gap: 10px; }
+.regional-forms h2, .regional-forms p { margin: 0; }
+.regional-form-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.regional-form-list .starter-art { width: 96px; height: 96px; }
+.required-mark { margin-left: 2px; color: var(--error); font-weight: 800; text-decoration: none; cursor: help; }
+.habitat-hint { font-style: italic; }
+.wizard-recap { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; }
+.recap-portrait { position: relative; width: 220px; min-height: 120px; margin-right: 24px; padding-bottom: 8px; }
+.recap-portrait .illustration-figure { margin: 0; }
+.recap-trainer { display: block; width: 100%; max-height: 300px; object-fit: contain; border-radius: 12px; }
+.recap-pokemon { position: absolute; right: -24px; bottom: -4px; width: 45%; height: auto; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .3)); }
+.recap-portrait.without-trainer .recap-pokemon { position: static; width: 120px; }
+.illustration-search { display: grid; gap: 4px; max-width: 320px; }
+.illustration-keywords { display: grid; gap: 6px; width: 100%; }
+.illustration-keywords label { display: grid; gap: 4px; }
+.illustration-keywords button { justify-self: start; margin: 0; }
 .shiny-offer { text-align: center; }
 .shiny-offer .starter-details-art { max-width: 240px; }
 .shiny-offer .wizard-nav { justify-content: center; }
@@ -827,7 +913,7 @@ dd.missing { color: var(--error); font-weight: 800; }
 
 /* The sheet. */
 .character-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0; }
-.character-facts dt { color: var(--muted); font-size: 13px; font-weight: 800; }
+.character-facts dt { color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); font-weight: 800; }
 .character-facts dd { margin: 0; overflow-wrap: anywhere; }
 .sheet-identity-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
 .sheet-identity-body .character-facts { flex: 1 1 300px; }
@@ -839,26 +925,26 @@ dd.missing { color: var(--error); font-weight: 800; }
 .team-card-art .pokemon-artwork, .team-card-art .pokemon-art-placeholder { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
 .team-card-body { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .team-card-body h3, .team-card-body h4, .team-card-body p { margin: 0; }
-.team-card-body h4 { color: var(--heading); font-size: 14px; }
+.team-card-body h4 { color: var(--heading); font-size: calc(14px * var(--font-scale, 1)); }
 .team-card-body > .secondary { justify-self: start; margin: 0; padding: 6px 10px; }
-.team-card-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 14px; }
-.team-slot { color: var(--muted); font-size: 13px; }
-.team-stats { border-collapse: collapse; font-size: 13px; text-align: center; }
+.team-card-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: calc(14px * var(--font-scale, 1)); }
+.team-slot { color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); }
+.team-stats { border-collapse: collapse; font-size: calc(13px * var(--font-scale, 1)); text-align: center; }
 .team-stats th, .team-stats td { padding: 3px 8px; border: 1px solid var(--line); }
 .team-stats th { color: var(--muted); font-weight: 700; }
 .move-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.move-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 4px 8px; border-radius: 8px; background: var(--soft); font-size: 13px; }
-.move-effect { flex-basis: 100%; color: var(--muted); font-size: 12px; }
-.learnable summary { color: var(--heading); font-size: 13px; font-weight: 800; cursor: pointer; }
-.learnable ul { columns: 2 220px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.move-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; padding: 4px 8px; border-radius: 8px; background: var(--soft); font-size: calc(13px * var(--font-scale, 1)); }
+.move-row .move-dot { white-space: pre; }
+.move-effect { flex-basis: 100%; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
+.learnable summary { color: var(--heading); font-size: calc(13px * var(--font-scale, 1)); font-weight: 800; cursor: pointer; }
+.learnable ul { columns: 2 220px; margin: 6px 0 0; padding: 0; list-style: none; font-size: calc(13px * var(--font-scale, 1)); }
 .learnable li { break-inside: avoid; padding: 1px 0; }
 .learnable li.later { color: var(--muted); }
-.learnable-how { display: inline-block; min-width: 64px; color: var(--muted); font-size: 12px; }
+.learnable-how { display: inline-block; min-width: 64px; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
 .pokemon-editor { display: grid; gap: 8px; padding: 10px; border: 1px dashed var(--line-strong); border-radius: 10px; }
 .pokemon-editor fieldset { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
 .dice-actions label { width: 110px; margin: 0; }
 .dice-actions button { margin-top: 0; }
-.dice-result { min-height: 1.5em; margin: 8px 0 0; color: var(--heading); font-size: 20px; font-weight: 800; }
 
 @media (max-width: 640px) {
   .starter-details, .team-card { grid-template-columns: 1fr; }
@@ -894,3 +980,244 @@ dd.missing { color: var(--error); font-weight: 800; }
 .illustration-figure figcaption { font-size: 0.8rem; opacity: 0.8; }
 .hidden-illustration img { opacity: 0.4; }
 @media print { .illustration-moderation { display: none; } }
+
+/* The journal of the tables, live (migration 0010): announcements in a corner, notices of the sheet. */
+.event-toasts { position: fixed; right: 1rem; bottom: 1rem; z-index: 60; display: flex; flex-direction: column; gap: 0.5rem; max-width: min(26rem, calc(100vw - 2rem)); pointer-events: none; }
+.event-toast { pointer-events: auto; display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 0.5rem; padding: 0.6rem 0.75rem; border-radius: 10px; background: var(--panel, #fff); color: inherit; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); border-left: 4px solid var(--accent, #c0392b); }
+.event-toast-table { grid-column: 1; font-size: 0.8rem; font-weight: 700; opacity: 0.8; }
+.event-toast > span:nth-child(2) { grid-column: 1; }
+.event-toast-close { grid-column: 2; grid-row: 1 / span 2; align-self: start; background: none; border: none; font-size: 1.1rem; line-height: 1; cursor: pointer; color: inherit; padding: 0 0.2rem; }
+.sheet-notices { display: flex; flex-direction: column; gap: 0.4rem; margin: 0.5rem 0; }
+.sheet-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; padding: 0.4rem 0.6rem; border-radius: 8px; background: var(--surface-2, rgba(127, 127, 127, 0.12)); }
+.sheet-notice .event-toast-close { margin-left: auto; }
+.hp-control { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.4rem; margin: 0.3rem 0 0.6rem; }
+.hp-control label { display: flex; align-items: center; gap: 0.35rem; }
+.hp-control input { width: 6rem; }
+.evolve-button { margin-right: 0.5rem; }
+.table-journal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; max-height: 24rem; overflow-y: auto; }
+.table-journal-list li { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; }
+.table-journal-list time { font-size: 0.8rem; opacity: 0.7; min-width: 7.5rem; }
+.table-journal-author { font-weight: 600; }
+@media print { .event-toasts, .sheet-notices, .hp-control, .evolve-button { display: none; } }
+
+/* 26/12/2026 (2): « Ordre officiel » as a button, the starters' types closer, the surprise of the regional forms,
+   the zoom and the sexes of the chosen Pokémon, the map of the region, the height, the chevrons and the crosses. */
+.order-toggle { flex-shrink: 0; margin: 0; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--soft); color: var(--heading); font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; }
+.order-toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--soft-strong); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .25); transform: translateY(1px); }
+.pokedex-list-header .order-toggle { margin-left: auto; }
+.starter-filters { align-items: end; }
+.starter-filters .order-toggle { align-self: end; margin-bottom: 4px; }
+.starter-list .starter-types { flex-direction: column; align-items: center; gap: 0; line-height: 0; }
+.starter-list .starter-types .pokemon-type-icon { height: 20px; margin: -1px 0; }
+.regional-form-list { display: flex; flex-wrap: wrap; justify-content: center; }
+.regional-form-list li { flex: 0 1 160px; }
+.regional-forms h2, .regional-forms > p { text-align: center; }
+.starter-choice .starter-name { text-align: center; }
+.starter-choice.mystery .when-shown, .starter-choice.mystery .when-shown-types { display: none; }
+.starter-choice.mystery:is(:hover, :focus-visible) .when-shown { display: contents; }
+.starter-choice.mystery:is(:hover, :focus-visible) .when-shown-types { display: inline-flex; }
+.starter-choice.mystery:is(:hover, :focus-visible) .when-hidden { display: none; }
+.mystery-art { display: grid; place-items: center; width: 96px; height: 96px; }
+.mystery-mark { display: grid; place-items: center; width: 72px; height: 72px; border: 4px solid var(--accent); border-radius: 50%; color: var(--accent); font-size: calc(40px * var(--font-scale, 1)); font-weight: 900; line-height: 1; }
+.starter-choice.mystery .starter-types { min-height: 27px; }
+.starter-details-zoom { cursor: zoom-in; border-radius: 12px; }
+.starter-details-zoom:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sex-choices { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; }
+.sex-choices label { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; }
+.sex-choices input { width: auto; margin: 0; }
+.habitat-hint .map-button { padding: 0 4px; font-size: calc(18px * var(--font-scale, 1)); vertical-align: baseline; }
+.region-map { cursor: zoom-out; }
+.region-map-figure { position: relative; margin: 0; width: min(90vw, calc(85vh * 1023 / 768), 1023px); }
+.region-map-figure img { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+.region-map-zone { position: absolute; border: 3px solid var(--accent); border-radius: 8px; background: color-mix(in srgb, var(--accent) 18%, transparent); box-shadow: 0 0 0 2px rgba(255, 255, 255, .7); }
+/* The names stay above every frame: the frame of a neighbour zone, drawn later, must not cover a name. */
+.region-map-label { position: absolute; z-index: 1; left: 50%; bottom: calc(100% + 2px); transform: translateX(-50%); padding: 1px 6px; border-radius: 6px; background: var(--panel, #fff); color: var(--heading); font-size: calc(12px * var(--font-scale, 1)); font-weight: 700; white-space: nowrap; }
+.height-field { display: grid; gap: 4px; margin-top: 8px; }
+.height-field > label { font-weight: 700; }
+.height-inputs { display: flex; align-items: center; gap: 8px; }
+.height-inputs input[type="range"] { flex: 1 1 auto; min-width: 120px; }
+.height-inputs input[type="number"] { width: 5.5em; }
+.recap-portrait { width: auto; min-width: 120px; display: flex; align-items: flex-end; }
+.recap-portrait .illustration-figure { display: flex; align-items: flex-end; }
+.recap-trainer { width: auto; height: var(--trainer-height, 260px); max-height: none; max-width: 100%; }
+.recap-pokemon { position: static; width: auto; height: var(--pokemon-height, 120px); margin-left: -24px; aspect-ratio: auto; }
+.recap-portrait.without-trainer .recap-pokemon { width: auto; margin-left: 0; }
+.with-chevron { display: inline-flex; align-items: center; gap: 6px; }
+.chevron-icon, .close-icon { display: block; flex-shrink: 0; }
+.event-toast-close, .close-button { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; color: var(--accent); }
+.event-toast-close { align-self: center; }
+.event-toast-close:hover, .close-button:hover { color: var(--heading); }
+.sheet-notice .event-toast-close { align-self: center; }
+.close-button { width: 34px; height: 34px; }
+.shiny-offer { width: min(460px, 100%); display: grid; justify-items: center; gap: 12px; text-align: center; }
+.shiny-offer h2 { margin: 0; font-size: calc(19px * var(--font-scale, 1)); }
+/* The sheet: changed in place, the button of a Pokémon in its top right corner, the dice left of the printer. */
+.sheet-identity.editing .character-facts dd :is(input, select) { width: 100%; max-width: 280px; }
+.sheet-identity.editing .character-facts dt label { cursor: pointer; }
+.sheet-identity.editing textarea { width: 100%; }
+.sheet-identity.editing .sheet-illustration { flex: 1 1 280px; max-width: 420px; }
+.sheet-name-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sheet-name-field select { width: auto; font-size: calc(15px * var(--font-scale, 1)); }
+.sheet-name-field input { width: min(320px, 60vw); font-size: calc(20px * var(--font-scale, 1)); font-weight: 800; }
+.team-card { position: relative; }
+.team-card-edit { position: absolute; top: 8px; right: 8px; margin: 0; padding: 4px 10px; font-size: calc(13px * var(--font-scale, 1)); }
+.team-card-body h3 { padding-right: 150px; }
+.dice-box { display: grid; justify-items: end; gap: 2px; }
+.dice-box .dice-actions { flex-wrap: nowrap; align-items: center; gap: 6px; }
+.dice-box .dice-actions > * { margin: 0; }
+.dice-faces { width: 5em; height: 38px; padding: 4px 6px; }
+.dice-box .dice-button { height: 38px; padding: 0 10px; }
+.dice-box select { width: auto; max-width: 160px; height: 38px; }
+.dice-secret { font-size: calc(13px * var(--font-scale, 1)); white-space: nowrap; }
+/* The box and its words on one line, as wide as they are: the fixed width of the other labels made the result of the
+   die cover the words. */
+.dice-actions .dice-secret { display: flex; width: auto; gap: 6px; }
+.dice-hint { margin: 0; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
+/* The number alone, left of the die: in the font of the text, slightly see-through (decision of 26/12/2026). */
+.dice-result { min-width: 2ch; opacity: .7; text-align: right; font-variant-numeric: tabular-nums; }
+.dice-result:empty { display: none; }
+@media (max-width: 760px) {
+  .characters-page .pokedex-header { align-items: stretch; gap: 12px; }
+  .characters-page .pokedex-header h1 { align-self: flex-start; }
+  .characters-page .pokedex-header-actions { justify-content: center; margin: 4px 0 8px; }
+  .team-card-body h3 { padding-right: 0; }
+  .team-card-edit { position: static; justify-self: end; }
+  .dice-box { justify-items: start; }
+  .dice-box .dice-actions { flex-wrap: wrap; }
+}
+@media print { .dice-box, .team-card-edit { display: none !important; } }
+
+/* 26/12/2026 (3): the types of the regional forms centred and close, four forms in two rows, the filters of the first
+   Pokémon on one row, the faces of the die, the buttons of the header centred between the title and the frame. */
+.regional-form-list .starter-choice .starter-types { flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 40px; line-height: 0; }
+.regional-form-list .starter-types .pokemon-type-icon { height: 20px; margin: -1px 0; }
+/* Hidden until the mouse goes over it, but its place kept: the box keeps its height. */
+.starter-choice.mystery .starter-types.when-shown-types { display: inline-flex; visibility: hidden; }
+.starter-choice.mystery:is(:hover, :focus-visible) .starter-types.when-shown-types { visibility: visible; }
+.regional-form-list.two-by-two { display: grid; grid-template-columns: repeat(2, minmax(0, 160px)); justify-content: center; }
+.starter-filters, .starter-filters.officials-only { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
+.starter-filters > label:first-child { flex: 1 1 180px; min-width: 0; }
+.starter-filters > label:not(:first-child) { flex: 0 1 150px; }
+.starter-filters .type-filter, .starter-filters .order-toggle { flex: 0 0 auto; }
+.starter-filters .order-toggle { margin-bottom: 8px; }
+/* Four digits, and the arrows of the field. */
+.dice-faces { width: calc(4ch + 36px); }
+.companion-height { color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); white-space: nowrap; }
+.title-warning { margin: 6px 0 0; color: var(--heading); font-size: calc(13px * var(--font-scale, 1)); }
+@media (max-width: 760px) {
+  .characters-page .pokedex-header { gap: 10px; }
+  .characters-page .pokedex-header-actions { margin: 0 0 12px; }
+  .characters-page .pokedex-header-actions .secondary { margin-top: 0; }
+}
+
+/* 26/12/2026 (4): each zone of the map in its own colour, the buttons of the dice that take a colour, the shiny on a
+   rainbow, the shiny first Pokémon beside its usual colours, the height of the trainer under their image. */
+:root { --rainbow: linear-gradient(135deg, #e53935, #fb8c00, #fdd835, #43a047, #1e88e5, #8e24aa, #e53935); }
+/* A white line then a dark one around each frame: a white or a black frame stays visible on any part of the map. */
+.region-map-zone { border-color: var(--zone-color, var(--accent)); background: color-mix(in srgb, var(--zone-color, var(--accent)) 30%, transparent); box-shadow: 0 0 0 1px rgba(255, 255, 255, .85), 0 0 0 2px rgba(0, 0, 0, .55); }
+/* Under the pointer, a frame stands alone: the other frames and their names hide meanwhile (decision of 26/12/2026). */
+.region-map-zone { transition: opacity .15s; }
+@media (hover: hover) {
+  .region-map-figure:has(.region-map-zone:hover) .region-map-zone:not(:hover) { opacity: 0; }
+}
+.region-map-zone.rainbow { border-color: transparent; background: linear-gradient(135deg, rgba(229, 57, 53, .3), rgba(251, 140, 0, .3), rgba(253, 216, 53, .3), rgba(67, 160, 71, .3), rgba(30, 136, 229, .3), rgba(142, 36, 170, .3), rgba(229, 57, 53, .3)) padding-box; }
+.region-map-zone.rainbow::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  padding: 3px;
+  background: var(--rainbow);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+/* A shiny on the 🌟: yellow for a moment; a roll of the Poké Ball above 89: green. */
+.dice-box .dice-button { transition: background-color .25s, border-color .25s; }
+.dice-box .dice-button.dice-flash-shiny { background: #fdd835; border-color: #f9a825; }
+.dice-box .dice-button.dice-flash-capture { background: #43a047; border-color: #2e7d32; }
+/* A shiny rolled on a sheet, as the others see it: on a rainbow, lightened so that the text stays readable. */
+.event-toast.rainbow, .table-journal-list li.rainbow { background: linear-gradient(rgba(255, 255, 255, .6), rgba(255, 255, 255, .6)), var(--rainbow); color: #1c1c1c; }
+.event-toast.rainbow { border-left-color: #fdd835; }
+.table-journal-list li.rainbow { padding: 2px 8px; border-radius: 8px; }
+/* The first Pokémon that came out shiny: under the pointer, its usual colours (a touch screen has no pointer). */
+.shiny-compare { display: inline-grid; }
+.shiny-compare > * { grid-area: 1 / 1; }
+.shiny-compare-usual { display: grid; opacity: 0; }
+@media (hover: hover) {
+  .shiny-compare:hover .shiny-compare-usual { opacity: 1; }
+  .shiny-compare:hover .shiny-compare-shiny { opacity: 0; }
+}
+.shiny-offer .shiny-compare { width: min(240px, 100%); }
+/* The large picture is drawn inside the question: it must not keep the width of the small one, which pushed it aside. */
+.artwork-zoom .shiny-compare { width: auto; cursor: zoom-out; }
+/* The height of the trainer, right under their image, in the frame of the illustration. */
+.illustration-shown { display: grid; justify-items: start; gap: 6px; min-width: min(100%, 280px); }
+.illustration-shown .height-field, .illustration-picker > .height-field { width: 100%; margin-top: 0; }
+.illustration-shown .height-inputs { flex-wrap: wrap; }
+/* Under the image the slider starts narrow, so that the number stays beside it: it goes below only if nothing else fits. */
+.illustration-shown .height-inputs input[type="range"] { flex: 1 1 120px; width: auto; }
+
+/* 26/12/2026 (5): « Taille fixe » right of the portrait, the export of the tables in « Mon compte ». */
+.fixed-size { display: grid; gap: 4px; justify-items: start; margin-bottom: 6px; }
+.fixed-size-title { font-weight: 700; font-size: calc(14px * var(--font-scale, 1)); }
+.fixed-size-switch { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--soft); }
+.fixed-size-switch button { position: relative; z-index: 1; margin: 0; min-height: 0; padding: 4px 12px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-weight: 700; box-shadow: none; }
+.fixed-size-switch button[aria-checked="true"] { color: var(--on-accent); }
+.fixed-size-knob { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--accent-fill); transition: transform .2s ease; }
+.fixed-size-switch.right .fixed-size-knob { transform: translateX(100%); }
+.export-tables { display: grid; gap: 8px; margin-top: 12px; justify-items: start; }
+.export-table-choice { display: grid; gap: 6px; margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.export-table-choice .checkbox { font-weight: 400; }
+
+/* 27/12/2026: the forms of day and of night of a first Pokémon in one box, the day on the left; the types of the form
+   chosen, of day until then, and those of a picture under the mouse. */
+.starter-arts { display: flex; justify-content: center; gap: 2px; }
+.starter-choice.day-night .night-types,
+.starter-choice.night-chosen .day-types { display: none; }
+.starter-choice.night-chosen .night-types { display: inline-flex; }
+.starter-choice.day-night:has(.starter-art.night:hover) .day-types { display: none; }
+.starter-choice.day-night:has(.starter-art.night:hover) .night-types { display: inline-flex; }
+.starter-choice.day-night:has(.starter-art.day:hover) .night-types { display: none; }
+.starter-choice.day-night:has(.starter-art.day:hover) .day-types { display: inline-flex; }
+
+/* 27/12/2026: the mode of edition of the Pokédex, with what a species evolves into. */
+.species-change-own { margin: 0; }
+.species-change-evolutions { display: grid; gap: 6px; margin: 4px 0 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.species-change-evolutions legend { padding: 0 6px; color: var(--heading); font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; }
+/* In the narrow panel of the sheet: every field within it, the condition on a line of its own when it lacks room. */
+.species-change-form { grid-template-columns: minmax(0, 1fr); }
+.species-change-row { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); }
+.species-change-row select, .species-change-form > input, .species-change-form > textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+.species-change-evolution { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: end; }
+.species-change-evolution label { display: grid; gap: 2px; min-width: 0; }
+.species-change-evolution label:nth-of-type(1), .species-change-evolution label:nth-of-type(3) { flex: 2 1 140px; }
+.species-change-evolution label:nth-of-type(2) { flex: 1 1 70px; }
+.species-change-evolution .icon-button { flex: none; }
+.species-change-evolution input { width: 100%; min-width: 0; box-sizing: border-box; }
+.species-change-evolutions > button { justify-self: start; }
+.species-change-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* 27/12/2026: the Poké Ball of the Pokédex (questionnaires 70 and 71): red once a character of the account has the
+   Pokémon (✓), blue when it is wanted (small heart), grey otherwise. The colour is that of the red half of the ball. */
+.capture-toggle[data-state="owned"] img,
+.capture-toggle[data-state="wanted"] img { filter: none; opacity: 1; }
+.capture-toggle[data-state="wanted"] img { filter: hue-rotate(215deg) saturate(1.3); }
+.capture-toggle .capture-symbol {
+  position: absolute; right: -1px; bottom: -1px; display: grid; place-items: center; min-width: 11px; height: 11px; padding: 0 1px;
+  border-radius: 999px; background: var(--field); color: #c0392b; font-size: 9px; font-weight: 800; line-height: 1;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.capture-toggle[data-state="wanted"] .capture-symbol { color: #2563eb; }
+.capture-toggle[data-state="owned"] { cursor: default; }
+
+/* 27/12/2026: the illustrations of a character sheet are shown large after a click, as in the Pokédex (questionnaire
+   111); the name of the species of a Pokémon opens its sheet in the Pokédex. */
+.zoomable { cursor: zoom-in; }
+.zoomable:focus-visible { outline: 2px solid var(--heading); outline-offset: 2px; border-radius: 8px; }
+.artwork-zoom .illustration-figure { margin: 0; }
+/* The card of a Pokémon stretches its picture to its width: shown large, it keeps the size of the Pokédex. */
+.zoomable + .artwork-zoom .pokemon-artwork, .zoomable + .artwork-zoom .pokemon-art-placeholder { width: min(80vmin, 720px); max-width: 100%; }
+.artwork-zoom .zoomed-illustration { display: block; max-width: min(92vw, 1000px); max-height: 88vh; width: auto; height: auto; object-fit: contain; filter: drop-shadow(0 10px 30px rgba(0, 0, 0, .45)); }
+.team-card h3 .pokedex-link { margin: 0; padding: 0; color: inherit; font-size: inherit; font-weight: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }

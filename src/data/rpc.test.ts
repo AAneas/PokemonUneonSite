@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { httpRpc, RpcError, SESSION_REQUIRED, TEMPORARY_PASSWORD, UNREACHABLE } from "./rpc";
+import { httpRpc, PAUSED, RpcError, SESSION_REQUIRED, TEMPORARY_PASSWORD, UNREACHABLE } from "./rpc";
 
 /** What the API of Supabase (PostgREST) answers. */
 function answer(status: number, body?: unknown): Response {
@@ -81,10 +81,49 @@ describe("the calls to the functions of the database", () => {
   });
 
   it("tells a server that cannot be reached apart from a refusal", async () => {
-    serverAnswering(new TypeError("Failed to fetch"));
+    // Neither the call nor the request that asks to read nothing gets an answer.
+    const fetched = serverAnswering(new TypeError("Failed to fetch"), new TypeError("Failed to fetch"));
     const failure = await httpRpc("https://projet.supabase.co", "cle")("list_tables", { p_token: "t" }).catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(RpcError);
     expect(failure).toMatchObject({ code: UNREACHABLE, message: "Le serveur ne répond pas : vérifiez votre connexion à Internet." });
+    expect(fetched).toHaveBeenCalledTimes(2);
+  });
+
+  it("says that the server is asleep when Supabase answers that the project is paused", async () => {
+    serverAnswering(answer(540, { message: "Project paused" }), answer(540, "<html>paused</html>"));
+    const rpc = httpRpc("https://projet.supabase.co", "cle");
+    const asleep = { code: PAUSED, message: "Serveur en veille, réessayez dans une minute." };
+    await expect(rpc("current_account", { p_token: "t" })).rejects.toMatchObject(asleep);
+    await expect(rpc("current_account", { p_token: "t" })).rejects.toMatchObject(asleep);
+  });
+
+  it("takes a server that answers without letting the site read it as asleep, and sends it nothing to find out", async () => {
+    // The browser hides the answer of a paused project (CORS): the call fails as if nothing answered.
+    const fetched = serverAnswering(new TypeError("Failed to fetch"), answer(200));
+    const failure = await httpRpc("https://projet.supabase.co", "cle")("sign_in", { p_pseudonyme: "Sacha", p_password: "secret" })
+      .catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(RpcError);
+    expect(failure).toMatchObject({ code: PAUSED, message: "Serveur en veille, réessayez dans une minute." });
+    expect(fetched).toHaveBeenCalledTimes(2);
+    const [url, request] = fetched.mock.calls[1];
+    expect(url).toBe("https://projet.supabase.co/rest/v1/rpc/");
+    expect(request).toMatchObject({ mode: "no-cors" });
+    expect(request.headers).toBeUndefined();
+    expect(request.body).toBeUndefined();
+    expect(request.method).toBeUndefined();
+  });
+
+  it("does not take a server that is too slow, or a browser without a network, as asleep", async () => {
+    const slow = new Error("The operation timed out.");
+    slow.name = "TimeoutError";
+    const fetched = serverAnswering(slow, new TypeError("Failed to fetch"));
+    const rpc = httpRpc("https://projet.supabase.co", "cle");
+    await expect(rpc("list_tables", { p_token: "t" })).rejects.toMatchObject({ code: UNREACHABLE });
+    expect(fetched).toHaveBeenCalledTimes(1);
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    await expect(rpc("list_tables", { p_token: "t" })).rejects.toMatchObject({ code: UNREACHABLE });
+    expect(fetched).toHaveBeenCalledTimes(2);
+    online.mockRestore();
   });
 
   it("gives up a request that does not end, where the browser allows it", async () => {

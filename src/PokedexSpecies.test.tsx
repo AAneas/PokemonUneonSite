@@ -23,8 +23,8 @@ vi.mock("./data/officiels.json", () => {
         names: { ...noNames, ja: "ミュウツー", jaRomaji: "Mewtwo", de: "Mewtu", zhCmn: "超夢 / 超梦" },
       }),
       official("0321", "Wailord", { heightCm: 1450, massG: 398_000, femaleRatio: 0.5, eggGroups: ["Terrestre", "Aquatique 2"], captureRate: 60 }),
-      // What a page of Poképédia may leave out: the sheet then says nothing of it.
-      official("0999", "Inconnu des jeux", { heightCm: null, massG: null, eggGroups: [], captureRate: null }),
+      // What a page of Poképédia may leave out: the sheet then says nothing of it (9999: no region known either).
+      official("9999", "Inconnu des jeux", { heightCm: null, massG: null, eggGroups: [], captureRate: null }),
     ],
   };
 });
@@ -70,6 +70,8 @@ describe("what the Pokédex says of a species in the official games", () => {
       Taille: "1,3 m",
       Masse: "100 g",
       "Groupe d’œuf": "Amorphe",
+      // Where the games let one get it, after Poképédia (decision of 26/12/2026).
+      Régions: "Kanto, Johto, Sinnoh, Hisui, Unys, Kalos, Alola, Galar, Paldea, Septentria, Fiore, Almia, Oblivia, Ransei, Île Trois-Dès",
       Ratio: "♂️ 50 % · ♀️ 50 %",
     });
     expect(container.querySelector(".pokemon-legendary")).not.toBeInTheDocument();
@@ -90,7 +92,7 @@ describe("what the Pokédex says of a species in the official games", () => {
     await openOfficials();
     openSheet("Mewtwo");
     // Neither the egg group "Inconnu" nor the sexes of a Pokémon without sex: only that it is legendary.
-    expect(speciesFacts(container)).toEqual({ Taille: "2 m", Masse: "122 kg" });
+    expect(speciesFacts(container)).toEqual({ Taille: "2 m", Masse: "122 kg", Régions: "Kanto, Sinnoh, Kalos, Alola, Galar, Oblivia, Ransei, Île Trois-Dès" });
     expect(container.querySelector(".pokemon-legendary")).toHaveTextContent(/^Légendaire$/);
     // In the order of the sheet; the Japanese name in katakana, then as registered in Latin letters.
     expect(otherNames(container)).toEqual(["Allemand : Mewtu", "Japonais : ミュウツー (Mewtwo)", "Chinois mandarin : 超夢 / 超梦"]);

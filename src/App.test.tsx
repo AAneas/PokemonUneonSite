@@ -92,7 +92,7 @@ describe("App", () => {
     await connect("Sacha");
     let header = await openPokedex();
     expect(header.queryByText(/^Vue (Meneur|Joueur)$/)).not.toBeInTheDocument();
-    expect(header.getByRole("button", { name: /^Mode spoiler/ })).toHaveAccessibleName("Mode spoiler : cachés");
+    expect(header.getByRole("button", { name: /^Mode spoiler/ })).toHaveAccessibleName("Mode spoiler : Emoji");
     fireEvent.click(header.getByRole("button", { name: "Retour aux tables" }));
 
     // Creating a table makes its creator a game master: the button appears, on the master view.

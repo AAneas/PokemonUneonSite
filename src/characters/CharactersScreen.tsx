@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PokemonArtwork } from "../components/PokemonArtwork";
 import { SiteControls } from "../components/SiteControls";
 import type { GameAdapter } from "../data/gameAdapter";
-import { genderOf, pokemonName } from "../domain/character";
+import { charactersEmoji, genderOf, pokemonName } from "../domain/character";
+import { isMissingFunction } from "../data/rpc";
 import { log } from "../logger";
-import type { AppUser, Character, Table, TableCharacter, TableMembership } from "../types";
+import { eventText, isShinyRoll } from "../tableEvents";
+import type { AppUser, Character, Table, TableCharacter, TableEvent, TableEventType, TableMembership } from "../types";
 import { CharacterLabel, characterName, type CharacterView } from "./CharacterPrompts";
 import { CharacterSheetView } from "./CharacterSheet";
 import { CharacterWizard } from "./CharacterWizard";
-import { starterOf, usePokemonEntries } from "./pokemonInfo";
+import { starterOf, starterVariant, usePokemonEntries } from "./pokemonInfo";
 
 /**
  * The pages of the characters (DOCUMENT_CODAGE.md, §14): « Mes personnages », the creation, a sheet, and the
@@ -33,18 +35,25 @@ interface Props {
   /** Back to « Mes tables ». */
   onBack?: () => void;
   onSignOut: () => void;
+  /** Grows with each new event of the journal of the tables: what is shown is read again. */
+  journalVersion?: number;
 }
 
 function FirstPokemon({ character }: { character: Character }) {
+  // A draft has no Pokémon yet, but its sheet keeps the one chosen (decision of 26/12/2026).
+  const chosen = character.draft ? character.sheet.starter : null;
   const first = character.pokemon[0];
-  const entries = usePokemonEntries(first ? [first.formId] : []);
-  if (!first) return <span className="empty">Aucun Pokémon</span>;
-  const entry = entries.get(first.formId);
-  const species = entry?.nameFr ?? starterOf(first.formId)?.name ?? first.formId;
+  const formId = first?.formId ?? chosen?.pokemonId;
+  const entries = usePokemonEntries(formId ? [formId] : []);
+  if (!formId) return <span className="empty">Aucun Pokémon</span>;
+  const entry = entries.get(formId);
+  const species = entry?.nameFr ?? starterOf(formId)?.name ?? formId;
+  const sex = first?.sex ?? chosen?.sex ?? null;
+  const shiny = first?.shiny ?? chosen?.shiny === true;
   return (
     <span className="first-pokemon">
-      {entry && <PokemonArtwork pokemon={entry} variant={first.shiny ? "shiny" : "normal"} className="first-pokemon-art" thumbnail={40} />}
-      {pokemonName(first.nickname, species)} · Niv. {first.level}{first.shiny ? " ✨" : ""}
+      {entry && <PokemonArtwork pokemon={entry} variant={starterVariant(entry, sex, shiny)} className="first-pokemon-art" thumbnail={40} />}
+      {pokemonName(first?.nickname ?? chosen?.nickname ?? "", species)}{first ? ` · Niv. ${first.level}` : ""}{shiny ? (first ? " ✨" : " 🌟") : ""}
     </span>
   );
 }
@@ -99,13 +108,17 @@ function CharacterList({ adapter, user, tables, memberships, characters, onView,
           const eligible = character.draft ? [] : tables.filter((table) => (table.ownerId !== null || character.tableIds.includes(table.id)) && (!character.npc || leads(table.id)));
           return (
             <li key={character.id} className="character-card">
-              <div className="character-card-head">
+              {/* The whole line opens the sheet, or takes the creation up again. */}
+              <button
+                type="button"
+                className="character-card-head character-card-open"
+                title={character.draft ? "Reprendre la création" : "Ouvrir la fiche"}
+                onClick={() => onView(character.draft ? { kind: "wizard" } : { kind: "sheet", characterId: character.id, tableId: null })}
+              >
                 <strong><CharacterLabel character={character} /></strong>
                 <FirstPokemon character={character} />
-                {character.draft
-                  ? <button type="button" className="secondary" onClick={() => onView({ kind: "wizard" })}>Reprendre la création</button>
-                  : <button type="button" className="secondary" onClick={() => onView({ kind: "sheet", characterId: character.id, tableId: null })}>Voir la fiche</button>}
-              </div>
+                {character.draft && <span className="draft-mark">brouillon</span>}
+              </button>
               {eligible.length > 0 && (
                 <ul className="character-tables" aria-label={`Tables de ${characterName(character)}`}>
                   {eligible.map((table) => {
@@ -138,10 +151,162 @@ function CharacterList({ adapter, user, tables, memberships, characters, onView,
   );
 }
 
-function TableCharacters({ adapter, tables, tableId, onView }: Pick<Props, "adapter" | "tables" | "onView"> & { tableId: string }) {
+/** The kinds of events of the journal, for its filters (questionnaire 69). */
+const EVENT_KINDS: ReadonlyArray<{ label: string; types: TableEventType[] }> = [
+  { label: "🎲 Dés", types: ["dice"] },
+  { label: "⬆️ Niveaux", types: ["level_up", "level"] },
+  { label: "✨ Évolutions", types: ["evolution"] },
+  { label: "💖 Soins et PV", types: ["heal", "heal_table", "hp"] },
+  // The returns of the table to a restore point (migration 0011).
+  { label: "⏪ Retours", types: ["restore"] },
+];
+
+/**
+ * The journal of a table, the latest last: what its members did with their sheets (migration 0010). It is filtered
+ * by kind and by character, several at once; a game master takes back a rise of level from it (questionnaire 69).
+ */
+function TableJournal({ adapter, tableId, master, version }: { adapter: GameAdapter; tableId: string; master: boolean; version: number }) {
+  const [events, setEvents] = useState<TableEvent[] | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [reload, setReload] = useState(0);
+  const [kinds, setKinds] = useState<ReadonlySet<string>>(() => new Set());
+  const [who, setWho] = useState<ReadonlySet<string>>(() => new Set());
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let current = true;
+    adapter.listTableEvents(0, tableId).then(
+      (found) => { if (current) setEvents(found); },
+      (caught: unknown) => { if (current && isMissingFunction(caught)) setMissing(true); },
+    );
+    return () => { current = false; };
+  }, [adapter, tableId, version, reload]);
+  const characterNames = useMemo(
+    () => [...new Set((events ?? []).map((event) => String(event.payload.characterName ?? "")).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")),
+    [events],
+  );
+  if (missing) return null;
+  const toggle = (set: ReadonlySet<string>, value: string) => {
+    const next = new Set(set);
+    if (!next.delete(value)) next.add(value);
+    return next;
+  };
+  const wanted = new Set(EVENT_KINDS.filter((kind) => kinds.has(kind.label)).flatMap((kind) => kind.types));
+  const shown = (events ?? []).filter((event) => (wanted.size === 0 || wanted.has(event.type))
+    && (who.size === 0 || who.has(String(event.payload.characterName ?? ""))));
+
+  async function undo(event: TableEvent) {
+    if (event.id === null || !window.confirm("Annuler cette montée de niveau ? L'équipe redescend d'un niveau.")) return;
+    setError("");
+    setBusy(true);
+    try {
+      await adapter.undoLevelUp(event.id);
+      log("action", `↩️ Montée de niveau annulée (${String(event.payload.characterName ?? "")})`);
+      setReload((count) => count + 1);
+    } catch (caught) {
+      setError(reason(caught, "Annulation impossible."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="panel table-journal" aria-labelledby="table-journal-title">
+      <h2 id="table-journal-title">Journal de la table</h2>
+      {events && events.length > 0 && (
+        <div className="journal-filters">
+          <fieldset className="inline-choices">
+            <legend>Type</legend>
+            {EVENT_KINDS.map((kind) => (
+              <label key={kind.label}>
+                <input type="checkbox" checked={kinds.has(kind.label)} onChange={() => setKinds(toggle(kinds, kind.label))} />
+                {kind.label}
+              </label>
+            ))}
+          </fieldset>
+          {characterNames.length > 1 && (
+            <fieldset className="inline-choices">
+              <legend>Personnage</legend>
+              {characterNames.map((name) => (
+                <label key={name}>
+                  <input type="checkbox" checked={who.has(name)} onChange={() => setWho(toggle(who, name))} />
+                  {name}
+                </label>
+              ))}
+            </fieldset>
+          )}
+        </div>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+      {events === null && <p>Chargement…</p>}
+      {events?.length === 0 && <p className="empty">Rien pour l'instant : les dés de la fiche, les montées de niveau, les évolutions et les soins s'y inscrivent.</p>}
+      {events && events.length > 0 && shown.length === 0 && <p className="empty">Rien ne correspond à ces filtres.</p>}
+      {shown.length > 0 && (
+        <ol className="table-journal-list">
+          {[...shown].reverse().map((event) => (
+            <li key={event.id} className={isShinyRoll(event) ? "rainbow" : undefined}>
+              <time dateTime={event.createdAt}>{new Date(event.createdAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</time>
+              <span className="table-journal-author">{event.authorName}</span>
+              <span>{eventText(event, master)}</span>
+              {master && event.type === "level_up" && (event.payload.delta ?? 1) === 1 && !event.payload.undone && (
+                <button type="button" className="link-button" disabled={busy} onClick={() => { void undo(event); }}>Annuler</button>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+/** What a game master ticks of what the table discovered (migration 0010): it opens first Pokémon to its players. */
+const DISCOVERIES: ReadonlyArray<{ key: string; label: string }> = [
+  { key: "sinnoh", label: "La table est allée à Sinnoh (formes de Sinnoh)" },
+  { key: "S704", label: "Mucuscule de Sinnoh éclos ou rencontré" },
+  { key: "U328K", label: "Kraknoix de Kalos éclos ou rencontré" },
+];
+
+function TableDiscoveries({ adapter, table }: { adapter: GameAdapter; table: Table }) {
+  const [found, setFound] = useState<string[]>(table.discoveries ?? []);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setFound(table.discoveries ?? []), [table.discoveries?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function toggle(key: string, on: boolean) {
+    setError("");
+    setBusy(true);
+    try {
+      const changed = await adapter.setTableDiscovery(table.id, key, on);
+      setFound(changed.discoveries ?? []);
+      log("action", `Découverte de « ${table.name} » : ${key} ${on ? "cochée" : "décochée"}`);
+    } catch (caught) {
+      setError(isMissingFunction(caught) ? "La base n'est pas encore à jour (migration 0010)." : reason(caught, "Changement impossible."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <fieldset className="table-choices table-discoveries">
+      <legend>Découvertes de la table (Pokémon de départ proposés)</legend>
+      {DISCOVERIES.map((item) => (
+        <label key={item.key}>
+          <input type="checkbox" checked={found.includes(item.key)} disabled={busy} onChange={(event) => { void toggle(item.key, event.target.checked); }} />
+          {item.label}
+        </label>
+      ))}
+      {error && <p className="error" role="alert">{error}</p>}
+    </fieldset>
+  );
+}
+
+function TableCharacters({ adapter, user, memberships, tables, tableId, onView, journalVersion = 0 }: Pick<Props, "adapter" | "user" | "memberships" | "tables" | "onView" | "journalVersion"> & { tableId: string }) {
   const [list, setList] = useState<TableCharacter[] | null>(null);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
   const table = tables.find((item) => item.id === tableId);
+  const master = memberships.some((item) => item.tableId === tableId && item.userId === user.id && item.role === "mj");
   useEffect(() => {
     let current = true;
     adapter.listTableCharacters(tableId).then(
@@ -149,11 +314,39 @@ function TableCharacters({ adapter, tables, tableId, onView }: Pick<Props, "adap
       (caught: unknown) => { if (current) setError(reason(caught, "Lecture des personnages impossible.")); },
     );
     return () => { current = false; };
-  }, [adapter, tableId]);
+  }, [adapter, tableId, journalVersion]);
+
+  /** A game master heals the teams of every character of the table (questionnaire 67). */
+  async function healTable() {
+    if (!window.confirm(`Soigner les équipes de tous les personnages de « ${table?.name ?? "la table"} » ?`)) return;
+    setError("");
+    setMessage("");
+    setBusy(true);
+    try {
+      const count = await adapter.healTable(tableId);
+      log("action", `💖 Toute la table « ${table?.name ?? ""} » est soignée`);
+      setMessage(`${count} équipe${count > 1 ? "s" : ""} soignée${count > 1 ? "s" : ""}.`);
+    } catch (caught) {
+      setError(isMissingFunction(caught) ? "Soin impossible : la base n'est pas encore à jour (migration 0010)." : reason(caught, "Soin impossible."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
+    <>
     <section className="panel" aria-labelledby="table-characters-title">
-      <h2 id="table-characters-title">Personnages de « {table?.name ?? "la table"} »</h2>
+      <header className="sheet-header">
+        <h2 id="table-characters-title">Personnages de « {table?.name ?? "la table"} »</h2>
+        {master && (
+          <div className="sheet-actions">
+            <button type="button" className="secondary" disabled={busy} onClick={() => { void healTable(); }}>💖 Soigner toute la table</button>
+          </div>
+        )}
+      </header>
+      {message && <p role="status">{message}</p>}
       {error && <p className="error" role="alert">{error}</p>}
+      {master && table && <TableDiscoveries adapter={adapter} table={table} />}
       {list === null && !error && <p>Chargement…</p>}
       {list?.length === 0 && <p className="empty">Aucun personnage ne joue encore à cette table.</p>}
       <ul className="character-cards">
@@ -162,24 +355,31 @@ function TableCharacters({ adapter, tables, tableId, onView }: Pick<Props, "adap
           const gender = genderOf(character.full ? character.sheet.gender : character.gender);
           return (
             <li key={character.id} className="character-card">
-              <div className="character-card-head">
-                <strong>{gender.emoji} {name}{character.npc ? " (PNJ)" : ""}</strong>
-                <span>{character.npc ? "PNJ de" : "Joué par"} {character.ownerName}{character.active ? " · personnage actif" : ""}</span>
-                {character.full && <FirstPokemon character={character} />}
-                {character.full && (
-                  <button type="button" className="secondary" onClick={() => onView({ kind: "sheet", characterId: character.id, tableId })}>Voir la fiche</button>
-                )}
-              </div>
+              {/* A sheet that may be read opens with a click on its line. */}
+              {character.full ? (
+                <button type="button" className="character-card-head character-card-open" title="Ouvrir la fiche" onClick={() => onView({ kind: "sheet", characterId: character.id, tableId })}>
+                  <strong>{gender.emoji} {name}{character.npc ? " (PNJ)" : ""}</strong>
+                  <span>{character.npc ? "PNJ de" : "Joué par"} {character.ownerName}{character.active ? " · personnage actif" : ""}</span>
+                  <FirstPokemon character={character} />
+                </button>
+              ) : (
+                <div className="character-card-head">
+                  <strong>{gender.emoji} {name}{character.npc ? " (PNJ)" : ""}</strong>
+                  <span>{character.npc ? "PNJ de" : "Joué par"} {character.ownerName}{character.active ? " · personnage actif" : ""}</span>
+                </div>
+              )}
             </li>
           );
         })}
       </ul>
     </section>
+    <TableJournal adapter={adapter} tableId={tableId} master={master} version={journalVersion} />
+    </>
   );
 }
 
 /** A sheet: one of the user's characters, or one of a table read again from it (for its game masters). */
-function SheetPage({ adapter, user, tables, memberships, characters, characterId, tableId, onView, onChanged }: Props & { characterId: string; tableId: string | null }) {
+function SheetPage({ adapter, user, tables, memberships, characters, characterId, tableId, onView, onChanged, journalVersion = 0 }: Props & { characterId: string; tableId: string | null }) {
   const own = characters.find((character) => character.id === characterId);
   const [read, setRead] = useState<Character | null>(null);
   const [error, setError] = useState("");
@@ -195,7 +395,7 @@ function SheetPage({ adapter, user, tables, memberships, characters, characterId
       const { full: _full, active: _active, ...character } = found;
       setRead(character);
     } else setError("Cette fiche n'est pas visible.");
-  }, [adapter, own, tableId, characterId]);
+  }, [adapter, own, tableId, characterId, journalVersion]);
   useEffect(() => {
     load().catch((caught: unknown) => setError(reason(caught, "Lecture de la fiche impossible.")));
   }, [load]);
@@ -208,6 +408,8 @@ function SheetPage({ adapter, user, tables, memberships, characters, characterId
       character={character}
       own={character.userId === user.id}
       masterTable={masterTable}
+      contextTable={tableId}
+      masteredTables={memberships.filter((item) => item.userId === user.id && item.role === "mj").map((item) => item.tableId)}
       tables={tables}
       onChanged={(changed) => {
         if (!own) setRead(changed);
@@ -223,7 +425,14 @@ function SheetPage({ adapter, user, tables, memberships, characters, characterId
 
 export default function CharactersScreen(props: Props) {
   const { adapter, user, tables, memberships, characters, view, onView, onChanged, onBack, onSignOut } = props;
-  const draft = characters.find((character) => character.draft);
+  const liveDraft = characters.find((character) => character.draft);
+  // The draft the creation was opened on. The site reads the characters again every few seconds: once the creation is
+  // validated the character is no longer a draft there, while the creation may still ask something (a first Pokémon
+  // that came out shiny, to keep or not). It then stays on the draft it had, until it says it is over.
+  const opened = useRef<Character | undefined>(undefined);
+  if (liveDraft) opened.current = liveDraft;
+  else if (view.kind !== "wizard" || !characters.some((character) => character.id === opened.current?.id)) opened.current = undefined;
+  const draft = liveDraft ?? opened.current;
   // The creation just ended: the characters are read again before the next page shows.
   const [closing, setClosing] = useState(false);
   const leaveWizard = (next: CharacterView) => {
@@ -238,7 +447,7 @@ export default function CharactersScreen(props: Props) {
         <h1>{title}</h1>
         <div className="pokedex-header-actions">
           {onBack && view.kind !== "list" && (
-            <button type="button" className="secondary" aria-label="Mes personnages" title="Mes personnages" onClick={() => onView({ kind: "list" })}>📇</button>
+            <button type="button" className="secondary" aria-label="Mes personnages" title="Mes personnages" onClick={() => onView({ kind: "list" })}>{charactersEmoji(characters)}</button>
           )}
           <SiteControls className="secondary" suggestions />
           {onBack
@@ -254,6 +463,7 @@ export default function CharactersScreen(props: Props) {
           tables={tables}
           memberships={memberships}
           userId={user.id}
+          characters={characters}
           onFinished={(done) => {
             log("info", `Fiche terminée : ${done.sheet.name}`);
             leaveWizard({ kind: "sheet", characterId: done.id, tableId: null });
@@ -263,7 +473,9 @@ export default function CharactersScreen(props: Props) {
       )}
       {view.kind === "wizard" && (!draft || closing) && <p className="loading-line">Chargement…</p>}
       {view.kind === "list" && <CharacterList {...props} />}
-      {view.kind === "table" && <TableCharacters adapter={adapter} tables={tables} tableId={view.tableId} onView={onView} />}
+      {view.kind === "table" && (
+        <TableCharacters adapter={adapter} user={user} memberships={memberships} tables={tables} tableId={view.tableId} onView={onView} journalVersion={props.journalVersion} />
+      )}
       {view.kind === "sheet" && <SheetPage {...props} characterId={view.characterId} tableId={view.tableId} />}
     </main>
   );

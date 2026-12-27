@@ -1,6 +1,6 @@
 import type {
   AppUser, Character, CharacterChanges, CharacterSheet, IllustrationFile, IllustrationList, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokemonChanges, PseudonymeLookup,
-  Scenario, Suggestion, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableMembership, UserSettings,
+  RestorePoint, Scenario, SpeciesChanges, Suggestion, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableMembership, UserSettings,
 } from "../types";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
 import {
@@ -39,6 +39,8 @@ type TableRow = {
   id: string; name: string; inviteCode: string; ownerId: string | null; updatedAt: string; capstickObtained: boolean; phobias?: string[];
   /** From migration 0007 on. */
   scenario?: Scenario;
+  /** From migration 0010 on. */
+  discoveries?: string[];
 };
 type SuggestionRow = Omit<Suggestion, "reactions"> & { up: number; down: number; mine: SuggestionReaction | null };
 
@@ -63,6 +65,7 @@ function toTable(row: TableRow): Table {
     // Only a game master of the table receives its phobias.
     ...(row.phobias ? { phobias: row.phobias } : {}),
     ...(row.scenario ? { scenario: row.scenario } : {}),
+    ...(row.discoveries ? { discoveries: row.discoveries } : {}),
   };
 }
 
@@ -71,7 +74,7 @@ function toPokemon(row: OwnedPokemon): OwnedPokemon {
 }
 
 function toCharacter(row: Character): Character {
-  return { ...row, tableIds: row.tableIds ?? [], activeIn: row.activeIn ?? [], pokemon: (row.pokemon ?? []).map(toPokemon) };
+  return { ...row, capstick: row.capstick === true, levelUpLockedIn: row.levelUpLockedIn ?? [], tableIds: row.tableIds ?? [], activeIn: row.activeIn ?? [], pokemon: (row.pokemon ?? []).map(toPokemon) };
 }
 
 function toTableCharacter(row: TableCharacter): TableCharacter {
@@ -464,6 +467,19 @@ export class SupabaseAdapter implements GameAdapter {
     return (((await this.call("list_table_characters", { p_table: tableId })) as TableCharacter[] | null) ?? []).map(toTableCharacter);
   }
 
+  async exportTable(tableId: string): Promise<TableExport> {
+    const exported = (await this.call("export_table", { p_table: tableId })) as { table: TableRow; characters: Character[] | null };
+    return { table: toTable(exported.table), characters: (exported.characters ?? []).map(toCharacter) };
+  }
+
+  async listRestorePoints(tableId: string): Promise<RestorePoint[]> {
+    return ((await this.call("list_restore_points", { p_table: tableId })) as RestorePoint[] | null) ?? [];
+  }
+
+  async restoreTable(pointId: number): Promise<Table> {
+    return toTable((await this.call("restore_table", { p_point: pointId })) as TableRow);
+  }
+
   async updateCharacter(tableId: string, id: string, changes: CharacterChanges): Promise<Character> {
     return toCharacter((await this.call("master_update_character", { p_table: tableId, p_id: id, p_changes: changes })) as Character);
   }
@@ -478,6 +494,42 @@ export class SupabaseAdapter implements GameAdapter {
 
   async addTrainerTitle(name: string): Promise<string> {
     return (await this.call("add_trainer_title", { p_name: name })) as string;
+  }
+
+  async rollDice(tableId: string | null, characterId: string, sides: number, label: string, secret: boolean): Promise<TableEvent> {
+    return (await this.call("roll_dice", { p_table: tableId, p_character: characterId, p_sides: sides, p_label: label, p_secret: secret })) as TableEvent;
+  }
+
+  async listTableEvents(after: number, tableId: string | null): Promise<TableEvent[]> {
+    return ((await this.call("list_table_events", { p_after: after, p_table: tableId })) as TableEvent[] | null) ?? [];
+  }
+
+  async levelUpTeam(tableId: string | null, characterId: string, delta: 1 | -1, labels: Record<string, string>): Promise<Character> {
+    return toCharacter((await this.call("level_up_team", { p_table: tableId, p_character: characterId, p_delta: delta, p_labels: labels })) as Character);
+  }
+
+  async setPokemonLevel(tableId: string, pokemonId: string, level: number, label: string): Promise<OwnedPokemon> {
+    return toPokemon((await this.call("set_pokemon_level", { p_table: tableId, p_pokemon: pokemonId, p_level: level, p_label: label })) as OwnedPokemon);
+  }
+
+  async undoLevelUp(eventId: number): Promise<Character> {
+    return toCharacter((await this.call("undo_level_up", { p_event: eventId })) as Character);
+  }
+
+  async evolvePokemon(tableId: string | null, pokemonId: string, formId: string, from: string, to: string): Promise<OwnedPokemon> {
+    return toPokemon((await this.call("evolve_pokemon", { p_table: tableId, p_pokemon: pokemonId, p_form_id: formId, p_from: from, p_to: to })) as OwnedPokemon);
+  }
+
+  async healTeam(tableId: string, characterId: string): Promise<Character> {
+    return toCharacter((await this.call("heal_team", { p_table: tableId, p_character: characterId })) as Character);
+  }
+
+  async healTable(tableId: string): Promise<number> {
+    return (await this.call("heal_table", { p_table: tableId })) as number;
+  }
+
+  async setPokemonHp(tableId: string, pokemonId: string, hp: number | null, label: string): Promise<OwnedPokemon> {
+    return toPokemon((await this.call("set_pokemon_hp", { p_table: tableId, p_pokemon: pokemonId, p_hp: hp, p_label: label })) as OwnedPokemon);
   }
 
   async listIllustrations(): Promise<IllustrationList> {
@@ -502,6 +554,22 @@ export class SupabaseAdapter implements GameAdapter {
 
   async hideIllustration(ref: string, hidden: boolean): Promise<void> {
     await this.call("hide_illustration", { p_ref: ref, p_hidden: hidden });
+  }
+
+  async setIllustrationKeywords(ref: string, keywords: string[]): Promise<string[]> {
+    return ((await this.call("set_illustration_keywords", { p_ref: ref, p_keywords: keywords })) as string[] | null) ?? [];
+  }
+
+  async setTeamLevelUp(tableId: string, userId: string, allowed: boolean): Promise<void> {
+    await this.call("set_team_level_up", { p_table: tableId, p_user: userId, p_allowed: allowed });
+  }
+
+  async setTableDiscovery(tableId: string, key: string, on: boolean): Promise<Table> {
+    return toTable((await this.call("set_table_discovery", { p_table: tableId, p_key: key, p_on: on })) as TableRow);
+  }
+
+  async changePokemonForm(tableId: string | null, pokemonId: string, formId: string, moves: string[]): Promise<OwnedPokemon> {
+    return toPokemon((await this.call("change_pokemon_form", { p_table: tableId, p_pokemon: pokemonId, p_form_id: formId, p_moves: moves })) as OwnedPokemon);
   }
 
   // ---------------------------------------------------------------------------------------------------------
@@ -572,6 +640,26 @@ export class SupabaseAdapter implements GameAdapter {
 
   async answerSuggestion(id: string, status: Exclude<SuggestionStatus, "pending">, answer: string): Promise<void> {
     await this.call("answer_suggestion", { p_id: id, p_status: status, p_answer: cleanAnswer(answer) });
+  }
+
+  async proposeSpeciesChange(pokemonId: string, changes: SpeciesChanges, text: string): Promise<Suggestion> {
+    return toSuggestion((await this.call("propose_species_change", { p_pokemon: pokemonId, p_changes: changes, p_text: cleanSuggestion(text) })) as SuggestionRow);
+  }
+
+  async applySpeciesChange(id: string, answer: string): Promise<Record<string, SpeciesChanges>> {
+    return ((await this.call("apply_species_change", { p_id: id, p_answer: cleanAnswer(answer) })) as Record<string, SpeciesChanges> | null) ?? {};
+  }
+
+  async loadSpeciesOverrides(): Promise<Record<string, SpeciesChanges>> {
+    return ((await this.call("load_species_overrides")) as Record<string, SpeciesChanges> | null) ?? {};
+  }
+
+  async setMasterSpeciesChange(pokemonId: string, changes: SpeciesChanges | null): Promise<Record<string, SpeciesChanges>> {
+    return ((await this.call("set_master_species_change", { p_pokemon: pokemonId, p_changes: changes })) as Record<string, SpeciesChanges> | null) ?? {};
+  }
+
+  async loadMySpeciesChanges(): Promise<Record<string, SpeciesChanges>> {
+    return ((await this.call("load_my_species_changes")) as Record<string, SpeciesChanges> | null) ?? {};
   }
 
   async addSuggestionComment(id: string, text: string): Promise<void> {

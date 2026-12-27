@@ -1,4 +1,4 @@
-import { FormEvent, lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DeleteAccountPanel, ExportPanel, MasterlessTables, PasswordResetRequests, PasswordResetWarning, PseudonymePanel, TemporaryPasswordScreen,
 } from "./AccountScreens";
@@ -10,18 +10,23 @@ import { CharacterIntro, CharacterLabel, TableCharacterChooser, type CharacterVi
 import { LegalFooter } from "./components/LegalFooter";
 import { PHOBIA_CATEGORIES } from "./data/phobias";
 import { JournalButton, SiteControls, SuggestionsButton } from "./components/SiteControls";
+import { PokedexLink } from "./components/Zoomable";
 import type { GameAdapter } from "./data/gameAdapter";
-import { DEFAULT_SCENARIO, SCENARIOS } from "./domain/character";
+import { useButtonLabels } from "./buttonLabels";
+import { charactersEmoji, DEFAULT_SCENARIO, SCENARIOS } from "./domain/character";
 import { forgetLogUser, log, setLogUser, useLogsOpen, withLogging } from "./logger";
 import LogsScreen from "./LogsScreen";
-import { closeSuggestions, setSuggestionProposer, useSuggestionsOpen } from "./suggestionsDialog";
+import { startSpeciesChanges } from "./speciesChanges";
+import { closeSuggestions, setSpeciesEditor, setSpeciesProposer, setSuggestionProposer, useSuggestionsOpen } from "./suggestionsDialog";
 import type { AppUser, Character, MasterlessTable, PasswordResetRequest, PseudonymeLookup, Scenario, Table, TableMembership } from "./types";
+import { TableEventToasts, useTableEvents } from "./tableEvents";
 import { endUserSession, startUserSession } from "./userData";
 
 const PokedexScreen = lazy(() => import("./PokedexScreen"));
 const CombatScreen = lazy(() => import("./CombatScreen"));
 const SuggestionsScreen = lazy(() => import("./SuggestionsScreen"));
 const CharactersScreen = lazy(() => import("./characters/CharactersScreen"));
+const RestorePointsDialog = lazy(() => import("./RestorePoints"));
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -59,6 +64,10 @@ const adapter: GameAdapter = withLogging<GameAdapter>(
     reactToSuggestion: "Réaction à une proposition",
     deleteSuggestion: "Suppression d'une proposition",
     setTableScenario: "Choix du scénario d'une table",
+    exportTable: "Export d'une table vers le tableur",
+    restoreTable: "Retour d'une table à un point de restauration",
+    proposeSpeciesChange: "Proposition d'une modification d'espèce",
+    applySpeciesChange: "Application d'une modification d'espèce à tout le site",
     createCharacter: "Début de la création d'un personnage",
     completeCharacter: "Fin de la création d'un personnage",
     refuseShiny: "Refus d'un chromatique",
@@ -310,12 +319,16 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
   const [newPassword, setNewPassword] = useState("");
   const [passwordMessage, setPasswordMessage] = useState("");
   const [copyMessage, setCopyMessage] = useState("");
+  // The table whose restore points are shown to its game master, if any.
+  const [restoreFor, setRestoreFor] = useState<string | null>(null);
   // The pseudonym the account had before it was changed elsewhere, until the user has read the notice.
   const [renamedFrom, setRenamedFrom] = useState<string | null>(null);
   // The table whose phobias are shown to its game master, if any.
   const [phobiasOf, setPhobiasOf] = useState<string | null>(null);
   // The page shown instead of the tables, if any.
   const [page, setPage] = useState<"tables" | "pokedex" | "combat" | "characters">("tables");
+  // The Pokédex opened from a character sheet: on the sheet of a Pokémon, and back to the characters (questionnaire 111).
+  const [pokedexAt, setPokedexAt] = useState<{ pokemonId: string; from: "characters" } | null>(null);
   // The characters of the account (DOCUMENT_CODAGE.md, §14), and the page of them to show.
   const [characters, setCharacters] = useState<Character[]>([]);
   const [characterView, setCharacterView] = useState<CharacterView>({ kind: "list" });
@@ -327,10 +340,28 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
   const [characterBusy, setCharacterBusy] = useState(false);
   // The "Boîte à propositions" opens over whatever page is shown.
   const suggestionsOpen = useSuggestionsOpen();
+  // The journal of the tables, read again every few seconds: what the others do is announced on every page.
+  const journal = useTableEvents(adapter, user.id, tables,
+    (tableId) => memberships.some((item) => item.tableId === tableId && item.userId === user.id && item.role === "mj"),
+    loaded && !charactersMissing);
+  // A game master may have healed or raised a character of the user: read them again.
+  useEffect(() => {
+    if (journal.version > 0) void readCharacters().catch(() => undefined);
+  }, [journal.version]); // eslint-disable-line react-hooks/exhaustive-deps
   // Once signed in, the site may send proposals for the user (another phobia to create).
   useEffect(() => {
     setSuggestionProposer((text) => adapter.addSuggestion(text));
-    return () => setSuggestionProposer(null);
+    // A game master proposes a change of a species from the sheet of the Pokédex, or makes it for the tables they lead.
+    setSpeciesProposer((pokemonId, changes, text) => adapter.proposeSpeciesChange(pokemonId, changes, text));
+    setSpeciesEditor({
+      save: (pokemonId, changes) => adapter.setMasterSpeciesChange(pokemonId, changes),
+      loadMine: () => adapter.loadMySpeciesChanges(),
+    });
+    return () => {
+      setSuggestionProposer(null);
+      setSpeciesProposer(null);
+      setSpeciesEditor(null);
+    };
   }, [user.id]);
 
   /** Reads the tables again, and the account: it may have been renamed, or asked for a password, elsewhere. */
@@ -417,16 +448,22 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
   }, [user.id, user.pseudonyme]);
 
   useEffect(() => {
-    // The colour, theme and captured Pokémon of this account; the page waits for them, as they say whether the
+    // The colour, theme and wanted Pokémon of this account; the page waits for them, as they say whether the
     // invitation to make a first character was answered.
     const settings = startUserSession(adapter, user.id);
     // The artworks that game masters turned round in the Pokédex.
     void startArtworkDirections(adapter);
+    // What game masters changed in the species, for the whole site.
+    void startSpeciesChanges(adapter);
     Promise.all([refresh(), settings])
       .catch((caught: unknown) => setError(reason(caught, "Lecture des tables impossible.")))
       .finally(() => setLoaded(true));
-    // The adapter says when to read again: a change in another tab, or every ten seconds with the database.
-    return adapter.subscribe(() => { refresh().catch(() => undefined); });
+    // The adapter says when to read again: a change in another tab, or every ten seconds with the database. The changes
+    // of species too: one applied, or made by a game master of a table of the user, shows within seconds.
+    return adapter.subscribe(() => {
+      refresh().catch(() => undefined);
+      void startSpeciesChanges(adapter);
+    });
   }, [user.id]);
 
   async function createTable(event: FormEvent) {
@@ -481,16 +518,6 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
       setPasswordMessage(caught instanceof Error ? caught.message : "Modification impossible.");
     } finally {
       setLoading(false);
-    }
-  }
-
-  async function setCapstick(table: Table, obtained: boolean) {
-    setError("");
-    try {
-      await adapter.setCapstickObtained(table.id, obtained);
-      await refresh();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Modification impossible.");
     }
   }
 
@@ -571,17 +598,30 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
       `Donner un nouveau code d'invitation à « ${table.name} » ? L'ancien ne marchera plus.`);
   }
 
+  /** A few words shown for a moment at the bottom of the page. */
+  function toast(message: string) {
+    setCopyMessage(message);
+    window.setTimeout(() => setCopyMessage((current) => (current === message ? "" : current)), 1800);
+  }
+
   async function copyInviteCode(inviteCode: string) {
     try {
       await navigator.clipboard.writeText(inviteCode);
-      setCopyMessage("Code copié");
-      window.setTimeout(() => setCopyMessage(""), 1800);
+      toast("Code copié");
     } catch {
       setError("Impossible de copier le code d'invitation. Vérifiez les permissions du presse-papiers.");
     }
   }
 
+  // The Pokémon « possédés » of the Pokédex (red Poké Ball): those of the characters of the account, outside a table
+  // (questionnaire 73), but its NPCs.
+  const ownedForms = useMemo(
+    () => new Set(characters.filter((character) => !character.draft && !character.npc).flatMap((character) => character.pokemon.map((pokemon) => pokemon.formId))),
+    [characters],
+  );
+
   if (!loaded) return <main className="loading">Chargement…</main>;
+  const eventToasts = <TableEventToasts toasts={journal.toasts} onDismiss={journal.dismiss} />;
   const suggestionsWindow = suggestionsOpen && (
     <Suspense fallback={null}>
       <SuggestionsScreen adapter={adapter} isMaster={memberships.some((membership) => membership.userId === user.id && membership.role === "mj")} onClose={closeSuggestions} />
@@ -592,10 +632,15 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
   // A user with tables who plays at none of them is not offered a character.
   const ownMemberships = memberships.filter((membership) => membership.userId === user.id);
   const onlyMaster = ownMemberships.length > 0 && ownMemberships.every((membership) => membership.role === "mj");
-  // The Capstick: every game master; a player once a game master of one of their tables ticked « 🌀 ».
-  const capstickOpen = isMaster || tables.some((table) => table.capstickObtained);
+  // The Capstick: every game master; a player once one of their characters has it (questionnaire 68).
+  const capstickOpen = isMaster || characters.some((character) => character.capstick === true);
+  /** From a character sheet: the Pokédex, on the sheet of one of its Pokémon (questionnaire 111). */
+  const openPokedexAt = (pokemonId: string) => {
+    setPokedexAt({ pokemonId, from: "characters" });
+    setPage("pokedex");
+  };
   const charactersPage = (view: CharacterView, back: boolean) => (
-    <>
+    <PokedexLink.Provider value={openPokedexAt}>
       <Suspense fallback={<main className="loading">Chargement des personnages…</main>}>
         <CharactersScreen
           adapter={adapter}
@@ -606,25 +651,36 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
           view={view}
           onView={openCharacters}
           onChanged={readCharacters}
+          journalVersion={journal.version}
           onBack={back ? () => setPage("tables") : undefined}
           onSignOut={() => { void signOut(); }}
         />
       </Suspense>
       {suggestionsWindow}
-    </>
+      {eventToasts}
+    </PokedexLink.Provider>
   );
   // A creation begun blocks nothing: a notice recalls it (questionnaire 62, 26/12/2026).
   const draft = characters.find((character) => character.draft);
   if (page === "characters" && !charactersMissing) return charactersPage(characterView, true);
   const chooserTable = chooserFor ? tables.find((table) => table.id === chooserFor) : undefined;
+  const restoreTable = restoreFor ? tables.find((table) => table.id === restoreFor) : undefined;
 
   if (page === "pokedex") {
     return (
       <>
         <Suspense fallback={<main className="loading">Chargement du Pokédex…</main>}>
-          <PokedexScreen onBack={() => setPage("tables")} isMaster={isMaster} />
+          <PokedexScreen
+            key={pokedexAt?.pokemonId ?? ""}
+            onBack={() => { setPage(pokedexAt?.from ?? "tables"); setPokedexAt(null); }}
+            backLabel={pokedexAt ? "Retour à la fiche" : undefined}
+            isMaster={isMaster}
+            owned={ownedForms}
+            initialPokemonId={pokedexAt?.pokemonId}
+          />
         </Suspense>
         {suggestionsWindow}
+      {eventToasts}
       </>
     );
   }
@@ -637,6 +693,7 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
           <CombatScreen onBack={() => setPage("tables")} />
         </Suspense>
         {suggestionsWindow}
+      {eventToasts}
       </>
     );
   }
@@ -655,7 +712,7 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
           {/* Emoji buttons: their name is in the tooltip, and read out by screen readers. */}
           <SiteControls journal={false} />
           <button type="button" aria-label="Pokédex" title="Pokédex" onClick={() => setPage("pokedex")}>📕</button>
-          {!charactersMissing && <button type="button" aria-label="Mes personnages" title="Mes personnages" onClick={() => openCharacters({ kind: "list" })}>📇</button>}
+          {!charactersMissing && <button type="button" aria-label="Mes personnages" title="Mes personnages" onClick={() => openCharacters({ kind: "list" })}>{charactersEmoji(characters)}</button>}
           {isMaster && <button type="button" aria-label="Combat (essai)" title="Combat (essai des règles, meneurs)" onClick={() => setPage("combat")}>⚔️</button>}
           <a className="profile-link" aria-label="Pêche" title="Pêche" href={`${import.meta.env.BASE_URL}peche-minijeu.html`}>🎣</a>
           {capstickOpen && <a className="profile-link" aria-label="Capstick" title="Capstick" href={`${import.meta.env.BASE_URL}capture-styler-autonome.html`}>🌀</a>}
@@ -718,7 +775,7 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
               refresh().catch(() => undefined);
             }}
           />
-          <ExportPanel user={user} tables={tables} memberships={memberships} characters={characters} />
+          <ExportPanel adapter={adapter} user={user} tables={tables} memberships={memberships} characters={characters} />
           <DeleteAccountPanel adapter={adapter} user={user} tables={tables} memberships={memberships} onDeleted={onAccountDeleted} />
         </AccountDialog>
       )}
@@ -868,9 +925,20 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
                         </small>
                       </span>
                     )}
-                    {/* Two rows: the phobias and the Capstick, then renaming, the invitation code and leaving. */}
+                    {/* Two rows: the characters and the phobias, then renaming, the invitation code and leaving. */}
                     <span className="table-actions">
                     <span className="table-actions-row">
+                    {!charactersMissing && (
+                      <button
+                        type="button"
+                        className="table-action"
+                        aria-label={`Personnages de la table (${table.name})`}
+                        title="Personnages de la table"
+                        onClick={() => openCharacters({ kind: "table", tableId: table.id })}
+                      >
+                        👥
+                      </button>
+                    )}
                     {/* The phobias of the table, for its game masters, when one of its members ticked some. */}
                     {mastersHere && phobias.length > 0 && (
                       <span className="table-phobias">
@@ -893,36 +961,13 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
                         )}
                       </span>
                     )}
-                    {/* Grey until a game master of the table presses it: its players then get the Capstick. */}
-                    {mastersHere && (
-                      <button
-                        type="button"
-                        className="capstick-toggle"
-                        aria-pressed={table.capstickObtained}
-                        aria-label={`Capstick obtenu (${table.name})`}
-                        title={table.capstickObtained ? "Capstick obtenu (cliquer pour annuler)" : "Capstick obtenu ?"}
-                        onClick={() => { void setCapstick(table, !table.capstickObtained); }}
-                      >
-                        🌀
-                      </button>
-                    )}
                     </span>
                     <span className="table-actions-row">
-                    {!charactersMissing && (
-                      <button
-                        type="button"
-                        className="table-action"
-                        aria-label={`Personnages de la table (${table.name})`}
-                        title="Personnages de la table"
-                        onClick={() => openCharacters({ kind: "table", tableId: table.id })}
-                      >
-                        👥
-                      </button>
-                    )}
                     {mastersHere && (
                       <>
                         <button type="button" className="table-action" aria-label={`Renommer ${table.name}`} title="Renommer la table" onClick={() => rename(table)}>✏️</button>
                         <button type="button" className="table-action" aria-label={`Nouveau code d'invitation (${table.name})`} title="Nouveau code d'invitation" onClick={() => newInviteCode(table)}>🔄</button>
+                        <button type="button" className="table-action" aria-label={`Points de restauration (${table.name})`} title="Points de restauration" onClick={() => setRestoreFor(table.id)}>⏪</button>
                       </>
                     )}
                     {owns
@@ -1009,7 +1054,18 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
         onClose={() => setChooserFor(null)}
       />
     )}
+    {restoreTable && (
+      <Suspense fallback={null}>
+        <RestorePointsDialog
+          adapter={adapter}
+          table={restoreTable}
+          onClose={() => setRestoreFor(null)}
+          onRestored={() => { refresh().catch(() => undefined); }}
+        />
+      </Suspense>
+    )}
     {suggestionsWindow}
+      {eventToasts}
     </>
   );
 }
@@ -1028,6 +1084,8 @@ function sameAccount(a: AppUser, b: AppUser): boolean {
 }
 
 export default function App() {
+  // The buttons in emoji, or written with their name, as the account chose (questionnaire 69).
+  useButtonLabels();
   const [session, setSession] = useState<Session>({ status: "loading" });
   const status = useRef(session.status);
   status.current = session.status;

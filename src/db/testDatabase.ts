@@ -30,7 +30,8 @@ export interface TestDatabase {
   close(): Promise<void>;
 }
 
-export async function openTestDatabase(): Promise<TestDatabase> {
+/** An empty database, as a new project of Supabase starts: the roles of the API, and their rights by default. */
+export async function emptySupabaseDatabase(): Promise<PGlite> {
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(`
     create role anon nologin;
@@ -44,6 +45,11 @@ export async function openTestDatabase(): Promise<TestDatabase> {
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;
   `);
+  return db;
+}
+
+export async function openTestDatabase(): Promise<TestDatabase> {
+  const db = await emptySupabaseDatabase();
 
   const migrations = readdirSync(MIGRATIONS).filter((name) => /^\d{4}_.+\.sql$/.test(name)).sort();
   const apply = async (file: string) => db.exec(readFileSync(MIGRATIONS + file, "utf8"));

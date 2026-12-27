@@ -1,0 +1,127 @@
+import { act, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { GameAdapter } from "./data/gameAdapter";
+import { RpcError } from "./data/rpc";
+import { clearLogs, getLogs } from "./logger";
+import { eventText, isShinyRoll, JOURNAL_POLL_MS, restorePointDate, restoreReasonText, TableEventToasts, TOAST_MS, useTableEvents } from "./tableEvents";
+import type { Table, TableEvent } from "./types";
+
+const TABLE: Table = { id: "t1", name: "Table de Chen", inviteCode: "ABC", ownerId: "chen", updatedAt: "", capstickObtained: false, scenario: "campagne" } as Table;
+
+function event(id: number, type: TableEvent["type"], payload: Record<string, unknown>, authorId = "chen", secret = false): TableEvent {
+  return { id, tableId: "t1", type, secret, authorId, authorName: "Chen", characterId: "c1", payload, createdAt: "2026-12-26T20:00:00Z" };
+}
+
+describe("The text of an event", () => {
+  it("says each event in a sentence, the HP in numbers to game masters only", () => {
+    expect(eventText(event(1, "dice", { sides: 20, value: 14, label: "", characterName: "Iris" }), false)).toBe("🎲 Iris : d20 → 14");
+    expect(eventText(event(1, "dice", { sides: 1000, value: 777, label: "chromaticité", characterName: "Iris" }, "chen", true), true))
+      .toBe("🎲 Iris : d1000 (chromaticité) → 777 — en secret");
+    expect(eventText(event(2, "level_up", { characterName: "Iris", pokemon: [{ label: "Bubu (Bulbizarre)", level: 6 }], fromTable: "Ailleurs" }), false))
+      .toBe("⬆️ L'équipe de Iris monte d'un niveau : Bubu (Bulbizarre) niv. 6 (depuis « Ailleurs »)");
+    expect(eventText(event(3, "evolution", { characterName: "Iris", from: "Bubu (Bulbizarre)", to: "Herbizarre" }), false)).toBe("✨ Bubu (Bulbizarre) (Iris) évolue en Herbizarre");
+    expect(eventText(event(4, "heal", { characterName: "Iris" }), false)).toBe("💖 L'équipe de Iris est soignée");
+    expect(eventText(event(5, "heal_table", { count: 2 }), false)).toBe("💖 Toute la table est soignée (2 personnages)");
+    expect(eventText(event(6, "hp", { characterName: "Iris", label: "Bubu", from: null, to: 7 }), true)).toBe("❤️ Bubu (Iris) : PV pleins → 7");
+    expect(eventText(event(6, "hp", { characterName: "Iris", label: "Bubu" }), false)).toBe("❤️ Le meneur a changé les PV de Bubu (Iris)");
+  });
+});
+
+describe("The restore points, in words", () => {
+  // Written in the time of the reader: the same moment, whatever the time zone of who runs this.
+  const moment = new Date(2026, 11, 26, 14, 3).toISOString();
+
+  it("dates a point as the lists show it", () => {
+    expect(restorePointDate(moment)).toBe("26/12/2026 à 14:03");
+    for (const unreadable of [undefined, null, 3, "", "hier"]) expect(restorePointDate(unreadable)).toBe("?");
+  });
+
+  it("says before what each point was made", () => {
+    expect(restoreReasonText("evolution", { characterName: "Iris", from: "Bubu (Bulbizarre)", to: "Herbizarre" })).toBe("avant l'évolution de Bubu (Bulbizarre) en Herbizarre (Iris)");
+    expect(restoreReasonText("character_added", { characterName: "Iris" })).toBe("avant l'arrivée de Iris dans la table");
+    expect(restoreReasonText("character_removed", { characterName: "Iris" })).toBe("avant le retrait de Iris de la table");
+    expect(restoreReasonText("character_deleted", { characterName: "Iris" })).toBe("avant la suppression de Iris");
+    expect(restoreReasonText("restore", { pointAt: moment })).toBe("avant le retour au point du 26/12/2026 à 14:03");
+    // What is not readable is said without it, rather than breaking the list.
+    expect(restoreReasonText("evolution", null)).toBe("avant l'évolution de un Pokémon en ? (un personnage)");
+    expect(restoreReasonText("character_added", "Iris")).toBe("avant l'arrivée de un personnage dans la table");
+    expect(restoreReasonText("autre", {})).toBe("");
+  });
+
+  it("notes a return in the journal of the table: to which point, made before what", () => {
+    expect(eventText(event(7, "restore", { pointAt: moment, reason: "character_removed", point: { characterName: "Iris" } }), false))
+      .toBe("⏪ La table revient à son point de restauration du 26/12/2026 à 14:03 (avant le retrait de Iris de la table)");
+    expect(eventText(event(8, "restore", { pointAt: moment, reason: "restore", point: { pointAt: moment } }), true))
+      .toBe("⏪ La table revient à son point de restauration du 26/12/2026 à 14:03 (avant le retour au point du 26/12/2026 à 14:03)");
+    expect(eventText(event(9, "restore", {}), false)).toBe("⏪ La table revient à son point de restauration du ?");
+  });
+});
+
+describe("The journal of the tables, live", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    clearLogs();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function Feed({ adapter }: { adapter: GameAdapter }) {
+    const { toasts, dismiss } = useTableEvents(adapter, "iris", [TABLE], () => false, true);
+    return <TableEventToasts toasts={toasts} onDismiss={dismiss} />;
+  }
+
+  it("announces what the others do after the first reading, notes it in the journal of the site, and lets it go", async () => {
+    const answers: TableEvent[][] = [
+      [event(3, "dice", { sides: 6, value: 2, label: "", characterName: "Vieux" })],
+      [event(4, "dice", { sides: 20, value: 14, label: "", characterName: "Ondine" }), event(5, "dice", { sides: 6, value: 1, label: "", characterName: "Iris" }, "iris")],
+      [],
+    ];
+    const listTableEvents = vi.fn(async () => answers.shift() ?? []);
+    render(<Feed adapter={{ listTableEvents } as unknown as GameAdapter} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    // The first reading only notes where the journal is.
+    expect(listTableEvents).toHaveBeenLastCalledWith(0, null);
+    expect(screen.queryByText(/Vieux/)).not.toBeInTheDocument();
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(JOURNAL_POLL_MS); });
+    expect(listTableEvents).toHaveBeenLastCalledWith(3, null);
+    const toasts = screen.getByRole("status", { name: "Annonces des tables" });
+    expect(toasts).toHaveTextContent("Table de Chen🎲 Ondine : d20 → 14");
+    // What the user did is theirs: not announced to them.
+    expect(toasts).not.toHaveTextContent("Iris");
+    expect(getLogs().map((entry) => entry.message)).toContain("Table de Chen — 🎲 Ondine : d20 → 14");
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(JOURNAL_POLL_MS); });
+    expect(listTableEvents).toHaveBeenLastCalledWith(5, null);
+    await act(async () => { await vi.advanceTimersByTimeAsync(TOAST_MS); });
+    expect(toasts).toBeEmptyDOMElement();
+  });
+
+  it("announces a shiny rolled on a sheet on a rainbow, and no other roll", async () => {
+    const answers: TableEvent[][] = [
+      [],
+      [
+        event(1, "dice", { sides: 1000, value: 777, label: "chromaticité", characterName: "Ondine" }),
+        event(2, "dice", { sides: 1000, value: 776, label: "chromaticité", characterName: "Pierre" }),
+        // A plain die of a thousand faces is not the 🌟.
+        event(3, "dice", { sides: 1000, value: 777, label: "", characterName: "Flora" }),
+      ],
+    ];
+    render(<Feed adapter={{ listTableEvents: vi.fn(async () => answers.shift() ?? []) } as unknown as GameAdapter} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(JOURNAL_POLL_MS); });
+    const toast = (name: string) => screen.getByText(new RegExp(name)).closest(".event-toast");
+    expect(toast("Ondine")).toHaveClass("rainbow");
+    expect(toast("Pierre")).not.toHaveClass("rainbow");
+    expect(toast("Flora")).not.toHaveClass("rainbow");
+    expect(isShinyRoll(event(4, "evolution", { sides: 1000, value: 777, label: "chromaticité" }))).toBe(false);
+  });
+
+  it("stops quietly when the base has no journal yet", async () => {
+    const listTableEvents = vi.fn(async () => { throw new RpcError("Fonction inconnue", "PGRST202"); });
+    render(<Feed adapter={{ listTableEvents } as unknown as GameAdapter} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(JOURNAL_POLL_MS * 3); });
+    expect(listTableEvents).toHaveBeenCalledTimes(1);
+  });
+});

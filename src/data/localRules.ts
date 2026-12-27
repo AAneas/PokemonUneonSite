@@ -1,0 +1,33 @@
+import type { PokemonEntry } from "../types/pokemon";
+
+/**
+ * The rules of the Pokédex that the local adapter applies as the database does (migration 0010): the base HP of the
+ * Pokémon and the evolutions of their lines. The Pokédex is loaded at first need, never with « Mes tables ».
+ */
+
+let loading: Promise<{ baseHp: Map<string, number>; evolutions: Map<string, { level: number | null }> }> | null = null;
+
+function rules() {
+  loading ??= (async () => {
+    const [{ buildPokedex }, workbook, officials, { evolutionRows, formRows }] = await Promise.all([
+      import("./pokemonData"), import("./pokedex.json"), import("./officiels.json"), import("./baseRules"),
+    ]);
+    const pokedex = buildPokedex(workbook.default as unknown as PokemonEntry[], officials.default as never, {}, {});
+    return {
+      baseHp: new Map(formRows(pokedex)),
+      evolutions: new Map(evolutionRows(pokedex).map((row) => [`${row.from}→${row.to}`, { level: row.level }])),
+    };
+  })();
+  return loading;
+}
+
+/** The base HP of a Pokémon; undefined when the Pokédex does not give its statistics. */
+export async function baseHpOf(formId: string): Promise<number | undefined> {
+  return (await rules()).baseHp.get(formId);
+}
+
+/** True when `from` evolves into `to` within its line by a level, reached at `level`. */
+export async function evolvesByLevel(from: string, to: string, level: number): Promise<boolean> {
+  const found = (await rules()).evolutions.get(`${from}→${to}`);
+  return found !== undefined && found.level !== null && found.level <= level;
+}

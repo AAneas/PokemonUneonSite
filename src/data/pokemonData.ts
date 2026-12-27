@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { appliedSpeciesChanges, subscribeSpeciesChanges, withSpeciesChanges } from "../speciesChanges";
 import type { PokemonEntry, PokemonForm, PokemonNames, SpeciesData, WikiImage } from "../types/pokemon";
 import directionData from "./directions.json";
 import emojiData from "./emojis.json";
@@ -127,7 +128,7 @@ const OWN_ARTWORKS: Record<string, { drive: string; shinyDrive: string; formName
   "0493": { drive: DRIVE("1M0uU0kwRI9E6Lmx156pZhEYjgUFGn8QV"), shinyDrive: DRIVE("1OOUegKDj4gxCl0Eh69sKBZmMwr1vZQLk"), formName: "Arceus Normal" },
 };
 
-function officialEntry(official: OfficialPokemon, species: OfficialPokemon): PokemonEntry {
+function officialEntry(official: OfficialPokemon, species: OfficialPokemon, regions: readonly string[] | undefined): PokemonEntry {
   const own = OWN_ARTWORKS[official.id];
   const forms = [
     ...(own ? [{ name: own.formName, wiki: official.artwork, shinyWiki: official.shinyArtwork }] : []),
@@ -149,6 +150,7 @@ function officialEntry(official: OfficialPokemon, species: OfficialPokemon): Pok
     description: official.description,
     habitat: null,
     habitats: [],
+    ...(regions?.length ? { regions: [...regions] } : {}),
     baseStats: official.baseStats,
     alternateBaseStats: [],
     baseStatsRaw: null,
@@ -171,6 +173,7 @@ export function buildPokedex(
   officials: OfficialPokemon[],
   emojis: Record<string, string>,
   directions: Record<string, boolean>,
+  regions: Record<string, string[]> = {},
 ): PokemonEntry[] {
   const formsOf = new Map<number, OfficialPokemon[]>();
   for (const official of officials) formsOf.set(official.national, [...(formsOf.get(official.national) ?? []), official]);
@@ -187,7 +190,7 @@ export function buildPokedex(
     ...(typeof directions[pokemon.id] === "boolean" ? { facesRight: directions[pokemon.id] } : {}),
   });
   const officialEntries = officials.map((official) =>
-    officialEntry(official, formsOf.get(official.national)?.find((form) => form.form === null) ?? official));
+    officialEntry(official, formsOf.get(official.national)?.find((form) => form.form === null) ?? official, regions[official.id]));
   return [...officialEntries, ...workbook.map(withSpecies)].map(withExtras);
 }
 
@@ -209,7 +212,21 @@ interface PokedexState {
   officials: OfficialsStatus;
 }
 
-let state: PokedexState = { pokedex: workbookPokedex, officials: "idle" };
+/** The Pokédex as the files give it, before what game masters changed in the species (migration 0011). */
+let unchanged: PokemonEntry[] = workbookPokedex;
+
+/** The Pokédex as the site shows it: with the changes of species applied to the whole site; the same list without any. */
+function changed(pokedex: PokemonEntry[]): PokemonEntry[] {
+  const changes = appliedSpeciesChanges();
+  return Object.keys(changes).length ? pokedex.map((pokemon) => withSpeciesChanges(pokemon, changes[pokemon.id])) : pokedex;
+}
+
+/** A Pokémon as the files give it, without what game masters changed in its species; undefined when not loaded. */
+export function pokedexEntry(id: string): PokemonEntry | undefined {
+  return unchanged.find((pokemon) => pokemon.id === id);
+}
+
+let state: PokedexState = { pokedex: changed(unchanged), officials: "idle" };
 const listeners = new Set<() => void>();
 /** Counts the downloads: one that ends after `resetOfficials` is dropped. */
 let downloads = 0;
@@ -224,15 +241,35 @@ export function requestOfficials(): void {
   if (state.officials === "loading" || state.officials === "loaded") return;
   setState({ ...state, officials: "loading" });
   const download = ++downloads;
-  import("./officiels.json").then(
-    (module) => {
+  // The regions of the official Pokémon come with them: only their sheet and the creation of a character read them.
+  Promise.all([import("./officiels.json"), import("./regionsOfficiels.json")]).then(
+    ([module, regions]) => {
       if (download !== downloads) return;
-      setState({ pokedex: buildPokedex(workbookData, module.default as OfficialPokemon[], emojis, directions), officials: "loaded" });
+      unchanged = buildPokedex(workbookData, module.default as OfficialPokemon[], emojis, directions, regions.default as Record<string, string[]>);
+      setState({ pokedex: changed(unchanged), officials: "loaded" });
     },
     () => {
       if (download === downloads) setState({ ...state, officials: "failed" });
     },
   );
+}
+
+/**
+ * The whole Pokédex, once the official Pokémon are there: for what is not a page and cannot wait for them to show
+ * (an export). Out of reach (no network), it gives what the site has: the Pokémon of the workbook.
+ */
+export function loadPokedex(): Promise<PokemonEntry[]> {
+  requestOfficials();
+  return new Promise((resolve) => {
+    const settled = () => {
+      if (state.officials === "loading") return false;
+      resolve(state.pokedex);
+      return true;
+    };
+    if (settled()) return;
+    const listener = () => { if (settled()) listeners.delete(listener); };
+    listeners.add(listener);
+  });
 }
 
 /** The whole Pokédex as loaded so far: a new list, with new entries, once the official Pokémon arrive. */
@@ -246,8 +283,12 @@ export function usePokedex(): PokedexState {
   );
 }
 
+// A change of a species applied here or elsewhere shows at once, on every page that reads the Pokédex.
+subscribeSpeciesChanges(() => setState({ ...state, pokedex: changed(unchanged) }));
+
 /** For the tests: back to what the site has at first. */
 export function resetOfficials(): void {
   downloads += 1;
-  setState({ pokedex: workbookPokedex, officials: "idle" });
+  unchanged = workbookPokedex;
+  setState({ pokedex: changed(unchanged), officials: "idle" });
 }

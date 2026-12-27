@@ -1,0 +1,7 @@
+{
+  "comment": "Habitats ajoutés à la demande de l'utilisateur, absents du tableur (qui n'est pas modifié) : scripts/import_pokedex.py les remet après chaque import. « after » : la zone qui précède dans la liste des habitats et dans la colonne Habitat.",
+  "additions": [
+    { "id": "U999", "zone": "Mont Struosité", "methods": ["De jour"], "rawText": "Détour : Mont Struosité", "after": "Commune Hiver", "asked": "2026-12-26" },
+    { "id": "U999N", "zone": "Mont Struosité", "methods": ["De nuit"], "rawText": "Détour : Mont Struosité", "after": "Commune Hiver", "asked": "2026-12-26" }
+  ]
+}

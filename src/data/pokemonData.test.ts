@@ -4,7 +4,8 @@ import directions from "./directions.json";
 import emojis from "./emojis.json";
 import officialData from "./officiels.json";
 import workbookData from "./pokedex.json";
-import { buildPokedex, parseSourceId, requestOfficials, resetOfficials, usePokedex, workbookPokedex, type OfficialPokemon } from "./pokemonData";
+import { buildPokedex, loadPokedex, parseSourceId, requestOfficials, resetOfficials, usePokedex, workbookPokedex, type OfficialPokemon } from "./pokemonData";
+import { setAppliedSpeciesChanges } from "../speciesChanges";
 import type { PokemonEntry } from "../types/pokemon";
 
 const NO_NAMES = { ja: null, jaRomaji: null, de: null, ko: null, it: null, es: null, pt: null, zhYue: null, zhCmn: null };
@@ -219,6 +220,46 @@ describe("the official Pokémon, downloaded when asked for", () => {
     const loaded = result.current;
     act(() => requestOfficials());
     expect(result.current).toBe(loaded);
+  });
+});
+
+describe("the species changed by game masters for the whole site", () => {
+  afterEach(() => {
+    setAppliedSpeciesChanges({});
+    resetOfficials();
+  });
+  const entry = (pokedex: PokemonEntry[], id: string) => pokedex.find((pokemon) => pokemon.id === id) as PokemonEntry;
+
+  it("shows a change at once, keeps it once the official Pokémon arrive, and leaves the other Pokémon as they are", async () => {
+    const { result } = renderHook(() => usePokedex());
+    const before = result.current.pokedex;
+    expect(entry(before, "U1")).toMatchObject({ types: ["Glace"], baseStats: [45, 49, 49, 65, 65, 45] });
+
+    act(() => setAppliedSpeciesChanges({ U1: { types: ["Plante", "Fée"], ability: "Chlorophylle", baseStats: [60, 49, 49, 65, 65, 45] }, "0001": { description: "Changé." } }));
+    expect(entry(result.current.pokedex, "U1")).toMatchObject({ nameFr: "Bulbizarre", types: ["Plante", "Fée"], ability: "Chlorophylle", baseStats: [60, 49, 49, 65, 65, 45] });
+    expect(entry(result.current.pokedex, "U4")).toBe(entry(before, "U4"));
+    // The files themselves are not touched.
+    expect(entry(workbookPokedex, "U1").types).toEqual(["Glace"]);
+
+    act(() => requestOfficials());
+    await waitFor(() => expect(result.current.officials).toBe("loaded"));
+    expect(entry(result.current.pokedex, "U1")).toMatchObject({ types: ["Plante", "Fée"], species: { officialId: "0001" } });
+    // An official Pokémon is changed as the others are.
+    expect(entry(result.current.pokedex, "0001")).toMatchObject({ nameFr: "Bulbizarre", category: "official", description: "Changé." });
+
+    act(() => setAppliedSpeciesChanges({}));
+    expect(entry(result.current.pokedex, "U1")).toMatchObject({ types: ["Glace"], ability: null, baseStats: [45, 49, 49, 65, 65, 45] });
+    expect(entry(result.current.pokedex, "0001").description).not.toBe("Changé.");
+  });
+
+  it("gives the whole Pokédex, changes included, to what cannot wait for the official Pokémon to show", async () => {
+    setAppliedSpeciesChanges({ U1: { types: ["Plante"] } });
+    const pokedex = await loadPokedex();
+    expect(pokedex.length).toBeGreaterThan(workbookPokedex.length);
+    expect(entry(pokedex, "U1").types).toEqual(["Plante"]);
+    expect(entry(pokedex, "0001").category).toBe("official");
+    // Asked again once they are there: the same list, at once.
+    expect(await loadPokedex()).toBe(pokedex);
   });
 });
 

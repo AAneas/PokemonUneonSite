@@ -2,11 +2,13 @@ import { useSyncExternalStore } from "react";
 import { userSettingsKey } from "./data/localAdapter";
 import { log, logError } from "./logger";
 import { isSiteColor } from "./palette";
+import { currentFontSize, currentVolume, isFontSize, isVolume, setFontSize, setVolume, subscribePreferences } from "./preferences";
 import { currentSiteColor, currentTheme, setSiteColor, setTheme, subscribeAppearance } from "./theme";
-import type { SpoilerMode, StatsView, UserSettings } from "./types";
+import type { ButtonLabels, SpoilerMode, StatsView, UserSettings } from "./types";
 
 /**
- * Settings and captured Pokémon of the signed-in user: colour of the site, theme, spoiler mode, captures.
+ * Settings and wanted Pokémon of the signed-in user: colour of the site, theme, size of the texts, volume of the
+ * sounds, spoiler mode, the Pokémon they want (blue Poké Ball of the Pokédex).
  * They are saved for each account. Without an account (sign-in page), they are kept for this browser.
  */
 
@@ -19,7 +21,8 @@ export interface UserSettingsStore {
 export interface UserData {
   spoilers: SpoilerMode | null;
   statsView: StatsView;
-  captured: ReadonlySet<string>;
+  /** The Pokémon the user wants: their Poké Ball is blue. */
+  wanted: ReadonlySet<string>;
   /** Phobias ticked by the user. */
   phobias: ReadonlySet<string>;
   /** Pokémon whose blurred artwork the user cleared with a click. */
@@ -28,6 +31,8 @@ export interface UserData {
   customPhobias: readonly string[];
   /** True once the user answered the invitation to make a first character, or put it off. */
   characterIntroDone: boolean;
+  /** The buttons that are only an emoji: shown so, or written with their name. */
+  buttonLabels: ButtonLabels;
 }
 
 /** Longest fear that the user may write down. */
@@ -36,6 +41,11 @@ export const CUSTOM_PHOBIA_MAX_LENGTH = 60;
 const GUEST_KEY = "pokemon-uneon:guest-settings";
 /** Set by `public/peche-minijeu.html` when the theme is changed there: that choice, the latest, goes to the account. */
 const OUTSIDE_THEME_KEY = "pokemon-uneon:theme-changed";
+/**
+ * Set by the pages of the mini-games (`public/`) when the volume is changed there: it is the volume of the whole site
+ * (questionnaire of 27/12/2026), and that choice, the latest, goes to the account.
+ */
+const OUTSIDE_VOLUME_KEY = "pokemon-uneon:volume-changed";
 const listeners = new Set<() => void>();
 let session: { userId: string; store: UserSettingsStore } | null = null;
 /** Counts the sign-ins and sign-outs: settings that finish loading after a later one are dropped. */
@@ -63,11 +73,15 @@ function clean(value: unknown): UserSettings {
     ...(isSiteColor(raw.color) ? { color: raw.color } : {}),
     ...(raw.spoilers === "hidden" || raw.spoilers === "thumbnails" || raw.spoilers === "shown" ? { spoilers: raw.spoilers } : {}),
     ...(raw.statsView === "bars" || raw.statsView === "radar" ? { statsView: raw.statsView } : {}),
-    ...(Array.isArray(raw.captured) ? { captured: raw.captured.filter((id): id is string => typeof id === "string") } : {}),
+    // The former marks « capturé » (raw.captured) are given up: the Pokédex starts afresh (questionnaire 71).
+    ...(Array.isArray(raw.wanted) ? { wanted: raw.wanted.filter((id): id is string => typeof id === "string") } : {}),
     ...(Array.isArray(raw.phobias) ? { phobias: raw.phobias.filter((key): key is string => typeof key === "string") } : {}),
     ...(Array.isArray(raw.revealed) ? { revealed: raw.revealed.filter((id): id is string => typeof id === "string") } : {}),
     ...(Array.isArray(raw.customPhobias) ? { customPhobias: raw.customPhobias.filter((text): text is string => typeof text === "string") } : {}),
     ...(raw.characterIntroDone === true ? { characterIntroDone: true } : {}),
+    ...(raw.buttonLabels === "emoji" || raw.buttonLabels === "label" ? { buttonLabels: raw.buttonLabels } : {}),
+    ...(isFontSize(raw.fontSize) ? { fontSize: raw.fontSize } : {}),
+    ...(isVolume(raw.volume) ? { volume: raw.volume } : {}),
   };
 }
 
@@ -75,11 +89,12 @@ function toData(value: UserSettings): UserData {
   return {
     spoilers: value.spoilers ?? null,
     statsView: value.statsView ?? "bars",
-    captured: new Set(value.captured ?? []),
+    wanted: new Set(value.wanted ?? []),
     phobias: new Set(value.phobias ?? []),
     revealed: new Set(value.revealed ?? []),
     customPhobias: value.customPhobias ?? [],
     characterIntroDone: value.characterIntroDone === true,
+    buttonLabels: value.buttonLabels ?? "emoji",
   };
 }
 
@@ -108,11 +123,11 @@ function save(): void {
   );
 }
 
-/** True when the theme was changed on the fishing page and no account has taken that choice yet. */
-function takeOutsideThemeChange(): boolean {
+/** True when the theme (or the volume) was changed on the page of a mini-game and no account has taken that choice yet. */
+function takeOutsideChange(key = OUTSIDE_THEME_KEY): boolean {
   try {
-    const changed = localStorage.getItem(OUTSIDE_THEME_KEY) !== null;
-    if (changed) localStorage.removeItem(OUTSIDE_THEME_KEY);
+    const changed = localStorage.getItem(key) !== null;
+    if (changed) localStorage.removeItem(key);
     return changed;
   } catch {
     return false;
@@ -131,15 +146,35 @@ subscribeAppearance(() => {
   const color = currentSiteColor();
   if (settings.theme !== theme || settings.color !== color) update({ theme, color });
   // The change is saved for the account: nothing is left to take over at the next sign-in.
-  if (session) takeOutsideThemeChange();
+  if (session) takeOutsideChange(OUTSIDE_THEME_KEY);
 });
 
-/** The theme and colour saved for the user replace those in use; when none is saved, those in use are kept. */
+// So do the size of the texts and the volume of the sounds (src/preferences.ts).
+subscribePreferences(() => {
+  if (applying) return;
+  const fontSize = currentFontSize();
+  const volume = currentVolume();
+  if (settings.fontSize !== fontSize || settings.volume !== volume) update({ fontSize, volume });
+  // A volume changed on the page of a mini-game, in another tab, is saved for the account now.
+  if (session) takeOutsideChange(OUTSIDE_VOLUME_KEY);
+});
+
+/** The theme, colour, size of the texts and volume in use: what an account without its own starts with. */
+function inUse(): UserSettings {
+  return { theme: currentTheme(), color: currentSiteColor(), fontSize: currentFontSize(), volume: currentVolume() };
+}
+
+/**
+ * The theme, colour, size of the texts and volume saved for the user replace those in use; when none is saved, those
+ * in use are kept.
+ */
 function applyAppearance(saved: UserSettings): void {
   applying = true;
   try {
     if (saved.color && saved.color !== currentSiteColor()) setSiteColor(saved.color);
     if (saved.theme && saved.theme !== currentTheme()) setTheme(saved.theme);
+    if (saved.fontSize !== undefined && saved.fontSize !== currentFontSize()) setFontSize(saved.fontSize);
+    if (saved.volume !== undefined && saved.volume !== currentVolume()) setVolume(saved.volume);
   } finally {
     applying = false;
   }
@@ -158,20 +193,26 @@ export async function startUserSession(store: UserSettingsStore, userId: string)
   }
   // Called again meanwhile (another user, a sign-out, or twice in a row): the latest call does the work.
   if (run !== sessionRun) return;
-  const themeChangedOutside = takeOutsideThemeChange();
+  const themeChangedOutside = takeOutsideChange(OUTSIDE_THEME_KEY);
   if (themeChangedOutside) saved = { ...saved, theme: currentTheme() };
-  // A new account starts with the theme and colour in use on the sign-in page.
-  replace({ theme: currentTheme(), color: currentSiteColor(), ...saved });
+  // So does the volume chosen on the page of a mini-game: it is the one of the whole site.
+  const volumeChangedOutside = takeOutsideChange(OUTSIDE_VOLUME_KEY);
+  if (volumeChangedOutside) saved = { ...saved, volume: currentVolume() };
+  // A new account starts with the theme, colour, size of the texts and volume in use on the sign-in page.
+  replace({ ...inUse(), ...saved });
   applyAppearance(saved);
-  if (themeChangedOutside) save();
-  log("info", `Réglages chargés : ${data.captured.size} Pokémon capturé(s)`);
+  if (themeChangedOutside || volumeChangedOutside) save();
+  log("info", `Réglages chargés : ${data.wanted.size} Pokémon voulu(s)`);
 }
 
-/** To call when the user signs out: the theme and colour in use stay, the captures are those of the browser again. */
+/**
+ * To call when the user signs out: the theme, colour, size of the texts and volume in use stay, the Pokémon wanted are
+ * those of the browser again.
+ */
 export function endUserSession(): void {
   sessionRun += 1;
   session = null;
-  replace({ ...readGuest(), theme: currentTheme(), color: currentSiteColor() });
+  replace({ ...readGuest(), ...inUse() });
 }
 
 // Settings saved from another tab of the same account apply here too.
@@ -203,6 +244,10 @@ export function currentUserSettings(): UserSettings {
 /** The invitation to make a first character is answered: it is no longer shown to this account. */
 export function setCharacterIntroDone(): void {
   if (!settings.characterIntroDone) update({ characterIntroDone: true });
+}
+
+export function setButtonLabels(buttonLabels: ButtonLabels): void {
+  update({ buttonLabels });
 }
 
 export function setSpoilers(spoilers: SpoilerMode): void {
@@ -245,8 +290,9 @@ export function isPhobic(pokemon: { phobias?: string[] }, phobias: ReadonlySet<s
   return Boolean(pokemon.phobias?.some((key) => phobias.has(key)));
 }
 
-export function toggleCaptured(pokemonId: string): void {
-  const captured = new Set(settings.captured ?? []);
-  if (!captured.delete(pokemonId)) captured.add(pokemonId);
-  update({ captured: [...captured] });
+/** Marks a Pokémon as wanted (its Poké Ball turns blue), or no longer: grey → blue → grey (questionnaire 70). */
+export function toggleWanted(pokemonId: string): void {
+  const wanted = new Set(settings.wanted ?? []);
+  if (!wanted.delete(pokemonId)) wanted.add(pokemonId);
+  update({ wanted: [...wanted] });
 }

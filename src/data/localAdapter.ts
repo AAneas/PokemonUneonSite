@@ -1,14 +1,20 @@
 import {
   cleanMoves, cleanSheet, cleanText, DEFAULT_SCENARIO, EXPERTISES, rollD1000, SCENARIOS, SHEET_LIMITS, SHINY_ROLL, startingLevel,
 } from "../domain/character";
+import { cleanSpeciesChanges } from "../speciesChanges";
 import type {
   AppUser, Character, CharacterChanges, CharacterSheet, CharacterSummary, IllustrationFile, IllustrationList, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokemonChanges,
-  PseudonymeLookup, Scenario, Suggestion, SuggestionComment, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableMembership,
-  UserSettings,
+  PseudonymeLookup, RestorePoint, RestoreReason, Scenario, SpeciesChanges, Suggestion, SuggestionComment, SuggestionReaction, SuggestionStatus, Table, TableCharacter,
+  TableEvent, TableExport, TableMembership, UserSettings,
 } from "../types";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
 import { cleanPseudonyme, pseudonymeKey } from "./pseudonyme";
+import { baseHpOf, evolvesByLevel } from "./localRules";
+import TITLE_FORMS_DATA from "./trainerTitleForms.json";
 import TRAINER_TITLES from "./trainerTitles.json";
+import { hpAtLevel } from "../domain/rules/stats";
+
+const TITLE_FORMS = TITLE_FORMS_DATA as Array<{ name: string; disabled?: boolean; numeric?: { kind?: string; value?: unknown } }>;
 
 const USERS_KEY = "capture-styler.users";
 const TABLES_KEY = "capture-styler.tables";
@@ -31,9 +37,63 @@ const ACTIVE_CHARACTERS_KEY = "capture-styler.active-characters";
 const TRAINER_TITLES_KEY = "capture-styler.trainer-titles";
 /** The illustrations sent as files, their reports and those hidden (migration 0009). */
 const ILLUSTRATION_FILES_KEY = "capture-styler.illustration-files";
+/** The journal of the tables (migration 0010). */
+const TABLE_EVENTS_KEY = "capture-styler.table-events";
 const ILLUSTRATION_REPORTS_KEY = "capture-styler.illustration-reports";
 const HIDDEN_ILLUSTRATIONS_KEY = "capture-styler.hidden-illustrations";
+const ILLUSTRATION_KEYWORDS_KEY = "capture-styler.illustration-keywords";
+/** The discoveries a game master of a table may tick (migration 0010). */
+const DISCOVERIES = ["sinnoh", "S704", "U328K"];
+/** The changes of species applied to the whole site, by the identifier of the Pokémon (migration 0011). */
+export const SPECIES_OVERRIDES_KEY = "capture-styler.species-overrides";
+/**
+ * The changes of species each game master made for the tables they lead (migration 0011, mode of edition of the
+ * Pokédex): identifier of the account → identifier of the Pokémon → the fields changed, and when.
+ */
+const MASTER_SPECIES_KEY = "capture-styler.master-species-overrides";
+type MasterSpeciesChanges = Record<string, Record<string, { changes: SpeciesChanges; updatedAt: string }>>;
+/** The restore points of the tables (migration 0011): the last 50 of each. */
+const RESTORE_POINTS_KEY = "capture-styler.restore-points";
+const RESTORE_POINTS_KEPT = 50;
+const MASKED_SPECIES_CHANGE = "Modification d'espèce proposée par un meneur (détail réservé aux meneurs).";
+
+/**
+ * As `table_snapshot`: what a return to a restore point puts back, the data of the table and each character playing
+ * there as it is (its sheet, its PtdR, its Pokémon of the team and of the PC).
+ */
+interface TableSnapshot {
+  scenario: Scenario;
+  discoveries: string[];
+  characters: Array<{ id: string; addedAt: string; row?: Omit<StoredCharacter, "tables"> }>;
+  members: Array<{ userId: string; activeCharacterId: string | null; teamLevelUp: boolean }>;
+}
+
+interface StoredRestorePoint extends RestorePoint {
+  /** The mark of the journal: the last event of the table then. */
+  eventId: number | null;
+  snapshot: TableSnapshot;
+}
+
+function readSpeciesOverrides(): Record<string, SpeciesChanges> {
+  const stored = read<unknown>(SPECIES_OVERRIDES_KEY, null);
+  return stored && typeof stored === "object" && !Array.isArray(stored) ? stored as Record<string, SpeciesChanges> : {};
+}
+
+/** As hp_at_level: the same share of the most HP at the new level; unchanged without base HP. */
+async function hpAfter(hp: number | null, formId: string, from: number, to: number): Promise<number | null> {
+  // As the database (0011): the base HP of a species changed for the whole site come before those of the Pokédex.
+  const base = readSpeciesOverrides()[formId]?.baseStats?.[0] ?? await baseHpOf(formId);
+  if (hp === null || base === undefined || hpAtLevel(base, from) <= 0) return hp;
+  return Math.min(hpAtLevel(base, to), Math.round((hp * hpAtLevel(base, to)) / hpAtLevel(base, from)));
+}
 const ILLUSTRATION_REF = /^(drive:[A-Za-z0-9_-]{10,80}|fichier:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+
+type StoredEvent = Omit<TableEvent, "authorName" | "id" | "tableId"> & { id: number; tableId: string };
+
+/** As event_label: a label of a Pokémon sent by the site, cleaned. */
+function eventLabel(value: unknown): string {
+  return typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 80) : "";
+}
 
 interface StoredIllustration { id: string; ownerId: string | null; data: string; shared: boolean; sharedAt: string | null }
 
@@ -127,12 +187,14 @@ async function digestPassword(password: string): Promise<string> {
 
 /** The table as the site receives it: with the « 🌀 » box and the scenario, which tables saved before them lack. */
 function toTable(table: Table): Table {
-  return { ...table, capstickObtained: table.capstickObtained === true, scenario: table.scenario ?? DEFAULT_SCENARIO };
+  return { ...table, capstickObtained: table.capstickObtained === true, scenario: table.scenario ?? DEFAULT_SCENARIO, discoveries: table.discoveries ?? [] };
 }
 
 /** A character as this browser keeps it: its tables with the date it joined each. */
 interface StoredCharacter extends Omit<Character, "ownerName" | "tableIds" | "activeIn"> {
   tables: Array<{ tableId: string; addedAt: string }>;
+  /** As `characters.title_bonuses` (0010): the titles whose one-time bonus the character already got (Richard). */
+  titleBonuses?: string[];
 }
 
 function readCharacters(): StoredCharacter[] {
@@ -470,6 +532,7 @@ export class LocalAdapter implements GameAdapter {
       updatedAt: new Date().toISOString(),
       capstickObtained: false,
       scenario: DEFAULT_SCENARIO,
+      discoveries: [],
     };
     tables.push(table);
     memberships.push({ tableId: table.id, userId: ownerId, role: "mj" });
@@ -686,11 +749,21 @@ export class LocalAdapter implements GameAdapter {
     const tableIds = [...tables].sort((a, b) => a.addedAt.localeCompare(b.addedAt) || a.tableId.localeCompare(b.tableId)).map((item) => item.tableId);
     return {
       ...character,
+      capstick: character.capstick === true,
+      levelUpLockedIn: this.levelUpLockedIn(stored),
       ownerName: owner?.displayName ?? "Joueur inconnu",
       tableIds,
       activeIn: tableIds.filter((tableId) => this.activeCharacterOf(tableId, stored.userId, characters) === stored.id).sort(),
       pokemon: [...stored.pokemon].sort((a, b) => (a.slot ?? 7) - (b.slot ?? 7) || byCreation(a, b)),
     };
+  }
+
+  /** As `character_json` (0010): the tables of the character where its player may no longer raise the whole team. */
+  private levelUpLockedIn(stored: StoredCharacter): string[] {
+    const memberships = read<TableMembership[]>(MEMBERSHIPS_KEY, []);
+    return stored.tables.map((item) => item.tableId)
+      .filter((tableId) => memberships.some((item) => item.tableId === tableId && item.userId === stored.userId && item.teamLevelUp === false))
+      .sort();
   }
 
   private toSummary(stored: StoredCharacter): CharacterSummary {
@@ -722,7 +795,10 @@ export class LocalAdapter implements GameAdapter {
     if (this.ownerOf(tableId) === null) {
       throw new Error("Cette partie n'a plus de meneur : elle est figée jusqu'à ce qu'un meneur la reprenne.");
     }
-    if (!character.tables.some((item) => item.tableId === tableId)) character.tables.push({ tableId, addedAt: new Date().toISOString() });
+    if (!character.tables.some((item) => item.tableId === tableId)) {
+      this.addRestorePoint(tableId, "character_added", { characterName: character.sheet.name }, characters);
+      character.tables.push({ tableId, addedAt: new Date().toISOString() });
+    }
     if (!character.npc && !this.activeCharacterOf(tableId, userId, characters)) this.setActive(tableId, userId, character.id);
   }
 
@@ -776,10 +852,13 @@ export class LocalAdapter implements GameAdapter {
       const level = startingLevel(read<Table[]>(TABLES_KEY, []).find((table) => table.id === tableId)?.scenario);
       if (tableId) this.joinCharacter(character.userId, character, tableId, characters);
       character.pokemon = [{
-        id: crypto.randomUUID(), formId: starter.pokemonId, nickname: starter.nickname, sex: starter.sex, level, hp: null, status: null,
-        // The d1000 of the creation (decision of 25/12/2026): 777 makes the Pokémon shiny.
-        shiny: rollD1000() === SHINY_ROLL, moves: cleanMoves(movesByLevel[level]), heldItem: null, slot: 1, starter: true,
-        region: starter.region, createdAt: new Date().toISOString(),
+        // As the database (0011): a first Pokémon sent without a sex gets one, one chance in two.
+        id: crypto.randomUUID(), formId: starter.pokemonId, nickname: starter.nickname, sex: starter.sex ?? (Math.random() < 0.5 ? "m" : "f"),
+        level, hp: null, status: null,
+        // The d1000 of the creation (decision of 25/12/2026): 777 makes the Pokémon shiny; a game master making their own
+        // character may force the 777 (0010, Q78), and refuse it like any other.
+        shiny: (starter.shiny === true && this.mastersAny(character.userId)) || rollD1000() === SHINY_ROLL,
+        moves: cleanMoves(movesByLevel[level]), heldItem: null, slot: 1, starter: true, region: "", createdAt: new Date().toISOString(),
       }];
       character.nuzlocke = character.sheet.nuzlocke === true;
       character.sheet = cleanSheet(character.sheet, false);
@@ -800,8 +879,10 @@ export class LocalAdapter implements GameAdapter {
   async deleteCharacter(id: string): Promise<void> {
     const user = this.actingUser();
     const characters = readCharacters();
-    if (!characters.some((character) => character.id === id && character.userId === user.id)) throw new Error("Personnage introuvable.");
-    writeCharacters(characters.filter((character) => character.id !== id));
+    const character = characters.find((item) => item.id === id && item.userId === user.id);
+    if (!character) throw new Error("Personnage introuvable.");
+    for (const tableId of this.tablesOf(character)) this.addRestorePoint(tableId, "character_deleted", { characterName: character.sheet.name }, characters);
+    writeCharacters(characters.filter((item) => item.id !== id));
   }
 
   async setCharacterTable(characterId: string, tableId: string, inTable: boolean): Promise<void> {
@@ -810,6 +891,9 @@ export class LocalAdapter implements GameAdapter {
       if (inTable) {
         this.joinCharacter(character.userId, character, tableId, characters);
         return;
+      }
+      if (character.tables.some((item) => item.tableId === tableId)) {
+        this.addRestorePoint(tableId, "character_removed", { characterName: character.sheet.name }, characters);
       }
       character.tables = character.tables.filter((item) => item.tableId !== tableId);
     });
@@ -832,19 +916,35 @@ export class LocalAdapter implements GameAdapter {
     const memberships = read<TableMembership[]>(MEMBERSHIPS_KEY, []);
     if (!memberships.some((item) => item.tableId === tableId && item.userId === user.id)) throw new Error("Vous n'êtes pas dans cette table.");
     const master = memberships.some((item) => item.tableId === tableId && item.userId === user.id && item.role === "mj");
-    const users = read<LocalUser[]>(USERS_KEY, []);
-    const ownerKey = (character: StoredCharacter) => pseudonymeKey(users.find((item) => item.id === character.userId)?.pseudonyme ?? "");
     const characters = readCharacters();
-    return characters
-      .filter((character) => character.tables.some((item) => item.tableId === tableId)
-        && memberships.some((item) => item.tableId === tableId && item.userId === character.userId))
-      .sort((a, b) => Number(a.npc) - Number(b.npc) || ownerKey(a).localeCompare(ownerKey(b)) || byCreation(a, b))
+    return this.charactersOfTable(tableId, characters)
       .map((character): TableCharacter => {
         const active = this.activeCharacterOf(tableId, character.userId, characters) === character.id;
         return master || character.userId === user.id
           ? { ...this.toCharacter(character, characters), full: true, active }
           : { ...this.toSummary(character), full: false, active };
       });
+  }
+
+  /** The characters playing in a table whose player is still a member of it, as the list of the table orders them. */
+  private charactersOfTable(tableId: string, characters: StoredCharacter[]): StoredCharacter[] {
+    const memberships = read<TableMembership[]>(MEMBERSHIPS_KEY, []);
+    const users = read<LocalUser[]>(USERS_KEY, []);
+    const ownerKey = (character: StoredCharacter) => pseudonymeKey(users.find((item) => item.id === character.userId)?.pseudonyme ?? "");
+    return characters
+      .filter((character) => character.tables.some((item) => item.tableId === tableId)
+        && memberships.some((item) => item.tableId === tableId && item.userId === character.userId))
+      .sort((a, b) => Number(a.npc) - Number(b.npc) || ownerKey(a).localeCompare(ownerKey(b)) || byCreation(a, b));
+  }
+
+  /** As `export_table` (0011): for a game master of the table only. */
+  async exportTable(tableId: string): Promise<TableExport> {
+    this.actingUser();
+    this.requireMaster(tableId, "Seul un meneur de la table peut l'exporter vers le tableur.");
+    const table = read<Table[]>(TABLES_KEY, []).find((item) => item.id === tableId);
+    if (!table) throw new Error("Table introuvable.");
+    const characters = readCharacters();
+    return { table: toTable(table), characters: this.charactersOfTable(tableId, characters).map((character) => this.toCharacter(character, characters)) };
   }
 
   async updateCharacter(tableId: string, id: string, changes: CharacterChanges): Promise<Character> {
@@ -858,11 +958,28 @@ export class LocalAdapter implements GameAdapter {
       throw new Error("Les PtdR doivent être un nombre entier.");
     }
     if (changes.expertise !== undefined && !EXPERTISES.some((item) => item.value === changes.expertise)) throw new Error("Palier d'expertise inconnu.");
+    const title = changes.title === undefined ? undefined : cleanText(changes.title, SHEET_LIMITS.title);
+    // As the database (0010): a title « ??? » is not given yet; one the character already holds stays.
+    if (title && title !== character.title
+        && TITLE_FORMS.some((form) => form.disabled && form.name.toLowerCase() === title.toLowerCase())) {
+      throw new Error("Ce titre n'est pas encore disponible.");
+    }
+    // As the database (0010): a title with a one-time bonus (Richard: +2 000 PtdR, questionnaire 93) gives it when a
+    // game master gives the title, once per character, even after it was taken away and given again.
+    const bonus = title && title.toLowerCase() !== (character.title ?? "").toLowerCase()
+      ? TITLE_FORMS.find((form) => form.numeric?.kind === "ptdr_bonus_once" && form.name.toLowerCase() === title.toLowerCase()
+        && !(character.titleBonuses ?? []).includes(form.name))
+      : undefined;
     if (changes.sheet) character.sheet = cleanSheet(changes.sheet, false);
     if (changes.ptdr !== undefined) character.ptdr = changes.ptdr;
+    if (bonus) {
+      character.ptdr += Number(bonus.numeric?.value ?? 0);
+      character.titleBonuses = [...(character.titleBonuses ?? []), bonus.name];
+    }
     if (changes.expertise !== undefined) character.expertise = changes.expertise;
     if (changes.nuzlocke !== undefined) character.nuzlocke = changes.nuzlocke === true;
-    if (changes.title !== undefined) character.title = cleanText(changes.title, SHEET_LIMITS.title) || null;
+    if (title !== undefined) character.title = title || null;
+    if (changes.capstick !== undefined) character.capstick = changes.capstick === true;
     character.updatedAt = new Date().toISOString();
     writeCharacters(characters);
     return this.toCharacter(character, characters);
@@ -871,6 +988,295 @@ export class LocalAdapter implements GameAdapter {
   async listTrainerTitles(): Promise<string[]> {
     this.actingUser();
     return [...TRAINER_TITLES, ...read<string[]>(TRAINER_TITLES_KEY, [])];
+  }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // Journal of the tables, dice, levels, evolutions and heals: as supabase/migrations/0010_journal_des_tables.sql.
+
+  private roleIn(userId: string, tableId: string): TableMembership["role"] | null {
+    return read<TableMembership[]>(MEMBERSHIPS_KEY, []).find((item) => item.tableId === tableId && item.userId === userId)?.role ?? null;
+  }
+
+  /** As character_tables: the tables where it plays and where its player still is. */
+  private tablesOf(character: StoredCharacter): string[] {
+    return character.tables.map((item) => item.tableId).filter((tableId) => this.roleIn(character.userId, tableId) !== null);
+  }
+
+  private mastersAnyTableOf(userId: string, character: StoredCharacter): boolean {
+    return this.tablesOf(character).some((tableId) => this.roleIn(userId, tableId) === "mj");
+  }
+
+  private addEvents(events: Array<Omit<StoredEvent, "id" | "createdAt">>): StoredEvent[] {
+    const stored = read<StoredEvent[]>(TABLE_EVENTS_KEY, []);
+    let last = stored.reduce((most, event) => Math.max(most, event.id), 0);
+    const added = events.map((event) => ({ ...event, id: (last += 1), createdAt: new Date().toISOString() }));
+    write(TABLE_EVENTS_KEY, [...stored, ...added]);
+    return added;
+  }
+
+  /** As log_character_event: in the journal of each table of the character, with the table it comes from. */
+  private logCharacterEvent(authorId: string, character: StoredCharacter, from: string | null, type: TableEvent["type"], payload: Record<string, unknown>): void {
+    const tables = read<Table[]>(TABLES_KEY, []);
+    this.addEvents(this.tablesOf(character).map((tableId) => ({
+      tableId, authorId, characterId: character.id, type, secret: false,
+      payload: {
+        ...payload,
+        characterName: character.sheet.name,
+        ...(from !== null && from !== tableId ? { fromTable: tables.find((table) => table.id === from)?.name ?? null } : {}),
+      },
+    })));
+  }
+
+  private findCharacter(characterId: string, characters: StoredCharacter[]): StoredCharacter {
+    const character = characters.find((item) => item.id === characterId && !item.draft);
+    if (!character) throw new Error("Personnage introuvable.");
+    return character;
+  }
+
+  async rollDice(tableId: string | null, characterId: string, sides: number, label: string, secret: boolean): Promise<TableEvent> {
+    const user = this.actingUser();
+    if (!Number.isInteger(sides) || sides < 2 || sides > 100_000) throw new Error("Un dé a de 2 à 100 000 faces.");
+    const character = this.findCharacter(characterId, readCharacters());
+    if (tableId === null) {
+      if (character.userId !== user.id) throw new Error("Seul son joueur lance les dés d'un personnage sans table.");
+      if (this.tablesOf(character).length > 0) throw new Error("Ce personnage joue à une table : ses dés y sont lancés.");
+    } else {
+      const role = this.roleIn(user.id, tableId);
+      if (role === null) throw new Error("Vous n'êtes pas membre de cette table.");
+      if (!this.tablesOf(character).includes(tableId)) throw new Error("Ce personnage ne joue pas à cette table.");
+      if (character.userId !== user.id && role !== "mj") throw new Error("Seul son joueur, ou un meneur de la table, lance les dés d'un personnage.");
+      if (secret && role !== "mj") throw new Error("Seul un meneur lance les dés en secret.");
+    }
+    const payload = { sides, value: Math.floor(Math.random() * sides) + 1, label: label.trim().slice(0, 30), characterName: character.sheet.name };
+    if (tableId === null) {
+      return { id: null, tableId: null, type: "dice", secret: false, authorId: user.id, characterId, payload, createdAt: new Date().toISOString() };
+    }
+    const [added] = this.addEvents([{ tableId, authorId: user.id, characterId, type: "dice", secret, payload }]);
+    return added;
+  }
+
+  async listTableEvents(after: number, tableId: string | null): Promise<TableEvent[]> {
+    const user = this.actingUser();
+    const users = read<LocalUser[]>(USERS_KEY, []);
+    return read<StoredEvent[]>(TABLE_EVENTS_KEY, [])
+      .filter((event) => event.id > after && (tableId === null || event.tableId === tableId))
+      .flatMap((event) => {
+        const role = this.roleIn(user.id, event.tableId);
+        if (role === null || (event.secret && role !== "mj")) return [];
+        const { from: _from, to: _to, ...hidden } = event.payload;
+        return [{
+          ...event,
+          authorName: users.find((item) => item.id === event.authorId)?.displayName ?? "Compte supprimé",
+          payload: event.type === "hp" && role !== "mj" ? hidden : event.payload,
+        }];
+      })
+      .slice(-100);
+  }
+
+  async levelUpTeam(tableId: string | null, characterId: string, delta: 1 | -1, labels: Record<string, string>): Promise<Character> {
+    const user = this.actingUser();
+    if (delta !== 1 && delta !== -1) throw new Error("Le niveau change d'un seul cran à la fois.");
+    const characters = readCharacters();
+    const character = this.findCharacter(characterId, characters);
+    const master = this.mastersAnyTableOf(user.id, character);
+    if (character.userId !== user.id && !master) {
+      throw new Error("Seul son joueur, ou un meneur d'une de ses tables, fait monter son équipe de niveau.");
+    }
+    if (delta === -1 && !master) throw new Error("Seul un meneur d'une de ses tables fait redescendre une équipe de niveau.");
+    if (!master && this.levelUpLockedIn(character).length > 0) {
+      throw new Error("Un meneur de votre table a désactivé la montée de niveau de toute l'équipe.");
+    }
+    const team = character.pokemon.filter((pokemon) => pokemon.slot !== null && pokemon.level + delta >= 1 && pokemon.level + delta <= 1000)
+      .sort((a, b) => (a.slot ?? 7) - (b.slot ?? 7));
+    if (team.length === 0) throw new Error("Aucun Pokémon de l'équipe ne peut changer de niveau.");
+    const done = [];
+    for (const pokemon of team) {
+      pokemon.hp = await hpAfter(pokemon.hp, pokemon.formId, pokemon.level, pokemon.level + delta);
+      pokemon.level += delta;
+      done.push({ id: pokemon.id, label: eventLabel(labels[pokemon.id]) || pokemon.nickname || pokemon.formId, level: pokemon.level });
+    }
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    this.logCharacterEvent(user.id, character, tableId, "level_up", { pokemon: done, delta });
+    return this.toCharacter(character, characters);
+  }
+
+  async setPokemonLevel(tableId: string, pokemonId: string, level: number, label: string): Promise<OwnedPokemon> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const character = characters.find((item) => item.pokemon.some((pokemon) => pokemon.id === pokemonId));
+    const pokemon = character?.pokemon.find((item) => item.id === pokemonId);
+    if (!character || !pokemon) throw new Error("Pokémon introuvable.");
+    if (!this.mastersCharacter(user.id, tableId, character.id, characters)) {
+      throw new Error("Seul un meneur d'une table où joue le personnage corrige le niveau de ses Pokémon.");
+    }
+    if (!Number.isInteger(level) || level < 1 || level > 1000) throw new Error("Le niveau doit être un nombre entier de 1 à 1000.");
+    if (level === pokemon.level) return pokemon;
+    const before = pokemon.level;
+    pokemon.hp = await hpAfter(pokemon.hp, pokemon.formId, before, level);
+    pokemon.level = level;
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    this.logCharacterEvent(user.id, character, tableId, "level", { label: eventLabel(label) || pokemon.nickname || pokemon.formId, from: before, to: level });
+    return pokemon;
+  }
+
+  async undoLevelUp(eventId: number): Promise<Character> {
+    const user = this.actingUser();
+    const events = read<StoredEvent[]>(TABLE_EVENTS_KEY, []);
+    const event = events.find((item) => item.id === eventId);
+    if (!event || event.type !== "level_up" || (event.payload.delta ?? 1) !== 1) throw new Error("Montée de niveau introuvable.");
+    if (this.roleIn(user.id, event.tableId) !== "mj") throw new Error("Seul un meneur de la table annule une montée de niveau.");
+    if (event.payload.undone) throw new Error("Cette montée de niveau est déjà annulée.");
+    const characters = readCharacters();
+    const character = this.findCharacter(event.characterId ?? "", characters);
+    const done = [];
+    for (const item of (event.payload.pokemon as Array<{ id?: string; label: string; level: number }> | undefined) ?? []) {
+      const pokemon = character.pokemon.find((owned) => owned.id === item.id && owned.level === item.level && owned.level > 1);
+      if (!pokemon) continue;
+      pokemon.hp = await hpAfter(pokemon.hp, pokemon.formId, pokemon.level, pokemon.level - 1);
+      pokemon.level -= 1;
+      done.push({ id: pokemon.id, label: item.label, level: pokemon.level });
+    }
+    // The same rise, noted in every table of the character at the same moment.
+    events.filter((item) => item.type === "level_up" && item.characterId === event.characterId && item.createdAt === event.createdAt)
+      .forEach((item) => { item.payload = { ...item.payload, undone: true }; });
+    write(TABLE_EVENTS_KEY, events);
+    if (done.length) {
+      character.updatedAt = new Date().toISOString();
+      writeCharacters(characters);
+      this.logCharacterEvent(user.id, character, event.tableId, "level_up", { pokemon: done, delta: -1, undoes: event.id });
+    }
+    return this.toCharacter(character, characters);
+  }
+
+  async evolvePokemon(tableId: string | null, pokemonId: string, formId: string, from: string, to: string): Promise<OwnedPokemon> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const character = characters.find((item) => !item.draft && item.pokemon.some((pokemon) => pokemon.id === pokemonId));
+    const pokemon = character?.pokemon.find((item) => item.id === pokemonId);
+    if (!character || !pokemon) throw new Error("Pokémon introuvable.");
+    const master = this.mastersAnyTableOf(user.id, character);
+    if (character.userId !== user.id && !master) {
+      throw new Error("Seul son dresseur, ou un meneur d'une de ses tables, fait évoluer un Pokémon.");
+    }
+    if (!/^[A-Za-z0-9+-]{1,20}$/.test(formId)) throw new Error("Forme inconnue.");
+    // Its line: that of the Pokédex, or that of the species changed for the whole site or by a game master of the table.
+    const changed = this.speciesChangesFor(character, tableId, pokemon.formId).evolutions;
+    if (!master && !(changed
+      ? changed.some((evolution) => evolution.to === formId && evolution.level !== null && evolution.level <= pokemon.level)
+      : await evolvesByLevel(pokemon.formId, formId, pokemon.level))) {
+      throw new Error("Ce Pokémon ne peut pas évoluer ainsi : seulement dans sa lignée, une fois le niveau atteint.");
+    }
+    for (const playedAt of this.tablesOf(character)) {
+      this.addRestorePoint(playedAt, "evolution", { characterName: character.sheet.name, from: eventLabel(from), to: eventLabel(to) }, characters);
+    }
+    pokemon.formId = formId;
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    this.logCharacterEvent(user.id, character, tableId, "evolution", { from: eventLabel(from), to: eventLabel(to) });
+    return pokemon;
+  }
+
+  async changePokemonForm(tableId: string | null, pokemonId: string, formId: string, moves: string[]): Promise<OwnedPokemon> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const character = characters.find((item) => item.pokemon.some((pokemon) => pokemon.id === pokemonId));
+    const pokemon = character?.pokemon.find((item) => item.id === pokemonId);
+    if (!character || !pokemon) throw new Error("Pokémon introuvable.");
+    if (character.userId !== user.id && !(tableId !== null && this.mastersCharacter(user.id, tableId, character.id, characters))) {
+      throw new Error("Seul le dresseur de ce Pokémon, ou un meneur d'une table où il joue, change sa forme.");
+    }
+    const motisma = /^U479[A-Z]?$/;
+    if (!motisma.test(pokemon.formId) || !motisma.test(formId)) throw new Error("Ce Pokémon ne change pas de forme ainsi.");
+    const kept = { ...(pokemon.formMoves ?? {}), [pokemon.formId]: pokemon.moves };
+    pokemon.moves = cleanMoves(kept[formId] ?? moves);
+    pokemon.formMoves = kept;
+    pokemon.formId = formId;
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    return pokemon;
+  }
+
+  async setTeamLevelUp(tableId: string, userId: string, allowed: boolean): Promise<void> {
+    this.requireMaster(tableId, "Seul un meneur de la table permet ou non la montée de niveau de toute l'équipe.");
+    const memberships = read<TableMembership[]>(MEMBERSHIPS_KEY, []);
+    const membership = memberships.find((item) => item.tableId === tableId && item.userId === userId);
+    if (!membership) throw new Error("Ce joueur n'est pas membre de la table.");
+    if (allowed) delete membership.teamLevelUp;
+    else membership.teamLevelUp = false;
+    write(MEMBERSHIPS_KEY, memberships);
+  }
+
+  async setTableDiscovery(tableId: string, key: string, on: boolean): Promise<Table> {
+    this.requireMaster(tableId, "Seul un meneur de la table coche ses découvertes.");
+    if (!DISCOVERIES.includes(key)) throw new Error("Découverte inconnue.");
+    const tables = read<Table[]>(TABLES_KEY, []);
+    const table = tables.find((item) => item.id === tableId);
+    if (!table) throw new Error("Table introuvable.");
+    const others = (table.discoveries ?? []).filter((item) => item !== key);
+    table.discoveries = (on ? [...others, key] : others).sort();
+    table.updatedAt = new Date().toISOString();
+    write(TABLES_KEY, tables);
+    return toTable(table);
+  }
+
+  async setIllustrationKeywords(ref: string, keywords: string[]): Promise<string[]> {
+    const user = this.actingUser();
+    if (!this.mastersAny(user.id)) throw new Error("Seul un meneur donne des mots-clés aux illustrations.");
+    if (!/^drive:[A-Za-z0-9_-]{10,80}$/.test(ref) && !/^fichier:[0-9a-f-]{36}$/i.test(ref)) throw new Error("Illustration inconnue.");
+    const words = [...new Set(keywords.map((word) => word.replace(/[\u0000-\u001f]/g, " ").trim().toLocaleLowerCase("fr")).filter(Boolean))].sort();
+    if (words.some((word) => word.length > 30)) throw new Error("Un mot-clé a 30 caractères au plus.");
+    if (words.length > 20) throw new Error("Une illustration a 20 mots-clés au plus.");
+    const all = read<Record<string, string[]>>(ILLUSTRATION_KEYWORDS_KEY, {});
+    if (words.length) all[ref] = words;
+    else delete all[ref];
+    write(ILLUSTRATION_KEYWORDS_KEY, all);
+    return words;
+  }
+
+  async healTeam(tableId: string, characterId: string): Promise<Character> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    if (!this.mastersCharacter(user.id, tableId, characterId, characters)) throw new Error("Seul un meneur d'une table où joue le personnage soigne son équipe.");
+    const character = this.findCharacter(characterId, characters);
+    character.pokemon.filter((pokemon) => pokemon.slot !== null).forEach((pokemon) => { pokemon.hp = null; pokemon.status = null; });
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    this.logCharacterEvent(user.id, character, tableId, "heal", {});
+    return this.toCharacter(character, characters);
+  }
+
+  async healTable(tableId: string): Promise<number> {
+    const user = this.actingUser();
+    if (this.roleIn(user.id, tableId) !== "mj") throw new Error("Seul un meneur de la table la soigne.");
+    const characters = readCharacters();
+    const healed = characters.filter((character) => !character.draft && this.tablesOf(character).includes(tableId));
+    for (const character of healed) {
+      character.pokemon.filter((pokemon) => pokemon.slot !== null).forEach((pokemon) => { pokemon.hp = null; pokemon.status = null; });
+      character.updatedAt = new Date().toISOString();
+    }
+    writeCharacters(characters);
+    this.addEvents([{ tableId, authorId: user.id, characterId: null, type: "heal_table", secret: false, payload: { count: healed.length } }]);
+    return healed.length;
+  }
+
+  async setPokemonHp(tableId: string, pokemonId: string, hp: number | null, label: string): Promise<OwnedPokemon> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const character = characters.find((item) => item.pokemon.some((pokemon) => pokemon.id === pokemonId));
+    const pokemon = character?.pokemon.find((item) => item.id === pokemonId);
+    if (!character || !pokemon) throw new Error("Pokémon introuvable.");
+    if (!this.mastersCharacter(user.id, tableId, character.id, characters)) {
+      throw new Error("Seul un meneur d'une table où joue le personnage change les PV de ses Pokémon.");
+    }
+    if (hp !== null && (!Number.isInteger(hp) || hp < 0 || hp > 100_000)) throw new Error("Les PV doivent être un nombre entier positif.");
+    const before = pokemon.hp;
+    pokemon.hp = hp;
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    this.logCharacterEvent(user.id, character, tableId, "hp", { label: eventLabel(label) || pokemon.nickname || pokemon.formId, from: before, to: hp });
+    return pokemon;
   }
 
   /** As can_see_illustration_file: its author, everyone once shared, else the tables of a character of its author wearing it. */
@@ -899,6 +1305,7 @@ export class LocalAdapter implements GameAdapter {
         .map((file) => ({ ref: `fichier:${file.id}`, mine: file.ownerId === user.id })),
       hidden: [...hidden].sort(),
       reports,
+      keywords: read<Record<string, string[]>>(ILLUSTRATION_KEYWORDS_KEY, {}),
     };
   }
 
@@ -1027,10 +1434,15 @@ export class LocalAdapter implements GameAdapter {
 
   async listSuggestions(): Promise<Suggestion[]> {
     const userId = read<AppUser | null>(SESSION_KEY, null)?.id;
+    // As the database (0011): only game masters read what a change of a species says.
+    const master = Boolean(userId) && this.mastersAny(userId as string);
     return read<StoredSuggestion[]>(SUGGESTIONS_KEY, []).map(({ votes = {}, comments = [], ...suggestion }) => {
       const reactions = Object.values(votes);
       return {
         ...suggestion,
+        text: suggestion.speciesChange && !master ? MASKED_SPECIES_CHANGE : suggestion.text,
+        speciesChange: master ? suggestion.speciesChange ?? null : null,
+        appliedAt: suggestion.appliedAt ?? null,
         comments,
         reactions: {
           up: reactions.filter((reaction) => reaction === "up").length,
@@ -1064,8 +1476,247 @@ export class LocalAdapter implements GameAdapter {
     const suggestions = read<StoredSuggestion[]>(SUGGESTIONS_KEY, []);
     const suggestion = suggestions.find((item) => item.id === id);
     if (!suggestion) throw new Error("Proposition introuvable.");
+    // As the database (0011).
+    if (suggestion.speciesChange && status === "accepted" && !suggestion.appliedAt) {
+      throw new Error("Une modification d'espèce se valide par le bouton « Appliquer ».");
+    }
+    // Refused once applied, it is taken out of the species: the others still applied make it again.
+    if (suggestion.speciesChange && status === "refused" && suggestion.appliedAt) {
+      Object.assign(suggestion, { status, answer: cleanAnswer(answer), answeredAt: new Date().toISOString(), appliedAt: null });
+      write(SUGGESTIONS_KEY, suggestions);
+      this.recomputeSpeciesOverride(suggestion.speciesChange.pokemonId, suggestions);
+      return;
+    }
     Object.assign(suggestion, { status, answer: cleanAnswer(answer), answeredAt: new Date().toISOString() });
     write(SUGGESTIONS_KEY, suggestions);
+  }
+
+  /** As `recompute_species_override`: the changes of a species for the whole site, after the proposals still applied. */
+  private recomputeSpeciesOverride(pokemonId: string, suggestions: StoredSuggestion[]): void {
+    const changes = suggestions
+      .filter((item) => item.speciesChange?.pokemonId === pokemonId && item.appliedAt && item.status === "accepted")
+      .sort((a, b) => (a.appliedAt ?? "").localeCompare(b.appliedAt ?? "") || a.createdAt.localeCompare(b.createdAt))
+      .reduce<SpeciesChanges>((all, item) => ({ ...all, ...cleanSpeciesChanges(item.speciesChange!.changes) }), {});
+    const overrides = readSpeciesOverrides();
+    if (Object.keys(changes).length) overrides[pokemonId] = changes;
+    else delete overrides[pokemonId];
+    write(SPECIES_OVERRIDES_KEY, overrides);
+  }
+
+  /**
+   * As `effective_species_overrides`: the changes of species applied to the whole site, then those of the game masters
+   * of the tables of the user (the user too, as a game master; the most recent, from one game master to another).
+   */
+  private effectiveSpeciesOverrides(userId: string): Record<string, SpeciesChanges> {
+    const memberships = read<TableMembership[]>(MEMBERSHIPS_KEY, []);
+    const tables = new Set(memberships.filter((item) => item.userId === userId).map((item) => item.tableId));
+    const masters = new Set(memberships.filter((item) => tables.has(item.tableId) && item.role === "mj").map((item) => item.userId));
+    const byMasters = new Map<string, { changes: SpeciesChanges; updatedAt: string }>();
+    for (const [masterId, changed] of Object.entries(read<MasterSpeciesChanges>(MASTER_SPECIES_KEY, {}))) {
+      if (!masters.has(masterId)) continue;
+      for (const [pokemonId, change] of Object.entries(changed)) {
+        const known = byMasters.get(pokemonId);
+        if (!known || change.updatedAt > known.updatedAt) byMasters.set(pokemonId, change);
+      }
+    }
+    const result: Record<string, SpeciesChanges> = { ...readSpeciesOverrides() };
+    for (const [pokemonId, change] of byMasters) result[pokemonId] = { ...result[pokemonId], ...change.changes };
+    return result;
+  }
+
+  /**
+   * As `species_changes_for`: the changed fields of a species where a character plays: those of the whole site, then
+   * those of the game masters of the table (of all its tables, without one; the most recent, from one to another).
+   */
+  private speciesChangesFor(character: StoredCharacter, tableId: string | null, pokemonId: string): SpeciesChanges {
+    const tables = new Set(tableId !== null ? [tableId] : this.tablesOf(character));
+    const masters = new Set(read<TableMembership[]>(MEMBERSHIPS_KEY, []).filter((item) => tables.has(item.tableId) && item.role === "mj").map((item) => item.userId));
+    let latest: { changes: SpeciesChanges; updatedAt: string } | null = null;
+    for (const [masterId, changed] of Object.entries(read<MasterSpeciesChanges>(MASTER_SPECIES_KEY, {}))) {
+      const change = changed[pokemonId];
+      if (masters.has(masterId) && change && (!latest || change.updatedAt > latest.updatedAt)) latest = change;
+    }
+    return { ...readSpeciesOverrides()[pokemonId], ...latest?.changes };
+  }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // Changes of species and restore points: as supabase/migrations/0011_export_propositions_restauration.sql.
+
+  async proposeSpeciesChange(pokemonId: string, changes: SpeciesChanges, text: string): Promise<Suggestion> {
+    const user = this.actingUser();
+    if (!this.mastersAny(user.id)) throw new Error("Seul un meneur propose une modification d'espèce.");
+    if (!/^[A-Za-z0-9+/&?-]{1,40}$/.test(pokemonId)) throw new Error("Pokémon inconnu.");
+    const stored: StoredSuggestion = {
+      id: crypto.randomUUID(),
+      speciesChange: { pokemonId, changes: cleanSpeciesChanges(changes) },
+      text: cleanSuggestion(text),
+      createdAt: new Date().toISOString(),
+      status: "pending",
+      answer: null,
+      answeredAt: null,
+      appliedAt: null,
+    };
+    write(SUGGESTIONS_KEY, [...read<StoredSuggestion[]>(SUGGESTIONS_KEY, []), stored]);
+    return { ...stored, comments: [], reactions: { up: 0, down: 0, mine: null } };
+  }
+
+  async applySpeciesChange(id: string, answer: string): Promise<Record<string, SpeciesChanges>> {
+    const user = this.actingUser();
+    if (!this.mastersAny(user.id)) throw new Error("Seul un meneur applique une modification d'espèce.");
+    const comment = cleanAnswer(answer);
+    const suggestions = read<StoredSuggestion[]>(SUGGESTIONS_KEY, []);
+    const suggestion = suggestions.find((item) => item.id === id);
+    if (!suggestion) throw new Error("Proposition introuvable.");
+    if (!suggestion.speciesChange) throw new Error("Cette proposition n'est pas une modification d'espèce.");
+    if (suggestion.appliedAt) throw new Error("Cette modification est déjà appliquée.");
+    const { pokemonId, changes } = suggestion.speciesChange;
+    const overrides = readSpeciesOverrides();
+    // What was already changed in this species stays, unless this change gives it again.
+    const applied = { ...overrides, [pokemonId]: { ...overrides[pokemonId], ...cleanSpeciesChanges(changes) } };
+    const now = new Date().toISOString();
+    Object.assign(suggestion, { status: "accepted", answer: comment, answeredAt: now, appliedAt: now });
+    write(SPECIES_OVERRIDES_KEY, applied);
+    write(SUGGESTIONS_KEY, suggestions);
+    return this.effectiveSpeciesOverrides(user.id);
+  }
+
+  async loadSpeciesOverrides(): Promise<Record<string, SpeciesChanges>> {
+    return this.effectiveSpeciesOverrides(this.actingUser().id);
+  }
+
+  async setMasterSpeciesChange(pokemonId: string, changes: SpeciesChanges | null): Promise<Record<string, SpeciesChanges>> {
+    const user = this.actingUser();
+    if (!this.mastersAny(user.id)) throw new Error("Seul un meneur modifie une espèce pour ses tables.");
+    if (!/^[A-Za-z0-9+/&?-]{1,40}$/.test(pokemonId)) throw new Error("Pokémon inconnu.");
+    const all = read<MasterSpeciesChanges>(MASTER_SPECIES_KEY, {});
+    const mine = { ...all[user.id] };
+    if (!changes || !Object.keys(changes).length) delete mine[pokemonId];
+    else mine[pokemonId] = { changes: cleanSpeciesChanges(changes), updatedAt: new Date().toISOString() };
+    write(MASTER_SPECIES_KEY, { ...all, [user.id]: mine });
+    return this.effectiveSpeciesOverrides(user.id);
+  }
+
+  async loadMySpeciesChanges(): Promise<Record<string, SpeciesChanges>> {
+    const user = this.actingUser();
+    return Object.fromEntries(Object.entries(read<MasterSpeciesChanges>(MASTER_SPECIES_KEY, {})[user.id] ?? {})
+      .map(([pokemonId, change]) => [pokemonId, change.changes]));
+  }
+
+  /** As `table_snapshot`: the data of the table, as `characters` (maybe not saved yet) and the browser hold them. */
+  private tableSnapshot(table: Table, characters: StoredCharacter[]): TableSnapshot {
+    return {
+      scenario: table.scenario ?? DEFAULT_SCENARIO,
+      discoveries: [...(table.discoveries ?? [])],
+      characters: characters
+        .flatMap((character) => character.tables.filter((item) => item.tableId === table.id).map((item) => {
+          const { tables: _tables, ...row } = structuredClone(character);
+          return { id: character.id, addedAt: item.addedAt, row };
+        }))
+        .sort((a, b) => a.addedAt.localeCompare(b.addedAt) || a.id.localeCompare(b.id)),
+      members: read<TableMembership[]>(MEMBERSHIPS_KEY, []).filter((item) => item.tableId === table.id)
+        .map((item) => ({ userId: item.userId, activeCharacterId: this.activeCharacterOf(table.id, item.userId, characters), teamLevelUp: item.teamLevelUp !== false }))
+        .sort((a, b) => a.userId.localeCompare(b.userId)),
+    };
+  }
+
+  /** As `add_restore_point`: a point of the table before what is about to change it; the last 50 are kept. */
+  private addRestorePoint(tableId: string, reason: RestoreReason, payload: Record<string, unknown>, characters = readCharacters()): void {
+    const table = read<Table[]>(TABLES_KEY, []).find((item) => item.id === tableId);
+    if (!table) return;
+    const points = read<StoredRestorePoint[]>(RESTORE_POINTS_KEY, []);
+    const events = read<StoredEvent[]>(TABLE_EVENTS_KEY, []).filter((event) => event.tableId === tableId);
+    const point: StoredRestorePoint = {
+      id: points.reduce((most, item) => Math.max(most, item.id), 0) + 1,
+      tableId, reason, payload,
+      eventId: events.length ? Math.max(...events.map((event) => event.id)) : null,
+      snapshot: this.tableSnapshot(table, characters),
+      createdAt: new Date().toISOString(),
+    };
+    const ofTable = [...points.filter((item) => item.tableId === tableId), point].slice(-RESTORE_POINTS_KEPT);
+    write(RESTORE_POINTS_KEY, [...points.filter((item) => item.tableId !== tableId), ...ofTable]);
+  }
+
+  async listRestorePoints(tableId: string): Promise<RestorePoint[]> {
+    this.actingUser();
+    this.requireMaster(tableId, "Seul un meneur de la table voit ses points de restauration.");
+    return read<StoredRestorePoint[]>(RESTORE_POINTS_KEY, []).filter((point) => point.tableId === tableId)
+      .sort((a, b) => b.id - a.id)
+      .map(({ id, reason, payload, createdAt }) => ({ id, tableId, reason, payload, createdAt }));
+  }
+
+  async restoreTable(pointId: number): Promise<Table> {
+    const user = this.actingUser();
+    const point = read<StoredRestorePoint[]>(RESTORE_POINTS_KEY, []).find((item) => item.id === pointId);
+    if (!point) throw new Error("Point de restauration introuvable.");
+    const tableId = point.tableId;
+    this.requireMaster(tableId, "Seul un meneur de la table peut revenir à un point de restauration.");
+    const characters = readCharacters();
+    // The state before the return becomes a point too: the return may be undone.
+    this.addRestorePoint(tableId, "restore", { pointAt: point.createdAt }, characters);
+
+    const { snapshot } = point;
+    const tables = read<Table[]>(TABLES_KEY, []);
+    const table = tables.find((item) => item.id === tableId);
+    if (!table) throw new Error("Table introuvable.");
+    const roleAt = (userId: string) => read<TableMembership[]>(MEMBERSHIPS_KEY, []).find((item) => item.tableId === tableId && item.userId === userId)?.role ?? null;
+    // The characters of the point, their sheet and their Pokémon, if they are still (or again) those of a member of the
+    // table (a game master, for an NPC); one deleted since comes back.
+    for (const saved of Array.isArray(snapshot.characters) ? snapshot.characters : []) {
+      const row = saved.row;
+      if (!row || typeof row !== "object") continue;
+      const role = roleAt(row.userId);
+      if (role === null || (row.npc && role !== "mj")) continue;
+      const current = characters.find((character) => character.id === row.id);
+      if (current && (current.userId !== row.userId || current.draft)) continue;
+      const restored = structuredClone(row);
+      // A Pokémon that went since to another character stays there.
+      restored.pokemon = (Array.isArray(restored.pokemon) ? restored.pokemon : [])
+        .filter((pokemon) => !characters.some((other) => other.id !== row.id && other.pokemon.some((item) => item.id === pokemon.id)));
+      if (current) Object.assign(current, restored, { tables: current.tables, updatedAt: new Date().toISOString() });
+      else characters.push({ ...restored, draft: false, tables: [] });
+    }
+    if (SCENARIOS.some((item) => item.value === snapshot.scenario)) table.scenario = snapshot.scenario;
+    table.discoveries = (Array.isArray(snapshot.discoveries) ? snapshot.discoveries : []).filter((key) => DISCOVERIES.includes(key)).sort();
+    table.updatedAt = new Date().toISOString();
+    write(TABLES_KEY, tables);
+
+    // The characters playing there: those of the point, if they still exist and their player is still a member (a
+    // game master, for an NPC). Those of a player who left stay as they are: they no longer show.
+    const memberships = read<TableMembership[]>(MEMBERSHIPS_KEY, []);
+    const roleOf = (userId: string) => memberships.find((item) => item.tableId === tableId && item.userId === userId)?.role ?? null;
+    const then = new Map((Array.isArray(snapshot.characters) ? snapshot.characters : []).map((item) => [item.id, item.addedAt]));
+    for (const character of characters) {
+      const role = roleOf(character.userId);
+      if (role === null) continue;
+      character.tables = character.tables.filter((item) => item.tableId !== tableId);
+      const addedAt = then.get(character.id);
+      if (addedAt !== undefined && !character.draft && (!character.npc || role === "mj")) character.tables.push({ tableId, addedAt });
+    }
+    writeCharacters(characters);
+
+    // Each member finds again the character they played then, and whether they may raise their whole team; a member
+    // who came since has no active character (theirs did not play at the table yet).
+    const members = new Map((Array.isArray(snapshot.members) ? snapshot.members : []).map((item) => [item.userId, item]));
+    const active = readActive();
+    for (const membership of memberships.filter((item) => item.tableId === tableId)) {
+      const member = members.get(membership.userId);
+      if (member) {
+        if (member.teamLevelUp) delete membership.teamLevelUp;
+        else membership.teamLevelUp = false;
+      }
+      const played = characters.find((character) => character.id === member?.activeCharacterId && character.userId === membership.userId
+        && !character.npc && character.tables.some((item) => item.tableId === tableId));
+      if (played) active[activeKey(tableId, membership.userId)] = played.id;
+      else delete active[activeKey(tableId, membership.userId)];
+    }
+    write(MEMBERSHIPS_KEY, memberships);
+    write(ACTIVE_CHARACTERS_KEY, active);
+
+    this.addEvents([{
+      tableId, authorId: user.id, characterId: null, type: "restore", secret: false,
+      payload: { pointAt: point.createdAt, reason: point.reason, point: point.payload },
+    }]);
+    return toTable(table);
   }
 
   async addSuggestionComment(id: string, text: string): Promise<void> {

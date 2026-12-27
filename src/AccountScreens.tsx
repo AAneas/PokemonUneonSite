@@ -126,9 +126,12 @@ export function PseudonymePanel({ adapter, user, onChanged }: {
 
 /**
  * The user takes away what the site keeps about their account, in one click: as a JSON file or as a spreadsheet
- * (decision of 25/12/2026). What writes the file is only downloaded then.
+ * (decision of 25/12/2026). A game master also takes the tables they lead, each in a .xlsx file laid out as the
+ * workbook of the protagonists (decision of 26/12/2026: here, and no longer behind the Konami code); the tables are
+ * ticked when they lead several. What writes the files is only downloaded then.
  */
-export function ExportPanel({ user, tables, memberships, characters }: {
+export function ExportPanel({ adapter, user, tables, memberships, characters }: {
+  adapter: Pick<GameAdapter, "exportTable">;
   user: AppUser;
   tables: Table[];
   memberships: TableMembership[];
@@ -137,6 +140,50 @@ export function ExportPanel({ user, tables, memberships, characters }: {
 }) {
   const [message, setMessage] = useState<{ text: string; failed: boolean } | null>(null);
   const [loading, setLoading] = useState(false);
+  // The tables the user leads, the only ones they may export; while they choose among several, those ticked.
+  const led = tables.filter((table) => memberships.some((item) => item.tableId === table.id && item.userId === user.id && item.role === "mj"));
+  const [ticked, setTicked] = useState<ReadonlySet<string> | null>(null);
+
+  function tick(id: string) {
+    setTicked((current) => {
+      const next = new Set(current ?? []);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
+  /** One file for each table, in the order of the list; a table that fails does not stop the others. */
+  async function exportTables(ids: ReadonlySet<string>) {
+    setMessage(null);
+    setLoading(true);
+    const saved: string[] = [];
+    const failed: string[] = [];
+    try {
+      const [{ tableExportFile }, { saveFile }] = await Promise.all([import("./tableExport"), import("./exportData")]);
+      for (const table of led.filter((item) => ids.has(item.id))) {
+        try {
+          const file = await tableExportFile(await adapter.exportTable(table.id));
+          saveFile(file);
+          saved.push(file.name);
+        } catch (caught) {
+          failed.push(`« ${table.name} » : ${reason(caught, "export impossible.")}`);
+        }
+      }
+    } catch (caught) {
+      failed.push(reason(caught, "Export impossible."));
+    } finally {
+      setLoading(false);
+    }
+    if (failed.length) {
+      setMessage({ text: `Export impossible pour ${failed.join(" ; ")}${saved.length ? ` (envoyé : ${quoted(saved)})` : ""}`, failed: true });
+      return;
+    }
+    setTicked(null);
+    setMessage({
+      text: saved.length === 1 ? `Fichier « ${saved[0]} » envoyé dans vos téléchargements.` : `Fichiers envoyés dans vos téléchargements : ${quoted(saved)}.`,
+      failed: false,
+    });
+  }
 
   async function download(format: ExportFormat) {
     setMessage(null);
@@ -157,14 +204,43 @@ export function ExportPanel({ user, tables, memberships, characters }: {
     <section className="password-panel panel" aria-labelledby="export-title">
       <h2 id="export-title">Exporter mes données</h2>
       <p className="hint">
-        Votre compte, vos tables, vos réglages, vos Pokémon capturés, et vos personnages avec leurs Pokémon, dans un
+        Votre compte, vos tables, vos réglages, vos Pokémon voulus, et vos personnages avec leurs Pokémon, dans un
         fichier.
       </p>
       <div className="export-buttons">
         <button type="button" className="secondary" onClick={() => { void download("json"); }} disabled={loading}>Exporter en JSON</button>
         <button type="button" className="secondary" onClick={() => { void download("xlsx"); }} disabled={loading}>Exporter en .xlsx (Excel)</button>
       </div>
-      {message && <p className={message.failed ? "error" : "success"} role="status">{message.text}</p>}
+      {led.length > 0 && (
+        <div className="export-tables">
+          <p className="hint">Les tables que vous menez, chacune dans un fichier .xlsx rangé comme le tableur des protagonistes.</p>
+          {ticked === null ? (
+            <button
+              type="button"
+              className="secondary"
+              disabled={loading}
+              onClick={() => { if (led.length === 1) void exportTables(new Set([led[0].id])); else setTicked(new Set(led.map((table) => table.id))); }}
+            >
+              Exporter mes tables
+            </button>
+          ) : (
+            <fieldset className="export-table-choice">
+              <legend>Tables à exporter</legend>
+              {led.map((table) => (
+                <label key={table.id} className="checkbox">
+                  <input type="checkbox" checked={ticked.has(table.id)} onChange={() => tick(table.id)} />
+                  {table.name}
+                </label>
+              ))}
+              <div className="export-buttons">
+                <button type="button" className="primary" disabled={loading || ticked.size === 0} onClick={() => { void exportTables(ticked); }}>Exporter</button>
+                <button type="button" className="secondary" disabled={loading} onClick={() => setTicked(null)}>Annuler</button>
+              </div>
+            </fieldset>
+          )}
+        </div>
+      )}
+      {message && <p className={message.failed ? "error" : "success"} role={message.failed ? "alert" : "status"}>{message.text}</p>}
     </section>
   );
 }
@@ -222,7 +298,7 @@ export function DeleteAccountPanel({ adapter, user, tables, memberships, onDelet
     <section className="password-panel panel" aria-labelledby="delete-account-title">
       <h2 id="delete-account-title">Supprimer mon compte</h2>
       <p className="hint">
-        Votre compte, vos réglages, vos Pokémon capturés et votre place dans les tables seront supprimés pour de bon.
+        Votre compte, vos réglages, vos Pokémon voulus et votre place dans les tables seront supprimés pour de bon.
         Vos propositions et vos commentaires restent : ils sont anonymes. Pensez à exporter vos données avant.
       </p>
       {(fate.inherited.length > 0 || fate.masterless.length > 0 || fate.deleted.length > 0) && (

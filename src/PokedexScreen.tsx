@@ -1,8 +1,10 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { turnArtwork, useArtworkDirection } from "./artworkDirections";
 import captureIcon from "./assets/capture.png";
-import evolutionNumbers from "./data/evolutions.json";
+import { EVOLUTIONS, evolutionSteps, writtenCondition } from "./data/evolution";
+import { inPokedexOrder } from "./data/pokedexOrder";
 import { parseSourceId, requestOfficials, usePokedex, workbookPokedex } from "./data/pokemonData";
+import { byRank, nameRank, type NameRank } from "./data/pokemonNames";
 import { getTypeMatchups } from "./data/typeEffectiveness";
 import {
   artworkSource, attackPoses, baseSex, hasShinyArtwork, nextPose, otherPoses, poseAppearance, poseLabel, resolveArtwork, sexLabel, sexPoses,
@@ -10,11 +12,14 @@ import {
 } from "./components/artworkPoses";
 import { PokemonArtwork } from "./components/PokemonArtwork";
 import { SiteControls } from "./components/SiteControls";
+import { TypeFilter } from "./components/TypeFilter";
 import { getTypeColor, getTypeGroup, getTypeLabel, TypeIcon } from "./components/TypeIcon";
 import { shrinkToLongestLine } from "./components/wrappedText";
 import type { SpoilerMode } from "./types";
 import type { PokemonEntry, PokemonForm, PokemonNames } from "./types/pokemon";
-import { isPhobic, setStatsView, setSpoilers, toggleCaptured, useUserData } from "./userData";
+import { useFontSize } from "./preferences";
+import { SpeciesChangeProposal } from "./SpeciesChangeForm";
+import { isPhobic, setStatsView, setSpoilers, toggleWanted, useUserData } from "./userData";
 
 const STAT_LABELS = ["PV", "Attaque", "Défense", "Att. spéciale", "Déf. spéciale", "Vitesse"];
 const MASTER_ONLY_HABITAT = /Ville que l'on crée\s*:\s*Hameau De Lait|Échange avec Crystal|Repère Team des Teams\s*:\s*Repère φ2 \(Phi-deux\)|Colonnes Lances?/i;
@@ -150,14 +155,45 @@ function generationZone(pokemon: PokemonEntry): string | null {
   return national === undefined ? null : GENERATIONS.find(({ last }) => national <= last)!.zone;
 }
 
-const SPOILER_MODES: Array<{ mode: SpoilerMode; label: string; title: string }> = [
-  { mode: "hidden", label: "cachés", title: "Images des listes, Méga, Gigamax et onglet Sinnoh cachés" },
-  { mode: "thumbnails", label: "vignettes", title: "Images des listes affichées ; Méga, Gigamax et onglet Sinnoh cachés" },
-  { mode: "shown", label: "affichés", title: "Images des listes, Méga, Gigamax et onglet Sinnoh affichés" },
+const SPOILER_MODES: Array<{ mode: SpoilerMode; label: string; title: string; emoji: string }> = [
+  { mode: "hidden", label: "Emoji", title: "Emoji dans les listes ; Méga, Gigamax et onglet Sinnoh cachés", emoji: "🐭" },
+  { mode: "thumbnails", label: "Vignettes", title: "Images des listes affichées ; Méga, Gigamax et onglet Sinnoh cachés", emoji: "🖼️" },
+  { mode: "shown", label: "Affichés", title: "Images des listes, Méga, Gigamax et onglet Sinnoh affichés", emoji: "👀" },
 ];
 
+/**
+ * The animal of the mode « Emoji »: a mouse, or the first of these whose phobia the user has not ticked (decision
+ * relayed by Doc, 26/12/2026).
+ */
+const EMOJI_ANIMALS: ReadonlyArray<{ emoji: string; phobia?: string }> = [
+  { emoji: "🐭", phobia: "rongeurs" },
+  { emoji: "🐶", phobia: "chiens" },
+  { emoji: "🐱" },
+];
+
+export function emojiModeAnimal(phobias: ReadonlySet<string>): string {
+  return EMOJI_ANIMALS.find((animal) => !animal.phobia || !phobias.has(animal.phobia))!.emoji;
+}
+
+const OFFICIAL_ORDER_KEY = "pokemon-uneon:official-order";
+
+function storedOfficialOrder(): boolean {
+  try {
+    return localStorage.getItem(OFFICIAL_ORDER_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 type Category = "official" | "uneon" | "sinnoh" | "custom";
-type CaptureFilter = "all" | "captured" | "missing";
+/** The filter on the Poké Balls: every Pokémon, those of the characters of the account or not, those wanted. */
+type MarkFilter = "all" | "owned" | "missing" | "wanted";
+/**
+ * The state its Poké Ball shows, the most important one (questionnaire 74): « possédé » by a character of the account
+ * (red, ✓), « voulu » (blue, small heart), or nothing (grey).
+ */
+type MarkState = "owned" | "wanted" | "none";
+const NO_POKEMON: ReadonlySet<string> = new Set();
 
 /** Mega and Gigantamax forms are not listed while the spoiler mode hides them. */
 function isSpoilerForm(pokemon: PokemonEntry): boolean {
@@ -165,13 +201,15 @@ function isSpoilerForm(pokemon: PokemonEntry): boolean {
 }
 
 /**
- * True when the name or the code of the Pokémon holds the search. A search that starts with a zero, such as
+ * Where the search found the Pokémon: in its code, or in its name in the language of the site (0), in English (1) or
+ * in another language (2); null when nowhere (decision of 27/12/2026). A search that starts with a zero, such as
  * "011", also finds the codes whose number starts with what follows: 11 and 111, but neither 211 nor U311.
  */
-function matchesSearch(pokemon: PokemonEntry, search: string): boolean {
-  if ([pokemon.nameFr, pokemon.nameEn ?? "", pokemon.id, pokemon.sourceId].some((value) => normalize(value).includes(search))) return true;
+function searchRank(pokemon: PokemonEntry, search: string): NameRank | null {
+  if ([pokemon.id, pokemon.sourceId].some((value) => normalize(value).includes(search))) return 0;
   const start = /^0+(\d+)$/.exec(search)?.[1];
-  return start !== undefined && (/\d+/.exec(pokemon.sourceId)?.[0] ?? "").startsWith(start);
+  if (start !== undefined && (/\d+/.exec(pokemon.sourceId)?.[0] ?? "").startsWith(start)) return 0;
+  return nameRank(pokemon, search);
 }
 
 /** Colours of the frame of a row or of the sheet: the first type at the top left, the second at the bottom right. */
@@ -519,6 +557,8 @@ function SpeciesFacts({ pokemon, isMaster }: { pokemon: PokemonEntry; isMaster: 
     )]);
   }
   if (isMaster && species.captureRate !== null) facts.push(["Taux de capture", species.captureRate]);
+  // Where the games let one get it, region by region (Poképédia): for the official Pokémon only.
+  if (official && pokemon.regions?.length) facts.push([pokemon.regions.length > 1 ? "Régions" : "Région", pokemon.regions.join(", ")]);
   if (!facts.length && !species.legendary) return null;
 
   return (
@@ -542,17 +582,6 @@ interface EvolutionNode {
   children: Array<{ condition: string | null; node: EvolutionNode }>;
 }
 
-/** "Nv16 → Herbizarre ; Pierre Eau → Aquali": each name after an arrow, with what comes before it. */
-function evolutionSteps(evolution: string | null): Array<{ condition: string | null; name: string }> {
-  return (evolution ?? "").split(/\s*;\s*/).flatMap((part) => {
-    const arrow = part.lastIndexOf("→");
-    if (arrow < 0) return [];
-    const condition = part.slice(0, arrow).trim().replace(/\s*[,:]$/, "");
-    return [{ condition: condition || null, name: part.slice(arrow + 1).trim() }];
-  });
-}
-
-const EVOLUTIONS = evolutionNumbers as Record<string, number[]>;
 const PRE_EVOLUTIONS = new Map<number, number>(
   Object.entries(EVOLUTIONS).flatMap(([from, targets]) => targets.map((target): [number, number] => [target, Number(from)])),
 );
@@ -563,50 +592,94 @@ function speciesNumber(pokemon: PokemonEntry): number | null {
   return parsed && !parsed.prefix && !parsed.suffix ? parsed.national : null;
 }
 
+/** What a game master, or the site, set a Pokémon to evolve into, in place of what the data says; null when unchanged. */
+function overriddenSteps(entry: PokemonEntry | null): Array<{ condition: string | null; id: string }> | null {
+  return entry?.evolutions?.map((evolution) => ({ condition: writtenCondition(evolution), id: evolution.to })) ?? null;
+}
+
+/** Whether a chain shows a Pokémon. */
+function chainHas(node: EvolutionNode, pokemon: PokemonEntry): boolean {
+  return node.entry === pokemon || node.children.some((child) => chainHas(child.node, pokemon));
+}
+
 /**
  * The evolution chain of a Pokémon, from its first stage, among `relatives` (the Pokémon of its tab). An official
  * Pokémon says what it evolves into; a Pokémon of the workbook only how, so its chain follows the national numbers
- * of the official games, and each step says how it evolves in Uneon.
+ * of the official games, and each step says how it evolves in Uneon. What a game master, or the site, changed comes
+ * first: a Pokémon then evolves into what they wrote, and nothing else.
  */
 function evolutionTree(pokemon: PokemonEntry, relatives: PokemonEntry[]): EvolutionNode | null {
-  const seen = new Set<PokemonEntry>();
+  const byId = new Map(relatives.map((entry) => [entry.id, entry]));
+  byId.set(pokemon.id, pokemon);
+  // The Pokémon a change says evolves into this one.
+  const changedParent = (entry: PokemonEntry) =>
+    relatives.find((other) => other.id !== entry.id && overriddenSteps(other)?.some((step) => step.id === entry.id));
+  const leaf = (name: string): EvolutionNode => ({ name, entry: null, children: [] });
+  /** The chain from `root`, but from the Pokémon itself when a change took it out of that chain. */
+  const fromRoot = (root: PokemonEntry, build: (entry: PokemonEntry) => EvolutionNode) => {
+    const tree = build(root);
+    return chainHas(tree, pokemon) ? tree : build(pokemon);
+  };
+  /** Ten steps back at most: no chain is that long, and a loop in the data stops there. */
+  const rootOf = (parentOf: (entry: PokemonEntry) => PokemonEntry | undefined) => {
+    let root = pokemon;
+    for (let steps = 0, parent = parentOf(root); parent && parent !== pokemon && steps < 10; steps += 1, parent = parentOf(root)) root = parent;
+    return root;
+  };
   if (pokemon.category === "official") {
     const byName = new Map(relatives.map((entry) => [entry.nameFr, entry]));
-    const parentOf = (entry: PokemonEntry) => relatives.find((other) => evolutionSteps(other.evolution).some((step) => step.name === entry.nameFr));
-    let root = pokemon;
-    for (let parent = parentOf(root); parent && !seen.has(parent); parent = parentOf(root)) {
-      seen.add(root);
-      root = parent;
-    }
+    const parentOf = (entry: PokemonEntry) => changedParent(entry)
+      ?? relatives.find((other) => !overriddenSteps(other) && evolutionSteps(other.evolution).some((step) => step.name === entry.nameFr));
     const visited = new Set<string>();
-    const build = (name: string, entry: PokemonEntry | null): EvolutionNode => {
-      visited.add(name);
+    const build = (entry: PokemonEntry): EvolutionNode => {
+      visited.add(entry.nameFr);
+      const changed = overriddenSteps(entry);
+      const steps = changed
+        ? changed.map((step) => ({ condition: step.condition, target: byId.get(step.id) ?? null, name: byId.get(step.id)?.nameFr ?? step.id }))
+        : evolutionSteps(entry.evolution).map((step) => ({ condition: step.condition, target: byName.get(step.name) ?? null, name: step.name }));
       return {
-        name,
+        name: entry.nameFr,
         entry,
-        children: evolutionSteps(entry?.evolution ?? null).filter((step) => !visited.has(step.name))
-          .map((step) => ({ condition: step.condition, node: build(step.name, byName.get(step.name) ?? null) })),
+        children: steps.filter((step) => !visited.has(step.name))
+          .map((step) => ({ condition: step.condition, node: step.target ? build(step.target) : (visited.add(step.name), leaf(step.name)) })),
       };
     };
-    return build(root.nameFr, root);
+    return fromRoot(rootOf(parentOf), build);
   }
   const number = speciesNumber(pokemon);
-  if (number === null) return null;
+  if (number === null && !overriddenSteps(pokemon) && !changedParent(pokemon)) return null;
   const byNumber = new Map<number, PokemonEntry>();
   for (const entry of relatives) {
     const own = speciesNumber(entry);
     if (own !== null && !byNumber.has(own)) byNumber.set(own, entry);
   }
-  let root = number;
-  // Ten steps back at most: no chain is that long, and a loop in the data stops there.
-  for (let steps = 0, parent = PRE_EVOLUTIONS.get(root); parent !== undefined && byNumber.has(parent) && steps < 10; steps += 1, parent = PRE_EVOLUTIONS.get(root)) {
-    root = parent;
-  }
-  const visited = new Set<number>();
-  const build = (national: number): EvolutionNode => {
-    visited.add(national);
-    const entry = national === number ? pokemon : byNumber.get(national)!;
-    const targets = (EVOLUTIONS[String(national)] ?? []).filter((target) => byNumber.has(target) && !visited.has(target));
+  if (number !== null) byNumber.set(number, pokemon);
+  const parentOf = (entry: PokemonEntry) => {
+    const changed = changedParent(entry);
+    if (changed) return changed;
+    const national = speciesNumber(entry);
+    const parent = national === null ? undefined : byNumber.get(PRE_EVOLUTIONS.get(national) ?? -1);
+    // A Pokémon a change made evolve into others no longer evolves into this one.
+    return parent && !overriddenSteps(parent) ? parent : undefined;
+  };
+  const visited = new Set<PokemonEntry>();
+  const build = (entry: PokemonEntry): EvolutionNode => {
+    visited.add(entry);
+    const changed = overriddenSteps(entry);
+    if (changed) {
+      return {
+        name: entry.nameFr,
+        entry,
+        children: changed.flatMap((step) => {
+          const target = byId.get(step.id);
+          return target && visited.has(target) ? [] : [{ condition: step.condition, node: target ? build(target) : leaf(step.id) }];
+        }),
+      };
+    }
+    const national = speciesNumber(entry);
+    const targets = national === null ? [] : (EVOLUTIONS[String(national)] ?? [])
+      .map((target) => byNumber.get(target))
+      .filter((target): target is PokemonEntry => target !== undefined && !visited.has(target));
     return {
       name: entry.nameFr,
       entry,
@@ -614,7 +687,7 @@ function evolutionTree(pokemon: PokemonEntry, relatives: PokemonEntry[]): Evolut
       children: targets.map((target) => ({ condition: targets.length === 1 ? entry.evolution : null, node: build(target) })),
     };
   };
-  return build(root);
+  return fromRoot(rootOf(parentOf), build);
 }
 
 /**
@@ -712,101 +785,32 @@ function FittingText({ texts, nested = false }: { texts: string[]; nested?: bool
 }
 
 /**
- * Types to show, several at once: each one is ticked or unticked with a click. `excluded` holds the unticked ones.
- * The first button ticks them all, or unticks them all when they all are.
+ * The Poké Ball next to the name (questionnaires 70 and 71): red with ✓ once a character of the account has the
+ * Pokémon, which a click does not take away; otherwise a click marks it as wanted, blue with a small heart, and greys
+ * it again (grey → blue → grey). What is wanted is kept for the account.
  */
-function TypeFilter({
-  types,
-  excluded,
-  isMaster,
-  onChange,
-}: {
-  types: string[];
-  excluded: ReadonlySet<string>;
-  isMaster: boolean;
-  onChange: (excluded: Set<string>) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const container = useRef<HTMLDivElement>(null);
-  const selected = types.filter((type) => !excluded.has(type));
-  const allSelected = selected.length === types.length;
-
-  // The menu stays open while types are ticked: a click elsewhere, or the Escape key, closes it.
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: MouseEvent | KeyboardEvent) => {
-      if (event instanceof KeyboardEvent ? event.key === "Escape" : !container.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [open]);
-
-  function toggle(type: string) {
-    const next = new Set(excluded);
-    if (!next.delete(type)) next.add(type);
-    onChange(next);
+function PokedexMark({ pokemon, state }: { pokemon: PokemonEntry; state: MarkState }) {
+  if (state === "owned") {
+    return (
+      <span className="capture-toggle" data-state="owned" role="img" aria-label={`Possédé : ${pokemon.nameFr}`} title="Possédé par un de vos personnages">
+        <img src={captureIcon} alt="" />
+        <span className="capture-symbol" aria-hidden="true">✓</span>
+      </span>
+    );
   }
-
-  const summary = allSelected ? "" : ` : ${selected.length ? selected.map((type) => getTypeLabel(type, isMaster)).join(", ") : "aucun"}`;
-  return (
-    <div className="type-filter" ref={container}>
-      <span className="filter-label">Type</span>
-      <button
-        className="type-filter-trigger"
-        type="button"
-        aria-label={`Filtrer par type${summary}`}
-        aria-expanded={open}
-        aria-haspopup="true"
-        onClick={() => setOpen((current) => !current)}
-      >
-        {selected.length === 1 && !allSelected
-          ? <TypeIcon type={selected[0]} isMaster={isMaster} />
-          : <span aria-hidden="true">{allSelected ? "Tous" : selected.length ? `${selected.length} types` : "Aucun"}</span>}
-        <span aria-hidden="true">⌄</span>
-      </button>
-      {open && (
-        <div className="type-filter-menu" role="group" aria-label="Filtrer par type">
-          <button
-            type="button"
-            className="type-filter-all"
-            aria-label={allSelected ? "Aucun type" : "Tous les types"}
-            onClick={() => onChange(new Set(allSelected ? types : []))}
-          >
-            {allSelected ? "Aucun" : "Tous"}
-          </button>
-          {types.map((type) => (
-            <button
-              key={type}
-              type="button"
-              aria-label={getTypeLabel(type, isMaster)}
-              aria-pressed={!excluded.has(type)}
-              onClick={() => toggle(type)}
-            >
-              <TypeIcon type={type} isMaster={isMaster} />
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** The logo next to the name: grey until the user marks the Pokémon as captured, which is kept for their account. */
-function CaptureToggle({ pokemon, captured }: { pokemon: PokemonEntry; captured: boolean }) {
+  const wanted = state === "wanted";
   return (
     <button
       type="button"
       className="capture-toggle"
-      aria-label={`Capturé : ${pokemon.nameFr}`}
-      aria-pressed={captured}
-      title={captured ? "Capturé (cliquer pour annuler)" : "Marquer comme capturé"}
-      onClick={() => toggleCaptured(pokemon.id)}
+      data-state={state}
+      aria-label={`Voulu : ${pokemon.nameFr}`}
+      aria-pressed={wanted}
+      title={wanted ? "Voulu (cliquer pour annuler)" : "Marquer comme voulu"}
+      onClick={() => toggleWanted(pokemon.id)}
     >
       <img src={captureIcon} alt="" />
+      {wanted && <span className="capture-symbol" aria-hidden="true">♥</span>}
     </button>
   );
 }
@@ -817,7 +821,7 @@ const PokemonRow = memo(function PokemonRow({
   details,
   title,
   selected,
-  captured,
+  mark,
   isMaster,
   artworkWidth,
   onSelect,
@@ -827,27 +831,33 @@ const PokemonRow = memo(function PokemonRow({
   details: string;
   title?: string;
   selected: boolean;
-  captured: boolean;
+  mark: MarkState;
   isMaster: boolean;
   /** Width of the artwork in pixels, or null when the spoiler mode hides it. */
   artworkWidth: number | null;
   onSelect: (pokemon: PokemonEntry) => void;
 }) {
+  // The mode « Emoji »: the emoji of the Pokémon stands for its artwork, and one that no character of the account has
+  // (its ball is not red) shows neither its types nor their colours around its row (decision of 26/12/2026).
+  const emojiMode = artworkWidth === null;
+  const typesShown = !emojiMode || mark === "owned";
   return (
     <div
-      className={`pokemon-row type-frame${selected ? " selected" : ""}${artworkWidth === null ? " without-art" : ""}`}
-      style={typeFrame(pokemon.types)}
+      className={`pokemon-row${typesShown ? " type-frame" : ""}${selected ? " selected" : ""}${emojiMode ? " without-art" : ""}`}
+      style={typesShown ? typeFrame(pokemon.types) : undefined}
       title={title}
     >
-      {artworkWidth !== null && <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" lazy thumbnail={artworkWidth} />}
-      <CaptureToggle pokemon={pokemon} captured={captured} />
+      {emojiMode
+        ? <span className="pokemon-list-emoji" aria-hidden="true">{pokemon.emoji ?? "❔"}</span>
+        : <PokemonArtwork pokemon={pokemon} className="pokemon-list-art" lazy thumbnail={artworkWidth} />}
+      <PokedexMark pokemon={pokemon} state={mark} />
       <button className="pokemon-row-open" type="button" aria-current={selected || undefined} onClick={() => onSelect(pokemon)}>
         <span className="pokemon-list-name">
           <strong>{pokemon.nameFr}</strong>
           <small>{details}</small>
         </span>
       </button>
-      <TypeIcons types={pokemon.types} isMaster={isMaster} />
+      {typesShown && <TypeIcons types={pokemon.types} isMaster={isMaster} />}
     </div>
   );
 });
@@ -870,7 +880,7 @@ function formOptions(entry: PokemonEntry): Array<{ index: number; name: string }
 function PokemonDetails({
   pokemon: entry,
   isMaster,
-  captured,
+  mark,
   formIndex,
   onFormChange,
   relatives,
@@ -878,7 +888,7 @@ function PokemonDetails({
 }: {
   pokemon: PokemonEntry | null;
   isMaster: boolean;
-  captured: boolean;
+  mark: MarkState;
   /** The form shown: 0 for the main one, otherwise one more than its place in `pokemon.forms`. */
   formIndex: number;
   onFormChange: (index: number) => void;
@@ -1061,7 +1071,7 @@ function PokemonDetails({
           {pokemon.emoji && <> · <span className="pokemon-emoji" aria-hidden="true">{pokemon.emoji}</span></>}
           {" ·"}
         </span>
-        <CaptureToggle pokemon={entry} captured={captured} />
+        <PokedexMark pokemon={entry} state={mark} />
       </p>
       <h2>
         {/* The name of an official Pokémon leads to its page; another one to where the artwork shown comes from. */}
@@ -1084,7 +1094,10 @@ function PokemonDetails({
       {!pokemon.ability && isMaster && pokemon.starterAbility && <p><b>Si Pokémon de départ :</b> <Talents value={pokemon.starterAbility} /></p>}
       {chainShown
         ? <div className="pokemon-evolution"><b>Évolution :</b><EvolutionChain tree={evolutions} current={entry} onSelect={onSelect} /></div>
-        : pokemon.evolution && <p><b>Évolution :</b> {pokemon.evolution}</p>}
+        : entry.evolutions
+          // A game master, or the site, took its evolutions away.
+          ? entry.evolutions.length === 0 && <p><b>Évolution :</b> n’évolue pas.</p>
+          : pokemon.evolution && <p><b>Évolution :</b> {pokemon.evolution}</p>}
       {pokemon.movement && <p><b>Déplacement :</b> {pokemon.movement}</p>}
       {pokemon.description && <p><b>Information :</b> {pokemon.description}</p>}
       </div>
@@ -1178,15 +1191,27 @@ function PokemonDetails({
           ) : <p>Statistiques de cette forme non renseignées.</p>}
         </section>
       )}
+      {/* A game master proposes a change of the species for the whole site: of the Pokémon itself, not of a form of it. */}
+      {isMaster && formIndex === 0 && <SpeciesChangeProposal key={entry.id} pokemon={entry} />}
     </>
   );
 }
 
-export default function PokedexScreen({ onBack, isMaster = false }: { onBack: () => void; isMaster?: boolean }) {
+export default function PokedexScreen({ onBack, backLabel = "Retour aux tables", isMaster = false, owned = NO_POKEMON, initialPokemonId }: {
+  onBack: () => void;
+  /** Where the button ↩️ leads: the tables, or the character sheet the Pokédex was opened from. */
+  backLabel?: string;
+  isMaster?: boolean;
+  /** The Pokémon of the characters of the account: « possédés », their Poké Ball red. */
+  owned?: ReadonlySet<string>;
+  /** Opened from a character sheet: on the sheet of this Pokémon, in its tab (questionnaire 111). */
+  initialPokemonId?: string;
+}) {
   // Only a game master may switch between both views; anyone else stays in the player view.
   const [masterChoice, setMasterChoice] = useState<boolean | null>(null);
   const masterView = isMaster && (masterChoice ?? true);
-  const { spoilers, captured } = useUserData();
+  const { spoilers, wanted, phobias } = useUserData();
+  const markOf = useCallback((pokemonId: string): MarkState => owned.has(pokemonId) ? "owned" : wanted.has(pokemonId) ? "wanted" : "none", [owned, wanted]);
   // Until the user chooses: hidden for players, shown for game masters.
   const chosenSpoilers: SpoilerMode = spoilers ?? (isMaster ? "shown" : "hidden");
   // « Affichés » is for the game masters: a player chooses between « cachés » and « vignettes », and one who had
@@ -1197,6 +1222,8 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
   const spoilersHidden = spoilerMode !== "shown";
   const spoilerChoice = spoilerModes.find(({ mode }) => mode === spoilerMode)!;
   const [listArtSize, setListArtSize] = useState(storedListArtSize);
+  // Unticked, the families stand together (Pichu before Pikachu); ticked, every list follows the national numbers.
+  const [officialOrder, setOfficialOrder] = useState(storedOfficialOrder);
   const [chosenCategory, setCategory] = useState<Category>("uneon");
   // The tab of Sinnoh is for the game master, and waits for the spoiler mode: Uneon stands in for it meanwhile.
   const sinnohShown = masterView && !spoilersHidden;
@@ -1208,15 +1235,16 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
   const [zonesFolded, setZonesFolded] = useState(storedZonesFolded);
   // The types unticked in the filter: none at first, so every type is shown.
   const [excludedTypes, setExcludedTypes] = useState<ReadonlySet<string>>(() => new Set());
-  const [captureFilter, setCaptureFilter] = useState<CaptureFilter>("all");
+  const [markFilter, setMarkFilter] = useState<MarkFilter>("all");
   const [selected, setSelected] = useState<PokemonEntry | null>(null);
   // The form shown in the sheet of an official Pokémon, for as long as that sheet stays open.
   const [formChoice, setFormChoice] = useState<{ id: string; index: number } | null>(null);
   const formIndex = selected && formChoice?.id === selected.id ? formChoice.index : 0;
   const { pokedex, officials } = usePokedex();
 
-  // The official Pokémon are downloaded with their tab only.
-  const needsOfficials = category === "official";
+  // The official Pokémon are downloaded with their tab, with a sheet (the names of its species in the other languages,
+  // its size…: those of a Pokémon of Uneon come from them) and with a search (the names in every language).
+  const needsOfficials = category === "official" || selected !== null || query.trim() !== "";
   useEffect(() => {
     if (needsOfficials && officials === "idle") requestOfficials();
   }, [needsOfficials, officials]);
@@ -1227,6 +1255,19 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
       && !(spoilersHidden && isSpoilerForm(pokemon))),
     [pokedex, masterView, spoilersHidden],
   );
+  // Opened from a character sheet: on the sheet of its Pokémon, in its tab, once it is known (an official Pokémon comes
+  // with the others); the Pokédex as usual when it is not listed.
+  const [target, setTarget] = useState(initialPokemonId ?? null);
+  useEffect(() => {
+    if (target === null) return;
+    const found = availablePokemon.find((pokemon) => pokemon.id === target);
+    if (found) {
+      setCategory(found.category);
+      setSelected(found);
+      setTarget(null);
+    } else if (officials === "idle") requestOfficials();
+    else if (officials !== "loading") setTarget(null);
+  }, [target, availablePokemon, officials]);
   // A sheet left open by a Pokémon that is no longer listed (spoiler mode, player view) is closed. Once the
   // official Pokémon arrive, every entry is new: the sheet open stays, with the data of its official species.
   useEffect(() => {
@@ -1237,12 +1278,16 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
   /** The filters shared by every habitat: a Pokémon stays when one of its types is ticked, and for its capture. */
   const passesFilters = useCallback((pokemon: PokemonEntry) =>
     (excludedTypes.size === 0 || pokemon.types.some((type) => !excludedTypes.has(getTypeGroup(type))))
-    && (captureFilter === "all" || captured.has(pokemon.id) === (captureFilter === "captured")),
-  [excludedTypes, captureFilter, captured]);
-  const categoryPokemon = useMemo(
-    () => availablePokemon.filter((pokemon) => pokemon.category === category),
-    [availablePokemon, category],
-  );
+    && (markFilter === "all"
+      || (markFilter === "owned" && owned.has(pokemon.id))
+      || (markFilter === "missing" && !owned.has(pokemon.id))
+      || (markFilter === "wanted" && markOf(pokemon.id) === "wanted")),
+  [excludedTypes, markFilter, owned, markOf]);
+  const categoryPokemon = useMemo(() => {
+    const listed = availablePokemon.filter((pokemon) => pokemon.category === category);
+    // The lists of the workbook keep their order (the families already stand together there); the official one takes it.
+    return officialOrder || category === "official" ? inPokedexOrder(listed, officialOrder) : listed;
+  }, [availablePokemon, category, officialOrder]);
   // The types without a picture of their own share one entry of the filter: "Inconnu".
   const types = useMemo(
     () => [...new Set(categoryPokemon.flatMap((pokemon) => pokemon.types.map(getTypeGroup)))].sort((a, b) => a.localeCompare(b, "fr")),
@@ -1274,7 +1319,8 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
    */
   const listing = useMemo(() => {
     const search = normalize(query.trim());
-    const matching = (list: PokemonEntry[]) => search ? list.filter((pokemon) => matchesSearch(pokemon, search)) : list;
+    // The names in the language of the site first, then in English, then in the other languages.
+    const matching = (list: PokemonEntry[]) => search ? byRank(list, (pokemon) => searchRank(pokemon, search)) : list;
     const named = matching(filteredPokemon);
     const namedInZones = zonePool === filteredPokemon ? named : matching(zonePool);
     const found = zone === ALL_ZONES ? named : namedInZones.filter((pokemon) => isFoundIn(pokemon, zone, masterView));
@@ -1304,6 +1350,8 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
 
   const shownZones = listing.zones;
   const habitatListRef = useRef<HTMLElement>(null);
+  // The size of the text, chosen in the menu of the colours: the names wrap elsewhere once it changes.
+  const fontSize = useFontSize();
   // A habitat name too long for one line wraps: narrow it to its longest line, so the Pokémon count gets the room left.
   useLayoutEffect(() => {
     const list = habitatListRef.current;
@@ -1311,7 +1359,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
     const observer = new ResizeObserver(() => shrinkToLongestLine(list.querySelectorAll<HTMLElement>(".habitat-name")));
     observer.observe(list);
     return () => observer.disconnect();
-  }, [zonesFolded, shownZones]);
+  }, [zonesFolded, shownZones, fontSize]);
 
   // The slider moves by small steps: the reduced images only change when the artwork passes one of these widths.
   // No artwork in the rows while the spoiler mode hides it: the sheet still shows it.
@@ -1335,20 +1383,21 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
         ])}
         title={methods || undefined}
         selected={selectedId === pokemon.id}
-        captured={captured.has(pokemon.id)}
+        mark={markOf(pokemon.id)}
         isMaster={masterView}
         artworkWidth={artworkWidth}
         onSelect={setSelected}
       />
     );
-  }), [listing, selectedId, captured, masterView, artworkWidth]);
+  }), [listing, selectedId, markOf, masterView, artworkWidth]);
   // The Pokémon of the tab of the sheet, among which its evolution chain is drawn.
   const relatives = useMemo(
     () => selected ? availablePokemon.filter((pokemon) => pokemon.category === selected.category) : [],
     [availablePokemon, selected?.category],
   );
-  const capturedCount = useMemo(() => listing.pokemon.filter((pokemon) => captured.has(pokemon.id)).length, [listing, captured]);
-  const resultCount = `${listing.pokemon.length} Pokémon${capturedCount && captureFilter === "all" ? ` · ${capturedCount} capturé${capturedCount > 1 ? "s" : ""}` : ""}`;
+  // « N Pokémon, dont X possédés » (questionnaire 75; the Pokémon seen will come with the Pokédex of each character).
+  const ownedCount = useMemo(() => listing.pokemon.filter((pokemon) => owned.has(pokemon.id)).length, [listing, owned]);
+  const resultCount = `${listing.pokemon.length} Pokémon${ownedCount && markFilter === "all" ? `, dont ${ownedCount} possédé${ownedCount > 1 ? "s" : ""}` : ""}`;
 
   function changeCategory(value: Category) {
     setCategory(value);
@@ -1382,8 +1431,8 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
     setSelected(null);
   }
 
-  function changeCaptureFilter(value: CaptureFilter) {
-    setCaptureFilter(value);
+  function changeMarkFilter(value: MarkFilter) {
+    setMarkFilter(value);
     setSelected(null);
   }
 
@@ -1393,6 +1442,15 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
       localStorage.setItem(LIST_ART_SIZE.storageKey, String(size));
     } catch {
       // Private browsing: the size still applies, until the page is closed.
+    }
+  }
+
+  function changeOfficialOrder(value: boolean) {
+    setOfficialOrder(value);
+    try {
+      localStorage.setItem(OFFICIAL_ORDER_KEY, value ? "1" : "0");
+    } catch {
+      // Private browsing: the order still applies, until the page is closed.
     }
   }
 
@@ -1451,21 +1509,18 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
               <span aria-hidden="true">{masterView ? "🎲" : "🧑"} </span>Vue {masterView ? "Meneur" : "Joueur"}
             </button>
           )}
-          {/* Cachés, then vignettes, then (for a game master) affichés, then cachés again. */}
-          {/* A player switches the artworks of the lists on or off; greyed out when hidden (decision relayed by Doc). */}
+          {/* Emoji, then vignettes, then (for a game master) affichés, then emoji again: the emoji of the mode in use. */}
           <button
-            className={isMaster || spoilerMode !== "hidden" ? "secondary" : "secondary spoiler-off"}
+            className="secondary"
             type="button"
             aria-label={`Mode spoiler : ${spoilerChoice.label}`}
-            aria-pressed={isMaster ? undefined : spoilerMode !== "hidden"}
-            title={isMaster ? `Mode spoiler : ${spoilerChoice.label}. ${spoilerChoice.title}`
-              : spoilerMode === "hidden" ? "Vignettes cachées" : "Vignettes visibles"}
+            title={`Mode spoiler : ${spoilerChoice.label}. ${spoilerChoice.title}`}
             onClick={() => setSpoilers(spoilerModes[(spoilerModes.indexOf(spoilerChoice) + 1) % spoilerModes.length].mode)}
           >
-            <span aria-hidden="true">{isMaster ? `🫣 : ${spoilerChoice.label}` : "🖼️"}</span>
+            <span aria-hidden="true">{spoilerMode === "hidden" ? emojiModeAnimal(phobias) : spoilerChoice.emoji}</span>
           </button>
           <SiteControls className="secondary" suggestions />
-          <button className="secondary" type="button" aria-label="Retour aux tables" title="Retour aux tables" onClick={onBack}>↩️</button>
+          <button className="secondary" type="button" aria-label={backLabel} title={backLabel} onClick={onBack}>↩️</button>
         </div>
       </header>
 
@@ -1487,17 +1542,18 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
             value={query}
             onChange={(event) => changeSearch(event.target.value)}
             placeholder={category === "official"
-              ? "Nom français, anglais ou numéro"
-              : masterView ? "Nom français, anglais, ID ou habitat" : "Nom français, anglais ou habitat"}
+              ? "Nom (toutes langues) ou numéro"
+              : masterView ? "Nom (toutes langues), ID ou habitat" : "Nom (toutes langues) ou habitat"}
           />
         </label>
         <TypeFilter types={types} excluded={excludedTypes} isMaster={masterView} onChange={changeTypes} />
         <label>
-          <span>Capture</span>
-          <select value={captureFilter} onChange={(event) => changeCaptureFilter(event.target.value as CaptureFilter)}>
+          <span>Possession</span>
+          <select value={markFilter} onChange={(event) => changeMarkFilter(event.target.value as MarkFilter)}>
             <option value="all">Tous</option>
-            <option value="captured">Capturés</option>
-            <option value="missing">Non capturés</option>
+            <option value="owned">Possédés</option>
+            <option value="missing">Non possédés</option>
+            <option value="wanted">Voulus</option>
           </select>
         </label>
         {spoilerMode !== "hidden" && (
@@ -1541,6 +1597,16 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
         <section className="pokedex-list-panel panel" aria-label="Résultats du Pokédex">
           <div className="pokedex-list-header">
             <h2>{listing.searchesZones && listing.zone === ALL_ZONES ? `${shownZones.length} habitats` : zoneLabel(listing.zone)}</h2>
+            {/* Pressed, the list follows the national numbers; a click again gives back the order of the families. */}
+            <button
+              type="button"
+              className="order-toggle"
+              aria-pressed={officialOrder}
+              title={officialOrder ? "Revenir à l'ordre des familles" : "Trier par numéro national"}
+              onClick={() => changeOfficialOrder(!officialOrder)}
+            >
+              Ordre officiel
+            </button>
             <div className="pokedex-result-count">{category === "official" && officials !== "loaded" ? "" : resultCount}</div>
           </div>
           {category === "official" && officials !== "loaded" ? (
@@ -1574,7 +1640,7 @@ export default function PokedexScreen({ onBack, isMaster = false }: { onBack: ()
             key={selected?.id ?? "empty"}
             pokemon={selected}
             isMaster={masterView}
-            captured={Boolean(selected && captured.has(selected.id))}
+            mark={selected ? markOf(selected.id) : "none"}
             formIndex={formIndex}
             onFormChange={(index) => selected && setFormChoice({ id: selected.id, index })}
             relatives={relatives}

@@ -68,13 +68,14 @@ describe("the characters (migration 0007)", () => {
     await expect(call("create_character", other.token, true, null)).rejects.toThrow("Seul un meneur peut créer un PNJ.");
 
     const saved = (await call("save_character", player.token, draft.id, {
-      name: "  Sacha  ", age: "environ 12 ans", gender: "garcon", story: "Né à Bourg Saint Fines-Herbes.", unknown: "gardé ?",
+      name: "  Sacha  ", age: "environ 12 ans", gender: "garcon", story: "Né à Bourg Saint Fines-Herbes.", unknown: "gardé ?", heightCm: 141.6,
       starter: { pokemonId: "U1", nickname: "Bulbi", sex: "f", region: "Uneon", extra: 1 }, tableId, nuzlocke: true,
     })) as Character;
     expect(saved.sheet).toEqual({
-      name: "Sacha", age: "environ 12 ans", height: "", gender: "garcon", story: "Né à Bourg Saint Fines-Herbes.", encounter: "",
-      origin: "", illustration: "", shell: "", nuzlocke: true, tableId,
-      starter: { pokemonId: "U1", nickname: "Bulbi", sex: "f", region: "Uneon" },
+      name: "Sacha", age: "environ 12 ans", gender: "garcon", story: "Né à Bourg Saint Fines-Herbes.",
+      illustration: "", shell: "v1", nuzlocke: true, tableId, heightCm: 142,
+      // Since 0010: no region of origin any more; a game master may mark the first Pokémon shiny.
+      starter: { pokemonId: "U1", nickname: "Bulbi", sex: "f", shiny: false },
     });
     await expect(call("save_character", player.token, draft.id, { illustration: "javascript:alert(1)" }))
       .rejects.toThrow("L'illustration doit être une adresse web");
@@ -96,10 +97,10 @@ describe("the characters (migration 0007)", () => {
     hero = (await call("complete_character", player.token, hero.id, MOVES)) as Character;
     expect(hero).toMatchObject({ draft: false, nuzlocke: true, tableIds: [tableId], activeIn: [tableId] });
     // What only the creation needed is gone from the sheet.
-    expect(Object.keys(hero.sheet).sort()).toEqual(["age", "encounter", "gender", "height", "illustration", "name", "origin", "shell", "story"]);
+    expect(Object.keys(hero.sheet).sort()).toEqual(["age", "gender", "heightCm", "illustration", "name", "shell", "story"]);
     expect(hero.pokemon).toHaveLength(1);
     expect(hero.pokemon[0]).toMatchObject({
-      formId: "U1", nickname: "Bulbi", sex: "f", level: 2, hp: null, moves: ["Charge", "Rugissement"], slot: 1, starter: true, region: "Uneon",
+      formId: "U1", nickname: "Bulbi", sex: "f", level: 2, hp: null, moves: ["Charge", "Rugissement"], slot: 1, starter: true, region: "",
     });
     await expect(call("complete_character", player.token, hero.id, MOVES)).rejects.toThrow("Ce personnage est déjà créé.");
     // After the creation, the player changes the texts, not what the creation decided.

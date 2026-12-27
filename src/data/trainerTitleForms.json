@@ -1,0 +1,444 @@
+[
+ {
+  "name": "Combattant",
+  "feminine": "Combattante",
+  "inclusive": "Combattant·e",
+  "effect": "bonus force des attaques",
+  "condition": "fait beaucoup de combats"
+ },
+ {
+  "name": "Éleveur",
+  "feminine": "Éleveuse",
+  "inclusive": "Éleveur·se",
+  "effect": "montée de niveau plus rapide",
+  "condition": "fait beaucoup d'action pour faire monter de niveau ses Pokémon"
+ },
+ {
+  "name": "Infirmier",
+  "feminine": "Infirmière",
+  "inclusive": "Infirmier·ère",
+  "effect": "soins rendant plus de PV",
+  "condition": "soigne souvent ses Pokémon"
+ },
+ {
+  "name": "Collectionneur",
+  "feminine": "Collectionneuse",
+  "inclusive": "Collectionneur·se",
+  "effect": "bonus capture",
+  "condition": "capture beaucoup de Pokémon"
+ },
+ {
+  "name": "Évolueur",
+  "feminine": "Évolueuse",
+  "inclusive": "Évolueur·se",
+  "effect": "niveau d'évolution requis baissé",
+  "condition": "fait évoluer beaucoup de Pokémon"
+ },
+ {
+  "name": "Échangeur",
+  "feminine": "Échangeuse",
+  "inclusive": "Échangeur·se",
+  "effect": "peut obtenir par échanges de meilleurs Pokémon qui ont des bonus",
+  "condition": "fait souvent des échanges"
+ },
+ {
+  "name": "Partenaire",
+  "feminine": "Partenaire",
+  "inclusive": "Partenaire",
+  "disabled": true
+ },
+ {
+  "name": "Membre/Admin Rocket",
+  "feminine": "Membre/Admin Rocket",
+  "inclusive": "Membre/Admin Rocket",
+  "effect": "peut utiliser des Pokémon obscurs",
+  "condition": "fait des missions Rocket"
+ },
+ {
+  "name": "Artiste",
+  "feminine": "Artiste",
+  "inclusive": "Artiste",
+  "disabled": true
+ },
+ {
+  "name": "Stratège",
+  "feminine": "Stratège",
+  "inclusive": "Stratège",
+  "effect": "peut utiliser deux Poké-tactiques par combat",
+  "condition": "utilise souvent les Poké-Tactiques",
+  "numeric": {
+   "kind": "poketactics_per_combat",
+   "value": 2
+  }
+ },
+ {
+  "name": "Chanceux",
+  "feminine": "Chanceuse",
+  "inclusive": "Chanceux·se",
+  "effect": "améliore les pourcentages de chance positive et baisse les pourcentages de chance négative",
+  "condition": "utilise souvent des attaques à probabilités"
+ },
+ {
+  "name": "Pêcheur",
+  "feminine": "Pêcheuse",
+  "inclusive": "Pêcheur·se",
+  "effect": "zone bonus pêche",
+  "condition": "pêche souvent"
+ },
+ {
+  "name": "Campeur",
+  "feminine": "Campeuse",
+  "inclusive": "Campeur·se",
+  "effect": "redonne plus de PV en camping",
+  "condition": "campe souvent"
+ },
+ {
+  "name": "Cuisinier",
+  "feminine": "Cuisinière",
+  "inclusive": "Cuisinier·ère",
+  "effect": "bonus d'effet de baies",
+  "condition": "donne souvent des baies aux Pokémon"
+ },
+ {
+  "name": "Jardinier",
+  "feminine": "Jardinière",
+  "inclusive": "Jardinier·ère",
+  "effect": "fait pousser les baies plus vite",
+  "condition": "fait souvent pousser des baies et les récupère"
+ },
+ {
+  "name": "Écolier",
+  "feminine": "Écolière",
+  "inclusive": "Écolier·ère",
+  "effect": "apprend certaines attaques à volonté (Faux-Chage, Téra Explosion, ...)",
+  "condition": "visite les écoles des différentes villes"
+ },
+ {
+  "name": "Héritier de la Méga-Évolution",
+  "feminine": "Héritière de la Méga-Évolution",
+  "inclusive": "Héritier·ère de la Méga-Évolution",
+  "effect": "bonus de stats pour Pokémon Méga-Évolué",
+  "condition": "utilise souvent la Méga-Évolution"
+ },
+ {
+  "name": "Téracristalliseur",
+  "feminine": "Téracristalliseuse",
+  "inclusive": "Téracristalliseur·se",
+  "effect": "bonus de dommage pour attaque STABée de Pokémon Téracristalisé",
+  "condition": "utilise souvent la Méga-Évolution"
+ },
+ {
+  "name": "Pillard",
+  "feminine": "Pillarde",
+  "inclusive": "Pillard·e",
+  "effect": "zone bonus pour obtention d'objet post-combat",
+  "condition": "recherche souvent des objets dans l'overworld"
+ },
+ {
+  "name": "Médium",
+  "feminine": "Médium",
+  "inclusive": "Médium",
+  "effect": "devine le type du premier Pokémon du dresseur adverse"
+ },
+ {
+  "name": "Policier",
+  "feminine": "Policière",
+  "inclusive": "Policier·ère",
+  "effect": "bonus contre les membres de Team",
+  "condition": "s'éloigne du scénario principal pour traquer les membres de Team"
+ },
+ {
+  "name": "Prof",
+  "feminine": "Prof",
+  "inclusive": "Prof",
+  "effect": "fait durer les statuts ennemis un tour de plus",
+  "condition": "utilise souvent des effets de statut",
+  "numeric": {
+   "kind": "enemy_status_extra_turns",
+   "value": 1
+  }
+ },
+ {
+  "name": "Pokéfan",
+  "feminine": "Pokéfan",
+  "inclusive": "Pokéfan",
+  "effect": "zone bonus de recherche de Pokémon sauvage",
+  "condition": "passe beaucoup de temps dans les hautes herbes"
+ },
+ {
+  "name": "Surfer",
+  "feminine": "Surfeuse",
+  "inclusive": "Surfer·euse",
+  "effect": "baisse le malus lié au Pokémon surfant",
+  "condition": "fait beaucoup de Surf sur Pokémon"
+ },
+ {
+  "name": "Mineur",
+  "feminine": "Mineuse",
+  "inclusive": "Mineur·se",
+  "effect": "peut savoir exactement combien de PV il reste à la roche",
+  "condition": "fait souvent le mini-jeu de la mine",
+  "numeric": {
+   "kind": "mining_wall_hp_visible",
+   "value": true
+  }
+ },
+ {
+  "name": "Pokémon Ranger",
+  "feminine": "Pokémon Ranger",
+  "inclusive": "Pokémon Ranger",
+  "effect": "zone bonus de Capstick",
+  "condition": "utilise souvent le Capstick"
+ },
+ {
+  "name": "Dresseur Aérien",
+  "feminine": "Dresseuse Aérienne",
+  "inclusive": "Dresseur·se Aérien·ne",
+  "effect": "bonus combat aérien",
+  "condition": "faire beaucoup de combats aériens"
+ },
+ {
+  "name": "Arlequin",
+  "feminine": "Arlequine",
+  "inclusive": "Arlequin·e",
+  "effect": "bonus points de réputation à chaque gain",
+  "condition": "faire beaucoup d'actions pour gagner des ptdr, par exemple des photos"
+ },
+ {
+  "name": "Dénicheur",
+  "feminine": "Dénicheuse",
+  "inclusive": "Dénicheur·se",
+  "effect": "Lance deux fois le dé pour obtenir l'objet le plus rare lors d'un drop",
+  "condition": "obtenir souvent des objets rares",
+  "numeric": {
+   "kind": "drop_roll_twice_keep_rarest",
+   "value": true
+  }
+ },
+ {
+  "name": "Athlète",
+  "feminine": "Athlète",
+  "inclusive": "Athlète",
+  "effect": "bonus Pokéathlon",
+  "condition": "faire beaucoup de Pokéathlon"
+ },
+ {
+  "name": "Star",
+  "feminine": "Star",
+  "inclusive": "Star",
+  "effect": "bonus concours",
+  "condition": "faire beaucoup de concours"
+ },
+ {
+  "name": "Complice",
+  "feminine": "Complice",
+  "inclusive": "Complice",
+  "effect": "bonus attaques combat à plusieurs",
+  "condition": "faire souvent des attaques tirant parti des combats à plusieurs"
+ },
+ {
+  "name": "Topdresseur",
+  "feminine": "Topdresseuse",
+  "inclusive": "Topdresseur·se",
+  "effect": "bonus toutes attaques",
+  "condition": "avoir huit badges et aucun type en majorité dans son équipe"
+ },
+ {
+  "name": "Champion d'arène",
+  "feminine": "Championne d'arène",
+  "inclusive": "Champion·ne d'arène",
+  "effect": "bonus attaques type de prédilection",
+  "condition": "devenir champion d'arène"
+ },
+ {
+  "name": "Exorciste",
+  "feminine": "Exorciste",
+  "inclusive": "Exorciste",
+  "effect": "bonus attaques type Spectre",
+  "condition": "Posséder une majorité de Pokémon de ce type (au moins deux)"
+ },
+ {
+  "name": "Karatéka",
+  "feminine": "Karatéka",
+  "inclusive": "Karatéka",
+  "effect": "bonus attaques Combat",
+  "condition": "Posséder une majorité de Pokémon de ce type (au moins deux)"
+ },
+ {
+  "name": "Kinésiste",
+  "feminine": "Kinésiste",
+  "inclusive": "Kinésiste",
+  "effect": "bonus attaques Psy",
+  "condition": "Posséder une majorité de Pokémon de ce type (au moins deux)"
+ },
+ {
+  "name": "Loubard",
+  "feminine": "Loubarde",
+  "inclusive": "Loubard·e",
+  "effect": "bonus attaques Ténèbres",
+  "condition": "Posséder une majorité de Pokémon de ce type (au moins deux)"
+ },
+ {
+  "name": "Marin",
+  "feminine": "Marine",
+  "inclusive": "Marin·e",
+  "effect": "bonus attaques Eau",
+  "condition": "Posséder une majorité de Pokémon de ce type (au moins deux)"
+ },
+ {
+  "name": "Mécano",
+  "feminine": "Mécano",
+  "inclusive": "Mécano",
+  "effect": "bonus attaques Acier",
+  "condition": "Posséder une majorité de Pokémon de ce type (au moins deux)"
+ },
+ {
+  "name": "Ornithologue",
+  "feminine": "Ornithologue",
+  "inclusive": "Ornithologue",
+  "effect": "bonus attaques Vol",
+  "condition": "Posséder une majorité de Pokémon de ce type (au moins deux)"
+ },
+ {
+  "name": "Pokémaniac",
+  "feminine": "Pokémaniac",
+  "inclusive": "Pokémaniac",
+  "effect": "bonus attaques Normal",
+  "condition": "Posséder une majorité de Pokémon de ce type (au moins deux)"
+ },
+ {
+  "name": "Savant Fou",
+  "feminine": "Savante Folle",
+  "inclusive": "Savant·e Fou·Folle",
+  "effect": "bonus attaques Poison",
+  "condition": "Posséder une majorité de Pokémon de ce type (au moins deux)"
+ },
+ {
+  "name": "Scout",
+  "feminine": "Scoute",
+  "inclusive": "Scout·e",
+  "effect": "bonus attaques Insecte",
+  "condition": "Posséder une majorité de Pokémon de ce type (au moins deux)"
+ },
+ {
+  "name": "Crache-Feu",
+  "feminine": "Crache-Feu",
+  "inclusive": "Crache-Feu",
+  "effect": "bonus attaques Feu",
+  "condition": "Posséder une majorité de Pokémon de ce type (au moins deux)"
+ },
+ {
+  "name": "Électricien",
+  "feminine": "Électricienne",
+  "inclusive": "Électricien·ne",
+  "effect": "bonus attaques Électrique",
+  "condition": "Posséder une majorité de Pokémon de ce type (au moins deux)"
+ },
+ {
+  "name": "Skieur",
+  "feminine": "Skieuse",
+  "inclusive": "Skieur·se",
+  "effect": "bonus attaques Glace",
+  "condition": "Posséder une majorité de Pokémon de ce type (au moins deux)"
+ },
+ {
+  "name": "Aromathérapeute",
+  "feminine": "Aromathérapeute",
+  "inclusive": "Aromathérapeute",
+  "effect": "bonus attaques Plante",
+  "condition": "Posséder une majorité de Pokémon de ce type (au moins deux)"
+ },
+ {
+  "name": "Dracologue",
+  "feminine": "Dracologue",
+  "inclusive": "Dracologue",
+  "effect": "bonus attaques Dragon",
+  "condition": "Posséder une majorité de Pokémon de ce type (au moins deux)"
+ },
+ {
+  "name": "Ruinophile",
+  "feminine": "Ruinophile",
+  "inclusive": "Ruinophile",
+  "effect": "bonus attaques Roche",
+  "condition": "Posséder une majorité de Pokémon de ce type (au moins deux)"
+ },
+ {
+  "name": "Montagnard",
+  "feminine": "Montagnarde",
+  "inclusive": "Montagnard·e",
+  "effect": "bonus attaques Sol",
+  "condition": "Posséder une majorité de Pokémon de ce type (au moins deux)"
+ },
+ {
+  "name": "Sage",
+  "feminine": "Sage",
+  "inclusive": "Sage",
+  "effect": "bonus attaques de Pokémon Fée",
+  "condition": "Posséder une majorité de Pokémon de ce type (au moins deux)"
+ },
+ {
+  "name": "Kimono",
+  "feminine": "Kimono",
+  "inclusive": "Kimono",
+  "effect": "bonus évolitions"
+ },
+ {
+  "name": "Touriste",
+  "feminine": "Touriste",
+  "inclusive": "Touriste",
+  "effect": "bonus attaques de Pokémon ne venant pas de Uneon"
+ },
+ {
+  "name": "Maudit",
+  "feminine": "Maudite",
+  "inclusive": "Maudit·e",
+  "effect": "ajoute à son lancer de rencontre le niveau de Menos, et au lancer de capture 5+(NvMenos/5) sur Spectre (sinon malus)",
+  "condition": "Se lie difficilement d'amitié avec les Pokémon, sauf les types Spectre qui semblent apparaître plus souvent autour de lui",
+  "numeric": {
+   "kind": "maudit_rolls",
+   "encounter_roll_add": "level_of_menos",
+   "capture_roll_add_on_ghost": "5+(level_of_menos/5)",
+   "capture_malus_on_other_types": true
+  }
+ },
+ {
+  "name": "Statik",
+  "feminine": "Statik",
+  "inclusive": "Statik",
+  "effect": "bonus sur les attaques Électrique (dégâts × 1,2)",
+  "numeric": {
+   "kind": "type_damage_multiplier",
+   "type": "Électrique",
+   "value": 1.2
+  }
+ },
+ {
+  "name": "Fou",
+  "feminine": "Folle",
+  "inclusive": "Fou·Folle",
+  "effect": "perd en réputation quand il dit des dingueries"
+ },
+ {
+  "name": "Richard",
+  "feminine": "Richarde",
+  "inclusive": "Richard·e",
+  "effect": "commence avec le double de PtdR : +2 000 PtdR quand un meneur donne ce titre, une seule fois par personnage",
+  "numeric": {
+   "kind": "ptdr_bonus_once",
+   "value": 2000
+  }
+ },
+ {
+  "name": "Fidèle",
+  "feminine": "Fidèle",
+  "inclusive": "Fidèle",
+  "effect": "un seul Pokémon, qui progresse plus vite (au meneur de le faire monter plus souvent)"
+ },
+ {
+  "name": "Maître Pokémon",
+  "feminine": "Maîtresse Pokémon",
+  "inclusive": "Maître·sse Pokémon",
+  "effect": "aucun pour l'instant ; ne s'obtient qu'après avoir battu Athéna aux Colonnes Lance",
+  "warning": "Ce titre ne s'obtient qu'après avoir battu Athéna aux Colonnes Lance."
+ }
+]

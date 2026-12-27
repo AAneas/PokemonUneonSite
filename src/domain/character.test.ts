@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  cleanMoves, cleanSheet, emptySheet, hpText, keptNickname, missingFields, movesByLevel, POSSIBLE_STARTING_LEVELS, rollD1000, sexOptions, SHINY_ROLL,
-  showsStats, startingLevel, withStarter,
-} from "./character";
+import { cleanMoves, cleanSheet, diceOutcome, drawSex, emptySheet, hpText, keptNickname, missingFields, movesByLevel, pokemonName, POSSIBLE_STARTING_LEVELS, rollD1000, sexOptions, SHINY_ROLL, showsStats, speciesName, startingLevel, withStarter } from "./character";
 
 // The rules of the characters (DOCUMENT_CODAGE.md, §14, S14, I.7), as the database applies them too.
 
@@ -16,26 +13,49 @@ describe("the rules of the characters", () => {
 
   it("keeps the known fields of a sheet, trimmed and cut to their length", () => {
     const sheet = cleanSheet({
-      name: `  ${"N".repeat(70)}  `, age: " 12 ans ", height: 140, gender: "dragon", story: "Une histoire.", encounter: "", origin: "R1",
+      name: `  ${"N".repeat(70)}  `, age: " 12 ans ", height: 140, heightCm: 140.4, gender: "dragon", story: "Une histoire.", encounter: "", origin: "R1",
       illustration: " https://exemple.org/a.png ", shell: "v2", password: "jamais", starter: { pokemonId: "0001" }, tableId: "x",
     }, false);
+    // The meeting and the place of the first Pokémon are no longer kept; the height is a number of centimetres
+    // (decisions of 26/12/2026).
     expect(sheet).toEqual({
-      name: "N".repeat(60), age: "12 ans", height: "", gender: "indetermine", story: "Une histoire.", encounter: "", origin: "R1",
-      illustration: "https://exemple.org/a.png", shell: "v2",
+      name: "N".repeat(60), age: "12 ans", gender: "indetermine", story: "Une histoire.",
+      illustration: "https://exemple.org/a.png", shell: "v2", heightCm: 140,
     });
-    // Nothing but an object is a sheet.
+    // Nothing but an object is a sheet; the shell is the v1 until the player changes it.
     expect(cleanSheet(null, false)).toStrictEqual({
-      name: "", age: "", height: "", gender: "indetermine", story: "", encounter: "", origin: "", illustration: "", shell: "",
+      name: "", age: "", gender: "indetermine", story: "", illustration: "", shell: "v1", heightCm: null,
     });
+    expect(cleanSheet({ heightCm: 20 }, false).heightCm).toBeNull();
+    expect(cleanSheet({ heightCm: "150" }, false).heightCm).toBeNull();
+  });
+
+  it("names a Pokémon without nickname by its species alone", () => {
+    expect(speciesName("Miaouss mâle")).toBe("Miaouss");
+    expect(speciesName("Évoli de jour")).toBe("Évoli");
+    expect(speciesName("Raichu d'Alola")).toBe("Raichu");
+    expect(speciesName("Mucuscule de Sinnoh")).toBe("Mucuscule");
+    // Its first word only, as the official games write the species; two for the few official names of two words.
+    expect(speciesName("Magicarpe de rivière femelle")).toBe("Magicarpe");
+    expect(speciesName("Rhinocorne brisé")).toBe("Rhinocorne");
+    expect(speciesName("Ho-Oh")).toBe("Ho-Oh");
+    expect(speciesName("Nidoran♂")).toBe("Nidoran");
+    expect(speciesName("Nidoran femelle")).toBe("Nidoran");
+    expect(["M. Mime de Galar", "Mime Jr.", "Mime Jr", "M. Glaquette", "Mlle Mime"].map(speciesName))
+      .toEqual(["M. Mime", "Mime Jr.", "Mime Jr", "M. Glaquette", "Mlle Mime"]);
+    expect(pokemonName("", "Wattouat femelle")).toBe("Wattouat");
+    expect(keptNickname("Miaouss", "Miaouss mâle")).toBe("");
   });
 
   it("keeps the first Pokémon, the table and the Nuzlocke mode during the creation only", () => {
     const table = "8F14E45F-CEEA-467F-A0E6-7B3C5D2E1F00";
     const draft = cleanSheet({
       name: "Iris", nuzlocke: true, tableId: table,
-      starter: { pokemonId: " 0004 ", nickname: " Flammèche ", sex: "x", region: "Alola", extra: 1 },
+      starter: { pokemonId: " 0004 ", nickname: " Flammèche ", sex: "x", region: "Alola", shiny: "oui", extra: 1 },
     }, true);
-    expect(draft).toMatchObject({ name: "Iris", nuzlocke: true, tableId: table.toLowerCase(), starter: { pokemonId: "0004", nickname: "Flammèche", sex: null, region: "Alola" } });
+    expect(draft).toMatchObject({ name: "Iris", nuzlocke: true, tableId: table.toLowerCase() });
+    // No region of origin any more: it is told aloud, off the site (decision of 26/12/2026).
+    expect(draft.starter).toEqual({ pokemonId: "0004", nickname: "Flammèche", sex: null, shiny: false });
     expect(cleanSheet({ tableId: "pas une table", starter: { pokemonId: "" } }, true)).toMatchObject({ tableId: null, starter: null, nuzlocke: false });
   });
 
@@ -54,8 +74,8 @@ describe("the rules of the characters", () => {
 
   it("changes one field of the first Pokémon, keeping the others", () => {
     const sheet = withStarter(emptySheet(), { pokemonId: "0001" });
-    expect(sheet.starter).toEqual({ pokemonId: "0001", nickname: "", sex: null, region: "Uneon" });
-    expect(withStarter(sheet, { sex: "f" }).starter).toEqual({ pokemonId: "0001", nickname: "", sex: "f", region: "Uneon" });
+    expect(sheet.starter).toEqual({ pokemonId: "0001", nickname: "", sex: null, shiny: false });
+    expect(withStarter(sheet, { sex: "f" }).starter).toEqual({ pokemonId: "0001", nickname: "", sex: "f", shiny: false });
   });
 
   it("keeps each move once, four at most, without empty names", () => {
@@ -64,13 +84,22 @@ describe("the rules of the characters", () => {
     expect(movesByLevel((level) => level === 1 ? ["Charge"] : ["Charge", "Rugissement"])).toEqual({ 1: ["Charge"], 2: ["Charge", "Rugissement"], 5: ["Charge", "Rugissement"] });
   });
 
-  it("offers the sexes the species may have", () => {
-    expect(sexOptions(null)).toEqual([]);
+  it("offers the sexes the species may have, both for a Pokémon the official games give no sex", () => {
+    expect(sexOptions(null)).toEqual(["m", "f"]);
     expect(sexOptions(0)).toEqual(["m"]);
     expect(sexOptions(1)).toEqual(["f"]);
     expect(sexOptions(0.125)).toEqual(["m", "f"]);
     // Unknown until the official Pokémon are loaded: both.
     expect(sexOptions(undefined)).toEqual(["m", "f"]);
+  });
+
+  it("draws the sex nobody chose by the share of females of the species, one chance in two without it", () => {
+    expect(drawSex(0.125, () => 0.1)).toBe("f");
+    expect(drawSex(0.125, () => 0.2)).toBe("m");
+    expect(drawSex(null, () => 0.49)).toBe("f");
+    expect(drawSex(undefined, () => 0.5)).toBe("m");
+    expect(drawSex(0, () => 0)).toBe("m");
+    expect(drawSex(1, () => 0.999)).toBe("f");
   });
 
   it("drops a nickname that is the name of the species, so that it follows the evolution", () => {
@@ -99,5 +128,19 @@ describe("the rules of the characters", () => {
     expect(rollD1000(() => 0)).toBe(1);
     expect(rollD1000(() => 0.999999)).toBe(1000);
     expect(rollD1000(() => 0.7765)).toBe(SHINY_ROLL);
+  });
+
+  it("tells a shiny on the 🌟 and a roll of the Poké Ball above 89 apart from every other roll", () => {
+    expect(diceOutcome(1000, 777, "chromaticité")).toBe("shiny");
+    expect(diceOutcome(1000, 776, "chromaticité")).toBeNull();
+    // A plain die of a thousand faces, or of another size, is not the 🌟.
+    expect(diceOutcome(1000, 777, "")).toBeNull();
+    expect(diceOutcome(2000, 777, "chromaticité")).toBeNull();
+    expect(diceOutcome(100, 90, "capture")).toBe("capture");
+    expect(diceOutcome(100, 100, "capture")).toBe("capture");
+    expect(diceOutcome(100, 89, "capture")).toBeNull();
+    expect(diceOutcome(100, 95, "")).toBeNull();
+    // What the journal holds is read as it comes.
+    expect(diceOutcome("100", "95", "capture")).toBeNull();
   });
 });

@@ -419,7 +419,7 @@ describe("the adapter of the site for the database", () => {
     const saved: unknown[] = [];
     const base = database({
       sign_in: opened,
-      load_user_settings: () => ({ theme: "dark", captured: ["U1"] }),
+      load_user_settings: () => ({ theme: "dark", wanted: ["U1"] }),
       save_user_settings: (parameters) => {
         saved.push(parameters.p_data);
         return null;
@@ -427,24 +427,24 @@ describe("the adapter of the site for the database", () => {
     });
     const site = new SupabaseAdapter(base.rpc);
     const user = await site.signIn("Sacha", "");
-    expect(await site.loadUserSettings(user.id)).toEqual({ theme: "dark", captured: ["U1"] });
-    expect(readLocalUserSettings(user.id)).toEqual({ theme: "dark", captured: ["U1"] });
-    await site.saveUserSettings(user.id, { theme: "light", captured: ["U1"] });
-    expect(saved).toEqual([{ theme: "light", captured: ["U1"] }]);
+    expect(await site.loadUserSettings(user.id)).toEqual({ theme: "dark", wanted: ["U1"] });
+    expect(readLocalUserSettings(user.id)).toEqual({ theme: "dark", wanted: ["U1"] });
+    await site.saveUserSettings(user.id, { theme: "light", wanted: ["U1"] });
+    expect(saved).toEqual([{ theme: "light", wanted: ["U1"] }]);
 
     // Unreachable: the copy is shown…
     base.handlers.load_user_settings = refuse(UNREACHABLE);
-    expect(await site.loadUserSettings(user.id)).toEqual({ theme: "light", captured: ["U1"] });
+    expect(await site.loadUserSettings(user.id)).toEqual({ theme: "light", wanted: ["U1"] });
     // … but nothing is written into the account from it: it may be older than what another device saved.
     await expect(site.saveUserSettings(user.id, { theme: "dark" })).rejects.toThrow("n'ont pas pu être lus");
     expect(saved).toHaveLength(1);
     expect(readLocalUserSettings(user.id)).toEqual({ theme: "dark" });
 
     // Read again from the account: written again.
-    base.handlers.load_user_settings = () => ({ theme: "light", captured: ["U1"] });
-    expect(await site.loadUserSettings(user.id)).toEqual({ theme: "light", captured: ["U1"] });
-    await site.saveUserSettings(user.id, { theme: "dark", captured: ["U1"] });
-    expect(saved).toEqual([{ theme: "light", captured: ["U1"] }, { theme: "dark", captured: ["U1"] }]);
+    base.handlers.load_user_settings = () => ({ theme: "light", wanted: ["U1"] });
+    expect(await site.loadUserSettings(user.id)).toEqual({ theme: "light", wanted: ["U1"] });
+    await site.saveUserSettings(user.id, { theme: "dark", wanted: ["U1"] });
+    expect(saved).toEqual([{ theme: "light", wanted: ["U1"] }, { theme: "dark", wanted: ["U1"] }]);
   });
 
   it("fails when the settings can be read nowhere", async () => {
@@ -456,7 +456,7 @@ describe("the adapter of the site for the database", () => {
 
   it("gives a new account the settings that this browser kept for the local account of the same pseudonym", async () => {
     const local = await new LocalAdapter().signUp("sacha", "");
-    writeLocalUserSettings(local.id, { theme: "dark", captured: ["U7"] });
+    writeLocalUserSettings(local.id, { theme: "dark", wanted: ["U7"] });
     const saved: unknown[] = [];
     const base = database({
       sign_up: opened,
@@ -470,9 +470,9 @@ describe("the adapter of the site for the database", () => {
     const user = await site.signUp("Sacha", "");
     expect(user.id).not.toBe(local.id);
 
-    expect(await site.loadUserSettings(user.id)).toEqual({ theme: "dark", captured: ["U7"] });
-    expect(saved).toEqual([{ theme: "dark", captured: ["U7"] }]);
-    expect(readLocalUserSettings(user.id)).toEqual({ theme: "dark", captured: ["U7"] });
+    expect(await site.loadUserSettings(user.id)).toEqual({ theme: "dark", wanted: ["U7"] });
+    expect(saved).toEqual([{ theme: "dark", wanted: ["U7"] }]);
+    expect(readLocalUserSettings(user.id)).toEqual({ theme: "dark", wanted: ["U7"] });
   });
 
   it("gives the settings of the only local account once to an account of another pseudonym, never to an account that has settings", async () => {

@@ -13,6 +13,14 @@ export const SESSION_REQUIRED = "UN001";
 export const TEMPORARY_PASSWORD = "UN002";
 /** The server could not be reached at all. */
 export const UNREACHABLE = "unreachable";
+/**
+ * The project of Supabase is asleep: the free offer pauses a database left a week without activity, and it is woken
+ * up from the dashboard of Supabase (DOCUMENT_CODAGE.md, annexe M.3).
+ */
+export const PAUSED = "paused";
+/** What Supabase answers for a paused project (its documentation, « HTTP status codes »). */
+const PAUSED_STATUS = 540;
+const PAUSED_MESSAGE = "Serveur en veille, réessayez dans une minute.";
 /** A function of the database is missing: its latest migrations are not applied. */
 const MISSING_FUNCTION = ["PGRST202", "42883"];
 
@@ -39,6 +47,25 @@ export function rpcFailure(code: string, message: string): RpcError {
   return new RpcError(`La base de données a refusé la demande (${code})${message ? ` : ${message}` : "."}`, code);
 }
 
+/**
+ * After a request that the browser gave up without an answer it could read: true when the server is there all the
+ * same. The browser hides an answer that does not allow the site to read it (CORS), which a server that is asleep
+ * may send; a request that asks to read nothing still goes through, and fails only when nothing answers at all.
+ * Nothing is sent with it: neither the key nor a parameter.
+ */
+async function answersAnyway(address: string, timeout: number): Promise<boolean> {
+  try {
+    await fetch(address, {
+      mode: "no-cors",
+      cache: "no-store",
+      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(timeout) : undefined,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Calls the functions through the API of Supabase (PostgREST), with the public key of the project. */
 export function httpRpc(url: string, key: string, timeout = 15_000): Rpc {
   const base = `${url.replace(/\/+$/, "")}/rest/v1/rpc/`;
@@ -54,9 +81,15 @@ export function httpRpc(url: string, key: string, timeout = 15_000): Rpc {
         signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(timeout) : undefined,
       });
       text = await response.text();
-    } catch {
+    } catch (caught) {
+      // Given up after the delay: the server is slow or away, not asleep. Otherwise, a server that answers without
+      // letting the site read it is taken as asleep.
+      const gaveUp = caught instanceof Error && (caught.name === "TimeoutError" || caught.name === "AbortError");
+      const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+      if (!gaveUp && !offline && await answersAnyway(base, Math.min(timeout, 5_000))) throw new RpcError(PAUSED_MESSAGE, PAUSED);
       throw new RpcError("Le serveur ne répond pas : vérifiez votre connexion à Internet.", UNREACHABLE);
     }
+    if (response.status === PAUSED_STATUS) throw new RpcError(PAUSED_MESSAGE, PAUSED);
     let body: unknown = null;
     try {
       // A function that returns nothing answers without any text.

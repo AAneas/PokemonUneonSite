@@ -78,7 +78,8 @@ describe("The characters", () => {
     expect(within(intro).getByRole("button", { name: "Créer mon personnage" })).toBeInTheDocument();
     expect(within(intro).queryByRole("button", { name: "Plus tard" })).not.toBeInTheDocument();
     expect(intro).not.toHaveTextContent("Une fois commencée");
-    expect(screen.getByRole("button", { name: "Mes personnages" })).toHaveTextContent("📇");
+    // No character yet: the undetermined gender.
+    expect(screen.getByRole("button", { name: "Mes personnages" })).toHaveTextContent("🧒");
     // Iris makes a table: she masters all hers and plays at none.
     fireEvent.change(screen.getByLabelText("Nom de la campagne"), { target: { value: "Table d'Iris" } });
     fireEvent.click(screen.getByRole("button", { name: "Créer" }));
@@ -101,43 +102,64 @@ describe("The characters", () => {
     expect(notice).toHaveTextContent("Votre personnage n'est pas terminé.");
     fireEvent.click(within(notice).getByRole("button", { name: "Reprendre la création" }));
     expect(await screen.findByRole("heading", { name: "Nouveau personnage" }, SLOW)).toBeInTheDocument();
+    // Taken up again, the creation opens on the first step where something required is missing.
+    expect(screen.getByRole("button", { name: /Premier Pokémon/ })).toHaveAttribute("aria-current", "step");
+    step("Partie");
     expect(screen.getByRole("radio", { name: "Table de Chen — Prologue 1 (niveau 2)" })).toBeChecked();
+    expect(screen.queryByRole("checkbox", { name: /Nuzlocke/ })).not.toBeInTheDocument();
 
     // The name and the first Pokémon are required: marked, with a negative sound.
     step("Récapitulatif");
     fireEvent.click(screen.getByRole("button", { name: "Créer le personnage" }));
     expect(await screen.findByText("Il manque le nom du dresseur et le premier Pokémon.")).toBeInTheDocument();
     expect(played.slice(0, 2)).toEqual([220, 147]);
-    const name = screen.getByLabelText("Nom du dresseur (obligatoire)");
+    const name = screen.getByLabelText(/^Nom du dresseur/);
     expect(name).toHaveAttribute("aria-invalid", "true");
+    // A required field is marked by a star that says so; the age offered is kept.
+    expect(screen.getByTitle("Obligatoire")).toHaveTextContent("*");
+    expect(screen.getByRole("textbox", { name: "Âge" })).toHaveValue("12 ans");
+    expect(screen.queryByText(/facultatif/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Taille")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Histoire du dresseur, du Pokémon, et de leur rencontre")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Premier Pokémon/ })).toHaveClass("missing");
     fireEvent.change(name, { target: { value: "Iris" } });
     expect(name).not.toHaveAttribute("aria-invalid");
 
+    // The very first character starts from the official Pokémon, then takes the form of this role-play it wants.
     step("Premier Pokémon");
-    fireEvent.change(screen.getByLabelText("Origine"), { target: { value: "uneon" } });
+    expect(screen.queryByLabelText("Origine")).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Rechercher"), { target: { value: "bulbizarre" } });
     const choices = within(screen.getByRole("list", { name: "Pokémon de départ" })).getAllByRole("button");
     expect(choices).toHaveLength(1);
     fireEvent.click(choices[0]);
+    const forms = await screen.findByRole("dialog", { name: "Une forme régionale" });
+    expect(forms).toHaveTextContent("Dans ce jeu de rôle, il existe une forme régionale de Bulbizarre.");
+    fireEvent.click(within(forms).getByRole("button", { name: /Bulbizarre de Uneon/ }));
+    expect(screen.queryByRole("dialog", { name: "Une forme régionale" })).not.toBeInTheDocument();
     const chosen = await screen.findByLabelText("Pokémon choisi", {}, SLOW);
-    fireEvent.change(within(chosen).getByLabelText("Surnom (facultatif)"), { target: { value: "Bubu" } });
+    // Only a game master makes it shiny.
+    expect(within(chosen).queryByRole("button", { name: "Chromatique" })).not.toBeInTheDocument();
+    fireEvent.change(within(chosen).getByLabelText("Surnom"), { target: { value: "Bubu" } });
     const female = within(chosen).queryByRole("radio", { name: "♀️ Femelle" });
     if (female) fireEvent.click(female);
 
+    step("Apparence");
+    expect(screen.queryByLabelText("Coque du Smartphone")).not.toBeInTheDocument();
     step("Récapitulatif");
-    expect(screen.getByText("Bubu (Bulbizarre), niveau 2")).toBeInTheDocument();
+    expect(screen.getByText(female ? "Bubu (Bulbizarre ♀️)" : "Bubu (Bulbizarre)")).toBeInTheDocument();
+    expect(screen.getByText(/^Iris, 12 ans$/)).toBeInTheDocument();
+    expect(screen.queryByText(/Après la création/)).not.toBeInTheDocument();
     // 777 at the d1000: the player may refuse the shiny colours.
     vi.spyOn(Math, "random").mockReturnValue(0.7765);
     fireEvent.click(screen.getByRole("button", { name: "Créer le personnage" }));
-    expect(await screen.findByRole("heading", { name: "✨ Bulbizarre est chromatique !" }, SLOW)).toBeInTheDocument();
+    const shiny = await screen.findByRole("dialog", { name: "Votre Pokémon de départ s'avère être chromatique, cela vous convient-il ?" }, SLOW);
     vi.mocked(Math.random).mockRestore();
-    fireEvent.click(screen.getByRole("button", { name: "Refuser" }));
+    fireEvent.click(within(shiny).getByRole("button", { name: "Non" }));
 
     expect(await screen.findByRole("heading", { name: "Fiche de personnage" }, SLOW)).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: /Iris/, level: 2 }, SLOW)).toBeInTheDocument();
     const [stored] = storedCharacters();
-    expect(stored).toMatchObject({ draft: false, sheet: { name: "Iris" }, tables: [expect.objectContaining({ tableId: table.id })] });
+    expect(stored).toMatchObject({ draft: false, sheet: { name: "Iris", age: "12 ans", shell: "v1" }, tables: [expect.objectContaining({ tableId: table.id })] });
     expect(stored.pokemon).toEqual([expect.objectContaining({ formId: "U1", nickname: "Bubu", level: 2, shiny: false, moves: startingMoves("U1", stored.pokemon[0].sex, 2) })]);
 
     // Back to the tables: the character plays at the table, and the invitation is gone.
@@ -163,7 +185,7 @@ describe("The characters", () => {
     fireEvent.click(within(screen.getByRole("status", { name: "Création en cours" })).getByRole("button", { name: "Reprendre la création" }));
     expect(await screen.findByRole("heading", { name: "Nouveau personnage" }, SLOW)).toBeInTheDocument();
     step("Dresseur");
-    expect(screen.getByLabelText("Nom du dresseur (obligatoire)")).toHaveValue("Iris la Brave");
+    expect(screen.getByLabelText(/^Nom du dresseur/)).toHaveValue("Iris la Brave");
     fireEvent.click(screen.getByRole("button", { name: "Abandonner" }));
     expect(confirm).toHaveBeenCalled();
     expect(await screen.findByRole("heading", { name: "Mes personnages", level: 1 }, SLOW)).toBeInTheDocument();
@@ -189,7 +211,7 @@ describe("The characters", () => {
     const iris = await adapter.signUp("Iris", "motdepasse-123");
     await adapter.joinTable(iris.id, table.inviteCode);
     const draft = await adapter.createCharacter({ tableId: table.id });
-    await adapter.saveCharacter(draft.id, { ...emptySheet(table.id), name: "Iris la Brave", story: "Partie de rien.", starter: { pokemonId: "U1", nickname: "", sex: "f", region: "Uneon" } });
+    await adapter.saveCharacter(draft.id, { ...emptySheet(table.id), name: "Iris la Brave", story: "Partie de rien.", starter: { pokemonId: "U1", nickname: "", sex: "f", shiny: false } });
     await adapter.completeCharacter(draft.id, { 1: ["Charge"], 2: ["Charge"], 5: ["Charge"] });
     await adapter.signOut();
 
@@ -199,16 +221,25 @@ describe("The characters", () => {
     const listed = await screen.findByRole("heading", { name: "Personnages de « Table de Chen »" }, SLOW);
     const list = listed.closest("section") as HTMLElement;
     expect(await within(list).findByText("Joué par Iris · personnage actif", {}, SLOW)).toBeInTheDocument();
-    fireEvent.click(within(list).getByRole("button", { name: "Voir la fiche" }));
+    // The line of the character opens its sheet.
+    expect(within(list).queryByRole("button", { name: "Voir la fiche" })).not.toBeInTheDocument();
+    fireEvent.click(within(list).getByRole("button", { name: /Iris la Brave/ }));
     expect(await screen.findByRole("heading", { name: /Iris la Brave/, level: 2 }, SLOW)).toBeInTheDocument();
     expect(screen.getByText("Partie de rien.")).toBeInTheDocument();
     const team = await screen.findByRole("article", { name: "Bulbizarre" }, SLOW);
     expect(await within(team).findByText(/^PV : \d+ \/ \d+$/, {}, SLOW)).toBeInTheDocument();
     expect(within(team).getByRole("table")).toBeInTheDocument();
+    // No gender, no shell, no Nuzlocke, no title nor badges yet: the story with the rest.
+    const identity = screen.getByRole("region", { name: /Iris la Brave/ });
+    expect(identity).toHaveTextContent("Partie de rien.");
+    expect(identity).not.toHaveTextContent(/Genre|Coque|Nuzlocke|Badges|Titre/);
+    expect(identity).toHaveTextContent("Points de réputation");
 
     fireEvent.click(screen.getByRole("button", { name: "Modifier la fiche" }));
     const editor = screen.getByRole("form", { name: "Modifier la fiche" });
-    fireEvent.change(within(editor).getByLabelText("PtdR"), { target: { value: "2500" } });
+    // The fields shown become fields to fill in place.
+    expect(within(editor).getByLabelText("Nom du dresseur")).toHaveValue("Iris la Brave");
+    fireEvent.change(within(editor).getByLabelText(/Points de réputation/), { target: { value: "2500" } });
     // The title: picked from the list, or added to it by the game master.
     const titles = within(editor).getByRole("group", { name: "Titre" });
     expect(await within(titles).findByRole("radio", { name: "Combattant" })).toBeInTheDocument();
@@ -233,6 +264,122 @@ describe("The characters", () => {
     expect(within(own).queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByText("Gamine")).toBeInTheDocument();
   }, 30000);
+
+  it("lets the game master give HP, heal, raise and evolve the team, rolls the dice in front of the table, and keeps it all in its journal", async () => {
+    const { adapter, table } = await tableOfChen();
+    const iris = await adapter.signUp("Iris", "motdepasse-123");
+    await adapter.joinTable(iris.id, table.inviteCode);
+    const draft = await adapter.createCharacter({ tableId: table.id });
+    await adapter.saveCharacter(draft.id, { ...emptySheet(table.id), name: "Iris", starter: { pokemonId: "U4", nickname: "", sex: "f", shiny: false } });
+    await adapter.completeCharacter(draft.id, { 1: ["Rugissement"], 2: ["Rugissement"], 5: ["Rugissement"] });
+    await adapter.signOut();
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+
+    const first = render(<App />);
+    await connect("Chen");
+    fireEvent.click(screen.getByRole("button", { name: "Personnages de la table (Table de Chen)" }));
+    expect(await screen.findByRole("heading", { name: "Journal de la table" }, SLOW)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "💖 Soigner toute la table" })).toBeInTheDocument();
+    fireEvent.click(await screen.findByTitle("Ouvrir la fiche", {}, SLOW));
+    const card = await screen.findByRole("article", { name: "Salamèche" }, SLOW);
+    expect(card.querySelector(".team-card-line")).toHaveTextContent(/^Niv\. 2/);
+
+    // Precise HP, then the whole team healed.
+    const hp = within(card).getByRole("form", { name: "PV de Salamèche" });
+    fireEvent.change(within(hp).getByLabelText("PV"), { target: { value: "5" } });
+    fireEvent.click(within(hp).getByRole("button", { name: "Fixer" }));
+    expect(await within(card).findByText(/^PV : 5 \/ \d+$/)).toBeInTheDocument();
+    fireEvent.change(within(hp).getByLabelText("PV"), { target: { value: "2" } });
+    fireEvent.click(within(hp).getByRole("button", { name: "Retirer" }));
+    expect(await within(card).findByText(/^PV : 3 \/ \d+$/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "💖 Soigner l'équipe" }));
+    await waitFor(() => expect(within(screen.getByRole("article", { name: "Salamèche" })).getByText(/^PV : (\d+) \/ \1$/)).toBeInTheDocument());
+
+    // One level up, without asking (questionnaire 68): the move to learn is told to its player, not to the game master.
+    fireEvent.click(screen.getByRole("button", { name: "⬆️ Monter toute l'équipe d'un niveau" }));
+    await waitFor(() => expect(screen.getByRole("article", { name: "Salamèche" }).querySelector(".team-card-line")).toHaveTextContent(/^Niv\. 3/));
+    expect(screen.queryByText(/peut apprendre/)).not.toBeInTheDocument();
+    // A game master may also bring it down by one, and up again.
+    fireEvent.click(screen.getByRole("button", { name: "Faire redescendre toute l'équipe d'un niveau" }));
+    await waitFor(() => expect(screen.getByRole("article", { name: "Salamèche" }).querySelector(".team-card-line")).toHaveTextContent(/^Niv\. 2/));
+    fireEvent.click(screen.getByRole("button", { name: "⬆️ Monter toute l'équipe d'un niveau" }));
+    await waitFor(() => expect(screen.getByRole("article", { name: "Salamèche" }).querySelector(".team-card-line")).toHaveTextContent(/^Niv\. 3/));
+
+    // The dice: announced to the table, or in secret for its game master.
+    const dice = screen.getByRole("region", { name: "Dés" });
+    expect(dice).toHaveTextContent("Les jets sont annoncés à « Table de Chen ».");
+    fireEvent.click(within(dice).getByRole("checkbox", { name: "En secret (meneurs seulement)" }));
+    expect(within(dice).getByRole("button", { name: "Lancer le dé" })).toHaveTextContent("🎲");
+    expect(within(dice).getByRole("button", { name: "d100 (capture)" }).querySelector("img")).toBeInTheDocument();
+    fireEvent.click(within(dice).getByRole("button", { name: "d1000 (chromaticité)" }));
+    // The number alone is shown; what was rolled, and for whom, is told under the pointer.
+    const rolled = within(dice).getByRole("status", { name: "Résultat du dé" });
+    await waitFor(() => expect(rolled).toHaveTextContent(/^\d+$/));
+    expect(rolled).toHaveAttribute("title", expect.stringMatching(/^d1000 \(chromaticité\) : \d+ — en secret, pour les meneurs de « Table de Chen »$/));
+
+    // A game master may make it evolve at any time.
+    fireEvent.click(screen.getByRole("button", { name: "Faire évoluer en Reptincel" }));
+    expect(await screen.findByRole("article", { name: "Reptincel" }, SLOW)).toBeInTheDocument();
+
+    // The journal of the table keeps it all, the latest first.
+    fireEvent.click(screen.getByRole("button", { name: "Retour aux tables" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Personnages de la table (Table de Chen)" }, SLOW));
+    const journal = (await screen.findByRole("heading", { name: "Journal de la table" }, SLOW)).closest("section") as HTMLElement;
+    await waitFor(() => expect(within(journal).getAllByRole("listitem")).toHaveLength(8));
+    // A rise of level may be taken back from the journal by a game master.
+    expect(within(journal).getAllByRole("listitem").map((item) => item.textContent?.replace(/^[^C]*Chen/, ""))).toEqual([
+      "✨ Salamèche (Iris) évolue en Reptincel",
+      expect.stringMatching(/^🎲 Iris : d1000 \(chromaticité\) → \d+ — en secret$/),
+      "⬆️ L'équipe de Iris monte d'un niveau : Salamèche niv. 3Annuler",
+      "⬇️ L'équipe de Iris redescend d'un niveau : Salamèche niv. 2",
+      "⬆️ L'équipe de Iris monte d'un niveau : Salamèche niv. 3Annuler",
+      "💖 L'équipe de Iris est soignée",
+      "❤️ Salamèche (Iris) : PV 5 → 3",
+      "❤️ Salamèche (Iris) : PV pleins → 5",
+    ]);
+    // Filtered by kind: the dice only.
+    fireEvent.click(within(journal).getByRole("checkbox", { name: "🎲 Dés" }));
+    expect(within(journal).getAllByRole("listitem")).toHaveLength(1);
+    fireEvent.click(within(journal).getByRole("checkbox", { name: "🎲 Dés" }));
+    // The returns to a restore point have their own filter: the table never went back to one here.
+    fireEvent.click(within(journal).getByRole("checkbox", { name: "⏪ Retours" }));
+    expect(within(journal).queryByRole("listitem")).not.toBeInTheDocument();
+    expect(within(journal).getByText("Rien ne correspond à ces filtres.")).toBeInTheDocument();
+    fireEvent.click(within(journal).getByRole("checkbox", { name: "⏪ Retours" }));
+    expect(within(journal).getAllByRole("listitem")).toHaveLength(8);
+    first.unmount();
+    await new LocalAdapter().signOut();
+
+    // Its player: no HP to give nor team to heal, no secret die; the journal without the secret die nor the HP in numbers.
+    render(<App />);
+    await connect("Iris");
+    const tableCard = screen.getByRole("button", { name: "Copier le code d'invitation de Table de Chen" }).closest(".table-card") as HTMLElement;
+    fireEvent.click(within(tableCard).getByRole("button", { name: /Iris/ }));
+    const own = await screen.findByRole("article", { name: "Reptincel" }, SLOW);
+    expect(within(own).queryByRole("form", { name: /PV de/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "💖 Soigner l'équipe" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "⬆️ Monter toute l'équipe d'un niveau" })).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Dés" })).queryByRole("checkbox")).not.toBeInTheDocument();
+    // Reptincel evolves at level 36: nothing for its player before.
+    expect(within(own).queryByRole("button", { name: /Faire évoluer/ })).not.toBeInTheDocument();
+    const seen = await new LocalAdapter().listTableEvents(0, table.id);
+    expect(seen.map((item) => item.type)).toEqual(["hp", "hp", "heal", "level_up", "level_up", "level_up", "evolution"]);
+    expect(seen[0].payload).not.toHaveProperty("to");
+
+    // Its player raises it: told of the move to learn, which opens the moves of the Pokémon, a row to tick each.
+    fireEvent.click(screen.getByRole("button", { name: "⬆️ Monter toute l'équipe d'un niveau" }));
+    expect(await screen.findByText("Reptincel peut apprendre Purédpois (niv. 4).", {}, SLOW)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Voir les capacités" }));
+    const moves = within(screen.getByRole("article", { name: "Reptincel" })).getByRole("list", { name: "Capacités apprenables" });
+    const poison = within(moves).getByRole("button", { name: /^Purédpois/ });
+    expect(poison).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(poison);
+    expect(poison).toHaveAttribute("aria-pressed", "true");
+    // Moves of a higher level stay hidden.
+    expect(within(moves).queryByRole("button", { name: /^Feu Follet/ })).not.toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("article", { name: "Reptincel" })).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(storedCharacters()[0].pokemon[0].moves).toContain("Purédpois"));
+  }, 40000);
 
   it("lets a game master choose the scenario of their table", async () => {
     const { table } = await tableOfChen();

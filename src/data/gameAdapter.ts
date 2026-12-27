@@ -1,6 +1,6 @@
 import type {
   AppUser, Character, CharacterChanges, CharacterSheet, IllustrationFile, IllustrationList, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokemonChanges, PseudonymeLookup,
-  Scenario, Suggestion, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableMembership, UserSettings,
+  RestorePoint, Scenario, SpeciesChanges, Suggestion, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableMembership, UserSettings,
 } from "../types";
 
 /** The longest proposal, and the longest answer of a game master, in characters. */
@@ -84,6 +84,22 @@ export interface GameAdapter {
   regenerateInviteCode(tableId: string): Promise<string>;
   /** For a game master of the table: its scenario, which gives the starting level of the characters made for it. */
   setTableScenario(tableId: string, scenario: Scenario): Promise<void>;
+  /**
+   * For a game master of the table (migration 0011): the table and the characters playing in it, whole, for the export
+   * to the spreadsheet. The button is hidden behind the Konami code; the refusal of anyone else is here.
+   */
+  exportTable(tableId: string): Promise<TableExport>;
+  /**
+   * For a game master of the table (migration 0011): its restore points, the latest first. The site makes them by
+   * itself, before what changes the table (an evolution; a character coming, leaving or deleted; a return), and keeps
+   * the last 50.
+   */
+  listRestorePoints(tableId: string): Promise<RestorePoint[]>;
+  /**
+   * A game master of the table goes back to one of its restore points, which the page confirms first: the data of the
+   * table become those of the point (never a sheet, a team or PtdR); the return is noted in its journal. Gives the table.
+   */
+  restoreTable(pointId: number): Promise<Table>;
   /** Calls `callback` when the tables may have changed elsewhere; gives what stops it. */
   subscribe(callback: () => void): () => void;
   // Characters (DOCUMENT_CODAGE.md, §14; migration 0007). Before that migration, each of these fails with the
@@ -121,6 +137,30 @@ export interface GameAdapter {
   listTrainerTitles(): Promise<string[]>;
   /** A game master adds a title missing from the list; a title already there (case aside) is not doubled. */
   addTrainerTitle(name: string): Promise<string>;
+  /**
+   * Rolls a die from the sheet of a character (migration 0010): in front of `tableId`, a table where it plays; in
+   * secret for a game master of that table only. Without a table, for a character who plays nowhere: noted nowhere.
+   */
+  rollDice(tableId: string | null, characterId: string, sides: number, label: string, secret: boolean): Promise<TableEvent>;
+  /** The journal of the tables of the user (of one only with `tableId`) after the event `after`: the last 100 at most. */
+  listTableEvents(after: number, tableId: string | null): Promise<TableEvent[]>;
+  /**
+   * The whole team rises by one level (`delta` 1: its player or a game master of one of its tables), or goes back
+   * down by one (-1: a game master only). The HP keep their share of the most HP (questionnaire 68).
+   */
+  levelUpTeam(tableId: string | null, characterId: string, delta: 1 | -1, labels: Record<string, string>): Promise<Character>;
+  /** A game master of a table where the character plays gives a Pokémon a precise level, noted in the journal. */
+  setPokemonLevel(tableId: string, pokemonId: string, level: number, label: string): Promise<OwnedPokemon>;
+  /** A game master of the table undoes a rise of its journal: each Pokémon still at that level goes back down by one. */
+  undoLevelUp(eventId: number): Promise<Character>;
+  /** Its player: only within its line, once the level is reached; a game master of one of its tables: freely. */
+  evolvePokemon(tableId: string | null, pokemonId: string, formId: string, from: string, to: string): Promise<OwnedPokemon>;
+  /** A game master of the table heals the whole team of a character: HP at their most, no status. */
+  healTeam(tableId: string, characterId: string): Promise<Character>;
+  /** A game master heals the teams of every character of the table; gives their count. */
+  healTable(tableId: string): Promise<number>;
+  /** A game master of the table gives a Pokémon precise HP (null: at their most). */
+  setPokemonHp(tableId: string, pokemonId: string, hp: number | null, label: string): Promise<OwnedPokemon>;
   /** The illustrations (migration 0009): the proposed ones sent by players, those hidden, the reports. */
   listIllustrations(): Promise<IllustrationList>;
   /** Keeps a file (WebP or JPEG in base64, 300 KB at most); gives its reference, « fichier:<id> ». */
@@ -132,6 +172,17 @@ export interface GameAdapter {
   reportIllustration(ref: string): Promise<void>;
   /** A game master hides an illustration, or shows it again. */
   hideIllustration(ref: string, hidden: boolean): Promise<void>;
+  /** A game master gives a proposed illustration its keywords (they replace the others); gives them as kept. */
+  setIllustrationKeywords(ref: string, keywords: string[]): Promise<string[]>;
+  /** A game master of the table lets one of its players raise their whole team, or not (questionnaire 80). */
+  setTeamLevelUp(tableId: string, userId: string, allowed: boolean): Promise<void>;
+  /** A game master of the table ticks or clears one of its discoveries: « sinnoh », « S704 » or « U328K ». */
+  setTableDiscovery(tableId: string, key: string, on: boolean): Promise<Table>;
+  /**
+   * Motisma changes its form out of a fight (its player, or a game master of a table where it plays): the moves of
+   * the form left are kept, and those kept for the new one come back; else `moves`.
+   */
+  changePokemonForm(tableId: string | null, pokemonId: string, formId: string, moves: string[]): Promise<OwnedPokemon>;
   /** The settings and captured Pokémon of a user; null when nothing was saved yet. */
   loadUserSettings(userId: string): Promise<UserSettings | null>;
   saveUserSettings(userId: string, settings: UserSettings): Promise<void>;
@@ -145,8 +196,33 @@ export interface GameAdapter {
   listSuggestions(): Promise<Suggestion[]>;
   /** Saves a proposal, without its author. */
   addSuggestion(text: string): Promise<Suggestion>;
-  /** For a game master: validates or refuses a proposal, with an answer that may be empty. */
+  /**
+   * For a game master: validates or refuses a proposal, with an answer that may be empty. A change of a species is
+   * validated by `applySpeciesChange` only; refused once applied, it is taken out of the species again.
+   */
   answerSuggestion(id: string, status: Exclude<SuggestionStatus, "pending">, answer: string): Promise<void>;
+  /**
+   * For a game master (migration 0011): proposes a change of a species for the whole site. It waits in the « Boîte à
+   * propositions », with `text` (what changes, written by the site), until a game master applies it.
+   */
+  proposeSpeciesChange(pokemonId: string, changes: SpeciesChanges, text: string): Promise<Suggestion>;
+  /**
+   * « Appliquer », for a game master: the change of a species that a proposal carries now holds for the whole site,
+   * and the proposal is validated. Gives the species as the user now sees them (`loadSpeciesOverrides`).
+   */
+  applySpeciesChange(id: string, answer: string): Promise<Record<string, SpeciesChanges>>;
+  /**
+   * The changes of species the user sees, by the identifier of the Pokémon: those applied to the whole site, then
+   * those the game masters of their tables made for them (the most recent, from one game master to another).
+   */
+  loadSpeciesOverrides(): Promise<Record<string, SpeciesChanges>>;
+  /**
+   * The mode of edition of the Pokédex, for a game master (migration 0011): the changes of a species for the tables
+   * they lead, which replace those they had made; null takes them back. Gives the species as the user now sees them.
+   */
+  setMasterSpeciesChange(pokemonId: string, changes: SpeciesChanges | null): Promise<Record<string, SpeciesChanges>>;
+  /** The changes of species a game master made for the tables they lead, by the identifier of the Pokémon. */
+  loadMySpeciesChanges(): Promise<Record<string, SpeciesChanges>>;
   /** Adds an anonymous comment to a proposal. */
   addSuggestionComment(id: string, text: string): Promise<void>;
   /** 👍 or 👎 from the user on a proposal, one at most: null takes theirs back. */

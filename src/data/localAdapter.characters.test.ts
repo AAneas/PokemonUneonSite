@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptySheet, withStarter } from "../domain/character";
-import { LocalAdapter } from "./localAdapter";
+import { CHARACTERS_KEY, LocalAdapter } from "./localAdapter";
 
 // The characters in the browser: the same rules and messages as supabase/migrations/0007_personnages.sql
 // (src/db/characters.db.test.ts tries those).
@@ -55,7 +55,7 @@ describe("the characters of the local adapter", () => {
     await expect(adapter.completeCharacter(draft.id, MOVES)).rejects.toThrow("Le premier Pokémon est obligatoire.");
     await expect(adapter.saveCharacter(draft.id, { ...emptySheet(table.id), illustration: "ftp://exemple.org" })).rejects.toThrow("adresse web");
     const saved = await adapter.saveCharacter(draft.id, withStarter({ ...emptySheet(table.id), name: "Iris", nuzlocke: true }, { pokemonId: "0001", nickname: "Bubu", sex: "f" }));
-    expect(saved.sheet).toMatchObject({ name: "Iris", nuzlocke: true, starter: { pokemonId: "0001", nickname: "Bubu", sex: "f", region: "Uneon" } });
+    expect(saved.sheet).toMatchObject({ name: "Iris", nuzlocke: true, starter: { pokemonId: "0001", nickname: "Bubu", sex: "f", shiny: false } });
 
     // 777 at the d1000.
     vi.spyOn(Math, "random").mockReturnValue(0.7765);
@@ -63,7 +63,7 @@ describe("the characters of the local adapter", () => {
     expect(done).toMatchObject({ draft: false, nuzlocke: true, tableIds: [table.id], activeIn: [table.id] });
     expect(done.sheet).not.toHaveProperty("starter");
     expect(done.pokemon).toEqual([expect.objectContaining({
-      formId: "0001", nickname: "Bubu", sex: "f", level: 2, hp: null, shiny: true, moves: ["Charge", "Rugissement"], slot: 1, starter: true, region: "Uneon",
+      formId: "0001", nickname: "Bubu", sex: "f", level: 2, hp: null, shiny: true, moves: ["Charge", "Rugissement"], slot: 1, starter: true, region: "",
     })]);
     await expect(adapter.completeCharacter(draft.id, MOVES)).rejects.toThrow("Ce personnage est déjà créé.");
     await adapter.refuseShiny(done.pokemon[0].id);
@@ -96,6 +96,19 @@ describe("the characters of the local adapter", () => {
     const changed = await adapter.updateCharacter(table.id, iris.id, { ptdr: -150, expertise: "expert", title: "  Gamine  ", nuzlocke: true });
     expect(changed).toMatchObject({ ptdr: -150, expertise: "expert", title: "Gamine", nuzlocke: true });
     await expect(adapter.updateCharacter(table.id, iris.id, { ptdr: 1.5 })).rejects.toThrow("Les PtdR doivent être un nombre entier.");
+    // A title « ??? » is not given yet; one the character already holds stays when the sheet is saved again.
+    await expect(adapter.updateCharacter(table.id, iris.id, { title: "partenaire", ptdr: 5 })).rejects.toThrow("Ce titre n'est pas encore disponible.");
+    expect((await adapter.updateCharacter(table.id, iris.id, {})).ptdr).toBe(-150);
+    const stored = JSON.parse(localStorage.getItem(CHARACTERS_KEY) ?? "[]") as Array<{ id: string; title: string | null }>;
+    localStorage.setItem(CHARACTERS_KEY, JSON.stringify(stored.map((item) => item.id === iris.id ? { ...item, title: "Partenaire" } : item)));
+    expect(await adapter.updateCharacter(table.id, iris.id, { title: "Partenaire", ptdr: -100 })).toMatchObject({ title: "Partenaire", ptdr: -100 });
+    expect(await adapter.updateCharacter(table.id, iris.id, { title: "Gamine" })).toMatchObject({ title: "Gamine" });
+    // As the database: Richard gives 2 000 PtdR when given, once per character.
+    expect(await adapter.updateCharacter(table.id, iris.id, { title: "Richard", ptdr: -100 })).toMatchObject({ title: "Richard", ptdr: 1900 });
+    expect(await adapter.updateCharacter(table.id, iris.id, { title: "Richard", ptdr: 1900 })).toMatchObject({ ptdr: 1900 });
+    await adapter.updateCharacter(table.id, iris.id, { title: "Gamine" });
+    expect(await adapter.updateCharacter(table.id, iris.id, { title: "richard" })).toMatchObject({ ptdr: 1900 });
+    await adapter.updateCharacter(table.id, iris.id, { title: "Gamine", ptdr: -100 });
     await expect(adapter.updatePokemon(table.id, iris.pokemon[0].id, { level: 0 })).rejects.toThrow("Le niveau doit être un nombre entier de 1 à 1000.");
     expect(await adapter.updatePokemon(table.id, iris.pokemon[0].id, { level: 12, hp: 3, status: "Paralysie", shiny: true }))
       .toMatchObject({ level: 12, hp: 3, status: "Paralysie", shiny: true });

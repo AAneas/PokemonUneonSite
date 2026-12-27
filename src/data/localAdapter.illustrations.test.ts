@@ -34,7 +34,7 @@ describe("the illustrations of the local adapter", () => {
     // Worn by the character of the player, at the table.
     await as("Joueur");
     const draft = await adapter.createCharacter({ tableId: table.id });
-    await adapter.saveCharacter(draft.id, { ...emptySheet(table.id), name: "Iris", illustration: file, starter: { pokemonId: "U1", nickname: "", sex: "f", region: "Uneon" } });
+    await adapter.saveCharacter(draft.id, { ...emptySheet(table.id), name: "Iris", illustration: file, starter: { pokemonId: "U1", nickname: "", sex: "f", shiny: false } });
     await adapter.completeCharacter(draft.id, { 1: ["Charge"], 2: ["Charge"], 5: ["Charge"] });
     await as("Meneuse");
     expect(await adapter.loadIllustration(idOf(file))).toMatchObject({ data: WEBP, mine: false });
@@ -54,7 +54,7 @@ describe("the illustrations of the local adapter", () => {
     expect((await adapter.listIllustrations()).reports).toEqual({ [file]: 1, [DRIVE]: 1 });
     await adapter.hideIllustration(file, true);
     await as("Inconnu");
-    expect(await adapter.listIllustrations()).toEqual({ shared: [], hidden: [file], reports: {} });
+    expect(await adapter.listIllustrations()).toEqual({ shared: [], hidden: [file], reports: {}, keywords: {} });
     expect(await adapter.loadIllustration(idOf(file))).toMatchObject({ data: null, hidden: true });
     await as("Meneuse");
     await adapter.hideIllustration(file, false);

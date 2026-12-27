@@ -317,14 +317,14 @@ describe("The account of a user", () => {
 
   it("exports what the site keeps about the account in one click, as a JSON file or as a spreadsheet", async () => {
     const { pierre, table } = await tableOfChen();
-    const [captured] = workbookPokedex;
-    writeLocalUserSettings(pierre.id, { spoilers: "thumbnails", statsView: "radar", captured: [captured.id], phobias: ["araignees"], customPhobias: ["Clowns tristes"] });
+    const [wanted] = workbookPokedex;
+    writeLocalUserSettings(pierre.id, { spoilers: "thumbnails", statsView: "radar", wanted: [wanted.id], phobias: ["araignees"], customPhobias: ["Clowns tristes"] });
     const names: string[] = [];
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function click(this: HTMLAnchorElement) { names.push(this.download); });
     render(<App />);
     await connect("Pierre");
     await tables();
-    await waitFor(() => expect(currentUserSettings().captured).toEqual([captured.id]));
+    await waitFor(() => expect(currentUserSettings().wanted).toEqual([wanted.id]));
     fireEvent.click(screen.getByRole("button", { name: "Mon compte" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Exporter en JSON" }));
@@ -337,7 +337,7 @@ describe("The account of a user", () => {
       compte: { pseudonyme: "Pierre", identifiant: pierre.id },
       tables: [{ nom: "Table de Chen", role: "joueur", createur: false, sansMeneur: false }],
       reglages: { spoilers: "vignettes", statistiques: "radar", phobies: ["Araignées et scorpions"], autresPeurs: ["Clowns tristes"] },
-      pokemonCaptures: [{ identifiant: captured.id, nom: captured.nameFr }],
+      pokemonVoulus: [{ identifiant: wanted.id, nom: wanted.nameFr }],
       personnages: [],
     });
     // Only what is his: neither the other members of the table, nor its invitation code.
@@ -350,8 +350,8 @@ describe("The account of a user", () => {
     // A ZIP archive, whose texts are stored as they are: the sheets and what they hold can be read in it.
     const archive = new TextDecoder().decode(await read(savedFiles[1], "readAsArrayBuffer") as ArrayBuffer);
     expect(archive.startsWith("PK")).toBe(true);
-    for (const sheet of ["Compte", "Tables", "Réglages", "Pokémon capturés", "Illustrations dévoilées"]) expect(archive).toContain(`<sheet name="${sheet}"`);
-    expect(archive).toContain(`>${captured.nameFr}</t>`);
+    for (const sheet of ["Compte", "Tables", "Réglages", "Pokémon voulus", "Illustrations dévoilées"]) expect(archive).toContain(`<sheet name="${sheet}"`);
+    expect(archive).toContain(`>${wanted.nameFr}</t>`);
     expect(archive).toContain(">Table de Chen</t>");
     expect(archive).not.toContain(table.inviteCode);
     expect(getLogs().map((entry) => entry.message)).toEqual(expect.arrayContaining(["Clic : « Exporter en JSON »", "Clic : « Exporter en .xlsx (Excel) »"]));
@@ -366,7 +366,7 @@ describe("The account of a user", () => {
     await adapter.signIn("Pierre", PASSWORD);
     await adapter.joinTable(pierre.id, orphan.inviteCode);
     await adapter.signOut();
-    writeLocalUserSettings(chen.id, { captured: ["U1"] });
+    writeLocalUserSettings(chen.id, { wanted: ["U1"] });
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const deleted = vi.spyOn(LocalAdapter.prototype, "deleteAccount");
 

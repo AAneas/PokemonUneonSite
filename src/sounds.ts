@@ -1,8 +1,10 @@
 /**
  * The sounds of the site, made by the browser (Web Audio API) without any file, in a retro style that recalls the
  * games without copying their recordings (decision of the author, 25/12/2026). Without Web Audio (old browser,
- * tests), they are simply not played.
+ * tests), they are simply not played. Their volume is the one chosen for the site (src/preferences.ts).
  */
+
+import { currentVolume } from "./preferences";
 
 let context: AudioContext | null = null;
 
@@ -19,8 +21,16 @@ function audio(): AudioContext | null {
   }
 }
 
+/** How loud a sound is played, for a sound drawn at `loudness`: nothing at all once the volume of the site is at 0. */
+export function gainFor(loudness: number, volume = currentVolume()): number {
+  return loudness * Math.min(100, Math.max(0, volume)) / 100;
+}
+
 /** Plays square notes one after the other: [frequency in Hz, length in seconds]. */
-function notes(sequence: ReadonlyArray<readonly [number, number]>, volume = 0.08): void {
+function notes(sequence: ReadonlyArray<readonly [number, number]>, loudness = 0.08): void {
+  const volume = gainFor(loudness);
+  // Silent: nothing is asked of the browser.
+  if (volume <= 0) return;
   const sound = audio();
   if (!sound) return;
   let start = sound.currentTime;

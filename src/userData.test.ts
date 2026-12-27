@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { clearLogs, getLogs } from "./logger";
 import { DEFAULT_SITE_COLOR } from "./palette";
+import { currentFontSize, currentVolume, DEFAULT_FONT_SIZE, DEFAULT_VOLUME, setFontSize, setVolume } from "./preferences";
 import { currentSiteColor, currentTheme, setSiteColor, setTheme } from "./theme";
 import type { UserSettings } from "./types";
 import { endUserSession, startUserSession } from "./userData";
@@ -18,6 +19,8 @@ describe("settings of each account", () => {
   afterEach(() => {
     setTheme("light");
     setSiteColor(DEFAULT_SITE_COLOR);
+    setFontSize(DEFAULT_FONT_SIZE);
+    setVolume(DEFAULT_VOLUME);
     localStorage.clear();
     endUserSession();
     clearLogs();
@@ -64,10 +67,53 @@ describe("settings of each account", () => {
   });
 
   it("ignores damaged settings", async () => {
-    const store = fakeStore({ sacha: { theme: "bleu", color: "rouge", spoilers: 3, captured: "U1" } as unknown as UserSettings });
+    const store = fakeStore({ sacha: { theme: "bleu", color: "rouge", spoilers: 3, captured: "U1", fontSize: 120, volume: "fort" } as unknown as UserSettings });
     await startUserSession(store, "sacha");
     expect(currentTheme()).toBe("light");
     expect(currentSiteColor()).toBe(DEFAULT_SITE_COLOR);
+    expect(currentFontSize()).toBe(100);
+    expect(currentVolume()).toBe(100);
+  });
+
+  it("applies the size of the texts and the volume saved for the user who signs in", async () => {
+    const store = fakeStore({ sacha: { fontSize: 130, volume: 0 } });
+    await startUserSession(store, "sacha");
+    expect(currentFontSize()).toBe(130);
+    expect(currentVolume()).toBe(0);
+    expect(document.documentElement.style.getPropertyValue("--font-scale")).toBe("1.3");
+    // Applying saved settings does not save them again.
+    expect(store.saved.sacha).toEqual({ fontSize: 130, volume: 0 });
+  });
+
+  it("saves the size of the texts and the volume chosen for this account only", async () => {
+    const store = fakeStore({ ondine: { fontSize: 85, volume: 30 } });
+    await startUserSession(store, "sacha");
+    setFontSize(150);
+    expect(store.saved.sacha).toMatchObject({ fontSize: 150, volume: 100 });
+    setVolume(45);
+    expect(store.saved.sacha).toMatchObject({ fontSize: 150, volume: 45 });
+
+    // After signing out they stay, as the look does; the next account brings its own.
+    endUserSession();
+    expect(currentFontSize()).toBe(150);
+    expect(currentVolume()).toBe(45);
+    await startUserSession(store, "ondine");
+    expect(currentFontSize()).toBe(85);
+    expect(currentVolume()).toBe(30);
+    expect(store.saved.sacha).toMatchObject({ fontSize: 150, volume: 45 });
+    expect(store.saved.ondine).toEqual({ fontSize: 85, volume: 30 });
+  });
+
+  it("starts a new account with the size of the texts and the volume in use on the sign-in page", async () => {
+    setFontSize(115);
+    setVolume(20);
+    const store = fakeStore();
+    await startUserSession(store, "pierre");
+    expect(currentFontSize()).toBe(115);
+    expect(currentVolume()).toBe(20);
+    // Saved with the next change of the account.
+    setTheme("dark");
+    expect(store.saved.pierre).toMatchObject({ theme: "dark", fontSize: 115, volume: 20 });
   });
 
   it("gives the account the theme chosen on the fishing page", async () => {
@@ -85,6 +131,24 @@ describe("settings of each account", () => {
     setTheme("light");
     await startUserSession(store, "sacha");
     expect(currentTheme()).toBe("dark");
+  });
+
+  it("gives the account the volume chosen on the page of a mini-game: it is the volume of the whole site", async () => {
+    const store = fakeStore({ sacha: { volume: 80 } });
+    // What public/peche-minijeu.html and public/capture-styler-autonome.html do when their sound is set, then the
+    // site is opened again (src/preferences.ts reads the volume kept in the browser).
+    localStorage.setItem("pokemon-uneon:volume-changed", "1");
+    setVolume(30);
+    await startUserSession(store, "sacha");
+    expect(currentVolume()).toBe(30);
+    expect(store.saved.sacha).toMatchObject({ volume: 30 });
+    expect(localStorage.getItem("pokemon-uneon:volume-changed")).toBeNull();
+
+    // Without that mark, the volume of the account wins.
+    endUserSession();
+    setVolume(60);
+    await startUserSession(store, "sacha");
+    expect(currentVolume()).toBe(30);
   });
 
   it("loads the settings once when the sign-in is announced twice in a row, or followed by a sign-out", async () => {

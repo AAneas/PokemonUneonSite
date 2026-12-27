@@ -66,7 +66,7 @@ small{color:var(--mut)}
 <div id="enb"><div class="bar"><i id="en" style="background:#f59e0b"></i></div><small id="et"></small></div>
 </div>
 <div id="info">
-<div><small id="net"></small> <button id="snd" title="Sons">🔊</button></div>
+<div><small id="net"></small> <button id="snd" title="Couper le son de tout le site">🔊</button></div>
 <div id="lkr" class="row" hidden><input id="lk" readonly><button id="cp">📋 Copier le lien</button></div>
 <div id="who"></div>
 </div>
@@ -155,7 +155,7 @@ function launch(l){const du=rg()?DUR/1.6:DUR;l.forEach(a=>a.du=du);addAtk(l);bc(
 function newRound(){const e=me.maxE||10;rzs=[];setP({round:(me.round||0)+1,lw:null,rz:[]});reset(e);bc({t:"rs",en:e})}
 function randAtk(){launch(Array.from({length:3+Math.random()*3|0},()=>({k:"c",x:80+Math.random()*(W-160),y:80+Math.random()*(H-160),r:45+Math.random()*50,dl:Math.random()*600})))}
 function snd(k,dl=0){if(!sndOn||!actx)return;const n=performance.now()+dl;if(n-(sndT[k]||-9e9)<130)return;sndT[k]=n;
- setTimeout(()=>{try{if(actx.state==="suspended")actx.resume();const t=actx.currentTime,o=actx.createOscillator(),v=actx.createGain();o.connect(v);v.connect(actx.destination);
+ setTimeout(()=>{try{if(actx.state==="suspended")actx.resume();const t=actx.currentTime,o=actx.createOscillator(),v=actx.createGain();o.connect(v);v.connect(soundOut());
   if(k==="loop"){o.type="sine";o.frequency.setValueAtTime(660,t);o.frequency.setValueAtTime(880,t+.09);v.gain.setValueAtTime(.07,t);v.gain.exponentialRampToValueAtTime(.001,t+.25);o.start(t);o.stop(t+.26)}
   else if(k==="cut"){o.type="sawtooth";o.frequency.setValueAtTime(320,t);o.frequency.exponentialRampToValueAtTime(90,t+.2);v.gain.setValueAtTime(.05,t);v.gain.exponentialRampToValueAtTime(.001,t+.22);o.start(t);o.stop(t+.23)}
   else if(k==="win"){o.type="sine";o.frequency.setValueAtTime(523,t);o.frequency.setValueAtTime(659,t+.12);o.frequency.setValueAtTime(784,t+.24);v.gain.setValueAtTime(.08,t);v.gain.setValueAtTime(.08,t+.3);v.gain.exponentialRampToValueAtTime(.001,t+.6);o.start(t);o.stop(t+.62)}
@@ -664,7 +664,14 @@ $("fc").onclick=()=>{const v=!me.face;setP({face:v});$("fc").textContent=v?"⬅�
 $("au").onclick=()=>{autoOn=!autoOn;nextAuto=performance.now()+1500;$("au").textContent="🤖 Attaques auto : "+(autoOn?"ON":"OFF");$("au").setAttribute("aria-pressed",autoOn)};
 $("bo").onclick=()=>{boss=!boss;setP({boss});$("bo").textContent="👹 Boss : "+(boss?"ON":"OFF");$("bo").setAttribute("aria-pressed",boss)};
 $("mv").onchange=()=>{mvMode=$("mv").value;mst={};msub="";mp=S().tgt.slice();if(!mvMode){mrs=0;mvis=1;mholes=[];mfy=false;mnb=false;mfa=1;setP({rs:0,vis:1,fy:false,fa:1,nb:false,holes:[]})}};
-$("snd").onclick=()=>{sndOn=!sndOn;$("snd").textContent=sndOn?"🔊":"🔇"};
+/* Le volume est celui de tout le site (même clé que src/preferences.ts) : 🔊/🔇 le règle pour tout le site, et le compte
+   le reprend à sa prochaine connexion (pokemon-uneon:volume-changed, comme le thème changé à la pêche). */
+var VOLUME_KEY="pokemon-uneon:volume",volumeBefore=100,soundGain=null;
+function siteVolume(){try{var t=localStorage.getItem(VOLUME_KEY);var v=t===null||t.trim()===""?NaN:Number(t);return Number.isInteger(v)&&v>=0&&v<=100?v:100}catch(e){return 100}}
+function soundOut(){if(!soundGain){soundGain=actx.createGain();soundGain.connect(actx.destination)}soundGain.gain.value=siteVolume()/100;return soundGain}
+function showSound(){sndOn=siteVolume()>0;$("snd").textContent=sndOn?"🔊":"🔇";$("snd").title=sndOn?"Couper le son de tout le site":"Remettre le son de tout le site"}
+$("snd").onclick=()=>{var v=siteVolume();if(v>0)volumeBefore=v;try{localStorage.setItem("pokemon-uneon:volume-changed","1");localStorage.setItem(VOLUME_KEY,String(v>0?0:volumeBefore))}catch(e){}showSound()};
+showSound();addEventListener("storage",e=>{if(e.key===VOLUME_KEY||e.key===null)showSound()});
 const unlock=()=>{try{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch(e){}};
 addEventListener("pointerdown",unlock);addEventListener("keydown",unlock);
 cv.oncontextmenu=e=>e.preventDefault();

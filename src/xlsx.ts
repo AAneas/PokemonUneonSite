@@ -61,11 +61,11 @@ function cellText(cell: Cell): string {
   return String(cell).slice(0, MAX_CELL_LENGTH);
 }
 
-/** The names of the sheets as a spreadsheet accepts them: none empty, none twice. */
-function sheetNames(sheets: Sheet[]): string[] {
+/** The names of the sheets as a spreadsheet accepts them: none empty, none twice, 31 characters at most. */
+export function sheetNames(names: readonly string[]): string[] {
   const taken = new Set<string>();
-  return sheets.map((sheet, index) => {
-    const clean = sheet.name.replace(/[[\]:*?/\\]/g, " ").replace(/\s+/g, " ").replace(/^[\s']+|[\s']+$/g, "") || `Feuille ${index + 1}`;
+  return names.map((given, index) => {
+    const clean = given.replace(/[[\]:*?/\\]/g, " ").replace(/\s+/g, " ").replace(/^[\s']+|[\s']+$/g, "") || `Feuille ${index + 1}`;
     let name = clean.slice(0, 31).trim();
     for (let copy = 2; taken.has(name.toLowerCase()); copy += 1) {
       const suffix = ` (${copy})`;
@@ -165,7 +165,7 @@ function zip(files: ArchiveFile[], date: Date): Uint8Array<ArrayBuffer> {
 /** The bytes of a .xlsx file with these sheets, in this order. `date` is the one the file says it was written at. */
 export function buildXlsx(sheets: Sheet[], date = new Date()): Uint8Array<ArrayBuffer> {
   if (!sheets.length) throw new Error("Un fichier .xlsx a au moins une feuille.");
-  const names = sheetNames(sheets);
+  const names = sheetNames(sheets.map((sheet) => sheet.name));
   const numbers = sheets.map((_, index) => index + 1);
   const files: Array<[string, string]> = [
     ["[Content_Types].xml", `${XML_HEADER}<Types xmlns="${PACKAGE}/content-types">`

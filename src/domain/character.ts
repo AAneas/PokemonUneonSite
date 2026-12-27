@@ -43,12 +43,9 @@ export function expertiseLabel(value: Expertise): string {
   return EXPERTISES.find((expertise) => expertise.value === value)?.label ?? value;
 }
 
-/** Where a first Pokémon comes from: a mere origin, written on the sheet (decision of 25/12/2026). */
-export const REGIONS = ["Uneon", "Classique", "Alola", "Galar", "Paldea", "Hisui"] as const;
-
 /**
  * The looks of the Smartphone (§9: the v1 and v2 of the folder « Objets », and the three models of the Drive cited by
- * a_coder.pdf). ASSUMPTION: their pictures come with the Smartphone; the choice is kept until then.
+ * a_coder.pdf). The v1 at first; the player changes it from the menu of the Smartphone (decision of 26/12/2026).
  */
 export const SHELLS: ReadonlyArray<{ value: string; label: string }> = [
   { value: "v1", label: "Apparence v1" },
@@ -59,9 +56,6 @@ export const SHELLS: ReadonlyArray<{ value: string; label: string }> = [
 ];
 export const DEFAULT_SHELL = "v1";
 
-/** The origin of a first Pokémon met outside Uneon. */
-export const FOREIGN_ORIGIN = "etrangere";
-
 /** The roll of the d1000 that makes a Pokémon shiny. */
 export const SHINY_ROLL = 777;
 
@@ -69,16 +63,37 @@ export function rollD1000(random: () => number = Math.random): number {
   return Math.min(1000, Math.floor(random() * 1000) + 1);
 }
 
+/** What the journal calls the two dice of a sheet that have a button of their own: the Poké Ball and the 🌟. */
+export const DICE_LABELS = { capture: "capture", shiny: "chromaticité" } as const;
+/** A roll of the Poké Ball (d100) above this is shown in green (decision of 26/12/2026). */
+export const CAPTURE_ROLL_ABOVE = 89;
+
+/** What a roll of a die of a sheet tells besides its number: a shiny (777 on the 🌟), a high roll of the Poké Ball. */
+export function diceOutcome(sides: unknown, value: unknown, label: unknown): "shiny" | "capture" | null {
+  if (label === DICE_LABELS.shiny && sides === 1000 && value === SHINY_ROLL) return "shiny";
+  if (label === DICE_LABELS.capture && sides === 100 && typeof value === "number" && value > CAPTURE_ROLL_ABOVE) return "capture";
+  return null;
+}
+
 /** The longest texts of a sheet, as the database keeps them. */
 export const SHEET_LIMITS = {
-  name: 60, age: 40, height: 40, story: 4000, encounter: 2000, origin: 60, illustration: 2000, shell: 30, nickname: 30, region: 20, title: 60,
+  name: 60, age: 40, story: 6000, illustration: 2000, shell: 30, nickname: 30, title: 60,
 } as const;
 
+/** The age a new character is given, kept unless the player empties the field (decision of 26/12/2026). */
+export const DEFAULT_AGE = "12 ans";
+
 export function emptySheet(tableId: string | null = null): CharacterSheet {
-  return {
-    name: "", age: "", height: "", gender: "indetermine", story: "", encounter: "", origin: "", illustration: "", shell: "",
-    nuzlocke: false, tableId, starter: null,
-  };
+  return { name: "", age: "", gender: "indetermine", story: "", illustration: "", shell: DEFAULT_SHELL, heightCm: null, nuzlocke: false, tableId, starter: null };
+}
+
+/** The heights a trainer may have, in centimetres, and the one shown while none is chosen. */
+export const TRAINER_HEIGHT = { min: 50, max: 250, initial: 150 } as const;
+
+/** A height of trainer as kept: a whole number of centimetres within the limits, or null. As the database does (0010). */
+export function cleanHeight(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= TRAINER_HEIGHT.min && value <= TRAINER_HEIGHT.max
+    ? Math.round(value) : null;
 }
 
 function text(value: unknown, max: number): string {
@@ -89,7 +104,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * The sheet as it is kept: the known fields only, without the spaces around them and cut to their length. During
- * the creation, also the first Pokémon, the table and the Nuzlocke mode. As `clean_character_sheet` does.
+ * the creation, also the first Pokémon, the table and the Nuzlocke mode. As `clean_character_sheet` does (0010).
  */
 export function cleanSheet(value: unknown, draft: boolean): CharacterSheet {
   const sheet = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
@@ -103,13 +118,11 @@ export function cleanSheet(value: unknown, draft: boolean): CharacterSheet {
   const cleaned: CharacterSheet = {
     name: text(sheet.name, SHEET_LIMITS.name),
     age: text(sheet.age, SHEET_LIMITS.age),
-    height: text(sheet.height, SHEET_LIMITS.height),
     gender: GENDERS.some((item) => item.value === gender) ? gender as CharacterGender : "indetermine",
     story: text(sheet.story, SHEET_LIMITS.story),
-    encounter: text(sheet.encounter, SHEET_LIMITS.encounter),
-    origin: text(sheet.origin, SHEET_LIMITS.origin),
     illustration,
-    shell: text(sheet.shell, SHEET_LIMITS.shell),
+    shell: text(sheet.shell, SHEET_LIMITS.shell) || DEFAULT_SHELL,
+    heightCm: cleanHeight(sheet.heightCm),
   };
   if (!draft) return cleaned;
   const starter = (sheet.starter && typeof sheet.starter === "object" ? sheet.starter : null) as Record<string, unknown> | null;
@@ -123,7 +136,7 @@ export function cleanSheet(value: unknown, draft: boolean): CharacterSheet {
       pokemonId,
       nickname: text(starter.nickname, SHEET_LIMITS.nickname),
       sex: starter.sex === "m" || starter.sex === "f" ? starter.sex : null,
-      region: text(starter.region, SHEET_LIMITS.region),
+      shiny: starter.shiny === true,
     } : null,
   };
 }
@@ -150,30 +163,59 @@ export const MISSING_LABELS: Record<MissingField, string> = {
 };
 
 /**
- * The sexes a Pokémon may have, from the share of females of its species: none for a Pokémon without sex, one
- * when the species has only males or only females, both otherwise or when the share is unknown.
+ * The sexes a Pokémon may have, from the share of females of its species: one when the species has only males or only
+ * females, both otherwise. A Pokémon the official games give no sex is a male or a female like the others: this
+ * role-play has no Pokémon without sex (decision of 26/12/2026).
  */
 export function sexOptions(femaleRatio: number | null | undefined): PokemonSex[] {
-  if (femaleRatio === null) return [];
   if (femaleRatio === 0) return ["m"];
   if (femaleRatio === 1) return ["f"];
   return ["m", "f"];
 }
 
+/**
+ * The sex a Pokémon is given when none was chosen (decision of 26/12/2026: the sex is always filled at the creation):
+ * drawn by the share of females of its species, or one chance in two when the games tell none.
+ */
+export function drawSex(femaleRatio: number | null | undefined, random: () => number = Math.random): PokemonSex {
+  return random() < (typeof femaleRatio === "number" ? femaleRatio : 0.5) ? "f" : "m";
+}
+
 export const SEX_LABELS: Record<PokemonSex, string> = { m: "♂️ Mâle", f: "♀️ Femelle" };
 
+/** « Nidoran♂ » with its sign drawn as an emoji, easier to read than the thin sign of the text (decision of 26/12/2026). */
+export function withSexEmojis(name: string): string {
+  return name.replace(/([♂♀])(?!\uFE0F)/gu, "$1\uFE0F");
+}
+
+/** The official species whose French name is two words: « M. Mime », « M. Glaquette », « Mime Jr. », « Mlle Mime ». */
+const TWO_WORD_SPECIES = /^(?:M\.|Mlle|Mme)\s+\S+|^\S+\s+Jr\.?(?=\s|$)/u;
+
+/**
+ * The name of the species alone, as the official games write it, without what tells its form apart: its first word,
+ * hyphens included (« Magicarpe de rivière femelle », « Évoli de jour », « Raichu d'Alola » → « Magicarpe », « Évoli »,
+ * « Raichu »), without the sign of its sex (« Nidoran♂ » → « Nidoran »); two words for « M. Mime » and its kind. The
+ * name a Pokémon without nickname goes by (decisions of 26/12/2026).
+ */
+export function speciesName(name: string): string {
+  const trimmed = name.trim();
+  const first = TWO_WORD_SPECIES.exec(trimmed)?.[0] ?? trimmed.split(/\s+/u)[0];
+  return first.replace(/[♂♀]\uFE0F?/gu, "") || trimmed;
+}
+
 /** The name a Pokémon goes by: its nickname, or the name of its species (which follows the evolution). */
-export function pokemonName(nickname: string, speciesName: string): string {
-  return nickname.trim() || speciesName;
+export function pokemonName(nickname: string, species: string): string {
+  return nickname.trim() || speciesName(species);
 }
 
 /**
  * The nickname as kept: empty when it is the name of the species, so that it follows the evolution (decision of
  * 25/12/2026: a nickname left equal to the name of the species follows it).
  */
-export function keptNickname(nickname: string, speciesName: string): string {
+export function keptNickname(nickname: string, species: string): string {
   const clean = text(nickname, SHEET_LIMITS.nickname);
-  return clean.toLocaleLowerCase("fr") === speciesName.trim().toLocaleLowerCase("fr") ? "" : clean;
+  const lower = clean.toLocaleLowerCase("fr");
+  return lower === species.trim().toLocaleLowerCase("fr") || lower === speciesName(species).toLocaleLowerCase("fr") ? "" : clean;
 }
 
 /**
@@ -201,9 +243,18 @@ export function movesByLevel(movesAt: (level: number) => string[]): Record<numbe
 /** A copy of the starter choice with one field changed: the choice is kept whole in the sheet. */
 export function withStarter(sheet: CharacterSheet, change: Partial<StarterChoice> | null): CharacterSheet {
   if (change === null) return { ...sheet, starter: null };
-  const current = sheet.starter ?? { pokemonId: "", nickname: "", sex: null, region: REGIONS[0] };
+  const current = sheet.starter ?? { pokemonId: "", nickname: "", sex: null, shiny: false };
   return { ...sheet, starter: { ...current, ...change } };
 }
 
 /** A text as kept: without the spaces around it, cut to `max` characters; empty when it is not a text. */
 export const cleanText = text;
+
+/**
+ * The emoji of the button « Mes personnages » (decision of 26/12/2026): the gender of the characters of the player
+ * when they all share it, the undetermined one when there is none or when they differ. NPCs and drafts do not count.
+ */
+export function charactersEmoji(characters: ReadonlyArray<{ npc: boolean; draft: boolean; sheet: { gender: string } }>): string {
+  const genders = new Set(characters.filter((character) => !character.npc && !character.draft).map((character) => genderOf(character.sheet.gender).value));
+  return genders.size === 1 ? genderOf([...genders][0]).emoji : genderOf("indetermine").emoji;
+}

@@ -1,0 +1,10196 @@
+{
+ "0001": [
+  "Kanto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Oblivia",
+  "Île Pokémon",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0002": [
+  "Kanto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Oblivia",
+  "Île Trois-Dès"
+ ],
+ "0003": [
+  "Kanto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Oblivia",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "M0003": [
+  "Kanto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Oblivia"
+ ],
+ "G0003": [
+  "Kanto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0004": [
+  "Kanto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Lentis",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0005": [
+  "Kanto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0006": [
+  "Kanto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Lentis",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "M0006X": [
+  "Kanto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "M0006Y": [
+  "Kanto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "G0006": [
+  "Kanto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0007": [
+  "Kanto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Île Pokémon",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0008": [
+  "Kanto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Île Trois-Dès"
+ ],
+ "0009": [
+  "Kanto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "M0009": [
+  "Kanto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "G0009": [
+  "Kanto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0010": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0011": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Île Pokémon",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0012": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "G0012": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode"
+ ],
+ "0013": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Kalos",
+  "Almia",
+  "Île Trois-Dès"
+ ],
+ "0014": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Almia",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0015": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "M0015": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Fiore",
+  "Almia"
+ ],
+ "0016": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Oblivia",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0017": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Rhode",
+  "Oblivia",
+  "Île Trois-Dès"
+ ],
+ "0018": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Oblivia",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "M0018": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Oblivia"
+ ],
+ "0019": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Fiore",
+  "Almia",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0019A": [
+  "Alola"
+ ],
+ "0020": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Île Trois-Dès"
+ ],
+ "0020A": [
+  "Alola"
+ ],
+ "0021": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Île Trois-Dès"
+ ],
+ "0022": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Île Trois-Dès"
+ ],
+ "0023": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Septentria",
+  "Fiore",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0024": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Lentis",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0025": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Lentis",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "G0025": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0026": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0026A": [
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "M0026X": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "M0026Y": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0027": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Septentria",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0027A": [
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0028": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Septentria",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0028A": [
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0029": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Île Trois-Dès"
+ ],
+ "0030": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Île Trois-Dès"
+ ],
+ "0031": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Île Trois-Dès"
+ ],
+ "0032": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Île Trois-Dès"
+ ],
+ "0033": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Île Trois-Dès"
+ ],
+ "0034": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Île Trois-Dès"
+ ],
+ "0035": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Oblivia",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0036": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Oblivia",
+  "Île Trois-Dès"
+ ],
+ "M0036": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Oblivia"
+ ],
+ "0037": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Galar",
+  "Septentria",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0037A": [
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0038": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Septentria",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0038A": [
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0039": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0040": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0041": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0042": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0043": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Trois-Dès"
+ ],
+ "0044": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Trois-Dès"
+ ],
+ "0045": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0046": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Fiore",
+  "Île Trois-Dès"
+ ],
+ "0047": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Fiore",
+  "Île Trois-Dès"
+ ],
+ "0048": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Paldea",
+  "Fiore",
+  "Île Trois-Dès"
+ ],
+ "0049": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Île Trois-Dès"
+ ],
+ "0050": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Galar",
+  "Paldea",
+  "Fiore",
+  "Île Pokémon",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0050A": [
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0051": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0051A": [
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0052": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Kalos",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Île Pokémon",
+  "Lentis",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0052A": [
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "G0052": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Kalos",
+  "Paldea",
+  "Rhode",
+  "Fiore"
+ ],
+ "0053": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0053A": [
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0054": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Fiore",
+  "Île Pokémon",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0055": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Île Trois-Dès"
+ ],
+ "0056": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Septentria",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0057": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Trois-Dès"
+ ],
+ "0058": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0058H": [
+  "Hisui",
+  "Septentria"
+ ],
+ "0059": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0059H": [
+  "Hisui",
+  "Septentria"
+ ],
+ "0060": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Fiore",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0061": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Fiore",
+  "Île Trois-Dès"
+ ],
+ "0062": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Île Trois-Dès"
+ ],
+ "0063": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0064": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0065": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "M0065": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia"
+ ],
+ "0066": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0067": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0068": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Lentis",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "G0068": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia"
+ ],
+ "0069": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Septentria",
+  "Fiore",
+  "Île Trois-Dès"
+ ],
+ "0070": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0071": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "M0071": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia"
+ ],
+ "0072": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Oblivia",
+  "Île Trois-Dès"
+ ],
+ "0073": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0074": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Septentria",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0074A": [
+  "Unys",
+  "Alola"
+ ],
+ "0075": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Septentria",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0075A": [
+  "Unys",
+  "Alola"
+ ],
+ "0076": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Septentria",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Trois-Dès"
+ ],
+ "0076A": [
+  "Unys",
+  "Alola"
+ ],
+ "0077": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Almia",
+  "Île Trois-Dès"
+ ],
+ "0077Ga": [
+  "Galar"
+ ],
+ "0078": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0078Ga": [
+  "Galar"
+ ],
+ "0079": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Fiore",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0079Ga": [
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0080": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Fiore",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0080Ga": [
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "M0080": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Fiore"
+ ],
+ "0081": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0082": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0083": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Rhode",
+  "Île Trois-Dès"
+ ],
+ "0084": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Fiore",
+  "Almia",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0085": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0086": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Alola",
+  "Rhode",
+  "Île Trois-Dès"
+ ],
+ "0087": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0088": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0088A": [
+  "Unys",
+  "Alola"
+ ],
+ "0089": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0089A": [
+  "Unys",
+  "Alola"
+ ],
+ "0090": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0091": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0092": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0093": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0094": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "M0094": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "G0094": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0095": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0096": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Fiore",
+  "Almia",
+  "Île Trois-Dès"
+ ],
+ "0097": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Île Trois-Dès"
+ ],
+ "0098": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Fiore",
+  "Oblivia",
+  "Île Trois-Dès"
+ ],
+ "0099": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Fiore",
+  "Oblivia",
+  "Île Trois-Dès"
+ ],
+ "G0099": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0100": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Trois-Dès"
+ ],
+ "0100H": [
+  "Hisui"
+ ],
+ "0101": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0101H": [
+  "Hisui"
+ ],
+ "0102": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Île Trois-Dès"
+ ],
+ "0103": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0103A": [
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0104": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Île Trois-Dès"
+ ],
+ "0105": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Île Trois-Dès"
+ ],
+ "0105A": [
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0106": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Île Trois-Dès"
+ ],
+ "0107": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Île Trois-Dès"
+ ],
+ "0108": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Île Trois-Dès"
+ ],
+ "0109": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Galar",
+  "Septentria",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0110": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Galar",
+  "Septentria",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Trois-Dès"
+ ],
+ "0110Ga": [
+  "Galar"
+ ],
+ "0111": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Almia",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0112": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0113": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0114": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Île Trois-Dès"
+ ],
+ "0115": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Île Pokémon",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "M0115": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia"
+ ],
+ "0116": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Trois-Dès"
+ ],
+ "0117": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Trois-Dès"
+ ],
+ "0118": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0119": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Île Trois-Dès"
+ ],
+ "0120": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0121": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Île Pokémon",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "M0121": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia"
+ ],
+ "0122": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Trois-Dès"
+ ],
+ "0123": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0124": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0125": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0126": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0127": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "M0127": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia"
+ ],
+ "0128": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Île Trois-Dès"
+ ],
+ "0128P": [
+  "Paldea"
+ ],
+ "0129": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Fiore",
+  "Île Pokémon",
+  "Lentis",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0130": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Fiore",
+  "Île Pokémon",
+  "Lentis",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "M0130": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Fiore"
+ ],
+ "0131": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Oblivia",
+  "Île Pokémon",
+  "Lentis",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "G0131": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0132": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Oblivia",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0133": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Lentis",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "G0133": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Almia",
+  "Oblivia"
+ ],
+ "0134": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0135": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0136": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0137": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0138": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Almia",
+  "Île Trois-Dès"
+ ],
+ "0139": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Almia",
+  "Île Trois-Dès"
+ ],
+ "0140": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Oblivia",
+  "Île Trois-Dès"
+ ],
+ "0141": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Oblivia",
+  "Île Trois-Dès"
+ ],
+ "0142": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "M0142": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia"
+ ],
+ "0143": [
+  "Kanto",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Île Pokémon",
+  "Lentis",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "G0143": [
+  "Kanto",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0144": [
+  "Kanto",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Oblivia",
+  "Île Pokémon",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0144Ga": [
+  "Galar"
+ ],
+ "0145": [
+  "Kanto",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Oblivia",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0145Ga": [
+  "Galar"
+ ],
+ "0146": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Oblivia",
+  "Île Pokémon",
+  "Île Trois-Dès"
+ ],
+ "0146Ga": [
+  "Galar"
+ ],
+ "0147": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Almia",
+  "Île Pokémon",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0148": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Almia",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "0149": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Île Pokémon",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "M0149": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia"
+ ],
+ "0150": [
+  "Kanto",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Oblivia",
+  "Ransei",
+  "Île Trois-Dès"
+ ],
+ "M0150X": [
+  "Kanto",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Oblivia"
+ ],
+ "M0150Y": [
+  "Kanto",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Oblivia"
+ ],
+ "0151": [
+  "Kanto",
+  "Sinnoh",
+  "Fiore",
+  "Oblivia",
+  "Île Pokémon",
+  "Lentis",
+  "Île Trois-Dès"
+ ],
+ "0152": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0153": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0154": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Fiore",
+  "Oblivia",
+  "Lentis"
+ ],
+ "M0154": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0155": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0156": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0157": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Rhode",
+  "Fiore",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0157H": [
+  "Hisui"
+ ],
+ "0158": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0159": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0160": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Fiore",
+  "Oblivia",
+  "Lentis"
+ ],
+ "M0160": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0161": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Septentria",
+  "Oblivia"
+ ],
+ "0162": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Septentria",
+  "Rhode",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0163": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0164": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Rhode",
+  "Oblivia"
+ ],
+ "0165": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Oblivia"
+ ],
+ "0166": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0167": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Kalos",
+  "Alola",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0168": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0169": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0170": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0171": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0172": [
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0173": [
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0174": [
+  "Johto",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0175": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Rhode",
+  "Oblivia"
+ ],
+ "0176": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Rhode",
+  "Oblivia"
+ ],
+ "0177": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0178": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Oblivia"
+ ],
+ "0179": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0180": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0181": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "M0181": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Rhode",
+  "Almia",
+  "Oblivia"
+ ],
+ "0182": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0183": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Oblivia"
+ ],
+ "0184": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Oblivia"
+ ],
+ "0185": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0186": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0187": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0188": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0189": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0190": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Septentria",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0191": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Oblivia"
+ ],
+ "0192": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Rhode",
+  "Oblivia"
+ ],
+ "0193": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Septentria",
+  "Rhode",
+  "Almia",
+  "Oblivia"
+ ],
+ "0194": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Septentria",
+  "Rhode",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0195": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Rhode",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0196": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0197": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0198": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0199": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0199Ga": [
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0200": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Paldea",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0201": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui"
+ ],
+ "0202": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0203": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Almia",
+  "Oblivia"
+ ],
+ "0204": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Alola",
+  "Paldea",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0205": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0206": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Oblivia"
+ ],
+ "0207": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0208": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Lentis",
+  "Ransei"
+ ],
+ "M0208": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore"
+ ],
+ "0209": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0210": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0211": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0212": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "M0212": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0213": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Rhode",
+  "Oblivia"
+ ],
+ "0214": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Oblivia",
+  "Lentis"
+ ],
+ "M0214": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0215": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0216": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Paldea",
+  "Rhode",
+  "Oblivia"
+ ],
+ "0217": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Paldea",
+  "Rhode",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0218": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Lentis"
+ ],
+ "0219": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia"
+ ],
+ "0220": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0221": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0222": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0223": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0224": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0225": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0226": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0227": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "M0227": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0228": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia"
+ ],
+ "0229": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "M0229": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0230": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0231": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0232": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0233": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0234": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Oblivia"
+ ],
+ "0235": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Oblivia"
+ ],
+ "0236": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Almia",
+  "Oblivia"
+ ],
+ "0237": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Rhode",
+  "Almia",
+  "Oblivia"
+ ],
+ "0238": [
+  "Johto",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Oblivia"
+ ],
+ "0239": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Almia",
+  "Oblivia"
+ ],
+ "0240": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Galar",
+  "Almia",
+  "Oblivia"
+ ],
+ "0241": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Almia"
+ ],
+ "0242": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Almia",
+  "Oblivia"
+ ],
+ "0243": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0244": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0245": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0246": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0247": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0248": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "M0248": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0249": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0250": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0251": [
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0252": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Fiore",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0253": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0254": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "M0254": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0255": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Fiore",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0256": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0257": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "M0257": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0258": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0259": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0260": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Oblivia",
+  "Lentis"
+ ],
+ "M0260": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0261": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Septentria",
+  "Rhode",
+  "Oblivia"
+ ],
+ "0262": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Septentria",
+  "Rhode",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0263": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Fiore"
+ ],
+ "0264": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Galar",
+  "Fiore"
+ ],
+ "0265": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Fiore",
+  "Lentis"
+ ],
+ "0266": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Fiore"
+ ],
+ "0267": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Fiore",
+  "Lentis"
+ ],
+ "0268": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Fiore"
+ ],
+ "0269": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Fiore"
+ ],
+ "0270": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Galar",
+  "Septentria",
+  "Fiore",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0271": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0272": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0273": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Galar",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia"
+ ],
+ "0274": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia"
+ ],
+ "0275": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Lentis"
+ ],
+ "0276": [
+  "Johto",
+  "Hoenn",
+  "Kalos",
+  "Fiore",
+  "Almia",
+  "Lentis"
+ ],
+ "0277": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Rhode",
+  "Fiore",
+  "Almia"
+ ],
+ "0278": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0279": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0280": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0281": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0282": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "M0282": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0283": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Alola",
+  "Paldea",
+  "Septentria",
+  "Rhode"
+ ],
+ "0284": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Septentria",
+  "Rhode"
+ ],
+ "0285": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Paldea",
+  "Rhode",
+  "Lentis"
+ ],
+ "0286": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Rhode"
+ ],
+ "0287": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Paldea",
+  "Fiore",
+  "Almia"
+ ],
+ "0288": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Alola",
+  "Paldea",
+  "Fiore",
+  "Almia"
+ ],
+ "0289": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Alola",
+  "Paldea",
+  "Fiore",
+  "Almia",
+  "Lentis"
+ ],
+ "0290": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Galar",
+  "Fiore"
+ ],
+ "0291": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Galar",
+  "Fiore",
+  "Almia"
+ ],
+ "0292": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Galar",
+  "Fiore"
+ ],
+ "0293": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Fiore"
+ ],
+ "0294": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Fiore"
+ ],
+ "0295": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Fiore"
+ ],
+ "0296": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Alola",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0297": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0298": [
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Paldea"
+ ],
+ "0299": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Septentria",
+  "Rhode",
+  "Almia"
+ ],
+ "0300": [
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Fiore"
+ ],
+ "0301": [
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Rhode",
+  "Fiore"
+ ],
+ "0302": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "M0302": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Almia",
+  "Oblivia"
+ ],
+ "0303": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Almia",
+  "Lentis"
+ ],
+ "M0303": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Almia"
+ ],
+ "0304": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0305": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0306": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "M0306": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Almia",
+  "Oblivia"
+ ],
+ "0307": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Paldea",
+  "Rhode",
+  "Fiore"
+ ],
+ "0308": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Rhode",
+  "Fiore"
+ ],
+ "M0308": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Rhode",
+  "Fiore"
+ ],
+ "0309": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Galar",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0310": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "M0310": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0311": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Rhode",
+  "Fiore"
+ ],
+ "0312": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Fiore"
+ ],
+ "0313": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Septentria"
+ ],
+ "0314": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Septentria"
+ ],
+ "0315": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Almia",
+  "Oblivia"
+ ],
+ "0316": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Paldea",
+  "Rhode"
+ ],
+ "0317": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Lentis"
+ ],
+ "0318": [
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0319": [
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "M0319": [
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0320": [
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Lentis"
+ ],
+ "0321": [
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Lentis"
+ ],
+ "0322": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0323": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "M0323": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0324": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Fiore",
+  "Almia",
+  "Lentis"
+ ],
+ "0325": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Septentria",
+  "Fiore"
+ ],
+ "0326": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Septentria",
+  "Fiore"
+ ],
+ "0327": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Alola"
+ ],
+ "0328": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Lentis"
+ ],
+ "0329": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode"
+ ],
+ "0330": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Lentis"
+ ],
+ "0331": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Paldea",
+  "Almia",
+  "Lentis"
+ ],
+ "0332": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Almia"
+ ],
+ "0333": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore"
+ ],
+ "0334": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Lentis"
+ ],
+ "M0334": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia"
+ ],
+ "0335": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Rhode",
+  "Lentis"
+ ],
+ "0336": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Lentis"
+ ],
+ "0337": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Rhode"
+ ],
+ "0338": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Rhode",
+  "Fiore"
+ ],
+ "0339": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0340": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0341": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Fiore"
+ ],
+ "0342": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Fiore"
+ ],
+ "0343": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Oblivia"
+ ],
+ "0344": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Almia",
+  "Oblivia"
+ ],
+ "0345": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0346": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0347": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0348": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0349": [
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria"
+ ],
+ "0350": [
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Lentis"
+ ],
+ "0351": [
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Alola"
+ ],
+ "0352": [
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Fiore",
+  "Lentis"
+ ],
+ "0353": [
+  "Johto",
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Almia"
+ ],
+ "0354": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Rhode",
+  "Almia"
+ ],
+ "M0354": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Rhode",
+  "Almia"
+ ],
+ "0355": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Galar",
+  "Septentria",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0356": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Galar",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0357": [
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Rhode",
+  "Lentis"
+ ],
+ "0358": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "M0358": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Septentria",
+  "Almia",
+  "Oblivia"
+ ],
+ "0359": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "M0359": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "M0359Z": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0360": [
+  "Hoenn",
+  "Unys",
+  "Galar"
+ ],
+ "0361": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0362": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Lentis",
+  "Ransei"
+ ],
+ "M0362": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia"
+ ],
+ "0363": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0364": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0365": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0366": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0367": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Almia",
+  "Oblivia"
+ ],
+ "0368": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Almia",
+  "Oblivia"
+ ],
+ "0369": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Oblivia"
+ ],
+ "0370": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Fiore",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0371": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0372": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0373": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "M0373": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0374": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0375": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0376": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Oblivia",
+  "Ransei"
+ ],
+ "M0376": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0377": [
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia"
+ ],
+ "0378": [
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia"
+ ],
+ "0379": [
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Ransei"
+ ],
+ "0380": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Oblivia"
+ ],
+ "M0380": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Oblivia"
+ ],
+ "0381": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Oblivia"
+ ],
+ "M0381": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Oblivia"
+ ],
+ "0382": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore"
+ ],
+ "P0382": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore"
+ ],
+ "0383": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Ransei"
+ ],
+ "P0383": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore"
+ ],
+ "0384": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Ransei"
+ ],
+ "M0384": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore"
+ ],
+ "0385": [
+  "Sinnoh",
+  "Lentis"
+ ],
+ "0386": [
+  "Hoenn",
+  "Fiore",
+  "Oblivia"
+ ],
+ "0387": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Septentria",
+  "Almia",
+  "Oblivia"
+ ],
+ "0388": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Septentria",
+  "Almia",
+  "Oblivia"
+ ],
+ "0389": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0390": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0391": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0392": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0393": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0394": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0395": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0396": [
+  "Kanto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0397": [
+  "Kanto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0398": [
+  "Kanto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "M0398": [
+  "Kanto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia"
+ ],
+ "0399": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0400": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0401": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia"
+ ],
+ "0402": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia"
+ ],
+ "0403": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0404": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0405": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0406": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Almia",
+  "Oblivia"
+ ],
+ "0407": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Almia",
+  "Oblivia"
+ ],
+ "0408": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Almia",
+  "Oblivia"
+ ],
+ "0409": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0410": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0411": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0412": [
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Kalos"
+ ],
+ "0413": [
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Kalos"
+ ],
+ "0414": [
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Almia",
+  "Oblivia"
+ ],
+ "0415": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Paldea",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0416": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Paldea",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0417": [
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia"
+ ],
+ "0418": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Paldea",
+  "Almia",
+  "Oblivia"
+ ],
+ "0419": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Almia",
+  "Oblivia"
+ ],
+ "0420": [
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Galar",
+  "Almia",
+  "Oblivia"
+ ],
+ "0421": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Galar",
+  "Almia",
+  "Oblivia"
+ ],
+ "0422": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Galar",
+  "Paldea",
+  "Almia",
+  "Oblivia"
+ ],
+ "0423": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Almia",
+  "Oblivia"
+ ],
+ "0424": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Septentria",
+  "Rhode",
+  "Almia",
+  "Oblivia"
+ ],
+ "0425": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0426": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0427": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Almia",
+  "Oblivia"
+ ],
+ "0428": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Almia",
+  "Oblivia"
+ ],
+ "M0428": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Almia",
+  "Oblivia"
+ ],
+ "0429": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Paldea",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0430": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0431": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Almia",
+  "Oblivia"
+ ],
+ "0432": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Almia",
+  "Oblivia"
+ ],
+ "0433": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0434": [
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Galar",
+  "Paldea",
+  "Almia",
+  "Oblivia"
+ ],
+ "0435": [
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Galar",
+  "Paldea",
+  "Almia",
+  "Oblivia"
+ ],
+ "0436": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia"
+ ],
+ "0437": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia"
+ ],
+ "0438": [
+  "Sinnoh",
+  "Hisui",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia"
+ ],
+ "0439": [
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Almia",
+  "Oblivia"
+ ],
+ "0440": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Almia",
+  "Oblivia"
+ ],
+ "0441": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Almia",
+  "Oblivia"
+ ],
+ "0442": [
+  "Hoenn",
+  "Hisui",
+  "Kalos",
+  "Galar",
+  "Paldea",
+  "Almia",
+  "Ransei"
+ ],
+ "0443": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0444": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0445": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "M0445": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia"
+ ],
+ "M0445Z": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia"
+ ],
+ "0446": [
+  "Sinnoh",
+  "Hisui",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0447": [
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0448": [
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "M0448": [
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia"
+ ],
+ "M0448Z": [
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Almia",
+  "Oblivia"
+ ],
+ "0449": [
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Paldea",
+  "Almia",
+  "Oblivia"
+ ],
+ "0450": [
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0451": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0452": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0453": [
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Paldea",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0454": [
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Paldea",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0455": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0456": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Paldea",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0457": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Paldea",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0458": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Almia",
+  "Oblivia"
+ ],
+ "0459": [
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Paldea",
+  "Almia",
+  "Oblivia"
+ ],
+ "0460": [
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "M0460": [
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Almia",
+  "Oblivia"
+ ],
+ "0461": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0462": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0463": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Almia",
+  "Oblivia"
+ ],
+ "0464": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0465": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0466": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0467": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0468": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Rhode",
+  "Almia",
+  "Oblivia"
+ ],
+ "0469": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Septentria",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0470": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0471": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "0472": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0473": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0474": [
+  "Kanto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0475": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "M0475": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0476": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Septentria",
+  "Rhode",
+  "Almia",
+  "Oblivia"
+ ],
+ "0477": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Galar",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0478": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia",
+  "Lentis",
+  "Ransei"
+ ],
+ "M0478": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0479": [
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea"
+ ],
+ "0480": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0481": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0482": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0483": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Alola",
+  "Galar",
+  "Almia",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0484": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Alola",
+  "Galar",
+  "Almia",
+  "Oblivia"
+ ],
+ "0485": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Almia",
+  "Oblivia"
+ ],
+ "M0485": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Almia",
+  "Oblivia"
+ ],
+ "0486": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Galar",
+  "Almia",
+  "Oblivia"
+ ],
+ "0487": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Alola",
+  "Galar",
+  "Oblivia"
+ ],
+ "0488": [
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Galar",
+  "Almia"
+ ],
+ "0489": [
+  "Hisui",
+  "Oblivia"
+ ],
+ "0490": [
+  "Hisui",
+  "Lentis"
+ ],
+ "0491": [
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Almia"
+ ],
+ "M0491": [
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Almia"
+ ],
+ "0492": [
+  "Sinnoh",
+  "Hisui",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0493": [
+  "Sinnoh",
+  "Hisui",
+  "Oblivia",
+  "Ransei"
+ ],
+ "0494": [
+  "Unys"
+ ],
+ "0495": [
+  "Hoenn",
+  "Unys",
+  "Ransei"
+ ],
+ "0496": [
+  "Hoenn",
+  "Unys",
+  "Ransei"
+ ],
+ "0497": [
+  "Hoenn",
+  "Unys",
+  "Alola",
+  "Lentis",
+  "Ransei"
+ ],
+ "0498": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Lentis",
+  "Ransei"
+ ],
+ "0499": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Ransei"
+ ],
+ "0500": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Ransei"
+ ],
+ "M0500": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola"
+ ],
+ "0501": [
+  "Hoenn",
+  "Hisui",
+  "Unys",
+  "Ransei"
+ ],
+ "0502": [
+  "Hoenn",
+  "Hisui",
+  "Unys",
+  "Ransei"
+ ],
+ "0503": [
+  "Hoenn",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Ransei"
+ ],
+ "0503H": [
+  "Hisui"
+ ],
+ "0504": [
+  "Unys",
+  "Kalos"
+ ],
+ "0505": [
+  "Unys",
+  "Kalos"
+ ],
+ "0506": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0507": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0508": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0509": [
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0510": [
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Lentis"
+ ],
+ "0511": [
+  "Unys",
+  "Kalos",
+  "Ransei"
+ ],
+ "0512": [
+  "Unys",
+  "Kalos",
+  "Ransei"
+ ],
+ "0513": [
+  "Unys",
+  "Kalos",
+  "Ransei"
+ ],
+ "0514": [
+  "Unys",
+  "Kalos",
+  "Ransei"
+ ],
+ "0515": [
+  "Unys",
+  "Kalos",
+  "Ransei"
+ ],
+ "0516": [
+  "Unys",
+  "Kalos",
+  "Ransei"
+ ],
+ "0517": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Ransei"
+ ],
+ "0518": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Ransei"
+ ],
+ "0519": [
+  "Hoenn",
+  "Unys",
+  "Galar"
+ ],
+ "0520": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0521": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Lentis"
+ ],
+ "0522": [
+  "Unys",
+  "Ransei"
+ ],
+ "0523": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Ransei"
+ ],
+ "0524": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Ransei"
+ ],
+ "0525": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Ransei"
+ ],
+ "0526": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Ransei"
+ ],
+ "0527": [
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Lentis"
+ ],
+ "0528": [
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0529": [
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Lentis",
+  "Ransei"
+ ],
+ "0530": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Ransei"
+ ],
+ "M0530": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0531": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis",
+  "Ransei"
+ ],
+ "M0531": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0532": [
+  "Hoenn",
+  "Unys",
+  "Galar",
+  "Septentria",
+  "Ransei"
+ ],
+ "0533": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Septentria",
+  "Ransei"
+ ],
+ "0534": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Ransei"
+ ],
+ "0535": [
+  "Hoenn",
+  "Unys",
+  "Galar"
+ ],
+ "0536": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0537": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0538": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0539": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0540": [
+  "Hoenn",
+  "Unys",
+  "Septentria",
+  "Ransei"
+ ],
+ "0541": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Septentria",
+  "Ransei"
+ ],
+ "0542": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Septentria",
+  "Ransei"
+ ],
+ "0543": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Ransei"
+ ],
+ "0544": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Ransei"
+ ],
+ "0545": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis",
+  "Ransei"
+ ],
+ "M0545": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0546": [
+  "Hoenn",
+  "Unys",
+  "Alola",
+  "Galar",
+  "Ransei"
+ ],
+ "0547": [
+  "Hoenn",
+  "Unys",
+  "Alola",
+  "Galar",
+  "Ransei"
+ ],
+ "0548": [
+  "Hoenn",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Ransei"
+ ],
+ "0549": [
+  "Hoenn",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Ransei"
+ ],
+ "0549H": [
+  "Hisui"
+ ],
+ "0550": [
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0551": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Ransei"
+ ],
+ "0552": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Ransei"
+ ],
+ "0553": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Ransei"
+ ],
+ "0554": [
+  "Unys",
+  "Ransei"
+ ],
+ "0554Ga": [
+  "Galar"
+ ],
+ "0555": [
+  "Hoenn",
+  "Unys",
+  "Ransei"
+ ],
+ "0555Ga": [
+  "Galar"
+ ],
+ "0556": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0557": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0558": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0559": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Ransei"
+ ],
+ "0560": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Ransei"
+ ],
+ "M0560": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0561": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0562": [
+  "Unys",
+  "Kalos"
+ ],
+ "0563": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0564": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0565": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0566": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0567": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0568": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0569": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "G0569": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0570": [
+  "Hoenn",
+  "Unys",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Ransei"
+ ],
+ "0570H": [
+  "Hisui"
+ ],
+ "0571": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Ransei"
+ ],
+ "0571H": [
+  "Hisui"
+ ],
+ "0572": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Ransei"
+ ],
+ "0573": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Ransei"
+ ],
+ "0574": [
+  "Hoenn",
+  "Unys",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Ransei"
+ ],
+ "0575": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Ransei"
+ ],
+ "0576": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Ransei"
+ ],
+ "0577": [
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0578": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0579": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0580": [
+  "Unys",
+  "Kalos",
+  "Septentria",
+  "Lentis"
+ ],
+ "0581": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Septentria",
+  "Lentis"
+ ],
+ "0582": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0583": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0584": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0585": [
+  "Hoenn",
+  "Unys",
+  "Paldea",
+  "Lentis"
+ ],
+ "0586": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Lentis"
+ ],
+ "0587": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis",
+  "Ransei"
+ ],
+ "0588": [
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0589": [
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0590": [
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Paldea",
+  "Lentis"
+ ],
+ "0591": [
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Paldea"
+ ],
+ "0592": [
+  "Hoenn",
+  "Unys",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0593": [
+  "Hoenn",
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0594": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Lentis"
+ ],
+ "0595": [
+  "Hoenn",
+  "Unys",
+  "Galar",
+  "Lentis",
+  "Ransei"
+ ],
+ "0596": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Ransei"
+ ],
+ "0597": [
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0598": [
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0599": [
+  "Hoenn",
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0600": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0601": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0602": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Septentria"
+ ],
+ "0603": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Septentria"
+ ],
+ "0604": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Septentria"
+ ],
+ "M0604": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Septentria"
+ ],
+ "0605": [
+  "Hoenn",
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0606": [
+  "Hoenn",
+  "Unys",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0607": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Ransei"
+ ],
+ "0608": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Ransei"
+ ],
+ "0609": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Lentis",
+  "Ransei"
+ ],
+ "M0609": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria"
+ ],
+ "0610": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Ransei"
+ ],
+ "0611": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Ransei"
+ ],
+ "0612": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Ransei"
+ ],
+ "0613": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Paldea",
+  "Lentis",
+  "Ransei"
+ ],
+ "0614": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Paldea",
+  "Lentis",
+  "Ransei"
+ ],
+ "0615": [
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Paldea"
+ ],
+ "0616": [
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0617": [
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0618": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0618Ga": [
+  "Kalos",
+  "Galar"
+ ],
+ "0619": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria"
+ ],
+ "0620": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria"
+ ],
+ "0621": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0622": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0623": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "M0623": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0624": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Ransei"
+ ],
+ "0625": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Ransei"
+ ],
+ "0626": [
+  "Hoenn",
+  "Unys",
+  "Galar",
+  "Lentis"
+ ],
+ "0627": [
+  "Hoenn",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Ransei"
+ ],
+ "0628": [
+  "Hoenn",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Lentis",
+  "Ransei"
+ ],
+ "0628H": [
+  "Hisui"
+ ],
+ "0629": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria"
+ ],
+ "0630": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Lentis"
+ ],
+ "0631": [
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0632": [
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0633": [
+  "Hoenn",
+  "Unys",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Ransei"
+ ],
+ "0634": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Ransei"
+ ],
+ "0635": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Lentis",
+  "Ransei"
+ ],
+ "0636": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Ransei"
+ ],
+ "0637": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Lentis",
+  "Ransei"
+ ],
+ "0638": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0639": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Ransei"
+ ],
+ "0640": [
+  "Hoenn",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0641": [
+  "Hoenn",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0642": [
+  "Hoenn",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0643": [
+  "Hoenn",
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0644": [
+  "Hoenn",
+  "Unys",
+  "Alola",
+  "Galar",
+  "Ransei"
+ ],
+ "0645": [
+  "Hoenn",
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0646": [
+  "Hoenn",
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0647": [
+  "Kalos",
+  "Galar"
+ ],
+ "0648": [
+  "Unys",
+  "Kalos"
+ ],
+ "0649": [
+  "Kalos"
+ ],
+ "0650": [
+  "Unys",
+  "Kalos"
+ ],
+ "0651": [
+  "Unys",
+  "Kalos"
+ ],
+ "0652": [
+  "Unys",
+  "Kalos",
+  "Alola"
+ ],
+ "M0652": [
+  "Unys",
+  "Kalos",
+  "Alola"
+ ],
+ "0653": [
+  "Unys",
+  "Kalos"
+ ],
+ "0654": [
+  "Unys",
+  "Kalos"
+ ],
+ "0655": [
+  "Unys",
+  "Kalos",
+  "Alola"
+ ],
+ "M0655": [
+  "Unys",
+  "Kalos",
+  "Alola"
+ ],
+ "0656": [
+  "Unys",
+  "Kalos"
+ ],
+ "0657": [
+  "Unys",
+  "Kalos"
+ ],
+ "0658": [
+  "Unys",
+  "Kalos",
+  "Alola"
+ ],
+ "M0658": [
+  "Unys",
+  "Kalos",
+  "Alola"
+ ],
+ "0659": [
+  "Kalos",
+  "Galar",
+  "Lentis"
+ ],
+ "0660": [
+  "Kalos",
+  "Galar"
+ ],
+ "0661": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea"
+ ],
+ "0662": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea"
+ ],
+ "0663": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Lentis"
+ ],
+ "0664": [
+  "Kalos",
+  "Alola",
+  "Paldea"
+ ],
+ "0665": [
+  "Kalos",
+  "Alola",
+  "Paldea"
+ ],
+ "0666": [
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Lentis"
+ ],
+ "0667": [
+  "Unys",
+  "Kalos",
+  "Paldea"
+ ],
+ "0668": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea"
+ ],
+ "M0668": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea"
+ ],
+ "0669": [
+  "Kalos",
+  "Alola",
+  "Paldea"
+ ],
+ "0670": [
+  "Kalos",
+  "Alola",
+  "Paldea"
+ ],
+ "M0670": [
+  "Kalos",
+  "Alola",
+  "Paldea"
+ ],
+ "0671": [
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Lentis"
+ ],
+ "0672": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0673": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0674": [
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0675": [
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0676": [
+  "Kalos",
+  "Alola"
+ ],
+ "0677": [
+  "Unys",
+  "Kalos",
+  "Galar",
+  "Lentis"
+ ],
+ "0678": [
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "M0678": [
+  "Unys",
+  "Kalos",
+  "Galar"
+ ],
+ "0679": [
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0680": [
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0681": [
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0682": [
+  "Kalos",
+  "Galar"
+ ],
+ "0683": [
+  "Kalos",
+  "Galar"
+ ],
+ "0684": [
+  "Kalos",
+  "Galar"
+ ],
+ "0685": [
+  "Kalos",
+  "Galar"
+ ],
+ "0686": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0687": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "M0687": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0688": [
+  "Hoenn",
+  "Kalos",
+  "Galar"
+ ],
+ "0689": [
+  "Hoenn",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "M0689": [
+  "Hoenn",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0690": [
+  "Hoenn",
+  "Kalos",
+  "Galar",
+  "Paldea"
+ ],
+ "0691": [
+  "Hoenn",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea"
+ ],
+ "M0691": [
+  "Hoenn",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea"
+ ],
+ "0692": [
+  "Hoenn",
+  "Kalos",
+  "Galar",
+  "Paldea"
+ ],
+ "0693": [
+  "Hoenn",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Lentis"
+ ],
+ "0694": [
+  "Kalos",
+  "Galar"
+ ],
+ "0695": [
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0696": [
+  "Hoenn",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0697": [
+  "Hoenn",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0698": [
+  "Hoenn",
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0699": [
+  "Hoenn",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0700": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Almia",
+  "Oblivia",
+  "Lentis"
+ ],
+ "0701": [
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea"
+ ],
+ "M0701": [
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea"
+ ],
+ "0702": [
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Lentis"
+ ],
+ "0703": [
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Lentis"
+ ],
+ "0704": [
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0705": [
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0705H": [
+  "Hisui",
+  "Kalos"
+ ],
+ "0706": [
+  "Hisui",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Lentis"
+ ],
+ "0706H": [
+  "Hisui",
+  "Kalos"
+ ],
+ "0707": [
+  "Hoenn",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea"
+ ],
+ "0708": [
+  "Hoenn",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria"
+ ],
+ "0709": [
+  "Hoenn",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Lentis"
+ ],
+ "0710": [
+  "Kalos",
+  "Galar",
+  "Lentis"
+ ],
+ "0711": [
+  "Kalos",
+  "Galar"
+ ],
+ "0712": [
+  "Hisui",
+  "Kalos",
+  "Galar",
+  "Paldea"
+ ],
+ "0713": [
+  "Hisui",
+  "Kalos",
+  "Galar",
+  "Paldea",
+  "Lentis"
+ ],
+ "0713H": [
+  "Hisui",
+  "Kalos"
+ ],
+ "0714": [
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Lentis"
+ ],
+ "0715": [
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Lentis"
+ ],
+ "0716": [
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0717": [
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0718": [
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "M0718": [
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0719": [
+  "Kalos",
+  "Lentis"
+ ],
+ "M0719": [
+  "Kalos"
+ ],
+ "0720": [
+  "Kalos"
+ ],
+ "0721": [
+  "Kalos"
+ ],
+ "0722": [
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0723": [
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0724": [
+  "Hisui",
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0724H": [
+  "Hisui"
+ ],
+ "0725": [
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0726": [
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0727": [
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0728": [
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0729": [
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0730": [
+  "Unys",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0731": [
+  "Unys",
+  "Alola",
+  "Lentis"
+ ],
+ "0732": [
+  "Unys",
+  "Alola"
+ ],
+ "0733": [
+  "Unys",
+  "Alola",
+  "Lentis"
+ ],
+ "0734": [
+  "Alola",
+  "Paldea"
+ ],
+ "0735": [
+  "Alola",
+  "Paldea"
+ ],
+ "0736": [
+  "Alola",
+  "Galar",
+  "Septentria"
+ ],
+ "0737": [
+  "Alola",
+  "Galar",
+  "Septentria"
+ ],
+ "0738": [
+  "Alola",
+  "Galar",
+  "Septentria"
+ ],
+ "0739": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Lentis"
+ ],
+ "0740": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Lentis"
+ ],
+ "M0740": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea"
+ ],
+ "0741": [
+  "Unys",
+  "Alola",
+  "Paldea",
+  "Septentria"
+ ],
+ "0742": [
+  "Alola",
+  "Galar",
+  "Septentria",
+  "Lentis"
+ ],
+ "0743": [
+  "Alola",
+  "Galar",
+  "Septentria"
+ ],
+ "0744": [
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Lentis"
+ ],
+ "0745": [
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Lentis"
+ ],
+ "0746": [
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0747": [
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Lentis"
+ ],
+ "0748": [
+  "Alola",
+  "Galar",
+  "Paldea"
+ ],
+ "0749": [
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0750": [
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0751": [
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0752": [
+  "Unys",
+  "Alola",
+  "Galar"
+ ],
+ "0753": [
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0754": [
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0755": [
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0756": [
+  "Alola",
+  "Galar"
+ ],
+ "0757": [
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Lentis"
+ ],
+ "0758": [
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Lentis"
+ ],
+ "0759": [
+  "Alola",
+  "Galar"
+ ],
+ "0760": [
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0761": [
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Lentis"
+ ],
+ "0762": [
+  "Alola",
+  "Galar",
+  "Paldea"
+ ],
+ "0763": [
+  "Alola",
+  "Galar",
+  "Paldea"
+ ],
+ "0764": [
+  "Unys",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0765": [
+  "Alola",
+  "Galar",
+  "Paldea"
+ ],
+ "0766": [
+  "Alola",
+  "Galar",
+  "Paldea"
+ ],
+ "0767": [
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0768": [
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "M0768": [
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0769": [
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Lentis"
+ ],
+ "0770": [
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea"
+ ],
+ "0771": [
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "0772": [
+  "Alola",
+  "Galar"
+ ],
+ "0773": [
+  "Alola",
+  "Galar"
+ ],
+ "0774": [
+  "Unys",
+  "Alola",
+  "Lentis"
+ ],
+ "0775": [
+  "Alola",
+  "Paldea"
+ ],
+ "0776": [
+  "Alola",
+  "Galar"
+ ],
+ "0777": [
+  "Alola",
+  "Galar"
+ ],
+ "0778": [
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0779": [
+  "Unys",
+  "Alola",
+  "Paldea"
+ ],
+ "0780": [
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Lentis"
+ ],
+ "M0780": [
+  "Kalos",
+  "Alola",
+  "Galar"
+ ],
+ "0781": [
+  "Alola",
+  "Galar"
+ ],
+ "0782": [
+  "Alola",
+  "Galar",
+  "Septentria"
+ ],
+ "0783": [
+  "Alola",
+  "Galar",
+  "Septentria"
+ ],
+ "0784": [
+  "Alola",
+  "Galar",
+  "Septentria"
+ ],
+ "0785": [
+  "Alola",
+  "Galar"
+ ],
+ "0786": [
+  "Alola",
+  "Galar"
+ ],
+ "0787": [
+  "Alola",
+  "Galar"
+ ],
+ "0788": [
+  "Alola",
+  "Galar"
+ ],
+ "0789": [
+  "Alola",
+  "Galar"
+ ],
+ "0790": [
+  "Alola",
+  "Galar"
+ ],
+ "0791": [
+  "Alola",
+  "Galar"
+ ],
+ "0792": [
+  "Alola",
+  "Galar"
+ ],
+ "0793": [
+  "Alola",
+  "Galar"
+ ],
+ "0794": [
+  "Alola",
+  "Galar"
+ ],
+ "0795": [
+  "Alola",
+  "Galar"
+ ],
+ "0796": [
+  "Alola",
+  "Galar"
+ ],
+ "0797": [
+  "Alola",
+  "Galar"
+ ],
+ "0798": [
+  "Alola",
+  "Galar"
+ ],
+ "0799": [
+  "Alola",
+  "Galar"
+ ],
+ "0800": [
+  "Alola",
+  "Galar"
+ ],
+ "0801": [
+  "Kalos"
+ ],
+ "M0801": [
+  "Kalos"
+ ],
+ "0802": [
+  "Kalos"
+ ],
+ "0803": [
+  "Alola",
+  "Galar"
+ ],
+ "0804": [
+  "Alola",
+  "Galar"
+ ],
+ "0805": [
+  "Alola",
+  "Galar"
+ ],
+ "0806": [
+  "Alola",
+  "Galar"
+ ],
+ "0807": [
+  "Kalos",
+  "Lentis"
+ ],
+ "M0807": [
+  "Kalos"
+ ],
+ "0808": [
+  "Kalos"
+ ],
+ "0809": [
+  "Kalos"
+ ],
+ "G0809": [
+  "Kalos"
+ ],
+ "0810": [
+  "Unys",
+  "Galar",
+  "Lentis"
+ ],
+ "0811": [
+  "Unys",
+  "Galar"
+ ],
+ "0812": [
+  "Unys",
+  "Galar"
+ ],
+ "G0812": [
+  "Unys",
+  "Galar"
+ ],
+ "0813": [
+  "Unys",
+  "Galar",
+  "Lentis"
+ ],
+ "0814": [
+  "Unys",
+  "Galar"
+ ],
+ "0815": [
+  "Unys",
+  "Galar"
+ ],
+ "G0815": [
+  "Unys",
+  "Galar"
+ ],
+ "0816": [
+  "Unys",
+  "Galar",
+  "Lentis"
+ ],
+ "0817": [
+  "Unys",
+  "Galar"
+ ],
+ "0818": [
+  "Unys",
+  "Galar"
+ ],
+ "G0818": [
+  "Unys",
+  "Galar"
+ ],
+ "0819": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0820": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0821": [
+  "Kalos",
+  "Galar",
+  "Paldea"
+ ],
+ "0822": [
+  "Kalos",
+  "Galar",
+  "Paldea"
+ ],
+ "0823": [
+  "Kalos",
+  "Galar",
+  "Paldea"
+ ],
+ "G0823": [
+  "Kalos",
+  "Galar",
+  "Paldea"
+ ],
+ "0824": [
+  "Galar"
+ ],
+ "0825": [
+  "Galar"
+ ],
+ "0826": [
+  "Galar"
+ ],
+ "G0826": [
+  "Galar"
+ ],
+ "0827": [
+  "Kalos",
+  "Galar"
+ ],
+ "0828": [
+  "Kalos",
+  "Galar"
+ ],
+ "0829": [
+  "Galar"
+ ],
+ "0830": [
+  "Galar",
+  "Lentis"
+ ],
+ "0831": [
+  "Galar"
+ ],
+ "0832": [
+  "Galar"
+ ],
+ "0833": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0834": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "G0834": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0835": [
+  "Galar"
+ ],
+ "0836": [
+  "Galar"
+ ],
+ "0837": [
+  "Galar",
+  "Paldea"
+ ],
+ "0838": [
+  "Galar",
+  "Paldea"
+ ],
+ "0839": [
+  "Galar",
+  "Paldea"
+ ],
+ "G0839": [
+  "Galar",
+  "Paldea"
+ ],
+ "0840": [
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Lentis"
+ ],
+ "0841": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "G0841": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0842": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "G0842": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0843": [
+  "Galar",
+  "Paldea",
+  "Lentis"
+ ],
+ "0844": [
+  "Galar",
+  "Paldea"
+ ],
+ "G0844": [
+  "Galar",
+  "Paldea"
+ ],
+ "0845": [
+  "Galar",
+  "Septentria"
+ ],
+ "0846": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0847": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0848": [
+  "Kalos",
+  "Galar",
+  "Paldea"
+ ],
+ "0849": [
+  "Kalos",
+  "Galar",
+  "Paldea"
+ ],
+ "G0849": [
+  "Kalos",
+  "Galar",
+  "Paldea"
+ ],
+ "0850": [
+  "Galar"
+ ],
+ "0851": [
+  "Galar"
+ ],
+ "G0851": [
+  "Galar"
+ ],
+ "0852": [
+  "Kalos",
+  "Galar"
+ ],
+ "0853": [
+  "Kalos",
+  "Galar"
+ ],
+ "0854": [
+  "Unys",
+  "Galar",
+  "Paldea"
+ ],
+ "0855": [
+  "Unys",
+  "Galar",
+  "Paldea"
+ ],
+ "0856": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0857": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0858": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "G0858": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0859": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0860": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0861": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "G0861": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0263Ga": [
+  "Galar"
+ ],
+ "0264Ga": [
+  "Galar"
+ ],
+ "0862": [
+  "Galar"
+ ],
+ "0052Ga": [
+  "Kalos",
+  "Galar",
+  "Paldea"
+ ],
+ "0863": [
+  "Kalos",
+  "Galar"
+ ],
+ "0222Ga": [
+  "Galar"
+ ],
+ "0864": [
+  "Galar"
+ ],
+ "0083Ga": [
+  "Kalos",
+  "Galar"
+ ],
+ "0865": [
+  "Galar"
+ ],
+ "0122Ga": [
+  "Kalos",
+  "Galar"
+ ],
+ "0866": [
+  "Kalos",
+  "Galar"
+ ],
+ "0562Ga": [
+  "Kalos",
+  "Galar"
+ ],
+ "0867": [
+  "Galar"
+ ],
+ "0868": [
+  "Unys",
+  "Galar"
+ ],
+ "0869": [
+  "Unys",
+  "Galar"
+ ],
+ "G0869": [
+  "Unys",
+  "Galar"
+ ],
+ "0870": [
+  "Kalos",
+  "Galar",
+  "Paldea"
+ ],
+ "M0870": [
+  "Kalos",
+  "Galar",
+  "Paldea"
+ ],
+ "0871": [
+  "Galar",
+  "Paldea"
+ ],
+ "0872": [
+  "Galar",
+  "Paldea",
+  "Lentis"
+ ],
+ "0873": [
+  "Galar",
+  "Paldea",
+  "Lentis"
+ ],
+ "0874": [
+  "Galar",
+  "Paldea"
+ ],
+ "0875": [
+  "Galar",
+  "Paldea"
+ ],
+ "0876": [
+  "Kalos",
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0877": [
+  "Kalos",
+  "Galar",
+  "Septentria"
+ ],
+ "0878": [
+  "Galar",
+  "Paldea"
+ ],
+ "0879": [
+  "Galar",
+  "Paldea"
+ ],
+ "G0879": [
+  "Galar",
+  "Paldea"
+ ],
+ "0880": [
+  "Galar"
+ ],
+ "0881": [
+  "Galar"
+ ],
+ "0882": [
+  "Galar"
+ ],
+ "0883": [
+  "Galar"
+ ],
+ "0884": [
+  "Unys",
+  "Galar"
+ ],
+ "G0884": [
+  "Unys",
+  "Galar"
+ ],
+ "0885": [
+  "Galar",
+  "Paldea"
+ ],
+ "0886": [
+  "Galar",
+  "Paldea"
+ ],
+ "0887": [
+  "Galar",
+  "Paldea"
+ ],
+ "0888": [
+  "Galar"
+ ],
+ "0889": [
+  "Galar"
+ ],
+ "0890": [
+  "Galar"
+ ],
+ "0891": [
+  "Galar"
+ ],
+ "0892": [
+  "Galar"
+ ],
+ "G0892": [
+  "Galar"
+ ],
+ "0893": [
+  "Galar"
+ ],
+ "0894": [
+  "Galar"
+ ],
+ "0895": [
+  "Galar"
+ ],
+ "0896": [
+  "Galar"
+ ],
+ "0897": [
+  "Galar"
+ ],
+ "0898": [
+  "Galar"
+ ],
+ "0899": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Oblivia"
+ ],
+ "0900": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0901": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Hisui",
+  "Kalos",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Oblivia"
+ ],
+ "0902": [
+  "Hisui",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0215H": [
+  "Hisui"
+ ],
+ "0903": [
+  "Hisui"
+ ],
+ "0211H": [
+  "Hisui",
+  "Unys",
+  "Kalos"
+ ],
+ "0904": [
+  "Hisui",
+  "Unys",
+  "Kalos"
+ ],
+ "0905": [
+  "Hisui"
+ ],
+ "0906": [
+  "Paldea"
+ ],
+ "0907": [
+  "Paldea"
+ ],
+ "0908": [
+  "Paldea"
+ ],
+ "0909": [
+  "Paldea"
+ ],
+ "0910": [
+  "Paldea"
+ ],
+ "0911": [
+  "Paldea"
+ ],
+ "0912": [
+  "Paldea"
+ ],
+ "0913": [
+  "Paldea"
+ ],
+ "0914": [
+  "Paldea"
+ ],
+ "0915": [
+  "Paldea"
+ ],
+ "0916": [
+  "Paldea"
+ ],
+ "0917": [
+  "Paldea"
+ ],
+ "0918": [
+  "Paldea"
+ ],
+ "0919": [
+  "Paldea"
+ ],
+ "0920": [
+  "Paldea"
+ ],
+ "0921": [
+  "Paldea"
+ ],
+ "0922": [
+  "Paldea"
+ ],
+ "0923": [
+  "Paldea"
+ ],
+ "0924": [
+  "Paldea",
+  "Septentria"
+ ],
+ "0925": [
+  "Paldea",
+  "Septentria"
+ ],
+ "0926": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0927": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0928": [
+  "Paldea"
+ ],
+ "0929": [
+  "Paldea"
+ ],
+ "0930": [
+  "Paldea"
+ ],
+ "0931": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0932": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0933": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0934": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0935": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0936": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0937": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0938": [
+  "Paldea"
+ ],
+ "0939": [
+  "Paldea"
+ ],
+ "0940": [
+  "Paldea"
+ ],
+ "0941": [
+  "Paldea"
+ ],
+ "0942": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0943": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0944": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0945": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0946": [
+  "Paldea"
+ ],
+ "0947": [
+  "Paldea"
+ ],
+ "0948": [
+  "Paldea",
+  "Septentria"
+ ],
+ "0949": [
+  "Paldea",
+  "Septentria"
+ ],
+ "0950": [
+  "Paldea"
+ ],
+ "0951": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0952": [
+  "Kalos",
+  "Paldea"
+ ],
+ "M0952": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0953": [
+  "Unys",
+  "Paldea"
+ ],
+ "0954": [
+  "Unys",
+  "Paldea"
+ ],
+ "0955": [
+  "Paldea"
+ ],
+ "0956": [
+  "Paldea"
+ ],
+ "0957": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0958": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0959": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0960": [
+  "Paldea"
+ ],
+ "0961": [
+  "Paldea"
+ ],
+ "0962": [
+  "Paldea",
+  "Septentria"
+ ],
+ "0963": [
+  "Paldea"
+ ],
+ "0964": [
+  "Paldea"
+ ],
+ "0965": [
+  "Paldea"
+ ],
+ "0966": [
+  "Paldea"
+ ],
+ "0967": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0968": [
+  "Paldea",
+  "Septentria"
+ ],
+ "0969": [
+  "Kalos",
+  "Paldea",
+  "Septentria"
+ ],
+ "0970": [
+  "Kalos",
+  "Paldea",
+  "Septentria"
+ ],
+ "M0970": [
+  "Kalos",
+  "Paldea",
+  "Septentria"
+ ],
+ "0971": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0972": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0973": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0974": [
+  "Paldea"
+ ],
+ "0975": [
+  "Paldea"
+ ],
+ "0976": [
+  "Paldea"
+ ],
+ "0977": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0978": [
+  "Kalos",
+  "Paldea"
+ ],
+ "M0978": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0979": [
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Fiore",
+  "Almia",
+  "Oblivia"
+ ],
+ "0194P": [
+  "Paldea"
+ ],
+ "0980": [
+  "Paldea"
+ ],
+ "0981": [
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Paldea",
+  "Almia",
+  "Oblivia"
+ ],
+ "0982": [
+  "Kanto",
+  "Johto",
+  "Sinnoh",
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria",
+  "Rhode",
+  "Oblivia"
+ ],
+ "0983": [
+  "Unys",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "0984": [
+  "Paldea"
+ ],
+ "0985": [
+  "Paldea"
+ ],
+ "0986": [
+  "Paldea"
+ ],
+ "0987": [
+  "Paldea"
+ ],
+ "0988": [
+  "Paldea"
+ ],
+ "0989": [
+  "Paldea"
+ ],
+ "0990": [
+  "Paldea"
+ ],
+ "0991": [
+  "Paldea"
+ ],
+ "0992": [
+  "Paldea"
+ ],
+ "0993": [
+  "Paldea"
+ ],
+ "0994": [
+  "Paldea"
+ ],
+ "0995": [
+  "Paldea"
+ ],
+ "0996": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0997": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0998": [
+  "Kalos",
+  "Paldea"
+ ],
+ "M0998": [
+  "Kalos",
+  "Paldea"
+ ],
+ "0999": [
+  "Kalos",
+  "Paldea"
+ ],
+ "1000": [
+  "Kalos",
+  "Paldea"
+ ],
+ "1001": [
+  "Paldea"
+ ],
+ "1002": [
+  "Paldea"
+ ],
+ "1003": [
+  "Paldea"
+ ],
+ "1004": [
+  "Paldea"
+ ],
+ "1005": [
+  "Paldea"
+ ],
+ "1006": [
+  "Paldea"
+ ],
+ "1007": [
+  "Paldea"
+ ],
+ "1008": [
+  "Paldea"
+ ],
+ "1009": [
+  "Paldea"
+ ],
+ "1010": [
+  "Paldea"
+ ],
+ "1011": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "1012": [
+  "Septentria"
+ ],
+ "1013": [
+  "Septentria"
+ ],
+ "1014": [
+  "Septentria"
+ ],
+ "1015": [
+  "Septentria"
+ ],
+ "1016": [
+  "Septentria"
+ ],
+ "1017": [
+  "Septentria"
+ ],
+ "1018": [
+  "Unys",
+  "Galar"
+ ],
+ "1019": [
+  "Galar",
+  "Paldea",
+  "Septentria"
+ ],
+ "1020": [
+  "Paldea"
+ ],
+ "1021": [
+  "Paldea"
+ ],
+ "1022": [
+  "Paldea"
+ ],
+ "1023": [
+  "Paldea"
+ ],
+ "1024": [
+  "Paldea"
+ ],
+ "1025": [
+  "Septentria"
+ ],
+ "1026": [
+  "Vents&Vagues"
+ ],
+ "1029": [
+  "Vents&Vagues"
+ ],
+ "1032": [
+  "Vents&Vagues"
+ ]
+}

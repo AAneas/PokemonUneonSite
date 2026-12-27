@@ -1,17 +1,22 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { CloseIcon } from "./components/Icons";
 import { ANSWER_MAX_LENGTH, COMMENT_MAX_LENGTH, SUGGESTION_MAX_LENGTH, type GameAdapter } from "./data/gameAdapter";
+import { setAppliedSpeciesChanges } from "./speciesChanges";
 import type { Suggestion, SuggestionReaction, SuggestionStatus } from "./types";
 
 /**
  * The "Boîte à propositions", a window over the page it was opened from: anyone signed in writes a proposal,
  * comments on one and gives it a 👍 or a 👎; a game master validates or refuses it, with a comment if they wish,
  * and deletes a refused one. Proposals and comments are anonymous, and everyone reads them with their answer
- * (DOCUMENT_CODAGE.md, §13 and S24).
+ * (DOCUMENT_CODAGE.md, §13 and S24). A change of a species proposed by a game master is accepted by « Appliquer »,
+ * which applies it to the whole site (migration 0011); only game masters read what it changes.
  */
 
 type SuggestionStore = Pick<
   GameAdapter,
   "listSuggestions" | "addSuggestion" | "answerSuggestion" | "subscribeSuggestions" | "addSuggestionComment" | "reactToSuggestion" | "deleteSuggestion"
+  | "applySpeciesChange"
+  | "loadSpeciesOverrides"
 >;
 
 const STATUS_LABELS: Record<SuggestionStatus, string> = { pending: "⏳ En attente", accepted: "✅ Validée", refused: "❌ Refusée" };
@@ -31,17 +36,22 @@ function message(caught: unknown, fallback: string): string {
 
 /**
  * For a game master: the comment, then "Valider" and "Refuser". An answered proposal may be answered again; a
- * refused one is deleted instead of being refused again.
+ * refused one is deleted instead of being refused again. A change of a species is accepted by « Appliquer », asked
+ * to be confirmed as it holds for the whole site at once; refused once applied (confirmed too), it is taken out of the
+ * species again (decision of 27/12/2026).
  */
-function AnswerForm({ suggestion, onAnswer, onDelete }: {
+function AnswerForm({ suggestion, onAnswer, onApply, onDelete }: {
   suggestion: Suggestion;
   onAnswer: (status: Exclude<SuggestionStatus, "pending">, answer: string) => Promise<void>;
+  onApply: (answer: string) => Promise<void>;
   onDelete: () => Promise<void>;
 }) {
   const [answer, setAnswer] = useState(suggestion.answer ?? "");
   const [sending, setSending] = useState(false);
   const fieldId = `answer-${suggestion.id}`;
   const refused = suggestion.status === "refused";
+  const toApply = Boolean(suggestion.speciesChange) && !suggestion.appliedAt;
+  const applied = Boolean(suggestion.appliedAt);
 
   async function run(action: () => Promise<void>) {
     setSending(true);
@@ -54,13 +64,35 @@ function AnswerForm({ suggestion, onAnswer, onDelete }: {
 
   return (
     <div className="suggestion-answer-form">
-      <label htmlFor={fieldId}>Commentaire du meneur (facultatif)</label>
+      <label htmlFor={fieldId}>Commentaire du meneur</label>
       <textarea id={fieldId} value={answer} maxLength={ANSWER_MAX_LENGTH} rows={2} onChange={(event) => setAnswer(event.target.value)} />
       <div className="suggestion-actions">
-        <button className="primary" type="button" disabled={sending} onClick={() => { void run(() => onAnswer("accepted", answer)); }}>
-          {suggestion.status === "accepted" ? "Valider à nouveau" : "Valider"}
-        </button>
-        {refused ? (
+        {toApply ? (
+          <button
+            className="primary"
+            type="button"
+            disabled={sending}
+            title="Applique cette modification d'espèce à tout le site"
+            onClick={() => { if (window.confirm("Appliquer cette modification d'espèce à tout le site ?")) void run(() => onApply(answer)); }}
+          >
+            Appliquer
+          </button>
+        ) : (
+          <button className="primary" type="button" disabled={sending} onClick={() => { void run(() => onAnswer("accepted", answer)); }}>
+            {suggestion.status === "accepted" ? "Valider à nouveau" : "Valider"}
+          </button>
+        )}
+        {applied ? (
+          <button
+            className="secondary"
+            type="button"
+            disabled={sending}
+            title="Retire cette modification de l'espèce, pour tout le site"
+            onClick={() => { if (window.confirm("Refuser cette modification déjà appliquée ? Elle sera retirée de l'espèce pour tout le site.")) void run(() => onAnswer("refused", answer)); }}
+          >
+            Refuser
+          </button>
+        ) : refused ? (
           <button
             className="secondary danger"
             type="button"
@@ -200,7 +232,7 @@ export default function SuggestionsScreen({ adapter, isMaster, onClose }: { adap
       <div className="suggestions-dialog" role="dialog" aria-modal="true" aria-labelledby="suggestions-title" tabIndex={-1} ref={dialog}>
         <header className="suggestions-dialog-header">
           <h1 id="suggestions-title">Boîte à propositions</h1>
-          <button className="secondary" type="button" aria-label="Fermer la boîte à propositions" title="Fermer" onClick={onClose}>✖️</button>
+          <button className="secondary close-button" type="button" aria-label="Fermer la boîte à propositions" title="Fermer" onClick={onClose}><CloseIcon /></button>
         </header>
 
         <section className="panel suggestion-new" aria-labelledby="suggestion-new-title">
@@ -261,6 +293,9 @@ export default function SuggestionsScreen({ adapter, isMaster, onClose }: { adap
                     </span>
                   </div>
                   <p className="suggestion-text">{suggestion.text}</p>
+                  {suggestion.appliedAt && (
+                    <p className="suggestion-applied">🧬 Modification appliquée à tout le site le {formatDate(suggestion.appliedAt)}.</p>
+                  )}
                   {suggestion.answer && (
                     <p className="suggestion-answer"><b>Réponse du meneur :</b> {suggestion.answer}</p>
                   )}
@@ -268,7 +303,13 @@ export default function SuggestionsScreen({ adapter, isMaster, onClose }: { adap
                   {isMaster && (
                     <AnswerForm
                       suggestion={suggestion}
-                      onAnswer={(status, comment) => change(() => adapter.answerSuggestion(suggestion.id, status, comment), "Réponse impossible.").catch(() => undefined)}
+                      onAnswer={(status, comment) => change(async () => {
+                        await adapter.answerSuggestion(suggestion.id, status, comment);
+                        // Refused once applied: the species loses it at once on this page.
+                        if (status === "refused" && suggestion.appliedAt) setAppliedSpeciesChanges(await adapter.loadSpeciesOverrides());
+                      }, "Réponse impossible.").catch(() => undefined)}
+                      // The Pokédex of this page shows the change at once; the others within a few seconds.
+                      onApply={(comment) => change(async () => setAppliedSpeciesChanges(await adapter.applySpeciesChange(suggestion.id, comment)), "Application impossible.").catch(() => undefined)}
                       onDelete={() => change(() => adapter.deleteSuggestion(suggestion.id), "Suppression impossible.").catch(() => undefined)}
                     />
                   )}

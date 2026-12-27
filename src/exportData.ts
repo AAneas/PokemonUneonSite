@@ -1,14 +1,13 @@
 import { PHOBIA_CATEGORIES } from "./data/phobias";
 import { workbookPokedex } from "./data/pokemonData";
-import zones from "./data/zones.json";
-import { expertiseLabel, FOREIGN_ORIGIN, genderOf, SHELLS } from "./domain/character";
+import { expertiseLabel, genderOf, SHELLS } from "./domain/character";
 import { RAINBOW, SITE_COLORS } from "./palette";
 import type { AppUser, Character, Table, TableMembership, UserSettings } from "./types";
 import { buildXlsx, XLSX_TYPE, type Sheet } from "./xlsx";
 
 /**
  * What the site keeps about an account, for its user to take away in one click, as a JSON file or as a
- * spreadsheet (decision of 25/12/2026): the account, its tables, its settings, its captured Pokémon, and its
+ * spreadsheet (decision of 25/12/2026): the account, its tables, its settings, the Pokémon it wants, and its
  * characters with their Pokémon. This file is only loaded when asked for.
  */
 
@@ -48,18 +47,16 @@ export interface ExportedCharacter {
   /** Its creation is not finished. */
   enCreation: boolean;
   age: string;
-  taille: string;
   genre: string;
+  /** « Histoire du dresseur, du Pokémon, et de leur rencontre ». */
   histoire: string;
-  rencontre: string;
-  /** Where its first Pokémon lives; null when not said. */
-  origine: string | null;
   illustration: string | null;
   coque: string;
   titre: string | null;
   expertise: string;
   pointsDeReputation: number;
   nuzlocke: boolean;
+  capstick: boolean;
   tables: Array<{ nom: string; actif: boolean }>;
   creeLe: string;
   modifieLe: string;
@@ -68,8 +65,8 @@ export interface ExportedCharacter {
 
 export interface AccountExport {
   site: "Pokémon Uneon";
-  /** The version of this file: it changes with what is exported (3: the characters). */
-  version: 3;
+  /** The version of this file: it changes with what is exported (3: the characters; 4: the buttons, the size of the texts, the volume). */
+  version: 4;
   /** ISO date. */
   exporteLe: string;
   compte: {
@@ -90,10 +87,17 @@ export interface AccountExport {
     nomCouleur: string | null;
     spoilers: "cachés" | "vignettes" | "affichés" | null;
     statistiques: "barres" | "radar" | null;
+    /** The buttons that are only an emoji: shown so, or written with their name. */
+    boutons: "emoji" | "libellés" | null;
+    /** In percent of the size the site was drawn with. */
+    tailleDuTexte: number | null;
+    /** In percent: 0 plays no sound. */
+    volume: number | null;
     phobies: string[];
     autresPeurs: string[];
   };
-  pokemonCaptures: ExportedPokemon[];
+  /** The Pokémon the account wants (blue Poké Ball of the Pokédex). */
+  pokemonVoulus: ExportedPokemon[];
   /** The Pokémon whose artwork, blurred for a phobia, the user cleared. */
   illustrationsDevoilees: ExportedPokemon[];
   personnages: ExportedCharacter[];
@@ -131,13 +135,6 @@ async function pokemonNames(ids: string[]): Promise<Map<string, string>> {
   return names;
 }
 
-const ZONE_NAMES = new Map((zones as Array<{ id: string; name: string }>).map((zone) => [zone.id, zone.name]));
-
-function originName(origin: string): string | null {
-  if (!origin) return null;
-  return origin === FOREIGN_ORIGIN ? "Une région étrangère" : ZONE_NAMES.get(origin) ?? origin;
-}
-
 function exportedCharacter(character: Character, tables: Table[], names: Map<string, string>): ExportedCharacter {
   const { sheet } = character;
   return {
@@ -145,17 +142,15 @@ function exportedCharacter(character: Character, tables: Table[], names: Map<str
     pnj: character.npc,
     enCreation: character.draft,
     age: sheet.age,
-    taille: sheet.height,
     genre: genderOf(sheet.gender).label,
     histoire: sheet.story,
-    rencontre: sheet.encounter,
-    origine: originName(sheet.origin),
     illustration: sheet.illustration || null,
     coque: SHELLS.find((shell) => shell.value === sheet.shell)?.label ?? sheet.shell,
     titre: character.title,
     expertise: expertiseLabel(character.expertise),
     pointsDeReputation: character.ptdr,
     nuzlocke: character.nuzlocke,
+    capstick: character.capstick === true,
     // Only the tables of the account: those it left are no longer listed.
     tables: tables.filter((table) => character.tableIds.includes(table.id))
       .map((table) => ({ nom: table.name, actif: character.activeIn.includes(table.id) })),
@@ -181,13 +176,13 @@ function exportedCharacter(character: Character, tables: Table[], names: Map<str
 
 export async function accountExport({ user, tables, memberships, settings, characters = [] }: AccountData, now = new Date()): Promise<AccountExport> {
   const names = await pokemonNames([
-    ...(settings.captured ?? []), ...(settings.revealed ?? []), ...characters.flatMap((character) => character.pokemon.map((pokemon) => pokemon.formId)),
+    ...(settings.wanted ?? []), ...(settings.revealed ?? []), ...characters.flatMap((character) => character.pokemon.map((pokemon) => pokemon.formId)),
   ]);
   const named = (ids: string[] = []): ExportedPokemon[] => ids.map((id) => ({ identifiant: id, nom: names.get(id) ?? null }));
   const color = settings.color ?? null;
   return {
     site: "Pokémon Uneon",
-    version: 3,
+    version: 4,
     exporteLe: now.toISOString(),
     compte: {
       pseudonyme: user.pseudonyme,
@@ -208,10 +203,13 @@ export async function accountExport({ user, tables, memberships, settings, chara
       nomCouleur: SITE_COLORS.find((item) => item.value === color)?.label ?? null,
       spoilers: settings.spoilers ? SPOILERS[settings.spoilers] : null,
       statistiques: settings.statsView === "radar" ? "radar" : settings.statsView === "bars" ? "barres" : null,
+      boutons: settings.buttonLabels === "label" ? "libellés" : settings.buttonLabels === "emoji" ? "emoji" : null,
+      tailleDuTexte: settings.fontSize ?? null,
+      volume: settings.volume ?? null,
       phobies: (settings.phobias ?? []).map((key) => PHOBIA_CATEGORIES.find((category) => category.key === key)?.label ?? key),
       autresPeurs: settings.customPhobias ?? [],
     },
-    pokemonCaptures: named(settings.captured),
+    pokemonVoulus: named(settings.wanted),
     illustrationsDevoilees: named(settings.revealed),
     personnages: characters.map((character) => exportedCharacter(character, tables, names)),
   };
@@ -222,7 +220,7 @@ export async function accountExport({ user, tables, memberships, settings, chara
  * the author, 25/12/2026: both exports hold everything), only worded for a reader.
  */
 export function accountSheets(data: AccountExport): Sheet[] {
-  const chosen = (value: string | null) => value ?? "(choix du site)";
+  const chosen = (value: string | number | null) => value ?? "(choix du site)";
   const pokemon = (list: ExportedPokemon[]) => list.map((item) => [item.identifiant, item.nom ?? "(nom inconnu)"]);
   const named = (character: ExportedCharacter) => character.nom || "(sans nom)";
   // Four columns of moves: each in its own cell.
@@ -257,23 +255,26 @@ export function accountSheets(data: AccountExport): Sheet[] {
         ["Nom de la couleur", data.reglages.nomCouleur ?? (data.reglages.couleur ? "(couleur personnelle)" : "(choix du site)")],
         ["Spoilers du Pokédex", chosen(data.reglages.spoilers)],
         ["Statistiques des fiches", chosen(data.reglages.statistiques)],
+        ["Boutons", chosen(data.reglages.boutons)],
+        ["Taille du texte (%)", chosen(data.reglages.tailleDuTexte)],
+        ["Volume (%)", chosen(data.reglages.volume)],
         ...data.reglages.phobies.map((label) => ["Phobie", label]),
         ...data.reglages.autresPeurs.map((text) => ["Autre peur", text]),
       ],
     },
-    { name: "Pokémon capturés", rows: [["Identifiant", "Pokémon"], ...pokemon(data.pokemonCaptures)] },
+    { name: "Pokémon voulus", rows: [["Identifiant", "Pokémon"], ...pokemon(data.pokemonVoulus)] },
     { name: "Illustrations dévoilées", rows: [["Identifiant", "Pokémon"], ...pokemon(data.illustrationsDevoilees)] },
     {
       name: "Personnages",
       rows: [
         [
-          "Personnage", "PNJ", "En création", "Âge", "Taille", "Genre", "Histoire", "Rencontre avec son premier Pokémon", "Où vit ce Pokémon",
-          "Illustration", "Coque du Smartphone", "Titre", "Expertise", "Points de réputation", "Nuzlocke", "Créé le", "Modifié le",
+          "Personnage", "PNJ", "En création", "Âge", "Genre", "Histoire du dresseur, du Pokémon, et de leur rencontre",
+          "Illustration", "Coque du Smartphone", "Titre", "Expertise", "Points de réputation", "Nuzlocke", "Capstick", "Créé le", "Modifié le",
         ],
         ...data.personnages.map((character) => [
-          named(character), character.pnj, character.enCreation, character.age, character.taille, character.genre, character.histoire,
-          character.rencontre, character.origine ?? "(non précisé)", character.illustration ?? "(aucune)", character.coque,
-          character.titre ?? "(aucun)", character.expertise, character.pointsDeReputation, character.nuzlocke, character.creeLe, character.modifieLe,
+          named(character), character.pnj, character.enCreation, character.age, character.genre, character.histoire,
+          character.illustration ?? "(aucune)", character.coque, character.titre ?? "(aucun)", character.expertise, character.pointsDeReputation,
+          character.nuzlocke, character.capstick, character.creeLe, character.modifieLe,
         ]),
       ],
     },
@@ -292,7 +293,7 @@ export function accountSheets(data: AccountExport): Sheet[] {
           "Capacité 4", "Objet tenu", "Place", "Région d'origine", "Premier Pokémon",
         ],
         ...data.personnages.flatMap((character) => character.pokemon.map((item) => [
-          named(character), item.identifiant, item.espece ?? "(nom inconnu)", item.surnom ?? "(aucun)", item.sexe ?? "(asexué)", item.niveau,
+          named(character), item.identifiant, item.espece ?? "(nom inconnu)", item.surnom ?? "(aucun)", item.sexe ?? "(non renseigné)", item.niveau,
           item.pv ?? "(au maximum)", item.statut ?? "(aucun)", item.chromatique, ...moves(item.capacites), item.objet ?? "(aucun)",
           item.place ?? "(PC)", item.region, item.premierPokemon,
         ])),

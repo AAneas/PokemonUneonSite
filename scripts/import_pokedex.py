@@ -173,6 +173,31 @@ def sheet_conditions(encounters):
     return conditions
 
 
+def add_site_habitats(records, path):
+    """The places added on the site at the request of the user, which the workbook does not have (it is not changed):
+    src/data/habitatAdditions.json. Each goes after the zone named « after », in the list and in the column."""
+    if not path.exists():
+        return
+    additions = json.loads(path.read_text(encoding="utf-8"))["additions"]
+    by_id = {record["id"]: record for record in records}
+    for addition in additions:
+        record = by_id.get(addition["id"])
+        if not record:
+            print(f"Attention : habitat ajouté pour {addition['id']}, absent du Pokédex.")
+            continue
+        habitats = record.setdefault("habitats", [])
+        if not any(habitat["zone"] == addition["zone"] for habitat in habitats):
+            entry = {"zone": addition["zone"], "encounters": [{"methods": addition["methods"], "postGame": False, "casino": False}]}
+            after = next((index for index, habitat in enumerate(habitats) if habitat["zone"] == addition["after"]), len(habitats) - 1)
+            habitats.insert(after + 1, entry)
+        raw = record.get("habitat") or ""
+        if addition["zone"].lower() not in raw.lower():
+            parts = [part for part in raw.split(",")]
+            index = next((i for i, part in enumerate(parts) if addition["after"].lower() in part.lower()), len(parts) - 1)
+            parts.insert(index + 1, f" {addition['rawText']}")
+            record["habitat"] = ",".join(parts).lstrip(", ")
+
+
 def add_habitat_encounters(records, workbook):
     reference = next(
         (sheet for sheet in workbook.worksheets if normalized(sheet.title) == "rencontres"),
@@ -905,6 +930,7 @@ def main():
     mark_mirrored_artworks(records)
     infer_form_english_names(records)
     add_habitat_encounters(records, workbook)
+    add_site_habitats(records, Path(__file__).resolve().parent.parent / "src" / "data" / "habitatAdditions.json")
     phobias_path = Path(__file__).resolve().parent.parent / "src" / "data" / "phobias.json"
     phobias = json.loads(phobias_path.read_text(encoding="utf-8"))["pokemon"] if phobias_path.exists() else {}
     for record in records:

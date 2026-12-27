@@ -60,7 +60,7 @@ describe("the characters through the adapter of the site", () => {
     expect(draft.sheet.tableId).toBe(table.id);
     await expect(player.createCharacter({})).rejects.toThrow("Terminez d'abord le personnage en cours de création.");
     const saved = await player.saveCharacter(draft.id, withStarter({ ...emptySheet(table.id), name: " Iris ", story: "Partie de rien." }, { pokemonId: "U1", nickname: "Bubu", sex: "f" }));
-    expect(saved.sheet).toMatchObject({ name: "Iris", story: "Partie de rien.", starter: { pokemonId: "U1", nickname: "Bubu", sex: "f", region: "Uneon" } });
+    expect(saved.sheet).toMatchObject({ name: "Iris", story: "Partie de rien.", starter: { pokemonId: "U1", nickname: "Bubu", sex: "f", shiny: false } });
     expect(await player.listCharacters()).toEqual([expect.objectContaining({ id: draft.id, draft: true })]);
 
     iris = await player.completeCharacter(draft.id, MOVES);
@@ -68,7 +68,7 @@ describe("the characters through the adapter of the site", () => {
     expect(iris.sheet).not.toHaveProperty("starter");
     expect(iris.pokemon).toEqual([{
       id: expect.any(String), formId: "U1", nickname: "Bubu", sex: "f", level: 2, hp: null, status: null, shiny: expect.any(Boolean),
-      moves: ["Charge", "Rugissement"], heldItem: null, slot: 1, starter: true, region: "Uneon", createdAt: expect.any(String),
+      moves: ["Charge", "Rugissement"], heldItem: null, slot: 1, starter: true, region: "", formMoves: {}, createdAt: expect.any(String),
     }]);
     await player.refuseShiny(iris.pokemon[0].id);
     expect((await player.listCharacters())[0].pokemon[0].shiny).toBe(false);

@@ -236,20 +236,20 @@ describe("LocalAdapter", () => {
   it("gives the settings kept for a local account to the account of the same pseudonym, or once to another", async () => {
     const adapter = new LocalAdapter();
     const sacha = await adapter.signUp("Sacha", "");
-    writeLocalUserSettings(sacha.id, { captured: ["U1"] });
+    writeLocalUserSettings(sacha.id, { wanted: ["U1"] });
     await adapter.signOut();
     // The only local account of the browser: its settings go once to an account that has another name…
     const other = localSettingsFor("Régis");
-    expect(other?.settings).toEqual({ captured: ["U1"] });
+    expect(other?.settings).toEqual({ wanted: ["U1"] });
     other?.mark();
     expect(localSettingsFor("Aurore")).toBeNull();
     // … and always to the account of the same pseudonym.
-    expect(localSettingsFor("SACHA")?.settings).toEqual({ captured: ["U1"] });
+    expect(localSettingsFor("SACHA")?.settings).toEqual({ wanted: ["U1"] });
 
     const ondine = await adapter.signUp("Ondine", "");
-    writeLocalUserSettings(ondine.id, { captured: ["U2"] });
+    writeLocalUserSettings(ondine.id, { wanted: ["U2"] });
     // Two local accounts: the one signed in here is the one whose settings the browser shows.
-    expect(localSettingsFor("Flora")?.settings).toEqual({ captured: ["U2"] });
+    expect(localSettingsFor("Flora")?.settings).toEqual({ wanted: ["U2"] });
     await adapter.signOut();
     expect(localSettingsFor("Flora")).toBeNull();
   });
@@ -270,7 +270,7 @@ describe("LocalAdapter", () => {
     const shared = await adapter.createTable(dora.id, "Partagée");
     const orphan = await adapter.createTable(dora.id, "Orpheline");
     await adapter.createTable(dora.id, "Seule");
-    writeLocalUserSettings(dora.id, { captured: ["U1"] });
+    writeLocalUserSettings(dora.id, { wanted: ["U1"] });
     const suggestion = await adapter.addSuggestion("Une idée de Dora");
     await adapter.reactToSuggestion(suggestion.id, "up");
     const eliott = await adapter.signUp("Eliott", "");
@@ -363,7 +363,7 @@ describe("LocalAdapter", () => {
     // The site receives what a table is for it, and nothing of what this adapter keeps besides.
     expect(listed.tables.find((table) => table.id === orphan.id)).toEqual({
       id: orphan.id, name: "Orpheline", inviteCode: orphan.inviteCode, ownerId: fanny.id, updatedAt: expect.any(String), capstickObtained: false,
-      phobias: [], scenario: "campagne",
+      phobias: [], scenario: "campagne", discoveries: [],
     });
     expect(listed.memberships.filter((member) => member.tableId === orphan.id).map((member) => `${member.displayName} ${member.role}`).sort())
       .toEqual(["Eliott joueur", "Fanny mj", "Hugo joueur"]);
