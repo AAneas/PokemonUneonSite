@@ -343,6 +343,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Missions automatiques des Pokémon déposés ; missions des protagonistes avec les Pokémon d'autres Rangers (la plupart des Rangers ont peu de Pokémon, puisqu'ils les capstickent).
 - Œufs selon les groupes d'œufs, entre Pokémon des joueurs de la table (le Centre Ranger fonctionne par table depuis le 25/12/2026) ; jamais pour les Légendaires. Le meneur choisit l'espèce de l'œuf parmi tous les parents compatibles, et le groupe décide à quel joueur de la table il revient (réponse du 25/12/2026). La durée d'éclosion peut être ajustée par le meneur.
+- Précisions (questionnaire 132, 27/12) : la durée d'éclosion dépend de l'espèce (cycles officiels convertis en jours de jeu), et certains talents d'un Pokémon de l'équipe l'accélèrent, comme dans les jeux (Corps Ardent, Armumagma…). Un œuf ne prend pas de place dans l'équipe : il est dans le sac.
 
 **Tests**
 
@@ -354,6 +355,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - Quiz sur le monde Pokémon, avec en priorité des questions sur Uneon et ses Pokémon ; ils rapportent des PtdR.
+- Précision (questionnaire 132, 27/12) : une bonne réponse rapporte 5, 10 ou 20 PtdR selon la difficulté (facile, moyenne, difficile).
 
 **Tests**
 
@@ -373,6 +375,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Mini-jeux inspirés des casinos et des bornes d'arcade, surtout celles des jeux Pokémon, qui rapportent des jetons, une monnaie distincte des PtdR.
 - Prix uniquement au Casino, sans vente (onglet 🎰Casino : objets au-dessus de la ligne de Motisma, Pokémon en dessous) ; prix des Pokémon à fixer par simulation.
 - Le repaire caché de la Team des Teams est dans le Casino (slice 26).
+- Précision (questionnaire 132, 27/12) : les premiers jetons sont donnés au guichet du Casino, la première fois qu'on lui parle ; leur nombre sera fixé par simulation, une fois les jeux du Casino décidés.
 
 **Tests**
 
@@ -390,6 +393,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - Lieu de combats spéciaux et difficiles, inspiré des Zones de Combat des jeux officiels ; réutilise le moteur de combat (S16).
+- Précision (questionnaire 132, 27/12) : une série gagnée rapporte des PtdR, croissants à chaque série consécutive, plus un objet rare tiré d'une liste (Pierres, Charmes…), validé par le meneur.
 
 **Tests**
 

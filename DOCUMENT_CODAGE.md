@@ -1407,6 +1407,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Missions automatiques des Pokémon déposés ; missions des protagonistes avec les Pokémon d'autres Rangers (la plupart des Rangers ont peu de Pokémon, puisqu'ils les capstickent).
 - Œufs selon les groupes d'œufs, entre Pokémon des joueurs de la table (le Centre Ranger fonctionne par table depuis le 25/12/2026) ; jamais pour les Légendaires. Le meneur choisit l'espèce de l'œuf parmi tous les parents compatibles, et le groupe décide à quel joueur de la table il revient (réponse du 25/12/2026). La durée d'éclosion peut être ajustée par le meneur.
+- Précisions (questionnaire 132, 27/12) : la durée d'éclosion dépend de l'espèce (cycles officiels convertis en jours de jeu), et certains talents d'un Pokémon de l'équipe l'accélèrent, comme dans les jeux (Corps Ardent, Armumagma…). Un œuf ne prend pas de place dans l'équipe : il est dans le sac.
 
 **Tests**
 
@@ -1418,6 +1419,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - Quiz sur le monde Pokémon, avec en priorité des questions sur Uneon et ses Pokémon ; ils rapportent des PtdR.
+- Précision (questionnaire 132, 27/12) : une bonne réponse rapporte 5, 10 ou 20 PtdR selon la difficulté (facile, moyenne, difficile).
 
 **Tests**
 
@@ -1437,6 +1439,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Mini-jeux inspirés des casinos et des bornes d'arcade, surtout celles des jeux Pokémon, qui rapportent des jetons, une monnaie distincte des PtdR.
 - Prix uniquement au Casino, sans vente (onglet 🎰Casino : objets au-dessus de la ligne de Motisma, Pokémon en dessous) ; prix des Pokémon à fixer par simulation.
 - Le repaire caché de la Team des Teams est dans le Casino (slice 26).
+- Précision (questionnaire 132, 27/12) : les premiers jetons sont donnés au guichet du Casino, la première fois qu'on lui parle ; leur nombre sera fixé par simulation, une fois les jeux du Casino décidés.
 
 **Tests**
 
@@ -1454,6 +1457,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - Lieu de combats spéciaux et difficiles, inspiré des Zones de Combat des jeux officiels ; réutilise le moteur de combat (S16).
+- Précision (questionnaire 132, 27/12) : une série gagnée rapporte des PtdR, croissants à chaque série consécutive, plus un objet rare tiré d'une liste (Pierres, Charmes…), validé par le meneur.
 
 **Tests**
 
@@ -2507,6 +2511,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Œufs, quiz, Casino, Tour de combat (questionnaire 132, 27/12) | Éclosion : durée selon l'espèce, accélérée par certains talents d'un Pokémon de l'équipe comme dans les jeux ; l'œuf est dans le sac, pas dans l'équipe. Quiz : 5, 10 ou 20 PtdR par bonne réponse selon la difficulté. Casino : premiers jetons au guichet, à la première visite, nombre à simuler quand les jeux seront décidés. Tour de combat : série gagnée = PtdR croissants par série consécutive + objet rare validé par le meneur. |
 | Apparitions massives, Méga et Téra (questionnaire 131, 27/12) | Vague : combat de horde (les 5 Pokémon en même temps contre l'équipe active). Vagues partagées par la table : le premier personnage entré dans la zone les déclenche, les présents combattent ensemble. Méga-évolution : Bracelet seul, sans Méga-Gemme ; tout Pokémon peut méga-évoluer, même sans ligne Méga (illustration gardée, BST + 100 au prorata des BST actuels) ; une illustration Méga ou Gigamax sert pour les deux si l'autre manque. Téracristallisation : STAB ×1,25 sur les capacités du type Téra, sans cumul si le type était déjà le sien. |
 | Football : règle retenue (décision de l'utilisateur, 27/12) | L'utilisateur garde les deux propositions issues des simulations du 27/12 : le « dé de la valeur » (chaque camp lance un dé d'autant de faces que sa valeur, égalité au camp qui défend) et le jeu à trois lignes. 2 contre 2 : règle de `Scenario.docx` avec ce dé, sans passe, comme proposé. 6 contre 6 : trois lignes, dribble ou passe, 2 × 16 tours puis 5 tirs au but et mort subite (règles complètes : slice 16). Simulations (165 Pokémon de Uneon, formule des statistiques du site) : avec ce dé, le favori gagne environ 70 % des 2 contre 2 et 63 à 70 % des 6 contre 6, presque aucun match n'est joué d'avance, et un 2 contre 2 dure environ 15 jets ; avec les d20 et d50 du scénario, le favori gagnait 94 % des matchs dès le niveau 25, et dans 37 % des matchs un camp ne pouvait jamais marquer. Titre Athlète au football, décidé ensuite : ×1,2 pour le premier Pokémon aligné dans le match, ×1,1 pour les suivants (simulé contre une équipe au hasard : 61-65 % de victoires en 2 contre 2, 62-68 % en 6 contre 6 ; ×1,2 pour tous donnait 64-68 % et 69-77 %). Multiplicateur de type : ligne suivante. |
 | Football : multiplicateur de type (demande de l'utilisateur et simulations, 27/12) | Demande : une capacité super efficace ou peu efficace au tir au but ou à la reprise du ballon donne un multiplicateur ; une immunité donne le même écart qu'une double faiblesse. Simulé : la valeur lancée (Puissance + statistique) est multipliée par k si la capacité est super efficace et par k² en double faiblesse ; elle est divisée par k si la capacité est peu efficace, et par k² en double résistance ou en cas d'immunité (quel que soit le second type) ; chacun choisit sa capacité parmi les 4 qu'il connaît ; le site réutilise sa table des types (type Divin compris). Contre un adversaire tiré au hasard, un Pokémon a une capacité super efficace dans 30 % des cas environ, et seulement des capacités peu efficaces dans 6 à 10 %. « Reprise du ballon » lue de deux façons : l'arrêt du gardien (qui lance déjà une capacité) ou le défenseur qui reprend le ballon pendant un dribble ou une passe. Tir + arrêt à ×1,5 : un tir super efficace vaut +10 % sur toutes les statistiques, une double faiblesse +16 % ; en 2 contre 2, le favori gagne 70 à 73 % des matchs au lieu de 69 à 72 % ; en 6 contre 6, 66 à 72 % au lieu de 63 à 70 % ; au plus 4 % de matchs joués d'avance ; le favori change dans 7 à 11 % des matchs ; les chances de marquer sur un tir ne changent presque pas. À ×2 : jusqu'à 9 % de matchs joués d'avance, et 9 à 12 % de chances seulement face à une double résistance ou une immunité. Avec la reprise par le défenseur en plus, à ×1,5 : 2,4 à 2,5 buts par 6 contre 6 au lieu de 2,5 à 2,8, et jusqu'à 8 % de matchs joués d'avance. Recommandation : tir + arrêt à ×1,5, rien sur les dribbles et les passes. Repère : Pokémon GO compte ×1,6 et ×0,625, et une immunité comme une double résistance. Décision de l'utilisateur (27/12) : ×1,5 sur le tir et l'arrêt du gardien. Choix au hasard des capacités (simulé à la demande de l'utilisateur, niveau 25) : le favori et les matchs joués d'avance ne bougent pas ; un tireur qui choisit au hasard marque 44 % de ses tirs au lieu de 52 %, et contre un gardien qui choisit au hasard 57 % ; bien choisir sa capacité compte donc. |
