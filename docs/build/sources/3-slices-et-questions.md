@@ -428,13 +428,16 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 **Travail**
 
-- Traverser un train en mouvement par l'intérieur et par le toit, poursuivi par des Pokémon sauvages qui courent pour le rattraper et que l'on peut capsticker.
+- Traverser un train en mouvement par l'intérieur et par le toit pour rattraper un sbire qui s'enfuit (précision de l'utilisateur, 27/12 : ce sont les joueurs qui poursuivent le sbire ; les Pokémon sauvages courent à côté du train, ils ne poursuivent personne).
+- Les joueurs peuvent chevaucher leurs Pokémon chevauchables pour aller plus vite : une liste à établir, où les Pokémon volants qui portent sans difficulté figurent d'office. Ils peuvent aussi capsticker un Pokémon sauvage qui court à côté du train pour le chevaucher.
+- Le sbire peut lui aussi chevaucher ses Pokémon, et en envoyer pour dresser des obstacles ; les joueurs utilisent leurs Pokémon ou des Pokémon capstickés pour briser ou franchir ces obstacles.
 
 **Tests**
 
 - Tomber du toit ramène au début du wagon.
-- Un poursuivant capstické quitte la poursuite.
-- Atteindre le dernier wagon termine la scène avec succès.
+- Un Pokémon sauvage capstické à côté du train peut être chevauché.
+- Un obstacle envoyé par le sbire bloque la progression jusqu'à ce qu'un Pokémon le brise ou le fasse franchir.
+- Rattraper le sbire termine la scène avec succès.
 
 ## Slice 25 — Chaleur du désert
 
