@@ -412,6 +412,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Les personnages aident à braquer le musée ou à le protéger, dans une scène d'infiltration ou de course-poursuite.
 - Braquer est un méfait (perte de PtdR) ; protéger rapporte des PtdR. Le résultat pose un drapeau de scénario.
+- Précision (questionnaire 133, 27/12) : le site propose les PtdR perdus ou gagnés selon le résultat, le meneur valide.
 
 **Tests**
 
@@ -442,6 +443,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Au Désert aux ions, une jauge de soif se gère avec les capacités Eau et les cactus rencontrés.
 - Emprunter un Lokhlass mâle de Uneon ralentit la jauge, mais il suit une route fixe entre la Métropole Igone et la Côte Eau ; pour aller au détour Volcan Fer, il faut le quitter (il attend).
 - Une jauge pleine n'a pas d'effet automatique : le meneur décide de la conséquence (réponse du 25/12/2026).
+- Précision (questionnaire 133, 27/12) : la soif monte selon la distance parcourue dans la zone.
 
 **Tests**
 
@@ -453,7 +455,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 **Travail**
 
-- Rejoindre la Team des Teams est un choix. Il faut faire des missions déguisé pour monter en rang, ce qui fait perdre des PtdR et lance la police aux trousses du joueur (titre Policier pour l'autre camp).
+- Rejoindre la Team des Teams est un choix. Il faut faire des missions déguisé pour monter en rang, ce qui fait perdre des PtdR et lance la police aux trousses du joueur (titre Policier pour l'autre camp). Montée en rang : selon le scénario, par des missions précises (questionnaire 133, 27/12).
 - Accès au repaire caché du Casino et emprunt gratuit de Pokémon au Repère φ2 selon le rang : listes « Empruntable Nv 1 », « Nv 2 », « Nv 3 » et « Nv Max » de `a_coder.pdf`, plus Mew de Uneon pour un scénario précis (extraites en données, annexe G). Proposition : le Pokémon est rendu à la fin de la mission.
 - Dès le rang 2 : Métamorph de Uneon vole le Pokémon adverse en le paralysant, comme un symbiote. L'hybride garde un des types du Pokémon parasité, plus le type Poison si ce n'est pas déjà son seul type ; le possesseur du Métamorph le contrôle. Certains hybrides ont déjà une illustration et des types dans le dossier Drive ; ils ne sont pas recherchables dans le Pokédex, mais restent scannables tant qu'ils sont visibles. Le parasitage fait aussi perdre des PtdR.
 

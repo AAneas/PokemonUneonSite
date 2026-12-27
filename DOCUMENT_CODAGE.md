@@ -1476,6 +1476,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Les personnages aident à braquer le musée ou à le protéger, dans une scène d'infiltration ou de course-poursuite.
 - Braquer est un méfait (perte de PtdR) ; protéger rapporte des PtdR. Le résultat pose un drapeau de scénario.
+- Précision (questionnaire 133, 27/12) : le site propose les PtdR perdus ou gagnés selon le résultat, le meneur valide.
 
 **Tests**
 
@@ -1506,6 +1507,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Au Désert aux ions, une jauge de soif se gère avec les capacités Eau et les cactus rencontrés.
 - Emprunter un Lokhlass mâle de Uneon ralentit la jauge, mais il suit une route fixe entre la Métropole Igone et la Côte Eau ; pour aller au détour Volcan Fer, il faut le quitter (il attend).
 - Une jauge pleine n'a pas d'effet automatique : le meneur décide de la conséquence (réponse du 25/12/2026).
+- Précision (questionnaire 133, 27/12) : la soif monte selon la distance parcourue dans la zone.
 
 **Tests**
 
@@ -1517,7 +1519,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 **Travail**
 
-- Rejoindre la Team des Teams est un choix. Il faut faire des missions déguisé pour monter en rang, ce qui fait perdre des PtdR et lance la police aux trousses du joueur (titre Policier pour l'autre camp).
+- Rejoindre la Team des Teams est un choix. Il faut faire des missions déguisé pour monter en rang, ce qui fait perdre des PtdR et lance la police aux trousses du joueur (titre Policier pour l'autre camp). Montée en rang : selon le scénario, par des missions précises (questionnaire 133, 27/12).
 - Accès au repaire caché du Casino et emprunt gratuit de Pokémon au Repère φ2 selon le rang : listes « Empruntable Nv 1 », « Nv 2 », « Nv 3 » et « Nv Max » de `a_coder.pdf`, plus Mew de Uneon pour un scénario précis (extraites en données, annexe G). Proposition : le Pokémon est rendu à la fin de la mission.
 - Dès le rang 2 : Métamorph de Uneon vole le Pokémon adverse en le paralysant, comme un symbiote. L'hybride garde un des types du Pokémon parasité, plus le type Poison si ce n'est pas déjà son seul type ; le possesseur du Métamorph le contrôle. Certains hybrides ont déjà une illustration et des types dans le dossier Drive ; ils ne sont pas recherchables dans le Pokédex, mais restent scannables tant qu'ils sont visibles. Le parasitage fait aussi perdre des PtdR.
 
@@ -2511,6 +2513,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Braquage, désert, Team des Teams (questionnaire 133, 27/12) | Braquage : PtdR proposés par le site selon le résultat, validés par le meneur. Soif au désert : monte selon la distance parcourue dans la zone. Team des Teams : rangs gagnés par des missions précises du scénario. Train (Pokémon poursuivant qui rattrape le personnage) : l'utilisateur répondra après le rappel de ce qui était prévu. |
 | Œufs, quiz, Casino, Tour de combat (questionnaire 132, 27/12) | Éclosion : durée selon l'espèce, accélérée par certains talents d'un Pokémon de l'équipe comme dans les jeux ; l'œuf est dans le sac, pas dans l'équipe. Quiz : 5, 10 ou 20 PtdR par bonne réponse selon la difficulté. Casino : premiers jetons au guichet, à la première visite, nombre à simuler quand les jeux seront décidés. Tour de combat : série gagnée = PtdR croissants par série consécutive + objet rare validé par le meneur. |
 | Apparitions massives, Méga et Téra (questionnaire 131, 27/12) | Vague : combat de horde (les 5 Pokémon en même temps contre l'équipe active). Vagues partagées par la table : le premier personnage entré dans la zone les déclenche, les présents combattent ensemble. Méga-évolution : Bracelet seul, sans Méga-Gemme ; tout Pokémon peut méga-évoluer, même sans ligne Méga (illustration gardée, BST + 100 au prorata des BST actuels) ; une illustration Méga ou Gigamax sert pour les deux si l'autre manque. Téracristallisation : STAB ×1,25 sur les capacités du type Téra, sans cumul si le type était déjà le sien. |
 | Football : règle retenue (décision de l'utilisateur, 27/12) | L'utilisateur garde les deux propositions issues des simulations du 27/12 : le « dé de la valeur » (chaque camp lance un dé d'autant de faces que sa valeur, égalité au camp qui défend) et le jeu à trois lignes. 2 contre 2 : règle de `Scenario.docx` avec ce dé, sans passe, comme proposé. 6 contre 6 : trois lignes, dribble ou passe, 2 × 16 tours puis 5 tirs au but et mort subite (règles complètes : slice 16). Simulations (165 Pokémon de Uneon, formule des statistiques du site) : avec ce dé, le favori gagne environ 70 % des 2 contre 2 et 63 à 70 % des 6 contre 6, presque aucun match n'est joué d'avance, et un 2 contre 2 dure environ 15 jets ; avec les d20 et d50 du scénario, le favori gagnait 94 % des matchs dès le niveau 25, et dans 37 % des matchs un camp ne pouvait jamais marquer. Titre Athlète au football, décidé ensuite : ×1,2 pour le premier Pokémon aligné dans le match, ×1,1 pour les suivants (simulé contre une équipe au hasard : 61-65 % de victoires en 2 contre 2, 62-68 % en 6 contre 6 ; ×1,2 pour tous donnait 64-68 % et 69-77 %). Multiplicateur de type : ligne suivante. |
