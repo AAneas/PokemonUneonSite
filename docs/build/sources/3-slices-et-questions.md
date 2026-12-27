@@ -309,6 +309,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Chaque table a ses propres apparitions massives (réponse à la question 9).
 - Pokémon unique ou très rare : un seul exemplaire. Sinon, en entrant dans la zone, 4 exemplaires et 1 Pokémon tiré parmi tous ceux du jeu attaquent ; si l'on fouille les hautes herbes, une dernière vague de 4 + 1 (différent du premier) ; puis la zone redevient normale.
 - Chromaticité améliorée pour ces 10 Pokémon (question 1).
+- Précisions (questionnaire 131, 27/12) : une vague se joue en combat de horde, les 5 Pokémon sauvages en même temps contre l'équipe active ; les vagues sont partagées par la table : le premier personnage qui entre dans la zone les déclenche, et ceux qui sont présents peuvent combattre ensemble.
 
 **Tests**
 
@@ -325,6 +326,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Téracristallisation : tout Pokémon prend, le temps d'un combat, le type du badge inséré. Piment = Plante, Eau ou Feu ; Fossile = Roche ; Mineur = Acier ; Boue = Sol ; Poing = Combat ; Draconique = Dragon ; Valkyrie = Vol ; Pixie = Fée ; Kunai = Poison ; Cinéma = Ténèbres ; Papillon = Insecte ; Diadème = Glace ; Microphone = Électrique ; Masque = Spectre ou Normal ; Pensées = Psy. Un badge prêté pour fabriquer un Leurre n'est pas utilisable pour la Téracristallisation pendant ce combat.
 - Méga-évolution : +100 points de BST (§16), changement possible de type et d'illustration.
 - Les titres Héritier de la Méga-Évolution et Téracristalliseur ajoutent leurs bonus.
+- Précisions (questionnaire 131, 27/12) : le Bracelet suffit pour méga-évoluer, sans Méga-Gemme, et tout Pokémon peut méga-évoluer, même sans ligne Méga au Pokédex : il garde alors son illustration, et ses BST gagnent 100 points répartis au prorata de ses BST actuels. Si un Pokémon a une illustration Méga ou Gigamax mais pas l'autre, elle sert pour les deux. Téracristallisation : le STAB (×1,25) s'applique aux capacités du type Téra, même si le Pokémon n'avait pas ce type ; sans cumul s'il l'avait déjà.
 
 **Tests**
 
@@ -332,6 +334,8 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Le Badge Piment propose trois types, le Badge Masque deux.
 - Une Méga sans ligne au Pokédex répartit exactement +100 au prorata des BST.
 - En fin de combat, type et statistiques d'origine sont rétablis.
+- Un Pokémon sans ligne Méga méga-évolue avec le Bracelet seul : même illustration, BST + 100 au prorata.
+- Un Pokémon téracristallisé reçoit ×1,25 sur ses capacités du type Téra, jamais ×1,25 × 1,25.
 
 ## Slice 19 — Centre Ranger, œufs et éclosion
 
