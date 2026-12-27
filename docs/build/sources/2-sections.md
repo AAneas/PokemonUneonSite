@@ -512,11 +512,15 @@ Utiliser un `localeKey` technique, jamais du texte français comme clé.
 - Préférences : langue, apparence du Smartphone, couleurs, taille de police, disposition, volume, phobies.
 - Phobies : l'utilisateur coche des catégories parmi les 21 de l'[annexe L](#annexe-l) (araignées, insectes, clowns, faucheuse, squelettes, etc.) ; les Pokémon dont le design y fait référence ont leur illustration floutée partout (Pokédex, rencontres, combats, cartes). Un clic défloute ou refloute l'illustration, et ce choix est gardé en mémoire par Pokémon dans ses préférences (réponse du 25/12/2026). Les associations sont dans `src/data/phobias.json` et dans le champ `phobias` du Pokédex.
 - Section anonyme « Proposez des améliorations » : texte libre, catégorie facultative, sans lien avec le compte ; le meneur ou l'administrateur les lit et change leur statut.
+- Pièces jointes d'une proposition (questionnaire 130, annexe I) : jusqu'à 3 images, des blocs HTML désignés en mode inspection et des extraits du journal, chacun retirable par une croix ; brouillon gardé dans le navigateur pour chaque compte jusqu'à ce que tout soit vidé ou envoyé.
 
 **Tests**
 
 - Pour un joueur qui a coché « squelettes », l'illustration nette d'un Pokémon tagué « squelettes » n'est pas envoyée au navigateur tant qu'il ne l'a pas défloutée (vérifié sur le réseau, pas seulement à l'affichage) ; après un clic, le choix est retrouvé à la reconnexion.
-- Une suggestion d'amélioration enregistrée ne contient ni identifiant d'utilisateur ni adresse IP.
+- Une suggestion d'amélioration enregistrée ne contient ni identifiant d'utilisateur ni adresse IP, pas plus que ses images envoyées en fichier.
+- En mode inspection, un clic court sur un bouton ne déclenche rien ; un appui long revient à la boîte avec le HTML de l'élément, valeurs saisies comprises.
+- Une proposition commencée (texte, image ou bloc) se retrouve après la fermeture de la boîte et après un rechargement, pour ce compte seulement ; elle disparaît quand tout est vidé.
+- Un joueur ne voit pas les blocs HTML ni les extraits du journal ; un meneur les voit.
 
 <a id="s23-phobies"></a>
 #### S23 — Remplacement des Pokémon phobiques
