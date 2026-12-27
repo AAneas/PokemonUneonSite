@@ -197,7 +197,7 @@ Règle de partage : les arbres à baies sont communs à tous les groupes, car il
 - Changement de Pokémon : le Pokémon entrant peut attaquer dans le même tour, à sa place dans l'ordre de vitesse ; Confus, Amoureux et Maudit sont retirés au Pokémon qui sort.
 - Combats officiels : nombre total de Pokémon fixé avant le combat (simple ou double), pas de mêlée générale. Duo ; deux contre un pour les boss (décidé avec le dresseur PNJ, très rare en hautes herbes ou dans l'eau).
 - Défis entre joueurs ou contre des PNJ : le joueur (ou le meneur pour un PNJ) accepte ou refuse.
-- K.O. : les PV descendent jusqu'à 0, jamais en dessous ; le Pokémon ne peut plus rien faire (combat, assistance au Capstick, capacités de terrain comme Vol ou Doux Parfum). Seuls Rappel, Rappel Max, le Centre Pokémon ou Ranger et le PC le soignent. Les PV ne dépassent jamais les PV max.
+- K.O. : les PV descendent jusqu'à 0, jamais en dessous ; le Pokémon ne peut plus rien faire (combat, assistance au Capstick, capacités de terrain comme Vol ou Doux Parfum). Seuls Rappel, Rappel Max, le Centre Pokémon ou Ranger et le PC le soignent (exception : Osselait qui évolue en Ossatué au Cimetière Rance, annexe H). Les PV ne dépassent jamais les PV max.
 - Météo : celle de la zone s'applique au combat, et une météo lancée en combat s'applique à la zone.
 - Fin de combat : drop aléatoire de la zone pour un Pokémon sauvage battu ou capturé ; le site propose au meneur un niveau pour les Pokémon du vainqueur, y compris ceux de l'équipe qui n'ont pas combattu (S15).
 - Attaque reçue : tant que les movepools ne sont pas tous définis, le joueur saisit la puissance, la catégorie, le type et la précision de la capacité adverse ; l'attaque, le niveau et la précision adverses sont repris du Pokémon rencontré et cachés au joueur. À terme, il sélectionne directement la capacité adverse.
@@ -286,7 +286,7 @@ Modules indépendants :
 - pêche ;
 - camping ;
 - bricolage ;
-- Pokémon suiveur ;
+- Pokémon suiveur (plus tard, pas en V1) ;
 - ellipse ;
 - quêtes ;
 - échanges ;
@@ -310,7 +310,7 @@ Certaines mécaniques utilisent une horloge de jeu et des données partagées pa
 **Carte de zone (« maps avec sprites »)**
 
 - Terrain construit avec les sprites de Pokémon Platine (The Spriters Resource), dont l'aspect dépend de l'heure et de la météo (Zénith, Grêle, Tempête de sable, Pluie ou aucune).
-- Les protagonistes s'y déplacent avec leur Pokémon suiveur, qui ramasse parfois des objets (davantage avec le talent Ramassage). Les lieux intéressants et les personnages viennent de l'onglet 🪧Lieu (zone choisie en B10) et des descriptions de routes de `Scenario.docx`.
+- Les protagonistes s'y déplacent ; plus tard (pas en V1), avec leur Pokémon suiveur, qui ramassera parfois des objets (davantage avec le talent Ramassage). Les lieux intéressants et les personnages viennent de l'onglet 🪧Lieu (zone choisie en B10) et des descriptions de routes de `Scenario.docx`.
 - Se déplacer fait un peu passer le temps. Chaque route a un passage obligé par les hautes herbes ou par des Pokémon visibles ; fuir fait revenir en arrière.
 - Éléments : Pokémon visibles, hautes herbes, points d'eau, sols meubles, objets au sol, obstacles infranchissables (les hautes herbes n'en sont pas).
 - Surf : possible avec un Pokémon Eau ; il déclenche un combat « Dans l'eau » avec les Pokémon nageurs, et le Pokémon qui porte le dresseur a un malus s'il combat.
@@ -372,7 +372,7 @@ Les applications peuvent être implémentées comme composants indépendants dan
 
 - Un Smartphone par personnage (collectif par groupe dans le tableur, individuel dans le site), utilisable à tout moment, en combat ou non. En combat, une icône l'ouvre directement sur les Pokémon de la section, en commençant par le Pokémon du joueur et son adversaire.
 - Apparences au choix : v1 et v2 du dossier Objets, et les trois modèles Drive cités dans `a_coder.pdf`.
-- Scanner : un Pokémon est scannable s'il est visible (en combat : hors Plongée, Vol ou Tunnel ; hors combat : Pokémon visibles et suiveurs). Toucher le champ de recherche affiche le terrain derrière le téléphone comme un appareil photo ; passer le téléphone sur un Pokémon affiche sa fiche.
+- Scanner : un Pokémon est scannable s'il est visible (en combat : hors Plongée, Vol ou Tunnel ; hors combat : Pokémon visibles, et plus tard suiveurs). Toucher le champ de recherche affiche le terrain derrière le téléphone comme un appareil photo ; passer le téléphone sur un Pokémon affiche sa fiche.
 - Contacts : emoji (lien vers l'illustration), nom (lien vers la fiche) et courte description des personnages dont le contact a été obtenu ; par défaut au moins tous les joueurs du groupe, sans le personnage lui-même ; recherche par nom et par critères.
 - Centre Ranger / PC / Pension : ID, surnom, dresseur, niveau, espèce, illustration (ou emoji si trop lourd), sexe ; groupe d'œufs caché.
 - Dés : accès aux lancers (dé à N faces, d100 de capture, d1000 de chromaticité).

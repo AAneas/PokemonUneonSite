@@ -394,11 +394,12 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Lieu de combats spéciaux et difficiles, inspiré des Zones de Combat des jeux officiels ; réutilise le moteur de combat (S16).
 - Précision (questionnaire 132, 27/12) : une série gagnée rapporte des PtdR, croissants à chaque série consécutive, plus un objet rare tiré d'une liste (Pierres, Charmes…), validé par le meneur.
+- Précision (questionnaire 134, 27/12) : pour l'instant, récompense par étage (petit gain de PtdR) et par série (PtdR croissants et objet rare) ; des simulations départageront plus tard les deux formules.
 
 **Tests**
 
 - Le niveau ramené pour la série ne modifie pas les Pokémon de l'équipe après la sortie.
-- Une série abandonnée ne donne aucune récompense.
+- Une série abandonnée ne donne pas la récompense de série ; les étages déjà franchis restent payés.
 - Les adversaires d'une série sont reproductibles avec la même graine.
 
 <a id="s43-tour-combat"></a>
@@ -444,7 +445,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - Au Désert aux ions, une jauge de soif se gère avec les capacités Eau et les cactus rencontrés.
-- Emprunter un Lokhlass mâle de Uneon ralentit la jauge, mais il suit une route fixe entre la Métropole Igone et la Côte Eau ; pour aller au détour Volcan Fer, il faut le quitter (il attend).
+- Emprunter un Lokhlass mâle de Uneon ralentit la jauge. Il est prêté à Val Sahérienne, au début du désert, suit une route fixe et se rend au Centre Ranger de la fin du désert (Route 6), comme dans `Pokemon_idees.txt` (questionnaire 134, 27/12). Pour aller au Volcan Fer, il faut le quitter : il continue d'avancer sur sa route ; si les joueurs ne sont pas restés trop longtemps dans le volcan, ils le retrouvent plus loin dans la zone. Proposition : il avance au même rythme qu'avec les joueurs ; arrivé au Centre Ranger, il y est rendu.
 - Une jauge pleine n'a pas d'effet automatique : le meneur décide de la conséquence (réponse du 25/12/2026).
 - Précision (questionnaire 133, 27/12) : la soif monte selon la distance parcourue dans la zone.
 
@@ -452,7 +453,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Une capacité Eau fait baisser la soif.
 - Sur le Lokhlass, la jauge monte moins vite.
-- Le Lokhlass attend à l'entrée du Volcan Fer.
+- Pendant que les joueurs sont au Volcan Fer, le Lokhlass continue sa route ; après un long séjour, il est déjà rendu au Centre Ranger de la Route 6.
 
 ## Slice 26 — Team des Teams et Métamorph de Uneon
 

@@ -105,7 +105,7 @@ Le site final doit fournir :
 - Un filtre de phobies par utilisateur (bestioles, clowns, faucheuse, squelettes, etc.) qui floute les illustrations des Pokémon concernés.
 - Une section anonyme « Proposez des améliorations ».
 - Une fiche de personnage complète (création guidée, équipe de 6, sac, badges, PtdR, CT) et un Smartphone individuel par personnage.
-- Une carte de zone animée (sprites, météo, cycle jour/nuit, Pokémon suiveur) servant de terrain de jeu, la zone de combat dessous et le Smartphone à droite, dans un style qui mêle jeux vidéo Pokémon et site web.
+- Une carte de zone animée (sprites, météo, cycle jour/nuit, plus tard Pokémon suiveur) servant de terrain de jeu, la zone de combat dessous et le Smartphone à droite, dans un style qui mêle jeux vidéo Pokémon et site web.
 - Les autres mini-jeux et contenus de campagne de `a_coder.pdf` (minage, Casino, Team des Teams, Hameau de lait, Tower Defense, enquête, etc.), une musique par zone et par gameplay via YouTube, et un emploi du temps des joueurs.
 - Après la V1 : collection de cartes, mode Nuzlocke, Dynamax/Gigamax, Poké-tactiques, EV/IV et autres langues.
 
@@ -317,7 +317,7 @@ Résultat = arrondi inférieur de [d100 + bonus de Ball + arrondi((PV max − PV
 
 - Les 8 exemples de l'onglet 💥Combats (lignes 2 à 9) redonnent 8, 12, 21, 12, 34, 10, 21 et 6 dégâts, et 12, 18, 32, 18, 51, 15, 32 et 9 en critique.
 - Une précision « - » touche avec précision −6 et esquive +6.
-- Une capacité de 2 à 5 coups tire un critique par coup.
+- Une capacité de 2 à 5 coups tire son nombre de coups comme dans les jeux (35 %, 35 %, 15 %, 15 %) et un critique par coup.
 - Sur 1 000 tours simulés avec une graine fixe, chaque statut respecte ses probabilités à ± 2 %.
 <!--/docx-->
 
