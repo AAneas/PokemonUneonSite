@@ -649,7 +649,7 @@ Certaines mécaniques utilisent une horloge de jeu et des données partagées pa
 - Les protagonistes s'y déplacent ; plus tard (pas en V1), avec leur Pokémon suiveur, qui ramassera parfois des objets (davantage avec le talent Ramassage). Les lieux intéressants et les personnages viennent de l'onglet 🪧Lieu (zone choisie en B10) et des descriptions de routes de `Scenario.docx`.
 - Se déplacer fait un peu passer le temps. Chaque route a un passage obligé par les hautes herbes ou par des Pokémon visibles ; fuir fait revenir en arrière.
 - Éléments : Pokémon visibles, hautes herbes, points d'eau, sols meubles, objets au sol, obstacles infranchissables (les hautes herbes n'en sont pas).
-- Surf : possible avec un Pokémon Eau ; il déclenche un combat « Dans l'eau » avec les Pokémon nageurs, et le Pokémon qui porte le dresseur a un malus s'il combat.
+- Surf : possible avec un Pokémon Eau ; il déclenche un combat « Dans l'eau » avec les Pokémon nageurs, et le Pokémon qui porte le dresseur a un malus s'il combat : Attaque, Attaque Spé et Vitesse ×0,75, ou ×0,9 avec le titre Surfer dans l'eau ou Dresseur Aérien dans les airs (questionnaire 135, 27/12 ; valeurs provisoires, à vérifier par simulation).
 - CS (Coupe, Éclate-Roc, Anti-Brume, Surf, Force, Flash, Escalade) : certains obstacles demandent d'avoir débloqué la capacité hors combat ; il suffit d'un Pokémon du bon type ou du bon milieu (Volant/Nageur), sans que la capacité soit dans son movepool.
 - Ellipse : en sortant d'une route, avant la ville suivante, les Pokémon montent de niveau sans trop perdre de PV ; le site propose un niveau au meneur (S15).
 - Sous-vues de l'onglet 🪧Lieu à reprendre : Carte (contenu au-dessus du M blanc de l'onglet Magasin de la zone), Magasin (contenu en dessous), Rencontres, Baies, Football, Atelier, Échanges.
@@ -1538,17 +1538,24 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 **Travail**
 
-- Ville vide, accessible depuis le Canal Terre après le combat entre Groudon et Kyogre. Des investisseurs (joueurs et PNJ) proposent des lieux et y investissent des PtdR. Plus l'investissement est important, plus la construction est courte (elle reste plutôt longue) et plus le lieu choisi par le plus gros investisseur a de chances d'être construit. Le classement des investisseurs est consultable.
+- Ville vide, accessible depuis le Canal Terre après le combat entre Groudon et Kyogre, sur une terre nouvelle créée par ce combat ; la Côte Eau reste une ville à part, avec son arène (questionnaire 135, 27/12). Des investisseurs (joueurs et PNJ) proposent des lieux et y investissent des PtdR. Plus l'investissement est important, plus la construction est courte (elle reste plutôt longue) et plus le lieu choisi par le plus gros investisseur a de chances d'être construit. Le classement des investisseurs est consultable.
 - On recrute aussi des travailleurs humains et Pokémon au fil du jeu, et l'on peut aider soi-même (comme dans Zelda: Breath of the Wild).
 - Lieux possibles : Musée (et laboratoire), Arène, Centre Pokémon (et magasin), Dôme de concours, Zone de combat d'après-jeu, Réserve ou Centre Ranger, Réserve naturelle ou Parc Safari (tous les Pokémon de l'île, qu'on ne peut pas attaquer et qui peuvent fuir), bâtiment d'épuration de l'eau (plongée, trésors). On nomme la ville.
 - Chaque lieu construit ajoute des bâtiments et des zones d'apparition thématiques (hautes herbes, visibles, dans l'eau), avec le bonus de chromaticité des apparitions massives : Sol/Plage, Normal/Ferme, Combat/Dojo, Insecte/Jardin, Poison/Décharge, Roche/Carrière, Électrique/Salle d'arcade, Vol/Cabanes à oiseaux, Psy/École, Plante/Potager, Acier/Usine, Feu/Désert près d'Onsen, Ténèbres/Prison, Spectre/Cimetière, Glace/Patinoire, Eau/Rivière, Fée/Temple. Partout : Latias et Latios de Uneon ; de jour ou de nuit : Mordudor de Uneon ; toutes les zones construites : Jirachi de rêve ou de cauchemar. Listes extraites en données (annexe G).
+- Les lieux comptent comme des zones (questionnaire 135, 27/12) : on y investit de la même façon, et ils comptent pour Jirachi (8 lieux et 17 zones thématiques, soit 25 zones).
+- Effets des zones (questionnaire 135, 27/12 ; quantités à fixer par simulation, chaque effet quotidien une fois par jour de jeu et par personnage) : Dojo (Combat) : montée de niveau, au plus un niveau par jour et par Pokémon, comme le football ; Potager (Plante) : emplacements de plantation de baies ; Décharge (Poison) : objets au sol tirés dans les Drops ; Centre Ranger : expérience pour les Pokémon hors équipe ; Prison (Ténèbres) : note au meneur, qui joue l'interrogatoire des membres des Teams ; Plage (Sol) : fouiller le sable, un objet par jour ; Ferme (Normal) : un œuf d'un Pokémon tiré parmi tous les Pokémon sauvages accessibles au Hameau selon ce qui est construit (proposition : un œuf par jour de jeu pour la table), et du Lait Meumeu à acheter ; Jardin (Insecte) : un Miel par jour ; Carrière (Roche) : minage, une fois par jour ; Salle d'arcade (Électrique) : jeux du Casino avec jetons ; Cabanes à oiseaux (Vol) : parcours aérien avec le moteur du vol (slice 29), anneaux à traverser et Pokémon volants à éviter ou à affronter en combat aérien, chronométré, PtdR selon le temps, une fois par jour ; École (Psy) : leçons sur les règles avancées (combats doubles, aériens et marins, Méga, Téra, Dynamax), PtdR à la première leçon de chaque sujet, quiz, et attaques « à volonté » du titre Écolier comme dans les autres écoles ; Usine (Acier) : bricolage moins cher ; Sources thermales (Feu) : couveuse (un œuf déposé éclot deux fois plus vite) et bain revigorant (une fois par jour, le Pokémon commence son prochain combat avec +1 en Vitesse et sans statut) ; Cimetière (Spectre) : vaut le Cimetière Rance pour les évolutions (Osselait, Charbambin), variante du Tower Defense à voir ; Patinoire (Glace) : épreuve de glisse qui rapporte des PtdR ; Rivière (Eau) : pêche ; Temple (Fée) : purification (retire Malédiction, Amour et Confusion, et protège de la Malédiction pendant un jour) et bénédiction (une fois par jour, +5 à la capture jusqu'à la fin du jour de jeu). Les autres lieux gardent leur rôle (Musée, Arène, Centre Pokémon, Dôme, Zone de combat, Parc Safari, épuration de l'eau).
+- Magasin du Centre Pokémon du Hameau (questionnaire 135) : chaque zone thématique construite ajoute les CT de son type.
+- Parc Safari (questionnaire 135) : Safari Balls reçues à l'entrée (payantes en PtdR), appâts (moins de fuite, capture plus dure), cailloux (capture plus facile, plus de fuite) et d'autres objets à proposer ; le Capstick donne un bonus de capture. Valeurs à fixer par simulation.
 
 **Tests**
 
 - Plus d'investissement raccourcit la construction, sans descendre sous un minimum.
 - Sur une simulation, le lieu construit suit la part d'investissement de chaque proposition.
 - Un lieu construit ajoute ses rencontres à la ville.
-- Jirachi n'apparaît que lorsque les 17 zones sont construites.
+- Jirachi n'apparaît que lorsque toutes les zones, lieux compris, sont construites.
+- La Ferme ne donne que des œufs de Pokémon sauvages accessibles au Hameau d'après les zones construites.
+- Un œuf déposé aux Sources thermales éclot deux fois plus vite.
+- Au magasin du Centre Pokémon du Hameau, construire la zone Feu ajoute les CT Feu.
 
 <a id="s45-hameau"></a>
 #### S45 — Règles d'investissement
@@ -1559,14 +1566,16 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 **Travail**
 
-- Pendant le surf, plonger pour récupérer des trésors, avec des combats contre les Pokémon « Dans l'eau » de la zone. Un Pokémon en Plongée n'est ni ciblable ni scannable. Le titre Surfer réduit le malus du Pokémon qui porte le dresseur.
+- Pendant le surf, plonger pour récupérer des trésors, avec des combats contre les Pokémon « Dans l'eau » de la zone. Un Pokémon en Plongée n'est ni ciblable ni scannable. Le titre Surfer réduit le malus du Pokémon qui porte le dresseur (valeurs au §7).
 - Bateau fantôme : depuis le Canal Terre, à la première visite, en s'éloignant du chemin habituel (en descendant du Tropius femelle de Uneon prêté). Il disparaît quand on le quitte et réapparaît parfois. Trésors tirés au hasard parmi la liste de `a_coder.pdf` (Balls, soins, objets tenus, trésors, Leurres des 18 types), avec une rareté à peu près proportionnelle au prix, sauf les étoiles, comètes et leurres, plus rares que leur prix ne l'indique.
+- Épave Enture (détour D2, niveau 60, d'après `Pokemon_idees.txt`, questionnaire 135, 27/12) : aventure avec des pirates qui se révèlent être des fantômes ; boss Mosamort niveau 60 ; en cas de réussite, ils révèlent leur trésor caché, des pépites vendues ×1,5 au musée (comme les fossiles) ; passages réservés selon la taille et les mentions Nageur ou Volant (les petits se faufilent, d'autres volent ou nagent), validés par le meneur.
 
 **Tests**
 
 - Sur une simulation, les trésors chers sortent moins souvent que les autres.
 - Les morceaux d'étoile, de comète et les Leurres sont plus rares que des objets de même prix.
 - Le Bateau fantôme est garanti à la première visite seulement.
+- Une pépite de l'Épave vendue au musée rapporte 1,5 fois son prix.
 
 ## Slice 29 — Vol vers une zone visitée et combats aériens
 
@@ -1574,7 +1583,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Depuis le menu d'équipe ou la carte de la région, voler sur un Pokémon « Volant » vers une zone déjà visitée.
 - Mini-jeu : on se déplace dans le ciel et l'on évite (ou percute) les Pokémon volants visibles des zones de départ, d'arrivée et du trajet ; une collision déclenche un combat aérien.
-- Combat aérien : seuls les Pokémon « Volant » y participent ; le Pokémon qui porte le dresseur a un malus s'il combat ; la topologie et les obstacles de la zone comptent. Le titre Dresseur Aérien donne un bonus.
+- Combat aérien : seuls les Pokémon « Volant » y participent ; le Pokémon qui porte le dresseur a un malus s'il combat (valeurs au §7) ; la topologie et les obstacles de la zone comptent. Le titre Dresseur Aérien réduit ce malus.
 - Une attaque dans le dos (vol, plongée ou terrain) est une attaque préemptive qui ouvre le combat (§6).
 
 **Tests**
@@ -2520,6 +2529,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Hameau de lait, Épave, porteur (questionnaire 135, 27/12) | Hameau sur une terre nouvelle (la Côte Eau reste à part). Les 8 lieux comptent comme des zones (investis pareil, comptés pour Jirachi). Effets de toutes les zones sauf la Prison (note au meneur), avec les propositions validées et corrigées : Ferme = œuf d'un Pokémon sauvage accessible au Hameau ; Cabanes à oiseaux = parcours aérien ; École = leçons, quiz et attaques du titre Écolier ; Sources thermales = couveuse et bain revigorant ; Cimetière = vaut le Cimetière Rance pour les évolutions, variante Tower Defense à voir ; Temple = purification et bénédiction. CT du magasin selon les zones construites. Parc Safari : Safari Balls, appâts et autres objets à simuler, bonus du Capstick. Épave Enture : tout d'après la source (boss Mosamort, pépites ×1,5 au musée, passages selon la taille). Porteur : ×0,75, ×0,9 avec Surfer ou Dresseur Aérien, à simuler. Pas d'amitié des Pokémon en V1 dans tout le jeu (le meneur juge). |
 | Contradictions des sources (questionnaire 134, 27/12) | Capacités en plusieurs coups : probabilités des jeux (2 coups 35 %, 3 coups 35 %, 4 coups 15 %, 5 coups 15 %). Méga-évolution : le Bracelet suffit. Lokhlass du désert : prêté à Val Sahérienne, rendu au Centre Ranger de la Route 6 ; au Volcan Fer, les joueurs le quittent, il continue sa route et on le retrouve dans la zone si l'on n'a pas trop tardé. Abo au Nv22 : type de la dernière attaque du combat (Glace ou Eau → noble, Poison ou Feu → aventurier), sinon tirage. Osselait : mis K.O. au Cimetière Rance, il peut évoluer en Ossatué, ce qui le relève avec la moitié de ses PV max. Miel ou Doux Parfum : questionnaire 53 gardé. Un seul « Combat des Légendes ». Tour de combat : récompense par étage et par série pour l'instant, simulations à faire. Pokémon suiveur : plus tard. |
 | Braquage, désert, Team des Teams (questionnaire 133, 27/12) | Braquage : PtdR proposés par le site selon le résultat, validés par le meneur. Soif au désert : monte selon la distance parcourue dans la zone. Team des Teams : rangs gagnés par des missions précises du scénario. Train, précision de l'utilisateur : les joueurs poursuivent un sbire qui s'enfuit dans le train ; les Pokémon sauvages courent à côté, ils ne poursuivent personne. On chevauche ses Pokémon chevauchables (liste à établir, les volants qui portent sans difficulté y figurent d'office) ou un Pokémon sauvage capstické à côté du train. Le sbire chevauche aussi ses Pokémon et en envoie pour faire obstacle ; les joueurs brisent ou franchissent les obstacles avec leurs Pokémon ou des capstickés. |
 | Œufs, quiz, Casino, Tour de combat (questionnaire 132, 27/12) | Éclosion : durée selon l'espèce, accélérée par certains talents d'un Pokémon de l'équipe comme dans les jeux ; l'œuf est dans le sac, pas dans l'équipe. Quiz : 5, 10 ou 20 PtdR par bonne réponse selon la difficulté. Casino : premiers jetons au guichet, à la première visite, nombre à simuler quand les jeux seront décidés. Tour de combat : série gagnée = PtdR croissants par série consécutive + objet rare validé par le meneur. |
@@ -2737,7 +2747,7 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Consigne secrète | Pas de note privée du meneur vers un joueur : il passe par un autre moyen. |
 | Plaine Conscience | Coin Plante-au-feu au nord, Forêt Alizé à l'est. |
 | Pokémon prêtés et déposés | États « prêté par un PNJ » (rejoint l'équipe le temps d'un combat) et « déposé chez un PNJ » (sort de l'équipe, revient sur décision du meneur). |
-| Amitié | Plus tard ; en attendant, Briochien évolue sur décision du meneur. |
+| Amitié | Plus tard ; en attendant, Briochien évolue sur décision du meneur. Précision (questionnaire 135, 27/12) : pas d'amitié des Pokémon en V1, pour tout le jeu ; le meneur juge les évolutions par amitié (Briochien, Dogrino…). |
 | Évolution avant le Capstick | Pas de blocage. |
 | Noms de PNJ | Joëlle, Noëlle et Joëllie, comme Robert et Roger, sont des personnes différentes ; « Crys » est le diminutif de Crystal. |
 | Noms par défaut | Fixes (Professeur Cerise, M. Framboisier…), sauf le héros, nommé par défaut avec le pseudonyme du joueur. |

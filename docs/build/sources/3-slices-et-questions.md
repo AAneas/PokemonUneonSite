@@ -474,17 +474,24 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 **Travail**
 
-- Ville vide, accessible depuis le Canal Terre après le combat entre Groudon et Kyogre. Des investisseurs (joueurs et PNJ) proposent des lieux et y investissent des PtdR. Plus l'investissement est important, plus la construction est courte (elle reste plutôt longue) et plus le lieu choisi par le plus gros investisseur a de chances d'être construit. Le classement des investisseurs est consultable.
+- Ville vide, accessible depuis le Canal Terre après le combat entre Groudon et Kyogre, sur une terre nouvelle créée par ce combat ; la Côte Eau reste une ville à part, avec son arène (questionnaire 135, 27/12). Des investisseurs (joueurs et PNJ) proposent des lieux et y investissent des PtdR. Plus l'investissement est important, plus la construction est courte (elle reste plutôt longue) et plus le lieu choisi par le plus gros investisseur a de chances d'être construit. Le classement des investisseurs est consultable.
 - On recrute aussi des travailleurs humains et Pokémon au fil du jeu, et l'on peut aider soi-même (comme dans Zelda: Breath of the Wild).
 - Lieux possibles : Musée (et laboratoire), Arène, Centre Pokémon (et magasin), Dôme de concours, Zone de combat d'après-jeu, Réserve ou Centre Ranger, Réserve naturelle ou Parc Safari (tous les Pokémon de l'île, qu'on ne peut pas attaquer et qui peuvent fuir), bâtiment d'épuration de l'eau (plongée, trésors). On nomme la ville.
 - Chaque lieu construit ajoute des bâtiments et des zones d'apparition thématiques (hautes herbes, visibles, dans l'eau), avec le bonus de chromaticité des apparitions massives : Sol/Plage, Normal/Ferme, Combat/Dojo, Insecte/Jardin, Poison/Décharge, Roche/Carrière, Électrique/Salle d'arcade, Vol/Cabanes à oiseaux, Psy/École, Plante/Potager, Acier/Usine, Feu/Désert près d'Onsen, Ténèbres/Prison, Spectre/Cimetière, Glace/Patinoire, Eau/Rivière, Fée/Temple. Partout : Latias et Latios de Uneon ; de jour ou de nuit : Mordudor de Uneon ; toutes les zones construites : Jirachi de rêve ou de cauchemar. Listes extraites en données (annexe G).
+- Les lieux comptent comme des zones (questionnaire 135, 27/12) : on y investit de la même façon, et ils comptent pour Jirachi (8 lieux et 17 zones thématiques, soit 25 zones).
+- Effets des zones (questionnaire 135, 27/12 ; quantités à fixer par simulation, chaque effet quotidien une fois par jour de jeu et par personnage) : Dojo (Combat) : montée de niveau, au plus un niveau par jour et par Pokémon, comme le football ; Potager (Plante) : emplacements de plantation de baies ; Décharge (Poison) : objets au sol tirés dans les Drops ; Centre Ranger : expérience pour les Pokémon hors équipe ; Prison (Ténèbres) : note au meneur, qui joue l'interrogatoire des membres des Teams ; Plage (Sol) : fouiller le sable, un objet par jour ; Ferme (Normal) : un œuf d'un Pokémon tiré parmi tous les Pokémon sauvages accessibles au Hameau selon ce qui est construit (proposition : un œuf par jour de jeu pour la table), et du Lait Meumeu à acheter ; Jardin (Insecte) : un Miel par jour ; Carrière (Roche) : minage, une fois par jour ; Salle d'arcade (Électrique) : jeux du Casino avec jetons ; Cabanes à oiseaux (Vol) : parcours aérien avec le moteur du vol (slice 29), anneaux à traverser et Pokémon volants à éviter ou à affronter en combat aérien, chronométré, PtdR selon le temps, une fois par jour ; École (Psy) : leçons sur les règles avancées (combats doubles, aériens et marins, Méga, Téra, Dynamax), PtdR à la première leçon de chaque sujet, quiz, et attaques « à volonté » du titre Écolier comme dans les autres écoles ; Usine (Acier) : bricolage moins cher ; Sources thermales (Feu) : couveuse (un œuf déposé éclot deux fois plus vite) et bain revigorant (une fois par jour, le Pokémon commence son prochain combat avec +1 en Vitesse et sans statut) ; Cimetière (Spectre) : vaut le Cimetière Rance pour les évolutions (Osselait, Charbambin), variante du Tower Defense à voir ; Patinoire (Glace) : épreuve de glisse qui rapporte des PtdR ; Rivière (Eau) : pêche ; Temple (Fée) : purification (retire Malédiction, Amour et Confusion, et protège de la Malédiction pendant un jour) et bénédiction (une fois par jour, +5 à la capture jusqu'à la fin du jour de jeu). Les autres lieux gardent leur rôle (Musée, Arène, Centre Pokémon, Dôme, Zone de combat, Parc Safari, épuration de l'eau).
+- Magasin du Centre Pokémon du Hameau (questionnaire 135) : chaque zone thématique construite ajoute les CT de son type.
+- Parc Safari (questionnaire 135) : Safari Balls reçues à l'entrée (payantes en PtdR), appâts (moins de fuite, capture plus dure), cailloux (capture plus facile, plus de fuite) et d'autres objets à proposer ; le Capstick donne un bonus de capture. Valeurs à fixer par simulation.
 
 **Tests**
 
 - Plus d'investissement raccourcit la construction, sans descendre sous un minimum.
 - Sur une simulation, le lieu construit suit la part d'investissement de chaque proposition.
 - Un lieu construit ajoute ses rencontres à la ville.
-- Jirachi n'apparaît que lorsque les 17 zones sont construites.
+- Jirachi n'apparaît que lorsque toutes les zones, lieux compris, sont construites.
+- La Ferme ne donne que des œufs de Pokémon sauvages accessibles au Hameau d'après les zones construites.
+- Un œuf déposé aux Sources thermales éclot deux fois plus vite.
+- Au magasin du Centre Pokémon du Hameau, construire la zone Feu ajoute les CT Feu.
 
 <a id="s45-hameau"></a>
 #### S45 — Règles d'investissement
@@ -495,14 +502,16 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 **Travail**
 
-- Pendant le surf, plonger pour récupérer des trésors, avec des combats contre les Pokémon « Dans l'eau » de la zone. Un Pokémon en Plongée n'est ni ciblable ni scannable. Le titre Surfer réduit le malus du Pokémon qui porte le dresseur.
+- Pendant le surf, plonger pour récupérer des trésors, avec des combats contre les Pokémon « Dans l'eau » de la zone. Un Pokémon en Plongée n'est ni ciblable ni scannable. Le titre Surfer réduit le malus du Pokémon qui porte le dresseur (valeurs au §7).
 - Bateau fantôme : depuis le Canal Terre, à la première visite, en s'éloignant du chemin habituel (en descendant du Tropius femelle de Uneon prêté). Il disparaît quand on le quitte et réapparaît parfois. Trésors tirés au hasard parmi la liste de `a_coder.pdf` (Balls, soins, objets tenus, trésors, Leurres des 18 types), avec une rareté à peu près proportionnelle au prix, sauf les étoiles, comètes et leurres, plus rares que leur prix ne l'indique.
+- Épave Enture (détour D2, niveau 60, d'après `Pokemon_idees.txt`, questionnaire 135, 27/12) : aventure avec des pirates qui se révèlent être des fantômes ; boss Mosamort niveau 60 ; en cas de réussite, ils révèlent leur trésor caché, des pépites vendues ×1,5 au musée (comme les fossiles) ; passages réservés selon la taille et les mentions Nageur ou Volant (les petits se faufilent, d'autres volent ou nagent), validés par le meneur.
 
 **Tests**
 
 - Sur une simulation, les trésors chers sortent moins souvent que les autres.
 - Les morceaux d'étoile, de comète et les Leurres sont plus rares que des objets de même prix.
 - Le Bateau fantôme est garanti à la première visite seulement.
+- Une pépite de l'Épave vendue au musée rapporte 1,5 fois son prix.
 
 ## Slice 29 — Vol vers une zone visitée et combats aériens
 
@@ -510,7 +519,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Depuis le menu d'équipe ou la carte de la région, voler sur un Pokémon « Volant » vers une zone déjà visitée.
 - Mini-jeu : on se déplace dans le ciel et l'on évite (ou percute) les Pokémon volants visibles des zones de départ, d'arrivée et du trajet ; une collision déclenche un combat aérien.
-- Combat aérien : seuls les Pokémon « Volant » y participent ; le Pokémon qui porte le dresseur a un malus s'il combat ; la topologie et les obstacles de la zone comptent. Le titre Dresseur Aérien donne un bonus.
+- Combat aérien : seuls les Pokémon « Volant » y participent ; le Pokémon qui porte le dresseur a un malus s'il combat (valeurs au §7) ; la topologie et les obstacles de la zone comptent. Le titre Dresseur Aérien réduit ce malus.
 - Une attaque dans le dos (vol, plongée ou terrain) est une attaque préemptive qui ouvre le combat (§6).
 
 **Tests**
