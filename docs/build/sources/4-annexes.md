@@ -463,6 +463,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Éditeur de scénario : base (28/12) | Un meneur qui crée son scénario peut prendre un scénario existant comme base (annexe N). | Validé (version ultérieure) |
 | Éditeur de scénario (questionnaire 153, 28/12) | Pokémon ajoutés par un meneur : « Pokémon personnalisés », visibles dans son scénario seulement ; tout ce qu'il crée peut être envoyé en boîte à propositions. Univers séparé par scénario. Titres et objets créables. Règles des champions réglables par scénario. Voir annexe N.5. | Validé (version ultérieure) |
 | Scénario, prologues ou général (28/12) | À la demande de l'utilisateur, les décisions sont triées dans la nouvelle [annexe N](#annexe-n), pour un futur éditeur de scénario des meneurs ; questions en N.5, à poser au prochain questionnaire. | Noté |
 | Compte rendu de Code (28/12, après-midi ; codé, non commité ; 0015 toujours non collée) | 🎀 « Faire tenir » : premier choix « Rien », bouton « Reprendre » supprimé. Ordre de l'équipe par glisser-déposer (poignée ⠿, appui long au doigt), joueur ou meneur de la table, fonction `reorder_team` (0015). ⬆️ d'un seul Pokémon réservé au meneur. Objet tenu en bas à droite de l'illustration (image de l'onglet 🎁Objets, 94 objets sur 132). Faiblesses, résistances et immunités : meneur, ou dès l'expertise « Avancé ». Statuts en images (Écarlate et Violet en grand, Légendes Arceus en petit ; emojis 🌱 😨 👻 💫 💕). Essai « Améliorée » appliqué à tous les essais : halo dégradé des types, capacités Physique/Spéciale/Statut en dégradés, contour doré si STAB (type Téra compris), PV en mots pour le débutant, poignée sur la barre de PV, statistiques en tableau, barres ou radar, 4 capacités jamais en 3 + 1. Essais « Bandeau » et « Boîte » fusionnés (une ligne, défilante, colonne, pastilles). Combat : nombre de Pokémon choisi parmi toute l'équipe ; simulation avec badges 0 à 8 et PV de départ au choix, bouton « Reporter sur la fiche » ; champions un par un, paires « Éole/Carolina » et « Drago/Roy » en duo, bouton « Vraie équipe » ; objet utilisé sans perdre le tour (un par tour) ; « Auto » au-dessus des capacités du champion ; Méga-évolution complète (X/Y/Z), Gigamax à défaut ; cristal Téra derrière l'illustration. **À valider** : en duel d'arène, un Pokémon de champion sans liste dans le tableur (126 sur 165) prend les capacités officielles de son numéro national ; faiblesses visibles dès « Avancé » ; ⬆️ individuel au meneur ; montant vide = 1 ; validation 700 ms après la saisie ; badge seulement en combat officiel ; une simulation ne consomme pas le vrai sac. Proposé par écrit seulement : autres présentations du niveau dans le bandeau. | En cours |
@@ -1436,7 +1437,7 @@ Ajoutée le 28/12/2026 à la demande de l'utilisateur : dans une version ultéri
 <a id="n4-editeur"></a>
 ## N.4 — Ce qu'un éditeur de scénario devrait permettre (version ultérieure)
 
-- Créer un scénario avec ses profils (prologues, campagne) et leurs réglages.
+- Créer un scénario vide ou à partir d'un scénario existant pris comme base, avec ses profils (prologues, campagne) et leurs réglages.
 - Décrire ses zones, lieux, ordre et prérequis, sa carte et ses rencontres.
 - Créer ses champions, équipes par nombre de badges, paires, rivaux et PNJ.
 - Placer les mini-jeux dans ses lieux, avec leurs données (trésors, recettes, récompenses).
@@ -1452,6 +1453,7 @@ Réponses (questionnaire 153, 28/12) :
 - **Univers** : chaque scénario de meneur a son univers, séparé de celui de Uneon.
 - **Titres de dresseur et objets** : le meneur peut créer les deux pour son scénario.
 - **Règles des champions** (champions par ville, nombre de badges, badges exigés pour la Ligue) : réglables par scénario.
+- **Base** (précision du 28/12) : un meneur qui crée son scénario peut partir d'un scénario existant comme base.
 
 Reste à poser :
 
