@@ -463,6 +463,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Donjon du Marais Veur (questionnaire 155, 28/12) | Pokémon K.O. sauvé par les autres joueurs ; défaite du groupe = sortie et perte de PtdR. Étages : défaut par simulation, réglable par le meneur, boss probable. V1 : tour de groupe ; plus tard peut-être sans tour par tour. Annexe N : mécanique en N.1, Marais Veur en N.2. | Validé |
 | Combat final (questionnaire 154, 28/12) | Bonus des 18 types : à simuler. Monde Distorsion : V1 dans la zone de jeu d'exploration, mini-jeu plus tard peut-être. Xerneas ou Yveltal : chaque joueur choisit. Classement annexe N : N.2 (scénario de Uneon). | Validé |
 | Éditeur de scénario : partage (28/12) | Un meneur partage son scénario en l'envoyant dans la boîte à propositions (annexe N.5, toutes les questions tranchées). | Validé (version ultérieure) |
 | Éditeur de scénario : base (28/12) | Un meneur qui crée son scénario peut prendre un scénario existant comme base (annexe N). | Validé (version ultérieure) |

@@ -594,6 +594,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Tant que le groupe n'a pas atteint la Cité Les Viseurs, le Marais Veur se joue à la façon de Pokémon Donjon Mystère : seul le Pokémon de plus haut niveau de l'équipe est joué par le joueur.
 - Ensuite le gameplay redevient classique ; le donjon ne revient que si l'on utilise du Miel ou Doux Parfum dans le Marais Veur.
+- Précisions (questionnaire 155, 28/12) : un Pokémon joué mis K.O. est à sauver par les autres joueurs ; si tout le groupe perd, il sort du donjon avec une perte de PtdR. Nombre d'étages par défaut fixé par simulation une fois le mini-jeu fait, réglable par le meneur, avec probablement un boss au bout. En V1, tour de groupe (chaque joueur agit une fois, puis les ennemis) ; plus tard, peut-être un jeu plus libre, sans tour par tour.
 - « Bois Perdus » (questionnaire 136) : pas en V1 ; en V2, certains étages ont plusieurs sorties, la mauvaise ramène à l'étage précédent, des indices montrent le bon chemin.
 - Nectar Plumeline (objet du Marais Veur, questionnaire 136) : un seul nectar ; donné à Plumeline de Uneon, il l'échange contre la forme officielle de Plumeline choisie par le joueur (Flamenco, Pom-Pom, Hula, Buyō), et inversement.
 

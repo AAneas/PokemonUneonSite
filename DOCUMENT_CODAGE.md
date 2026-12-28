@@ -1660,6 +1660,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Tant que le groupe n'a pas atteint la Cité Les Viseurs, le Marais Veur se joue à la façon de Pokémon Donjon Mystère : seul le Pokémon de plus haut niveau de l'équipe est joué par le joueur.
 - Ensuite le gameplay redevient classique ; le donjon ne revient que si l'on utilise du Miel ou Doux Parfum dans le Marais Veur.
+- Précisions (questionnaire 155, 28/12) : un Pokémon joué mis K.O. est à sauver par les autres joueurs ; si tout le groupe perd, il sort du donjon avec une perte de PtdR. Nombre d'étages par défaut fixé par simulation une fois le mini-jeu fait, réglable par le meneur, avec probablement un boss au bout. En V1, tour de groupe (chaque joueur agit une fois, puis les ennemis) ; plus tard, peut-être un jeu plus libre, sans tour par tour.
 - « Bois Perdus » (questionnaire 136) : pas en V1 ; en V2, certains étages ont plusieurs sorties, la mauvaise ramène à l'étage précédent, des indices montrent le bon chemin.
 - Nectar Plumeline (objet du Marais Veur, questionnaire 136) : un seul nectar ; donné à Plumeline de Uneon, il l'échange contre la forme officielle de Plumeline choisie par le joueur (Flamenco, Pom-Pom, Hula, Buyō), et inversement.
 
@@ -2558,6 +2559,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Donjon du Marais Veur (questionnaire 155, 28/12) | Pokémon K.O. sauvé par les autres joueurs ; défaite du groupe = sortie et perte de PtdR. Étages : défaut par simulation, réglable par le meneur, boss probable. V1 : tour de groupe ; plus tard peut-être sans tour par tour. Annexe N : mécanique en N.1, Marais Veur en N.2. | Validé |
 | Combat final (questionnaire 154, 28/12) | Bonus des 18 types : à simuler. Monde Distorsion : V1 dans la zone de jeu d'exploration, mini-jeu plus tard peut-être. Xerneas ou Yveltal : chaque joueur choisit. Classement annexe N : N.2 (scénario de Uneon). | Validé |
 | Éditeur de scénario : partage (28/12) | Un meneur partage son scénario en l'envoyant dans la boîte à propositions (annexe N.5, toutes les questions tranchées). | Validé (version ultérieure) |
 | Éditeur de scénario : base (28/12) | Un meneur qui crée son scénario peut prendre un scénario existant comme base (annexe N). | Validé (version ultérieure) |
