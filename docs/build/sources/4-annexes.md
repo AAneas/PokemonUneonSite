@@ -463,6 +463,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Combat final (questionnaire 154, 28/12) | Bonus des 18 types : à simuler. Monde Distorsion : V1 dans la zone de jeu d'exploration, mini-jeu plus tard peut-être. Xerneas ou Yveltal : chaque joueur choisit. Classement annexe N : N.2 (scénario de Uneon). | Validé |
 | Éditeur de scénario : partage (28/12) | Un meneur partage son scénario en l'envoyant dans la boîte à propositions (annexe N.5, toutes les questions tranchées). | Validé (version ultérieure) |
 | Éditeur de scénario : base (28/12) | Un meneur qui crée son scénario peut prendre un scénario existant comme base (annexe N). | Validé (version ultérieure) |
 | Éditeur de scénario (questionnaire 153, 28/12) | Pokémon ajoutés par un meneur : « Pokémon personnalisés », visibles dans son scénario seulement ; tout ce qu'il crée peut être envoyé en boîte à propositions. Univers séparé par scénario. Titres et objets créables. Règles des champions réglables par scénario. Voir annexe N.5. | Validé (version ultérieure) |

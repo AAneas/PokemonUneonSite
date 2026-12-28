@@ -1644,6 +1644,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Étapes du combat final, d'après `Pokemon_idees.txt` (questionnaire 136) ; chacune est une scène avec ses drapeaux : montée des Colonnes Lances avec des combats contre les antagonistes et des alliés, plus ou moins nombreux selon l'amitié avec les PNJ, jugée par le meneur ; joueurs séparés dans le Monde Distorsion, qui doivent se réunir ; combats contre Hoopa, Celebi, Kyogre, Groudon, Palkia et Dialga, puis Giratina-Éthernatos (moteur commun) ; Loupblanc capture Arceus, choix entre Xerneas (forme mortelle) et Yveltal (retour à la forme vitale pour soigner les alliés) ; combat « raid » contre Arceus : à chaque tour, Arceus perd un pourcentage fixe de ses PV max par allié présent (le site propose, par exemple 2 %, le meneur valide ; chiffre à simuler), seul si les rivaux sont fâchés, à plusieurs sinon ; épilogue et crédits.
 - Récompenses d'après-jeu (questionnaire 136) : Orbes Perlé et Adamant et Plaque Légende aux Colonnes Lances, Orbe Platiné au Monde Distorsion, avec leurs effets des jeux (renforcer Dialga, Palkia et Giratina et changer leur forme ; changer le type d'Arceus).
 - Combat des Légendes (questionnaire 136) : le Maître de la Ligue de Uneon (Athéna) contre un Maître étranger (Cynthia ou Dianthéa) dont le Pokémon est Gigamaxé par Éthernatos ; Loupblanc sort d'un anneau de Hoopa pour capturer Éthernatos. Scène regardée : le site la rejoue en mode Auto avec le moteur de combat, sans action des joueurs ; plus tard, une vidéo YouTube pourra servir de cinématique.
+- Précisions (questionnaire 154, 28/12) : bonus des 18 types aux attaques d'Arceus à fixer par simulation ; Monde Distorsion joué en V1 dans la zone de jeu d'exploration (mini-jeu propre peut-être plus tard) ; chaque joueur choisit pour lui entre Xerneas et Yveltal.
 - Après la victoire, Arceus reprend sa forme normale, ramène tout le monde dans le monde réel (sauf les Ultra-Chimères et les Pokémon Paradoxes) et ferme l'accès au Monde Distorsion.
 
 **Tests**
@@ -2557,6 +2558,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Combat final (questionnaire 154, 28/12) | Bonus des 18 types : à simuler. Monde Distorsion : V1 dans la zone de jeu d'exploration, mini-jeu plus tard peut-être. Xerneas ou Yveltal : chaque joueur choisit. Classement annexe N : N.2 (scénario de Uneon). | Validé |
 | Éditeur de scénario : partage (28/12) | Un meneur partage son scénario en l'envoyant dans la boîte à propositions (annexe N.5, toutes les questions tranchées). | Validé (version ultérieure) |
 | Éditeur de scénario : base (28/12) | Un meneur qui crée son scénario peut prendre un scénario existant comme base (annexe N). | Validé (version ultérieure) |
 | Éditeur de scénario (questionnaire 153, 28/12) | Pokémon ajoutés par un meneur : « Pokémon personnalisés », visibles dans son scénario seulement ; tout ce qu'il crée peut être envoyé en boîte à propositions. Univers séparé par scénario. Titres et objets créables. Règles des champions réglables par scénario. Voir annexe N.5. | Validé (version ultérieure) |
