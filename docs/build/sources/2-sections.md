@@ -196,6 +196,7 @@ Règle de partage : les arbres à baies sont communs à tous les groupes, car il
 - Côtés : protagonistes à gauche tournés vers la droite, adversaires à droite tournés vers la gauche ; l'illustration est mise en miroir selon le booléen Direction.
 - Changement de Pokémon : le Pokémon entrant peut attaquer dans le même tour, à sa place dans l'ordre de vitesse ; Confus, Amoureux et Maudit sont retirés au Pokémon qui sort.
 - Combats officiels : nombre total de Pokémon fixé avant le combat (simple ou double), pas de mêlée générale. Duo ; deux contre un pour les boss (décidé avec le dresseur PNJ, très rare en hautes herbes ou dans l'eau).
+- Calculateur de dégâts (questionnaire 162, 28/12, inspiré du Damage Calculator de Pokémon Showdown) : en V1, outil de préparation réservé au meneur ; il choisit un attaquant, une capacité et une cible et voit la fourchette de dégâts, avec les formules de combat du site.
 - Défis entre joueurs ou contre des PNJ : le joueur (ou le meneur pour un PNJ) accepte ou refuse.
 - K.O. : les PV descendent jusqu'à 0, jamais en dessous ; le Pokémon ne peut plus rien faire (combat, assistance au Capstick, capacités de terrain comme Vol ou Doux Parfum). Seuls Rappel, Rappel Max, le Centre Pokémon ou Ranger et le PC le soignent (exception : Osselait qui évolue en Ossatué au Cimetière Rance, annexe H). Les PV ne dépassent jamais les PV max.
 - Météo : celle de la zone s'applique au combat, et une météo lancée en combat s'applique à la zone.
