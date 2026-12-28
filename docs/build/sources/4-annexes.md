@@ -463,6 +463,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Éditeur de scénario : partage (28/12) | Un meneur partage son scénario en l'envoyant dans la boîte à propositions (annexe N.5, toutes les questions tranchées). | Validé (version ultérieure) |
 | Éditeur de scénario : base (28/12) | Un meneur qui crée son scénario peut prendre un scénario existant comme base (annexe N). | Validé (version ultérieure) |
 | Éditeur de scénario (questionnaire 153, 28/12) | Pokémon ajoutés par un meneur : « Pokémon personnalisés », visibles dans son scénario seulement ; tout ce qu'il crée peut être envoyé en boîte à propositions. Univers séparé par scénario. Titres et objets créables. Règles des champions réglables par scénario. Voir annexe N.5. | Validé (version ultérieure) |
 | Scénario, prologues ou général (28/12) | À la demande de l'utilisateur, les décisions sont triées dans la nouvelle [annexe N](#annexe-n), pour un futur éditeur de scénario des meneurs ; questions en N.5, à poser au prochain questionnaire. | Noté |
@@ -1455,8 +1456,6 @@ Réponses (questionnaire 153, 28/12) :
 - **Règles des champions** (champions par ville, nombre de badges, badges exigés pour la Ligue) : réglables par scénario.
 - **Base** (précision du 28/12) : un meneur qui crée son scénario peut partir d'un scénario existant comme base.
 
-Reste à poser :
-
-5. Partage : un scénario créé par un meneur peut-il être proposé aux autres meneurs ?
+- **Partage** (28/12) : un meneur partage son scénario en l'envoyant dans la boîte à propositions.
 
 <!--/docx-->
