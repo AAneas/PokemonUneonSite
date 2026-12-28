@@ -667,8 +667,8 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - À la fin du jeu, un joueur devient Champion d'arène de la Bourgade Âge-Lointain, ou du Hameau de lait s'il est construit et qu'il le préfère. Des dresseurs viennent le défier ou le contactent par le Smartphone ; il accepte ou refuse, et peut décorer l'arène.
-- Tournoi entre joueurs (questionnaire 137, 27/12, d'après `Pokemon_idees.txt`) : **en V1**, à la fin du jeu, un tournoi à élimination entre les personnages de la table, en combats entre joueurs, désigne le nouveau Maître de la Ligue (nouveau titre) ; un tournoi peut de même désigner le Champion de l'arène du Hameau de lait. La gestion d'arène reste après la V1.
-- Mode Nuzlocke, désactivable : un Pokémon K.O. n'est plus jamais utilisable, et l'on ne peut capturer qu'un Pokémon par lieu, contexte et condition de chaque zone.
+- Tournoi entre joueurs (questionnaire 137, 27/12, d'après `Pokemon_idees.txt`) : **en V1**, à la fin du jeu, un tournoi à élimination entre les personnages de la table, en combats entre joueurs, désigne le nouveau Maître de la Ligue (nouveau titre) ; un tournoi peut de même désigner le Champion de l'arène du Hameau de lait. Précisions (questionnaire 159, 28/12) : équipes réelles, niveaux compris ; élimination simple (avec un nombre impair, un joueur passe le tour) ; nombre de Pokémon comme en arène (les joueurs proposent, le meneur valide). La gestion d'arène reste après la V1.
+- Mode Nuzlocke, par personnage, activable et désactivable à tout moment (questionnaire 159, 28/12) : un Pokémon K.O. n'est plus jamais utilisable (il va au « cimetière », grisé sur la fiche ; le meneur peut annuler un K.O. par erreur, noté au journal), et l'on ne peut capturer qu'un Pokémon par lieu, contexte et condition de chaque zone ; clauses « doublon » et « chromatique » au choix du joueur, pas de surnom obligatoire (questionnaire 96).
 
 **Tests**
 
