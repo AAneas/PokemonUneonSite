@@ -721,6 +721,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - Poké-tactiques (S51), Dynamax et Gigamax (et peut-être les capacités Z), EV et IV, nouvelles langues d'interface, recoloration des chromatiques (S32), Pokémon assist pour la pêche, améliorations permanentes du Tower Defense.
+- Mode spectateur (regarder une table sans y jouer) et résumé de la séance précédente au début d'une séance (« Précédemment… ») : après la V1 (questionnaire 160, 28/12). Pas de sondage dans le site : les votes se font à l'oral.
 - Après-jeu (post-game), éventuellement, dans une version finale du site : combats contre les fusions de Necrozma et/ou de Zygarde (27/12).
 
 **Tests**
