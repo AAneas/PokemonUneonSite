@@ -463,6 +463,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Conseils d'autres jeux et sites, questionnaire 164 (28/12) | Indicateur de présence à la table : après la V1. Échanges de Pokémon entre tables différentes : non, les échanges restent internes à la table. Recherche globale (type Ctrl+K) : non, chaque écran garde sa propre recherche. |
 | Conseils d'autres jeux et sites, questionnaire 163 (28/12) | Progression du Pokédex du personnage : existe déjà dans le site. Équipes types enregistrées : non. Entraînement d'un joueur hors séance : après la V1, à une machine de simulation dans le jeu (Casino, Cité ou zone créée au Hameau de lait). |
 | Conseils d'autres jeux et sites, questionnaire 162 (28/12) | Calculateur de dégâts : en V1, pour le meneur seul (outil de préparation, formules du site). Faiblesses et résistances de l'équipe par type : après la V1. Comparaison de deux Pokémon côte à côte : après la V1, pour le meneur. |
 | Conseils d'autres jeux et sites, questionnaire 161 (28/12) | Galerie des moments forts : non, c'est aux joueurs de publier sur le réseau social du jeu. Réactions emoji en séance : non. Dés animés : après la V1. Mode sombre (vérifié par Code) : interrupteur « Thème sombre » depuis le 24/12, clair par défaut, sans suivre le réglage du système. |
@@ -1427,7 +1428,7 @@ Ajoutée le 28/12/2026 à la demande de l'utilisateur : dans une version ultéri
 - Mini-jeux en tant que mécaniques : pêche, plantation, camping et cuisine, Atelier, minage, troc, vol, plongée, course-poursuite, lanternes, Ranch, scènes de théâtre, football, Tower Defense, Capture Styler. Leur lieu et leurs données relèvent du scénario (N.2).
 - Tournoi entre joueurs (élimination simple, équipes réelles, nombre de Pokémon comme en arène) et mode Nuzlocke par personnage, activable à tout moment.
 - Calculateur de dégâts du meneur (V1).
-- Après la V1 : mode spectateur, résumé de la séance précédente, dés animés, couverture des types de l'équipe, comparaison de deux Pokémon (meneur), machine de simulation pour s'entraîner hors séance (lieu fourni par le scénario). Pas de sondage, de réactions emoji ni de galerie intégrés (votes à l'oral, moments forts publiés par les joueurs sur le réseau social).
+- Après la V1 : mode spectateur, résumé de la séance précédente, dés animés, couverture des types de l'équipe, comparaison de deux Pokémon (meneur), machine de simulation pour s'entraîner hors séance (lieu fourni par le scénario). Pas d'échange entre tables ni de recherche globale ; indicateur de présence après la V1. Pas de sondage, de réactions emoji ni de galerie intégrés (votes à l'oral, moments forts publiés par les joueurs sur le réseau social).
 - Team des Teams en tant que mécanique : rangs, emprunts, départ possible à tout moment (perte du rang, emprunts rendus) ; police jouée par le meneur.
 - Centre Ranger, œufs et éclosion ; partage des dons (Évoli, œufs) : proposé au plus méritant, vote de l'équipe, le meneur tranche.
 - Le meneur décide toujours en dernier : le site propose, le meneur valide ou modifie.
