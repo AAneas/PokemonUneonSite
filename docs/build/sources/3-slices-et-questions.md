@@ -638,6 +638,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Le Pokémon de plus bas niveau de l'équipe se pose gratuitement (lecture confirmée par l'utilisateur, questionnaire 137, 27/12) ; les autres coûtent de la « réputation spectrale », la monnaie du mini-jeu. Une fois posés tous les Pokémon de l'équipe qui ne sont pas au niveau maximum, l'achat suivant donne un Pokémon contrôlable (partie survie).
 - Améliorations des tours avec la réputation spectrale ; du Pokémon contrôlable avec l'« expérience spectrale » (à chaque niveau, le jeu se met en pause et propose 3 améliorations).
 - Chaque partie démarre à 0. Une fois le projet complet, la réputation spectrale restante achètera des améliorations permanentes (rogue-lite). Rien n'affecte les PtdR ni les niveaux de l'équipe en jeu normal.
+- Précisions (questionnaire 157, 28/12) : chaque ennemi qui atteint les protagonistes retire des PV au groupe ; à 0, en V1, la partie est perdue (un combat ou autre chose de spécial pourra être envisagé plus tard, probablement pas). Nombre de vagues par défaut fixé par simulation et réglable par le meneur ; un mode sans fin se débloque en achetant l'amélioration dans le menu méta (rogue-lite). Partie survie : un seul Pokémon contrôlable au début, pour le premier joueur qui le pose ; une amélioration du menu méta augmente ce nombre.
 - Moteur commun S44.
 
 **Tests**

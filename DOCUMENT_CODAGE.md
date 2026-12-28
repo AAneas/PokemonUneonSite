@@ -1704,6 +1704,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Le Pokémon de plus bas niveau de l'équipe se pose gratuitement (lecture confirmée par l'utilisateur, questionnaire 137, 27/12) ; les autres coûtent de la « réputation spectrale », la monnaie du mini-jeu. Une fois posés tous les Pokémon de l'équipe qui ne sont pas au niveau maximum, l'achat suivant donne un Pokémon contrôlable (partie survie).
 - Améliorations des tours avec la réputation spectrale ; du Pokémon contrôlable avec l'« expérience spectrale » (à chaque niveau, le jeu se met en pause et propose 3 améliorations).
 - Chaque partie démarre à 0. Une fois le projet complet, la réputation spectrale restante achètera des améliorations permanentes (rogue-lite). Rien n'affecte les PtdR ni les niveaux de l'équipe en jeu normal.
+- Précisions (questionnaire 157, 28/12) : chaque ennemi qui atteint les protagonistes retire des PV au groupe ; à 0, en V1, la partie est perdue (un combat ou autre chose de spécial pourra être envisagé plus tard, probablement pas). Nombre de vagues par défaut fixé par simulation et réglable par le meneur ; un mode sans fin se débloque en achetant l'amélioration dans le menu méta (rogue-lite). Partie survie : un seul Pokémon contrôlable au début, pour le premier joueur qui le pose ; une amélioration du menu méta augmente ce nombre.
 - Moteur commun S44.
 
 **Tests**
@@ -2560,6 +2561,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Tower Defense (questionnaire 157, 28/12) | PV du groupe ; à 0, partie perdue en V1. Vagues : défaut par simulation, réglable par le meneur ; mode sans fin acheté dans le menu méta. Survie : un Pokémon contrôlable (le premier qui le pose), plus avec une amélioration du menu méta. | Validé |
 | Enquête et film (questionnaire 156, 28/12) | En V1 tous les deux. Erreur : perte de PtdR et baisse d'une jauge de crédibilité (vide = enquête ratée). Événements du tournage : au hasard en V1, liste du scénario plus tard. | Validé |
 | Donjon : Miel et Doux Parfum (28/12) | Au retour dans le Marais Veur après avoir gagné le mini-jeu, Miel ou Doux Parfum lance le donjon au lieu d'ajouter un Pokémon visible. | Validé |
 | Donjon du Marais Veur (questionnaire 155, 28/12) | Pokémon K.O. sauvé par les autres joueurs ; défaite du groupe = sortie et perte de PtdR. Étages : défaut par simulation, réglable par le meneur, boss probable. V1 : tour de groupe ; plus tard peut-être sans tour par tour. Annexe N : mécanique en N.1, Marais Veur en N.2. | Validé |
