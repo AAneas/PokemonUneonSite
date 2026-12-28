@@ -2557,6 +2557,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Scénario, prologues ou général (28/12) | À la demande de l'utilisateur, les décisions sont triées dans la nouvelle [annexe N](#annexe-n), pour un futur éditeur de scénario des meneurs ; questions en N.5, à poser au prochain questionnaire. | Noté |
 | Compte rendu de Code (28/12, après-midi ; codé, non commité ; 0015 toujours non collée) | 🎀 « Faire tenir » : premier choix « Rien », bouton « Reprendre » supprimé. Ordre de l'équipe par glisser-déposer (poignée ⠿, appui long au doigt), joueur ou meneur de la table, fonction `reorder_team` (0015). ⬆️ d'un seul Pokémon réservé au meneur. Objet tenu en bas à droite de l'illustration (image de l'onglet 🎁Objets, 94 objets sur 132). Faiblesses, résistances et immunités : meneur, ou dès l'expertise « Avancé ». Statuts en images (Écarlate et Violet en grand, Légendes Arceus en petit ; emojis 🌱 😨 👻 💫 💕). Essai « Améliorée » appliqué à tous les essais : halo dégradé des types, capacités Physique/Spéciale/Statut en dégradés, contour doré si STAB (type Téra compris), PV en mots pour le débutant, poignée sur la barre de PV, statistiques en tableau, barres ou radar, 4 capacités jamais en 3 + 1. Essais « Bandeau » et « Boîte » fusionnés (une ligne, défilante, colonne, pastilles). Combat : nombre de Pokémon choisi parmi toute l'équipe ; simulation avec badges 0 à 8 et PV de départ au choix, bouton « Reporter sur la fiche » ; champions un par un, paires « Éole/Carolina » et « Drago/Roy » en duo, bouton « Vraie équipe » ; objet utilisé sans perdre le tour (un par tour) ; « Auto » au-dessus des capacités du champion ; Méga-évolution complète (X/Y/Z), Gigamax à défaut ; cristal Téra derrière l'illustration. **À valider** : en duel d'arène, un Pokémon de champion sans liste dans le tableur (126 sur 165) prend les capacités officielles de son numéro national ; faiblesses visibles dès « Avancé » ; ⬆️ individuel au meneur ; montant vide = 1 ; validation 700 ms après la saisie ; badge seulement en combat officiel ; une simulation ne consomme pas le vrai sac. Proposé par écrit seulement : autres présentations du niveau dans le bandeau. | En cours |
 | Compte rendu de Code (28/12, nuit ; codé et testé, non commité ; 0015 écrite, non collée) | « Combat (essai) » devient « Combat libre » et « Duels d'arène » (questionnaires 144 à 146) : un duel par challenger contre sa copie du champion, niveaux 11/22/38/49/57/66/73/77 et 2/4/4/5/5/6/6/6 Pokémon selon ses badges (dernier +2 niveaux), un Pokémon à la fois, « Auto » pour le meneur, objets de combat du sac dépensés, « Abandonner » au lieu de fuir, PV et statuts enregistrés sur la fiche, badge au vainqueur, badge proposé après une défaite à la 1re arène ; champions importés de `Pokemon_idees.txt` (`src/data/champions.json`). Bracelet Téra / Téra-Méga : une transformation par combat ; drapeau « 🌀 Monde Distorsion atteint » → une de chaque sorte. Troc de Sapereau et d'Excavarenne dans la rencontre. Plaine Conscience (R1) importée, blocs avant/après la fin du jeu selon le drapeau « Partie terminée » (Ho-Oh niv. 80 après). Camping et cuisine : la Tente ouvre le mini-jeu (30 s, « Chauffer », « Refroidir », aide des autres joueurs) ; le meneur valide ; PV rendus = score/2 % des PV max (×1,5 Campeur), effet de la baie ×1,5 Cuisinier, épice jusqu'au prochain camping. Slice 2 commencée (fin de duel reliée, duels gardés dans le navigateur du meneur). Équipe : six affichages d'essai (🧪) soumis à l'utilisateur. **Hypothèses à valider** : Méga sans changement de PV max ; champion aux mêmes règles de bracelet ; objet = tour du dresseur ; Abandonner = pas de badge ; épice +10/+20/+30 % aux seuils 40 et 70 ; score moitié chaleur, moitié régularité ; PV rendus à chaque camping validé (pas d'horloge, passage jour/nuit non appliqué) ; « Baie Sitrus » = « Baie Citrus ». **Questions posées par Code** : seuils du camping ; équipes du rival à la 1re arène ; PtdR ou niveaux après un badge ; Manternel été/hiver inversés dans la Plaine Conscience (tableur) ; Celebi au Marais Veur sans onglet ; déclencheur du drapeau « Partie terminée ». | En cours |
 | Ranch et Poké assist (questionnaire 152, 28/12) | Ranch : PtdR selon le temps ; mini-jeu de traite, Lait Meumeu selon le nombre d'Écrémeuh rameutés ; limite à décider quand il sera codé. Poké assist : pas en V1 ; un Pokémon de l'équipe aidera. | Validé |
@@ -3487,3 +3488,59 @@ Toutes les suggestions ont reçu une réponse (S1 à S9 et S15, S17, S23, S31, S
 | [S52](#s52-listes-donnees) | Extraction des listes de données | Annexe G | Validée |
 
 Le tableau des évolutions particulières est en [annexe H](#annexe-h) ; les documents lus le 25/12/2026 en [annexe I](#annexe-i), le schéma des données en [annexe J](#annexe-j) et le glossaire en [annexe K](#annexe-k). Les 15 [nouvelles questions de clarification](#nouvelles-questions) ont reçu tes réponses le 24/12/2026, tout comme le [questionnaire complet](#questionnaire-complet).
+<a id="annexe-n"></a>
+# Annexe N — Ce qui relève du scénario de Uneon, des prologues ou du site en général
+
+Ajoutée le 28/12/2026 à la demande de l'utilisateur : dans une version ultérieure, les meneurs pourront créer leur propre scénario. Cette annexe trie les décisions déjà prises en trois familles, pour savoir ce qu'il faudra rendre réglable (données d'un scénario) et ce qui reste commun à tous (moteur du site). Classement fait par Claude, à relire ; les questions qu'il soulève sont en N.5.
+
+<a id="n1-general"></a>
+## N.1 — Conception générale du site (commune à tout scénario)
+
+- Comptes par pseudonyme, tables, rôles de meneur et de joueur (un meneur peut en nommer un autre), journal, boîte à propositions, mentions, accessibilité, phobies, modes d'affichage (emoji ou libellés, expertise Débutant à Avancé), couleurs du site.
+- Fiche de personnage, équipe, sac, PC, Pokédex du personnage (vu, possédé, possédé précédemment), Smartphone et réseau social.
+- Combat : formules, d20 des coups multiples et des critiques, statuts, météo, objets en combat (un par tour, sans perdre le tour), case « Auto » réservée au meneur (jamais côté joueur en arène ni en Ligue), simulation et combat officiel, Méga-évolution, Gigamax, Téracristallisation (mécanique).
+- Capture (formule 40 × PV perdus / PV max), fuite, scan, Capstick et ses améliorations (mécanique), Pokémon capstické.
+- Règles des duels de champion : un duel par challenger contre sa copie du champion, équipe selon les badges du challenger, nombre de Pokémon proposé par le challenger et validé par le meneur, nouvel essai décidé par le meneur, badge au seul vainqueur. Obéissance selon les badges.
+- PtdR et leur barème, titres de dresseur (mécanique : le site propose, le meneur attribue), drapeaux de table, notes de scène (`texte à dire` / `texte secret`), profil de scénario par table.
+- Mini-jeux en tant que mécaniques : pêche, plantation, camping et cuisine, Atelier, minage, troc, vol, plongée, course-poursuite, lanternes, Ranch, scènes de théâtre, football, Tower Defense, Capture Styler. Leur lieu et leurs données relèvent du scénario (N.2).
+- Centre Ranger, œufs et éclosion ; partage des dons (Évoli, œufs) : proposé au plus méritant, vote de l'équipe, le meneur tranche.
+- Le meneur décide toujours en dernier : le site propose, le meneur valide ou modifie.
+
+<a id="n2-uneon"></a>
+## N.2 — Propre au scénario de Uneon (données d'une campagne)
+
+- **Région** : zones, lieux, ordre du scénario et prérequis, carte (Canal Terre incliné, Coin Plante-au-feu…), météo constante de certaines zones, rencontres par zone (onglets du tableur, Plaine Conscience avant et après la fin du jeu), drops.
+- **Pokédex de Uneon** : Pokémon et formes de Uneon, illustrations, évolutions particulières (annexe H), Métamorph de Uneon et ses hybrides, Silvallié robot, Scalpion brave ou lâche, Tyranocif ressuscité.
+- **Arènes** : deux champions par ville (16 badges, Ligue à 8), équipes et niveaux par nombre de badges (11/22/38/49/57/66/73/77), « vraie équipe », paires en duo (Éole/Carolina, Drago/Roy), théâtre du Hameau Diable comme arène (Adèle et Arthéon, scènes et score minimal), Bracelet Téra lié aux types des badges, Leurres d'un type faits d'un badge, badge Draconique en Dragon.
+- **Personnages** : rivaux Rose et Luther et leurs voies (dresseuse/artiste, solitaire/rédemption), Évoli de Rose, Athéna (Maîtresse de la Ligue), Conseil des 4, Loupblanc, Sherman, Team des Teams (rangs, Repère φ2, listes « Empruntable », Casino), sbire du train, Charlotte, Cerise, Crystal.
+- **Lieux et scènes** : Désert aux ions et Lokhlass prêté de Val Sahérienne à la Route 6 (Volcan Fer), Canal Terre et Tropius prêté, Bateau fantôme, Épave Enture (Mosamort), Mine de rien (et fossiles de Sinnoh), Hameau de lait et ses 8 lieux, Jirachi aux 25 zones, Ranch de Val Sahérienne (Écrémeuh), troc de Sapereau et d'Excavarenne, télésiège Commune Hiver – Hameau Diable, Festival de lanternes, Temple des Zarbi et Monde Distorsion, Celebi au Marais Veur.
+- **Objets propres** : masques d'Ogerpon, Cartouches de Motisma, Clé USB (Genesect, type de Silvallié robot), Lait Meumeu du Ranch, pépites de l'Épave, recettes de l'Atelier.
+- **Fin de partie** : Combat des Légendes, Hoopa, Groudon et Kyogre, drapeau « Partie terminée », tournoi entre joueurs, arène de la Bourgade Âge-Lointain ou du Hameau de lait.
+- **Valeurs** fixées pour Uneon sur une mécanique générale : niveaux des champions, effets des zones du Hameau, valeurs des titres, prix et récompenses.
+
+<a id="n3-prologues"></a>
+## N.3 — Propre à chaque prologue
+
+- **Prologue 1** (Cité Les Viseurs) : niveau de départ 2, plafond 5 ; Pokémon alliés ou boss sans statistiques, dégâts fixes saisis par le meneur, un combat par joueur.
+- **Prologue 2** (Commune Hiver et Mont Struosité) : niveau de départ 1 ; alliés selon les conditions (Charlotte, Cerise, infirmière), tous au niveau 2 si tous les Pokémon sont battus ; Pokémon et personnages récupérés pour former l'équipe ; Combat des Légendes en Gigamax.
+- **Campagne** : niveau de départ 5.
+- Réglages déjà prévus par le profil de scénario : niveau de départ, plafond, niveau forcé des sauvages, « non évolués seulement », Poké Balls fournies, capture permise, heure de départ.
+
+<a id="n4-editeur"></a>
+## N.4 — Ce qu'un éditeur de scénario devrait permettre (version ultérieure)
+
+- Créer un scénario avec ses profils (prologues, campagne) et leurs réglages.
+- Décrire ses zones, lieux, ordre et prérequis, sa carte et ses rencontres.
+- Créer ses champions, équipes par nombre de badges, paires, rivaux et PNJ.
+- Placer les mini-jeux dans ses lieux, avec leurs données (trésors, recettes, récompenses).
+- Définir ses drapeaux, ses notes de scène et sa fin de partie.
+- Garder le moteur (N.1) commun et non modifiable.
+
+<a id="n5-questions"></a>
+## N.5 — Questions à poser à l'utilisateur au prochain questionnaire
+
+1. Pokédex : un scénario de meneur réutilise-t-il le Pokédex de Uneon et les officiels, ou peut-il ajouter ses propres Pokémon et formes ?
+2. Univers partagé : les arbres à baies sont partagés par tous les groupes ; un scénario de meneur a-t-il son propre univers, séparé de celui de Uneon ?
+3. Titres de dresseur et objets : liste commune à tous, ou un meneur peut-il en créer ?
+4. Les règles des champions (deux par ville, 16 badges, 8 pour la Ligue) sont-elles propres à Uneon, ou communes à tout scénario ?
+5. Partage : un scénario créé par un meneur peut-il être proposé aux autres meneurs ?
