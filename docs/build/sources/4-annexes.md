@@ -463,6 +463,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Enquête et film (questionnaire 156, 28/12) | En V1 tous les deux. Erreur : perte de PtdR et baisse d'une jauge de crédibilité (vide = enquête ratée). Événements du tournage : au hasard en V1, liste du scénario plus tard. | Validé |
 | Donjon : Miel et Doux Parfum (28/12) | Au retour dans le Marais Veur après avoir gagné le mini-jeu, Miel ou Doux Parfum lance le donjon au lieu d'ajouter un Pokémon visible. | Validé |
 | Donjon du Marais Veur (questionnaire 155, 28/12) | Pokémon K.O. sauvé par les autres joueurs ; défaite du groupe = sortie et perte de PtdR. Étages : défaut par simulation, réglable par le meneur, boss probable. V1 : tour de groupe ; plus tard peut-être sans tour par tour. Annexe N : mécanique en N.1, Marais Veur en N.2. | Validé |
 | Combat final (questionnaire 154, 28/12) | Bonus des 18 types : à simuler. Monde Distorsion : V1 dans la zone de jeu d'exploration, mini-jeu plus tard peut-être. Xerneas ou Yveltal : chaque joueur choisit. Classement annexe N : N.2 (scénario de Uneon). | Validé |

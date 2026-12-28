@@ -1680,6 +1680,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Gameplay qui mélange RPG Maker, Détective Pikachu, Zero Escape et Phoenix Wright : Ace Attorney. Les joueurs cherchent des indices pour découvrir comment un vol a eu lieu, en tenant compte des capacités des Pokémon des suspects, de leurs alibis et motifs, des témoignages et des rapports de police.
 - L'enquête mène à un décor de cinéma sur fond vert : le combat est enregistré, des événements surviennent entre les tours, puis le film est projeté avec un décor à la place du fond vert et des effets.
+- Précisions (questionnaire 156, 28/12) : enquête et film **en V1**. Une mauvaise accusation ou une mauvaise contradiction coûte des PtdR **et** baisse une jauge de crédibilité ; jauge vide = enquête ratée. Événements du tournage entre les tours : en V1, tirés au hasard par le site ; plus tard, une liste écrite dans le scénario.
 - Films suivants sur d'autres thèmes, dont les Mechas : versions robots de Pokémon classiques (dossier `a_confirmer\mecha` et Drive), avec +10 à chaque statistique de base et le type Acier en plus.
 - Où trouver les Mechas (questionnaire 136, 27/12) : dans les films et, en rencontre décidée par le meneur, amenés par une Team ennemie (Mecha-Dialga, Mecha-Palkia, Mecha-Arceus). Les Légendaires robotisés sont moins forts que les vrais : proposition, statistiques de base du Légendaire ×0,9 au lieu de +10, chiffre à simuler. La robotisation reste réservée à Pikachu fantôme et Type:0.
 
@@ -2559,6 +2560,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Enquête et film (questionnaire 156, 28/12) | En V1 tous les deux. Erreur : perte de PtdR et baisse d'une jauge de crédibilité (vide = enquête ratée). Événements du tournage : au hasard en V1, liste du scénario plus tard. | Validé |
 | Donjon : Miel et Doux Parfum (28/12) | Au retour dans le Marais Veur après avoir gagné le mini-jeu, Miel ou Doux Parfum lance le donjon au lieu d'ajouter un Pokémon visible. | Validé |
 | Donjon du Marais Veur (questionnaire 155, 28/12) | Pokémon K.O. sauvé par les autres joueurs ; défaite du groupe = sortie et perte de PtdR. Étages : défaut par simulation, réglable par le meneur, boss probable. V1 : tour de groupe ; plus tard peut-être sans tour par tour. Annexe N : mécanique en N.1, Marais Veur en N.2. | Validé |
 | Combat final (questionnaire 154, 28/12) | Bonus des 18 types : à simuler. Monde Distorsion : V1 dans la zone de jeu d'exploration, mini-jeu plus tard peut-être. Xerneas ou Yveltal : chaque joueur choisit. Classement annexe N : N.2 (scénario de Uneon). | Validé |
