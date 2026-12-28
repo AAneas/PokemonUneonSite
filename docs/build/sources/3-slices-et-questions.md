@@ -178,8 +178,8 @@ Inscription, performance, juges, récompense, costume et accessoires.
 **Pokéathlon**
 
 - Football à 4 (2 contre 2) au Bourg Saint Fines-Herbes (slice 16).
-- Côte Eau : épreuves inspirées du Pokéathlon de HeartGold et SoulSilver et des Jeux olympiques, dont le football à 12 (6 contre 6).
-- Commune Hiver : épreuves des Jeux olympiques d'hiver (ski, luge…).
+- Côte Eau : épreuves inspirées du Pokéathlon de HeartGold et SoulSilver et des Jeux olympiques, dont le football à 12 (6 contre 6). En V1 : 4 épreuves simples sur le moteur S44, plus le football à 12 ; les autres épreuves viendront plus tard (questionnaire 158, 28/12).
+- Commune Hiver : épreuves des Jeux olympiques d'hiver (ski, luge…). En V1, une seule épreuve, par exemple la luge sur le même moteur que la Patinoire du Hameau (questionnaire 158, 28/12).
 - Le titre Athlète donne un bonus au Pokéathlon. Les épreuves utilisent le moteur commun S44.
 
 **Tests supplémentaires**
@@ -468,7 +468,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 **Travail**
 
-- Rejoindre la Team des Teams est un choix. Il faut faire des missions déguisé pour monter en rang, ce qui fait perdre des PtdR et lance la police aux trousses du joueur (titre Policier pour l'autre camp). Montée en rang : selon le scénario, par des missions précises (questionnaire 133, 27/12).
+- Rejoindre la Team des Teams est un choix. Il faut faire des missions déguisé pour monter en rang, ce qui fait perdre des PtdR et lance la police aux trousses du joueur (titre Policier pour l'autre camp). Montée en rang : selon le scénario, par des missions précises (questionnaire 133, 27/12). Un personnage peut quitter la Team quand il veut : il perd son rang et rend ses emprunts. La police est jouée par le meneur seul en V1, rien d'automatique (questionnaire 158, 28/12).
 - Accès au repaire caché du Casino et emprunt gratuit de Pokémon au Repère φ2 selon le rang : listes « Empruntable Nv 1 », « Nv 2 », « Nv 3 » et « Nv Max » de `a_coder.pdf`, plus Mew de Uneon pour un scénario précis (extraites en données, annexe G). Le Pokémon emprunté est rendu quand le joueur le rend ; autant d'emprunts que souhaité ; le meneur peut demander de rendre chaque Pokémon (réponse déjà donnée, la proposition « rendu à la fin de la mission » est abandonnée).
 - Dès le rang 2 : Métamorph de Uneon vole le Pokémon adverse en le paralysant, comme un symbiote. L'hybride garde un des types du Pokémon parasité, plus le type Poison si ce n'est pas déjà son seul type ; le possesseur du Métamorph le contrôle. Certains hybrides ont déjà une illustration et des types dans le dossier Drive ; ils ne sont pas recherchables dans le Pokédex, mais restent scannables tant qu'ils sont visibles. Le parasitage fait aussi perdre des PtdR.
 
