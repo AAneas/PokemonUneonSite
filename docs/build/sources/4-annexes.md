@@ -463,6 +463,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Conseils d'autres jeux et sites, questionnaire 161 (28/12) | Galerie des moments forts : non, c'est aux joueurs de publier sur le réseau social du jeu. Réactions emoji en séance : non. Dés animés : après la V1. Mode sombre (vérifié par Code) : interrupteur « Thème sombre » depuis le 24/12, clair par défaut, sans suivre le réglage du système. |
 | Conseils d'autres jeux et sites, questionnaire 160 (28/12) | Mode spectateur : après la V1. Résumé « Précédemment… » en début de séance : pas en V1. Sondage du meneur : non, les votes se font à l'oral. Mode sombre : existe déjà dans le site, rien à ajouter. |
 | Tournoi de fin de jeu et Nuzlocke, questionnaire 159 (28/12) | Tournoi entre joueurs (V1) : équipes réelles, niveaux compris ; élimination simple ; nombre de Pokémon comme en arène (proposé par les joueurs, validé par le meneur). Nuzlocke (après la V1) : activable et désactivable à tout moment. |
 | Team des Teams et Pokéathlon, questionnaire 158 (28/12) | Quitter la Team : possible quand le personnage veut (perte du rang, emprunts rendus). Police : jouée par le meneur seul en V1. Pokéathlon de la Côte Eau en V1 : 4 épreuves simples (moteur S44) et le football à 12. Commune Hiver en V1 : une épreuve d'hiver (par exemple la luge). |
@@ -1423,7 +1424,7 @@ Ajoutée le 28/12/2026 à la demande de l'utilisateur : dans une version ultéri
 - PtdR et leur barème, titres de dresseur (mécanique : le site propose, le meneur attribue), drapeaux de table, notes de scène (`texte à dire` / `texte secret`), profil de scénario par table.
 - Mini-jeux en tant que mécaniques : pêche, plantation, camping et cuisine, Atelier, minage, troc, vol, plongée, course-poursuite, lanternes, Ranch, scènes de théâtre, football, Tower Defense, Capture Styler. Leur lieu et leurs données relèvent du scénario (N.2).
 - Tournoi entre joueurs (élimination simple, équipes réelles, nombre de Pokémon comme en arène) et mode Nuzlocke par personnage, activable à tout moment.
-- Après la V1 : mode spectateur et résumé de la séance précédente. Pas de sondage intégré (votes à l'oral).
+- Après la V1 : mode spectateur, résumé de la séance précédente, dés animés. Pas de sondage, de réactions emoji ni de galerie intégrés (votes à l'oral, moments forts publiés par les joueurs sur le réseau social).
 - Team des Teams en tant que mécanique : rangs, emprunts, départ possible à tout moment (perte du rang, emprunts rendus) ; police jouée par le meneur.
 - Centre Ranger, œufs et éclosion ; partage des dons (Évoli, œufs) : proposé au plus méritant, vote de l'équipe, le meneur tranche.
 - Le meneur décide toujours en dernier : le site propose, le meneur valide ou modifie.
