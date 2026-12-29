@@ -64,6 +64,25 @@ describe("the fight to try the rules", () => {
     expect(form.querySelector(".combat-stats")?.textContent).toContain("PV36");
   });
 
+  it("changes the Pokémon chosen in the Pokédex, opened from its form, and keeps its level", async () => {
+    const { container } = render(<CombatScreen onBack={() => undefined} />);
+    const form = container.querySelector<HTMLElement>(".combat-fighter-form")!;
+    fireEvent.change(within(form).getByLabelText("Niveau"), { target: { value: "20" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Choisir dans le Pokédex" }));
+    // The whole Pokédex is on the page: it is read by its selectors until the search shortens its list.
+    const dialog = container.querySelector<HTMLElement>(".combat-pokedex-overlay")!;
+    await waitFor(() => expect(dialog.querySelector("input[type='search']")).not.toBeNull(), { timeout: 15000 });
+    expect(dialog.querySelector("button[aria-label=\"Retour au combat d'essai\"]")).not.toBeNull();
+    fireEvent.change(dialog.querySelector<HTMLElement>("input[type='search']")!, { target: { value: "Gourmelet" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Gourmelet/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Choisir Gourmelet" }));
+    expect(container.querySelector(".combat-pokedex-overlay")).toBeNull();
+    expect(within(form).getByLabelText("Pokémon")).toHaveValue("Gourmelet [U915]");
+    expect(within(form).getByLabelText("Niveau")).toHaveValue(20);
+    // The other team is left as it was.
+    expect(within(container.querySelectorAll<HTMLElement>(".combat-fighter-form")[1]).getByLabelText("Pokémon")).toHaveValue("Hippopotas mâle [U449m]");
+  });
+
   it("offers a Pokémon the moves of its own lines in a block a family shares, and those without a level apart", () => {
     const { container } = render(<CombatScreen onBack={() => undefined} />);
     const form = container.querySelector<HTMLElement>(".combat-fighter-form")!;

@@ -204,6 +204,42 @@ export interface Combatant {
    * turn when none of its side is left in the fight.
    */
   waiting?: boolean;
+  /** Terastallized: the type of the badge it took (transform.ts); it defends with that type alone. */
+  tera?: string;
+  /** The types whose moves get the STAB, when they are not its types: its own and its Téra type. */
+  stabTypes?: string[];
+  /** Mega-evolved until the end of the fight or its K.O. */
+  mega?: boolean;
+  /**
+   * Its maximum HP before it mega-evolved (demand of 28/12/2026: a Méga-evolution changes them): out of the fight, its
+   * HP are brought back to them in proportion (`hpOutOfFight`, transform.ts).
+   */
+  plainHp?: number;
+  /** Its talent, as the card of the fight shows it (the fight plays none of them); that of its Méga form once it took it. */
+  talent?: string;
+  /** The form whose illustration it shows: its Méga form, or its Gigamax form when it has no Méga one (28/12/2026). */
+  form?: string;
+  /**
+   * Its trainer, where several share a side (a fight of the table, 29/12/2026): only a Pokémon of the same trainer takes
+   * its place, and each trainer has its own bracelet and its own object of the turn.
+   */
+  owner?: string;
+  /** It entered the fight once, for a side whose number of Pokémon is limited (`Roster.most`). */
+  entered?: boolean;
+}
+
+/**
+ * How a side brings its Pokémon in, in an official fight (demand of 28/12/2026): the trainers choose the number of
+ * Pokémon of the fight, then send any of their team as it goes; once that many different Pokémon entered, the others
+ * may no longer be chosen. A duo has two Pokémon of each side on the field.
+ */
+export interface Roster {
+  /** How many different Pokémon may fight; any number when left out. */
+  most?: number;
+  /** How many are on the field at once: 1 when left out, 2 in a duo. */
+  field?: number;
+  /** Its trainer chooses who enters (`sendIn`); else the first one in reserve that may enter does by itself. */
+  chooses?: boolean;
 }
 
 export type BattleOutcome = "victoire" | "défaite" | "fuite" | "capture";
@@ -257,6 +293,12 @@ export interface BattleState {
   roundTurn?: number;
   /** Somebody attacked: a Rapide Ball lost its bonus. */
   attacked: boolean;
+  /** The transformations each side already made with its bracelet in this fight (transform.ts). */
+  transforms?: Partial<Record<TrainerKey, Array<"tera" | "mega">>>;
+  /** How each side brings its Pokémon in; as always when left out (the first one in reserve, one on the field). */
+  rosters?: Partial<Record<Side, Roster>>;
+  /** The last turn (`turn` then) each side used an object of the bag: one a turn (V1, demand of 28/12/2026). */
+  itemTurns?: Partial<Record<TrainerKey, number>>;
   outcome: BattleOutcome | null;
   log: BattleEvent[];
 }
@@ -292,6 +334,10 @@ export interface CombatantInput {
   massKg?: number;
   /** In reserve: it enters when none of its side is left in the fight. */
   waiting?: boolean;
+  /** Its talent, shown on its card. */
+  talent?: string | null;
+  /** Its trainer, where several share a side. */
+  owner?: string;
 }
 
 export const NO_STAGES: Stages = { attack: 0, defense: 0, specialAttack: 0, specialDefense: 0, speed: 0, accuracy: 0, evasion: 0 };
@@ -320,6 +366,8 @@ export function createCombatant(input: CombatantInput): Combatant {
     fled: false,
     captured: false,
     ...(input.waiting ? { waiting: true } : {}),
+    ...(input.talent ? { talent: input.talent } : {}),
+    ...(input.owner ? { owner: input.owner } : {}),
   };
   for (const status of input.status ?? []) {
     // A fight that starts with a sleeping Pokémon: the game master sets the turns afterwards if needed.
@@ -329,9 +377,14 @@ export function createCombatant(input: CombatantInput): Combatant {
   return combatant;
 }
 
-export function createBattle(options: { combatants: readonly CombatantInput[]; weather?: Weather; seed?: string; night?: boolean; season?: Season }): BattleState {
+export function createBattle(options: {
+  combatants: readonly CombatantInput[]; weather?: Weather; seed?: string; night?: boolean; season?: Season; rosters?: Partial<Record<Side, Roster>>;
+}): BattleState {
   const ids = new Set(options.combatants.map((combatant) => combatant.id));
   if (ids.size !== options.combatants.length) throw new Error("Deux Pokémon du combat ont le même identifiant.");
+  const combatants = options.combatants.map(createCombatant);
+  // Those on the field at the start count among the Pokémon of a side whose number is limited.
+  if (options.rosters) for (const combatant of combatants) if (!combatant.waiting) combatant.entered = true;
   return {
     seed: options.seed ?? randomSeed(),
     drawn: 0,
@@ -339,7 +392,8 @@ export function createBattle(options: { combatants: readonly CombatantInput[]; w
     weather: options.weather ?? "Rien",
     ...(options.night ? { night: true } : {}),
     ...(options.season ? { season: options.season } : {}),
-    combatants: options.combatants.map(createCombatant),
+    combatants,
+    ...(options.rosters ? { rosters: options.rosters } : {}),
     sides: { joueurs: { screens: {}, hazards: {} }, adversaires: { screens: {}, hazards: {} } },
     attacked: false,
     outcome: null,
@@ -356,6 +410,58 @@ export function remains(combatant: Combatant): boolean {
   return combatant.hp > 0 && !combatant.fled && !combatant.captured;
 }
 
+/** How a side brings its Pokémon in. */
+export function rosterOf(state: BattleState, side: Side): Roster {
+  return state.rosters?.[side] ?? {};
+}
+
+/** How many different Pokémon of a side entered the fight. */
+export function enteredCount(state: BattleState, side: Side): number {
+  return state.combatants.filter((combatant) => combatant.side === side && combatant.entered).length;
+}
+
+/** A Pokémon in reserve that may enter: it entered before, or its side did not send its number of Pokémon yet. */
+export function mayEnter(state: BattleState, combatant: Combatant): boolean {
+  if (!combatant.waiting || !remains(combatant)) return false;
+  const most = state.rosters?.[combatant.side]?.most;
+  return most === undefined || combatant.entered === true || enteredCount(state, combatant.side) < most;
+}
+
+/** In reserve, able to fight, but its side already sent its number of Pokémon: it stays out of this fight. */
+export function isBenched(state: BattleState, combatant: Combatant): boolean {
+  return Boolean(combatant.waiting) && remains(combatant) && !mayEnter(state, combatant);
+}
+
+/** A trainer in a fight: its side, and which one of its side where several share it. */
+export type TrainerKey = Side | `${Side}:${string}`;
+
+export function trainerKey(combatant: Pick<Combatant, "side" | "owner">): TrainerKey {
+  return combatant.owner ? `${combatant.side}:${combatant.owner}` : combatant.side;
+}
+
+/** The Pokémon in reserve that may take the place of this one: those of the same trainer. */
+export function replacementsOf(state: BattleState, combatant: Combatant): Combatant[] {
+  return reserveOf(state, combatant.side).filter((one) => one.owner === combatant.owner);
+}
+
+/** The Pokémon of a side that wait in reserve and may enter the fight now. */
+export function reserveOf(state: BattleState, side: Side): Combatant[] {
+  return state.combatants.filter((combatant) => combatant.side === side && mayEnter(state, combatant));
+}
+
+/**
+ * The Pokémon of a side its trainer must choose among to fill the field, before the next turn; none when nothing is to
+ * choose (the side does not choose, its field is full, nobody may enter, or the fight is over). Where several trainers
+ * share a side, each has one Pokémon on the field: only those who have none left on it choose.
+ */
+export function entryChoices(state: BattleState, side: Side): Combatant[] {
+  const roster = rosterOf(state, side);
+  if (!roster.chooses || state.outcome) return [];
+  const on = state.combatants.filter((combatant) => combatant.side === side && isActive(combatant));
+  if (on.length >= (roster.field ?? 1)) return [];
+  return reserveOf(state, side).filter((combatant) => !combatant.owner || !on.some((one) => one.owner === combatant.owner));
+}
+
 /** The statuses of a Pokémon, the one it keeps after the fight first. */
 export function statusesOf(combatant: Combatant): StatusName[] {
   return [...(combatant.status ? [combatant.status.name] : []), ...(Object.keys(combatant.volatile) as VolatileStatus[])];
@@ -370,9 +476,10 @@ export function effectiveSpeed(combatant: Combatant): number {
 /** The fight is over when a side has nobody left: fainted or gone. */
 export function outcomeOf(state: BattleState): BattleOutcome | null {
   const side = (name: Side) => state.combatants.filter((combatant) => combatant.side === name);
-  // The Pokémon in reserve still count: the fight goes on with them.
-  if (!side("joueurs").some(remains)) return side("joueurs").some((combatant) => combatant.fled) ? "fuite" : "défaite";
-  if (!side("adversaires").some(remains)) {
+  // The Pokémon in reserve still count: the fight goes on with them; not those that may no longer enter it.
+  const stays = (combatant: Combatant) => isActive(combatant) || mayEnter(state, combatant);
+  if (!side("joueurs").some(stays)) return side("joueurs").some((combatant) => combatant.fled) ? "fuite" : "défaite";
+  if (!side("adversaires").some(stays)) {
     if (side("adversaires").some((combatant) => combatant.captured)) return "capture";
     return side("adversaires").some((combatant) => combatant.hp <= 0) ? "victoire" : "fuite";
   }

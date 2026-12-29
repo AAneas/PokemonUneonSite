@@ -1,8 +1,9 @@
 import type {
-  AppUser, BagItem, Character, CharacterChanges, CharacterSheet, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
+  AppUser, BagItem, CampMeal, Character, CharacterChanges, CharacterSheet, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
   MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, Scenario, SpeciesChanges, Suggestion,
   SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
+import type { Trader } from "../domain/rules/barter";
 
 /** The longest proposal, and the longest answer of a game master, in characters. */
 export const SUGGESTION_MAX_LENGTH = 2000;
@@ -151,8 +152,23 @@ export interface GameAdapter {
    * down by one (-1: a game master only). The HP keep their share of the most HP (questionnaire 68).
    */
   levelUpTeam(tableId: string | null, characterId: string, delta: 1 | -1, labels: Record<string, string>): Promise<Character>;
+  /**
+   * Its player, or a game master of the table where the character plays, changes the order of its team: `order` gives
+   * every Pokémon of the team, the first first (migration 0015, demand of 28/12/2026). Not noted in the journal.
+   */
+  reorderTeam(tableId: string | null, characterId: string, order: readonly string[]): Promise<Character>;
   /** A game master of a table where the character plays gives a Pokémon a precise level, noted in the journal. */
   setPokemonLevel(tableId: string, pokemonId: string, level: number, label: string): Promise<OwnedPokemon>;
+  /**
+   * One Pokémon of the team rises by one level (migration 0015, demand of 28/12/2026): its player, unless a game master
+   * turned the rise of their team off, or a game master of one of its tables. Noted as a rise, which a game master undoes.
+   */
+  levelUpPokemon(tableId: string | null, pokemonId: string, label: string): Promise<OwnedPokemon>;
+  /**
+   * Larveyette, Couverdure and Manternel take the form of the season, for every character (migration 0015, demand of
+   * 28/12/2026): asked when the site opens; nothing is written when they already have it.
+   */
+  applySeason(): Promise<void>;
   /** A game master of the table undoes a rise of its journal: each Pokémon still at that level goes back down by one. */
   undoLevelUp(eventId: number): Promise<Character>;
   /** Its player: only within its line, once the level is reached; a game master of one of its tables: freely. */
@@ -219,14 +235,40 @@ export interface GameAdapter {
   /** Sends to the PC a Pokémon kept in its closed Ball, when its trainer has the Capstick. */
   digitizePokemon(tableId: string | null, pokemonId: string): Promise<OwnedPokemon>;
   // The simple capture (migration 0011, slice 1).
-  /** A game master of the table starts an encounter: a wild Pokémon drawn by the database for the place and moment. */
-  startEncounter(tableId: string, zone: string, place: EncounterPlace, period: "jour" | "nuit" | null): Promise<Encounter>;
+  /**
+   * A game master of the table starts an encounter: a wild Pokémon drawn by the database for the place and moment. With
+   * `type`, the Capstick makes the Pokémon of this type more likely (migration 0016): one of the types of the badges of a
+   * character of the table who has the Capstick.
+   */
+  startEncounter(tableId: string, zone: string, place: EncounterPlace, period: "jour" | "nuit" | null, type?: string | null): Promise<Encounter>;
   /** The encounter of the table: the current one, else the last ended a few minutes ago; null: none. */
   getTableEncounter(tableId: string): Promise<Encounter | null>;
   /** A game master changes the current encounter of the table. */
   updateEncounter(encounterId: string, changes: EncounterChanges): Promise<Encounter>;
   /** What follows in the encounter (see `EncounterAction`); a new encounter for « reroll ». */
   encounterAction(encounterId: string, action: EncounterAction): Promise<Encounter>;
+  /**
+   * Trades a Baie Nanab of the bag of a character against an object Sapereau or Excavarenne offers (migration 0015,
+   * slice 14): its player, or a game master of the table.
+   */
+  barter(encounterId: string, characterId: string, item: string): Promise<Encounter>;
+  /**
+   * The same trade without an encounter (migration 0015, demand of 28/12/2026): the Sapereau and Excavarenne of the
+   * market belong to trainers, they are no wild Pokémon. A game master of a table where the character plays trades a
+   * Baie Nanab of its bag against an object of the offer of the merchant. Gives the bag.
+   */
+  marketBarter(tableId: string, characterId: string, trader: Trader, item: string): Promise<BagItem[]>;
+  /**
+   * Proposes to a game master the meal cooked at the camping (migration 0015, slice 9): its player, or a game master of
+   * the table. The bag needs the Tente, the food and one Épice bonus for each effect of the spice; nothing leaves it
+   * before a game master validates. A new meal replaces the one waiting.
+   */
+  proposeCamp(tableId: string, characterId: string, meal: CampMeal): Promise<Character>;
+  /**
+   * A game master of a table where the character plays validates or refuses its meal: validated, the food and the
+   * Épices bonus leave the bag, the Pokémon of the team regain HP and get the spice until the next camping.
+   */
+  answerCamp(tableId: string, characterId: string, accept: boolean): Promise<Character>;
   /**
    * Makes a Ball of the bag of a character ready for the wild Pokémon: its player, or a game master of the table. It
    * leaves the bag only when the game master throws it. `moves`: those of the Pokémon at its level, should it be caught.

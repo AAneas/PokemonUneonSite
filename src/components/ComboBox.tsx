@@ -2,7 +2,8 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type R
 import { useFloatingBelow } from "./floating";
 
 /**
- * A field where a name is typed or picked in a list drawn by the site, under the field, that scrolls (decision of
+ * A field where a name is typed or picked in a list drawn by the site, under the field (above it when there is more room
+ * there; never over it), that scrolls (decision of
  * 27/12/2026): the list of the browser (`<datalist>`) opened elsewhere on the screen in some browsers, without a
  * scroll bar, and could show no emoji at the left of a name.
  */
@@ -44,7 +45,10 @@ export function ComboBox({ value, onChange, onBlur, options, ariaLabel, placehol
   required?: boolean;
   /** Beside the field, inside its frame (a button…). */
   after?: ReactNode;
-  /** Two triangles at the right go to the option before or after the one in the field (demand of 27/12/2026). */
+  /**
+   * Two triangles go to the option before or after the one in the field (demand of 27/12/2026); at its left, so that
+   * they do not look like those of the number at its right (demand of 29/12/2026).
+   */
   stepper?: boolean;
 }) {
   const listId = useId();
@@ -62,7 +66,7 @@ export function ComboBox({ value, onChange, onBlur, options, ariaLabel, placehol
   }, [options, value, typed]);
 
   const listed = open && shown.length > 0;
-  useFloatingBelow(fieldRef, listRef, listed);
+  useFloatingBelow(fieldRef, listRef, listed, true, false, true);
   useEffect(() => {
     if (listed) openedAt.current = Date.now();
   }, [listed]);
@@ -106,6 +110,12 @@ export function ComboBox({ value, onChange, onBlur, options, ariaLabel, placehol
 
   return (
     <span className={`combo${className ? ` ${className}` : ""}`}>
+      {stepper && (
+        <span className="combo-stepper">
+          <button type="button" aria-label="Proposition précédente" title="Proposition précédente" onMouseDown={(event) => event.preventDefault()} onClick={() => step(-1)}>▲</button>
+          <button type="button" aria-label="Proposition suivante" title="Proposition suivante" onMouseDown={(event) => event.preventDefault()} onClick={() => step(1)}>▼</button>
+        </span>
+      )}
       <input
         ref={fieldRef}
         id={id}
@@ -126,12 +136,6 @@ export function ComboBox({ value, onChange, onBlur, options, ariaLabel, placehol
         onBlur={() => { setOpen(false); setTyped(false); setActive(-1); onBlur?.(); }}
         onKeyDown={keyDown}
       />
-      {stepper && (
-        <span className="combo-stepper">
-          <button type="button" aria-label="Proposition précédente" title="Proposition précédente" onMouseDown={(event) => event.preventDefault()} onClick={() => step(-1)}>▲</button>
-          <button type="button" aria-label="Proposition suivante" title="Proposition suivante" onMouseDown={(event) => event.preventDefault()} onClick={() => step(1)}>▼</button>
-        </span>
-      )}
       {after}
       {listed && (
         <ul className="combo-list" id={listId} role="listbox" ref={listRef} aria-label={ariaLabel}>

@@ -12,14 +12,18 @@ import { clampStage } from "../rules/stats";
 import { typeMultiplierAgainst } from "../../data/typeEffectiveness";
 import { effectOf } from "./moveEffect";
 import {
-  OUTCOME_TEXTS, copyOf, isActive, isDamaging, outcomeOf, statusesOf,
-  type BattleAction, type BattleState, type Combatant, type Stages,
+  OUTCOME_TEXTS, copyOf, isActive, isDamaging, outcomeOf, remains, statusesOf,
+  type BattleAction, type BattleState, type Combatant, type Side, type Stages,
 } from "./state";
 import { STRUGGLE, enterReserves, moveAt, prepared, refusalOf, type Tell } from "./turn";
 
 export * from "./state";
 export { conditionLabels, fieldLabels, sideLabels, stageLabels, weatherLabel } from "./summary";
-export { STAGE_NAMES, STRUGGLE, STRUGGLE_MOVE, cannotLeave, moveAt, playTurn, refusalOf } from "./turn";
+export { STAGE_NAMES, STRUGGLE, STRUGGLE_MOVE, cannotLeave, moveAt, playTurn, refusalOf, rehearseTurn, sendIn, swapIn, swapRefusal } from "./turn";
+export {
+  BATTLE_ITEM_NAMES, TRANSFORMATION_LABELS, applyBattleItem, battleItemRefusal, hpOutOfFight, isBattleItem, megaBaseStats, megaEvolve, terastallize,
+  transformRefusal, type MegaForm, type Transformation,
+} from "./transform";
 
 /** The power a move is taken to have when its own depends on the fight. */
 const UNKNOWN_POWER = 60;
@@ -41,7 +45,7 @@ export function suggestAction(state: BattleState, actorId: string): BattleAction
     const power = !isDamaging(move) ? 0 : move.power > 0 ? move.power : UNKNOWN_POWER;
     for (const target of targets) {
       const value = power * ((move.accuracy ?? 100) / 100)
-        * stabMultiplier(move.type, actor.types) * typeMultiplierAgainst(move.type, target.types) * weatherMultiplier(move.type, state.weather);
+        * stabMultiplier(move.type, actor.stabTypes ?? actor.types) * typeMultiplierAgainst(move.type, target.types) * weatherMultiplier(move.type, state.weather);
       if (value > best.value) best = { move: index, target: target.id, value };
     }
   }
@@ -144,6 +148,40 @@ export function throwBall(previous: BattleState, targetId: string, options: Ball
   }
   if (!dice) state.drawn = rolled.drawn;
   return { state, result };
+}
+
+/**
+ * A Pokémon caught by a Ball the fight did not throw itself: those of an encounter of the table, thrown from the bags of
+ * the characters (29/12/2026). `text` tells who caught it.
+ */
+export function markCaptured(previous: BattleState, id: string, text: string): BattleState {
+  if (previous.outcome) throw new Error("Ce combat est terminé.");
+  const state = prepared(previous);
+  const target = state.combatants.find((combatant) => combatant.id === id);
+  if (!target) throw new Error(`Pokémon inconnu dans ce combat : ${id}.`);
+  const turn = state.turn + 1;
+  const tell: Tell = (kind, line, details = {}) => { state.log.push({ turn, kind, text: line, ...details, rolls: details.rolls ?? [] }); };
+  target.captured = true;
+  tell("capture", text, { target: id });
+  enterReserves(state, tell, turn);
+  state.outcome = outcomeOf(state);
+  if (state.outcome) tell("outcome", OUTCOME_TEXTS[state.outcome], { target: id });
+  return state;
+}
+
+/**
+ * A side gives up the fight (a duel: the challenger abandons it), between two turns, with or without a Pokémon on the
+ * field: all its Pokémon still able to fight leave it, whatever holds them.
+ */
+export function abandon(previous: BattleState, side: Side, text: string): BattleState {
+  if (previous.outcome) throw new Error("Ce combat est terminé.");
+  const state = copyOf(previous);
+  const turn = state.turn + 1;
+  for (const combatant of state.combatants) if (combatant.side === side && remains(combatant)) combatant.fled = true;
+  state.log.push({ turn, kind: "flee", text, rolls: [] });
+  state.outcome = outcomeOf(state);
+  if (state.outcome) state.log.push({ turn, kind: "outcome", text: OUTCOME_TEXTS[state.outcome], rolls: [] });
+  return state;
 }
 
 /** Changes a Pokémon of the fight by hand: the game master sets its HP, its statuses, its stages or its bonus. */

@@ -200,6 +200,8 @@ const EVENT_KINDS: ReadonlyArray<{ label: string; types: TableEventType[] }> = [
   { label: "🌿 Rencontres", types: ["encounter", "capture", "release"] },
   { label: "🎒 Objets", types: ["item"] },
   { label: "📕 Pokédex", types: ["pokedex"] },
+  // The meals of the camping, proposed, validated or refused (migration 0015).
+  { label: "⛺ Camping", types: ["camp"] },
 ];
 
 /**
@@ -316,6 +318,8 @@ const DISCOVERIES: ReadonlyArray<{ key: string; label: string }> = [
   { key: "U328K", label: "Kraknoix de Kalos éclos ou rencontré" },
   // Questionnaire 138 (migration 0013): the game is over, the encounters of after the game open to the players.
   { key: "apres-jeu", label: "🏁 Partie terminée : les rencontres d'après-jeu s'ouvrent aux joueurs" },
+  // Questionnaire 99 (migration 0015): the bracelet then allows one transformation of each kind a fight.
+  { key: "distorsion", label: "🌀 Monde Distorsion atteint : le bracelet permet une transformation de chaque sorte par combat" },
 ];
 
 function TableDiscoveries({ adapter, table }: { adapter: GameAdapter; table: Table }) {
@@ -332,8 +336,10 @@ function TableDiscoveries({ adapter, table }: { adapter: GameAdapter; table: Tab
       setFound(changed.discoveries ?? []);
       log("action", `Découverte de « ${table.name} » : ${key} ${on ? "cochée" : "décochée"}`);
     } catch (caught) {
-      const outdated = isMissingFunction(caught) || (key === "apres-jeu" && caught instanceof Error && caught.message === "Découverte inconnue.");
-      setError(outdated ? `La base n'est pas encore à jour (migration ${key === "apres-jeu" ? "0013" : "0010"}).` : reason(caught, "Changement impossible."));
+      // A key added by a later migration is « unknown » to a base without it.
+      const added: Record<string, string> = { "apres-jeu": "0013", distorsion: "0015" };
+      const outdated = isMissingFunction(caught) || (key in added && caught instanceof Error && caught.message === "Découverte inconnue.");
+      setError(outdated ? `La base n'est pas encore à jour (migration ${added[key] ?? "0010"}).` : reason(caught, "Changement impossible."));
     } finally {
       setBusy(false);
     }

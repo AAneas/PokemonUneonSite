@@ -17,6 +17,8 @@ from openpyxl import load_workbook
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 FIRST_ROW = 5
+# Noms d'avant, encore écrits dans des onglets « Drops » alors que l'onglet 🎁Objets a changé (29/12/2026).
+RENAMED = {"Baie Citrus": ("Baie Sitrus", "🍐")}
 
 
 def whole(value):
@@ -38,7 +40,11 @@ def read_zone(sheet):
         if low != expected:
             problems.append(f"ligne {number} : la plage commence à {low}, {expected} attendu")
         expected = high + 1
-        entries.append({"min": low, "max": high, "emoji": (cells[2] or "").strip(), "item": str(cells[3]).strip()})
+        item, emoji = str(cells[3]).strip(), cells[2] if isinstance(cells[2], str) else ""
+        if item in RENAMED:
+            print(f"  (ligne {number} : « {item} » lu « {RENAMED[item][0]} »)")
+            item, emoji = RENAMED[item]
+        entries.append({"min": low, "max": high, "emoji": emoji.strip(), "item": item})
     if die is None:
         problems.append("taille du dé absente (cellule D1)")
     elif entries and entries[-1]["max"] != die:

@@ -1,0 +1,270 @@
+/* The team of a character (TeamViews.tsx): the views of its Pokémon, and the strips. */
+.team-view-choice { width: auto; max-width: 100%; margin: 0; }
+.team-view { container: team-view / inline-size; }
+.team-view-list { display: grid; gap: 12px; }
+
+/* The HP: words in colour for a beginner; « N/X », the frame « PV » and the gauge otherwise, to set for a game master. */
+.team-view-hp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; max-width: 100%; font-size: calc(12px * var(--font-scale, 1)); font-weight: 700; }
+.team-view-hp-amount { display: inline-flex; align-items: center; font-variant-numeric: tabular-nums; font-weight: 800; white-space: nowrap; }
+/* Wide enough for three digits and the arrows of the field (demand of 28/12/2026). */
+.team-view-hp-current, .team-view-hp-step { width: calc(3ch + 36px); height: 26px; margin: 0; padding: 0 4px; border-radius: 8px; }
+.team-view-hp-current { font-weight: 800; text-align: right; }
+.team-view-hp-label { flex: none; padding: 0 5px; border-radius: 4px; background: #3a3a3a; color: #ffd54f; font-size: 10px; letter-spacing: .5px; line-height: 15px; }
+.team-view-hp-track { position: relative; flex: 1 1 70px; min-width: 50px; height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 28%, transparent); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
+.team-view-hp-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; }
+.team-view-hp-fill.high { background: linear-gradient(#5be37a, #22b14c); }
+.team-view-hp-fill.mid { background: linear-gradient(#ffe066, #f0b400); }
+.team-view-hp-fill.low { background: linear-gradient(#ff7b6b, #e0321e); }
+.team-view-hp.editable .team-view-hp-track { height: 10px; cursor: pointer; touch-action: none; }
+.team-view-hp-thumb { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid var(--heading); border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); opacity: 0; transition: opacity .12s; cursor: grab; }
+.team-view-hp.editable:hover .team-view-hp-thumb, .team-view-hp-thumb:focus-visible, .team-view-hp.previewing .team-view-hp-thumb { opacity: 1; }
+.team-view-hp.previewing .team-view-hp-thumb { cursor: grabbing; }
+.team-view-hp-steps { display: inline-flex; align-items: center; gap: 4px; }
+.team-view-hp-steps button { height: 26px; min-width: 26px; margin: 0; padding: 0 7px; font-weight: 800; }
+.team-view-hp.compact { width: 100%; }
+.team-view-hp.compact .team-view-hp-track { height: 6px; }
+.team-view-hp-words { font-weight: 800; }
+.team-view-hp-words.high { color: #1d9a43; }
+.team-view-hp-words.mid { color: #b88a00; }
+.team-view-hp-words.low { color: #d0301d; }
+.team-view-sex-m { color: #2f7ff0; font-weight: 800; }
+.team-view-sex-f { color: #ef4b7c; font-weight: 800; }
+.team-view-types { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; margin: 0; }
+.team-view-types .pokemon-type-icon.round { width: 20px; height: 20px; }
+.team-view-level { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.team-view-held-line { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+/* The talent and, at its right where the sheet has the room, the large label of the status. */
+.team-view-talent-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; }
+.team-view-talent-line .status-icon-large { width: auto; height: 22px; }
+
+/* The illustration, not cut, over a blurred halo of its two types; its object on it, and its status as a small icon
+   when its large label is not written beside its talent. */
+.team-view-art { position: relative; display: grid; place-items: center; min-width: 0; }
+.team-view-halo { position: absolute; inset: 12%; border-radius: 50%; background: linear-gradient(135deg, var(--type-1), var(--type-2)); filter: blur(14px); opacity: .55; pointer-events: none; }
+.team-view-art-picture { position: relative; width: 100%; }
+.team-view-art-picture .pokemon-artwork, .team-view-art-picture .pokemon-art-placeholder { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.team-view-art-layer { position: absolute; inset: 0; container-type: inline-size; pointer-events: none; }
+.team-view-art-layer > * { pointer-events: auto; }
+.team-view-status-small { position: absolute; top: 0; left: 0; width: clamp(20px, 20cqi, 34px); height: clamp(20px, 20cqi, 34px); }
+.team-view-art-held { position: absolute; right: 0; bottom: 0; }
+.held-wide .held-badge.has-image .held-image, .team-view-single .held-badge.has-image .held-image { display: block; }
+.held-wide .held-badge.has-image .held-emoji, .team-view-single .held-badge.has-image .held-emoji { display: none; }
+.held-wide .held-badge.has-image, .team-view-single .held-badge.has-image { height: auto; padding: 2px; border-radius: 10px; }
+
+/* The statistics: table, bars or radar, the button that changes them at the top right. */
+.team-view-stats { position: relative; min-width: 0; padding-right: 42px; }
+.team-view-stats-switch { position: absolute; top: 0; right: 0; min-width: 30px; height: 28px; margin: 0; padding: 0 6px; }
+.team-view-stats[data-view="radar"] { display: grid; justify-items: center; }
+.team-view-stat-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(190px, 31%), 1fr)); gap: 3px 18px; margin: 0; font-size: calc(12px * var(--font-scale, 1)); }
+.team-view-stat-bar { display: grid; grid-template-columns: 4.8em 2.4em minmax(40px, 1fr); align-items: center; gap: 6px; }
+.team-view-stat-bar dt { color: var(--muted); font-weight: 700; white-space: nowrap; }
+.team-view-stat-bar dd { display: contents; }
+.team-view-stat-value { text-align: right; font-variant-numeric: tabular-nums; font-weight: 800; }
+.team-view-stat-track { height: 8px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--muted) 22%, transparent); }
+.team-view-stat-track > span { display: block; height: 100%; border-radius: inherit; }
+.team-view-hexagon { display: block; width: 100%; max-width: 220px; height: auto; overflow: visible; }
+.team-view-hexagon-ring { fill: none; stroke: var(--line); stroke-width: 1; }
+.team-view-hexagon-ring:first-child { fill: color-mix(in srgb, var(--soft) 80%, transparent); }
+.team-view-hexagon-axis { stroke: var(--line); stroke-width: 1; }
+.team-view-hexagon-shape { fill: color-mix(in srgb, var(--type-1) 45%, transparent); stroke: var(--type-1); stroke-width: 2; stroke-linejoin: round; }
+.team-view-hexagon text { fill: var(--text); font-size: 11px; }
+.team-view-hexagon-label { fill: var(--muted); font-weight: 700; }
+.team-view-hexagon-value { font-size: 12px; font-weight: 800; }
+
+/* The moves: four in a row, two by two or one under the other, never three and one. */
+.team-view-moves-box { container: team-view-moves / inline-size; min-width: 0; }
+.team-view-moves { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+@container team-view-moves (min-width: 330px) { .team-view-moves { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container team-view-moves (min-width: 760px) { .team-view-moves { grid-template-columns: repeat(4, minmax(0, 1fr)); } .team-view-moves[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.team-view-move { container-type: inline-size; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; column-gap: 7px; min-width: 0; padding: 4px 7px; border: 2px solid transparent; border-radius: 10px; background: var(--move-color); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, .6); font-size: calc(12px * var(--font-scale, 1)); line-height: 1.3; }
+/* Physical: towards lighter at its right; special: towards darker; a status: plain. */
+.team-view-move[data-category="Physique"] { background: linear-gradient(90deg, var(--move-color) 10%, color-mix(in srgb, var(--move-color) 52%, #fff)); }
+.team-view-move[data-category="Spéciale"] { background: linear-gradient(90deg, var(--move-color) 10%, color-mix(in srgb, var(--move-color) 48%, #000)); }
+/* The bonus of the same type (its types, or the Téra type of its trainer): a golden edge. */
+.team-view-move[data-stab] { border-color: #f2c230; box-shadow: 0 0 0 1px #8a6400, 0 0 7px rgba(242, 194, 48, .7); }
+.team-view-move > .pokemon-type-icon { grid-row: 1 / span 2; width: 24px; height: 24px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, .75); }
+.team-view-move strong { overflow: hidden; font-size: calc(13px * var(--font-scale, 1)); text-overflow: ellipsis; white-space: nowrap; }
+.team-view-move-numbers { grid-column: 2; overflow: hidden; opacity: .97; font-size: calc(11px * var(--font-scale, 1)); text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 175px) { .team-view-long { display: none; } }
+.team-view-move-category { grid-column: 3; grid-row: 1 / span 2; width: auto; height: 18px; padding: 1px 2px; border-radius: 4px; background: rgba(255, 255, 255, .88); }
+
+/* The card of the views B, C and D: the illustration and its facts side by side, then the statistics and the
+   moves from the left edge. */
+.team-card.team-view-card { display: flex; flex-direction: column; gap: 8px; }
+.team-view-card-top { display: grid; grid-template-columns: var(--team-view-art-size, 120px) minmax(0, 1fr); align-items: start; gap: 8px 14px; }
+.team-view-card-facts { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.team-view-card-facts p { margin: 0; }
+.team-cards-b .team-view-card { --team-view-art-size: 112px; }
+.team-cards-c .team-view-card { padding: 0 0 10px; }
+.team-cards-c .team-view-card > :not(.team-card-head, .drag-grip, .team-card-edit) { margin-inline: 10px; }
+.team-cards-c .team-view-card .team-view-card-top { grid-template-columns: minmax(0, 1fr); }
+.team-cards-c .team-view-card .team-view-card-art { justify-self: center; width: 62%; }
+.team-cards-d .team-view-card { --team-view-art-size: clamp(130px, 24%, 220px); }
+.team-view-single .team-view-card { --team-view-art-size: clamp(140px, 26%, 240px); }
+/* The only card shown, under or beside a strip: the whole width in the compact view and the list, a card of its usual
+   proportions in the middle in the other. */
+.team-view-single.team-cards-b { grid-template-columns: minmax(0, 1fr); }
+.team-view-single.team-cards-b .team-view-card { --team-view-art-size: 112px; }
+.team-view-single.team-cards-c { display: grid; grid-template-columns: minmax(0, 420px); justify-content: center; }
+.team-view-card > .evolve-button { align-self: flex-start; margin: 0; padding: 6px 10px; }
+@container team-compact (max-width: 460px) { .team-view-card { --team-view-art-size: 92px; } }
+@container team-list (max-width: 520px) { .team-view-card { --team-view-art-size: 104px; } }
+
+/* As the summary of the games; its own width lays its parts (`data-size`). */
+.team-view-summary { position: relative; display: grid; grid-template-columns: minmax(130px, 210px) minmax(0, 1fr) minmax(170px, 260px); grid-template-areas: "head head head" "art facts stats" "moves moves moves"; gap: 10px 16px; padding: 0 0 14px; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--field); box-shadow: 0 2px 10px rgba(0, 0, 0, .12); }
+.team-view-summary:not(:has(> .team-view-summary-stats)) { grid-template-columns: minmax(130px, 210px) minmax(0, 1fr); grid-template-areas: "head head" "art facts" "moves moves"; }
+.team-view-summary-head { display: flex; flex-wrap: wrap; grid-area: head; align-items: center; gap: 6px 12px; padding: 8px 14px; background: linear-gradient(90deg, var(--type-1), var(--type-2)); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .45); }
+.team-view-summary-head h3 { margin: 0; }
+.team-view-summary-head .team-view-sex-m, .team-view-summary-head .team-view-sex-f { color: #fff; }
+.team-view-summary-head .team-view-level { padding: 2px 4px 2px 10px; border-radius: 999px; background: rgba(0, 0, 0, .25); font-weight: 800; }
+/* « Modifier le Pokémon » at the right end of its band: the top right of the summary. */
+.team-view-summary-head .pokemon-edit { margin: 0 0 0 auto; text-shadow: none; }
+.team-view-summary > .drag-grip { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+.team-view-summary:has(> .drag-grip) .team-view-summary-head { padding-left: 24px; }
+.team-view-summary-art { grid-area: art; margin-left: 14px; }
+.team-view-summary-facts { display: grid; grid-area: facts; align-content: start; gap: 8px; min-width: 0; padding-right: 14px; font-size: calc(14px * var(--font-scale, 1)); }
+.team-view-summary:has(> .team-view-summary-stats) .team-view-summary-facts { padding-right: 0; }
+.team-view-summary-facts p { margin: 0; }
+.team-view-summary-stats { grid-area: stats; min-width: 0; padding-right: 14px; }
+.team-view-summary-moves { grid-area: moves; margin: 0; padding: 0 14px; }
+.team-view-summary[data-size="medium"] { grid-template-columns: minmax(110px, 40%) minmax(0, 1fr); grid-template-areas: "head head" "art facts" "stats stats" "moves moves"; }
+.team-view-summary[data-size="medium"]:not(:has(> .team-view-summary-stats)) { grid-template-areas: "head head" "art facts" "moves moves"; }
+.team-view-summary[data-size="medium"] .team-view-summary-facts { padding-right: 14px; }
+.team-view-summary[data-size="medium"] .team-view-summary-stats, .team-view-summary[data-size="narrow"] .team-view-summary-stats { padding: 0 14px; }
+.team-view-summary[data-size="narrow"] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "art" "facts" "stats" "moves"; }
+.team-view-summary[data-size="narrow"]:not(:has(> .team-view-summary-stats)) { grid-template-areas: "head" "art" "facts" "moves"; }
+.team-view-summary[data-size="narrow"] .team-view-summary-art { justify-self: center; width: 60%; margin: 0; }
+.team-view-summary[data-size="narrow"] .team-view-summary-facts { padding: 0 14px; }
+
+/* The strips, for every view but the table: the strip, then the sheet of the Pokémon chosen in it. */
+.team-view-strip-wrap { display: grid; gap: 12px; }
+.team-view-strip-card { min-width: 0; }
+.team-view-strip { display: grid; grid-auto-columns: minmax(0, 132px); grid-auto-flow: column; justify-content: center; gap: 8px; margin: 0; padding: 10px; border-radius: 14px; background: var(--soft); list-style: none; }
+.team-view-strip > li { min-width: 0; }
+.team-view-tile { position: relative; display: grid; justify-items: center; gap: 3px; width: 100%; margin: 0; padding: 6px 6px 8px; border: 2px solid transparent; border-radius: 14px; background: var(--field); color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, .15); container-type: inline-size; }
+.team-view-tile[aria-pressed="true"] { border-color: var(--type-1); box-shadow: 0 0 0 3px color-mix(in srgb, var(--type-1) 35%, transparent); }
+.team-view-tile-art { position: relative; display: block; width: 100%; aspect-ratio: 1; min-height: 0; }
+.team-view-tile-art .team-view-halo { inset: 10%; filter: blur(10px); }
+.team-view-tile-art .pokemon-artwork, .team-view-tile-art .pokemon-art-placeholder { position: absolute; inset: 5%; display: grid; place-items: center; width: 90%; height: 90%; object-fit: contain; }
+.team-view-tile-status { position: absolute; top: 0; left: 0; width: 20px; height: 20px; }
+.team-view-tile-held { position: absolute; right: -3px; bottom: -3px; min-width: 22px; height: 22px; font-size: 13px; }
+.team-view-tile-name { max-width: 100%; overflow: hidden; font-size: calc(12px * var(--font-scale, 1)); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.team-view-tile:not([aria-pressed="true"]) .team-view-tile-name { color: var(--muted); }
+.team-view-tile-hp { width: 86%; height: 5px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--muted) 28%, transparent); }
+.team-view-tile-hp > span { display: block; height: 100%; border-radius: inherit; background: var(--hp-color); }
+
+/* The level on a small tile (choice of 29/12/2026): in a yellow star at the top right of the illustration (the line, the
+   round portraits); « Niv. 12 » written under the name, plainly (the column). */
+.team-view-tile-level { position: absolute; top: -5px; right: -5px; display: grid; place-items: center; width: 38px; height: 38px; padding: 4px 0 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,4 65.3,28.9 94.7,35.5 75.6,58.3 77.6,88.5 50,77 22.4,88.5 24.4,58.3 5.3,35.5 34.7,28.9' fill='%23ffd92e' stroke='%23a87400' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; color: #4a3200; font-size: 11px; font-weight: 800; line-height: 1; }
+.team-view-tile-level[data-digits="3"] { font-size: 9px; }
+.team-view-tile-level[data-digits="4"] { font-size: 8px; letter-spacing: -.5px; }
+.team-view-tile-level-text { color: var(--muted); font-size: calc(11px * var(--font-scale, 1)); font-weight: 700; line-height: 1.1; white-space: nowrap; }
+@container (max-width: 74px) {
+  .team-view-tile-name, .team-view-tile-niv { display: none; }
+  .team-view-tile-level { top: -7px; right: -7px; width: 30px; height: 30px; padding: 3px 0 0; font-size: 9px; }
+  .team-view-tile-level[data-digits="3"] { font-size: 8px; letter-spacing: -.5px; }
+  .team-view-tile-status { width: 16px; height: 16px; }
+  .team-view-tile-held { min-width: 18px; height: 18px; font-size: 11px; }
+}
+/* On a phone the six tiles are about 45 px wide: smaller marks, pushed onto the edges, to leave the illustration seen. */
+@container (max-width: 56px) {
+  .team-view-tile-level { top: -9px; right: -9px; width: 26px; height: 26px; padding: 2px 0 0; font-size: 8px; }
+  .team-view-tile-status { top: -4px; left: -4px; width: 13px; height: 13px; }
+  .team-view-tile-held { right: -6px; bottom: -6px; min-width: 15px; height: 15px; padding: 0; font-size: 9px; }
+}
+/* c. A column on the left of the sheet; one line when the page is narrow. */
+@container team-view (min-width: 641px) {
+  .strip-colonne { grid-template-columns: 210px minmax(0, 1fr); align-items: start; }
+  .strip-colonne .team-view-strip { grid-auto-columns: auto; grid-auto-flow: row; justify-content: stretch; }
+  .strip-colonne .team-view-tile { grid-template-columns: 56px minmax(0, 1fr); grid-template-areas: "art name" "art level" "art hp"; justify-items: start; align-items: center; column-gap: 8px; text-align: left; }
+  .strip-colonne .team-view-tile-art { grid-area: art; }
+  .strip-colonne .team-view-tile-name { grid-area: name; display: block; }
+  .strip-colonne .team-view-tile-level-text { grid-area: level; }
+  .strip-colonne .team-view-tile-niv { display: inline; }
+  .strip-colonne .team-view-tile-hp { grid-area: hp; width: 100%; }
+}
+/* d. Round portraits ringed by their HP, the illustration not cut by the ring. */
+.strip-pastilles .team-view-strip { grid-auto-columns: minmax(0, 104px); }
+.strip-pastilles .team-view-tile { padding: 0; border: 0; background: none; box-shadow: none; }
+.strip-pastilles .team-view-tile-ring { position: absolute; inset: 2%; border-radius: 50%; background: conic-gradient(var(--hp-color) calc(var(--hp) * 1turn), color-mix(in srgb, var(--muted) 30%, transparent) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); transition: transform .15s; }
+.strip-pastilles .team-view-tile[aria-pressed="true"] { box-shadow: none; }
+.strip-pastilles .team-view-tile[aria-pressed="true"] .team-view-tile-ring { transform: scale(1.06); box-shadow: 0 0 0 3px var(--accent); }
+.strip-pastilles .team-view-tile-art .pokemon-artwork { inset: 8%; width: 84%; height: 84%; }
+.strip-pastilles .team-view-tile-ribbon { top: 0; right: 0; border-radius: 0; }
+/* e. As the team of the games: the six on the left, the sheet of the one chosen on the right. */
+.strip-jeu { grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); align-items: start; gap: 14px; }
+.team-view-party-slots { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.team-view-slot { display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; margin: 0; padding: 5px 10px 5px 5px; border: 2px solid transparent; border-radius: 999px 16px 16px 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--type-1) 30%, var(--field)), var(--field) 75%); color: var(--text); text-align: left; box-shadow: 0 1px 4px rgba(0, 0, 0, .15); }
+.team-view-slot[aria-pressed="true"] { border-color: var(--type-1); box-shadow: 0 0 0 3px color-mix(in srgb, var(--type-1) 35%, transparent), 0 2px 8px rgba(0, 0, 0, .2); }
+.team-view-small-art { position: relative; display: grid; place-items: center; width: 54px; height: 54px; }
+.team-view-small-art .team-view-halo { inset: 8%; filter: blur(8px); }
+.team-view-small-art .pokemon-artwork, .team-view-small-art .pokemon-art-placeholder { position: relative; width: 54px; height: 54px; object-fit: contain; }
+.team-view-small-held { position: absolute; right: -5px; bottom: -5px; min-width: 22px; height: 22px; font-size: 13px; }
+.team-view-slot-text { display: grid; gap: 2px; min-width: 0; }
+.team-view-slot-name { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
+.team-view-slot-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-view-slot-level .status-icon-large { width: auto; height: 17px; }
+.team-view-slot-level { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); font-weight: 700; }
+@container team-view (max-width: 820px) {
+  .strip-jeu { grid-template-columns: minmax(0, 1fr); }
+  .strip-jeu .team-view-party-slots { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+}
+
+/* 5. A table to compare them, as Serebii: the statistics coloured from the weakest to the strongest. */
+.team-view-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
+.team-view-table { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--font-scale, 1)); }
+.team-view-table th, .team-view-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.team-view-table tbody tr:last-child > * { border-bottom: 0; }
+.team-view-table thead th { background: var(--soft); color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); white-space: nowrap; }
+.team-view-table tbody th { box-shadow: inset 5px 0 0 var(--type-1); font-weight: 400; }
+.team-view-table tbody tr:hover { background: var(--soft); }
+.team-view-table .num { text-align: center; font-variant-numeric: tabular-nums; }
+.team-view-heat { background: hsl(calc(var(--heat, 0) * 150) 75% 50% / .24); font-weight: 800; }
+.team-view-table-who { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.team-view-table-who .status-icon { vertical-align: -5px; }
+.team-view-table-art .pokemon-artwork { width: 42px; height: 42px; object-fit: contain; }
+.team-view-table .team-view-hp { min-width: 200px; }
+.team-view-table .team-view-types { flex-wrap: nowrap; }
+/* « Modifier » stays at the right side of the table while the table scrolls sideways under it. */
+.team-view-edit-cell, .team-view-edit-head { position: sticky; right: 0; z-index: 1; }
+.team-view-edit-cell { text-align: right; vertical-align: top !important; background: var(--field); }
+.team-view-table tbody tr:hover > .team-view-edit-cell { background: var(--soft); }
+.team-view-grip-cell { width: 18px; padding-right: 0 !important; }
+.team-view-grip-cell .drag-grip { position: static; }
+.team-view-table-editing > td { background: var(--soft); }
+.team-view-chips { display: flex; flex-wrap: wrap; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.team-view-chips li { padding: 1px 7px; border-radius: 999px; background: var(--move-color); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, .55); font-size: calc(11px * var(--font-scale, 1)); white-space: nowrap; }
+.team-view-chips li[data-category="Physique"] { background: linear-gradient(90deg, var(--move-color) 10%, color-mix(in srgb, var(--move-color) 52%, #fff)); }
+.team-view-chips li[data-category="Spéciale"] { background: linear-gradient(90deg, var(--move-color) 10%, color-mix(in srgb, var(--move-color) 48%, #000)); }
+.team-view-chips li[data-stab] { box-shadow: 0 0 0 2px #f2c230, 0 0 0 3px #8a6400; }
+/* In the table, the weaknesses on one line each, rather than a tall row. */
+.team-view-table .matchups-inline { min-width: 240px; }
+.team-view-table .matchups-inline .matchups-row { flex-wrap: nowrap; }
+.team-view-table .matchups-inline dt { min-width: 5.6em; }
+
+/* Dense sheets, as Showdown. Its own width lays its parts (`data-size`); wide, nothing is wasted (demand of
+   28/12/2026): who it is on one line, its HP, its weaknesses, resistances and immunities on one line, its moves and
+   its statistics beside. */
+.team-view-sheet { position: relative; display: grid; align-items: start; gap: 6px 16px; padding: 10px 12px 10px 18px; border: 1px solid var(--line); border-left: 6px solid var(--type-1); border-radius: 12px; background: var(--field); }
+/* Wide, the statistics get the room to write their names in full (about 500 pixels: a sheet of 1560 pixels or more
+   when it shows them, see `Sheet`). */
+.team-view-sheet[data-size="large"] { grid-template-columns: 104px minmax(0, 1.1fr) minmax(330px, .8fr) minmax(250px, 1.1fr); grid-template-rows: auto auto 1fr; grid-template-areas: "art head head head" "art hp moves stats" "art matchups moves stats"; }
+.team-view-sheet[data-size="large"][data-stats="none"] { grid-template-columns: 104px minmax(0, 1fr) minmax(330px, 1.2fr); grid-template-areas: "art head head" "art hp moves" "art matchups moves"; }
+.team-view-sheet[data-size="medium"] { grid-template-columns: 96px minmax(0, 1fr) minmax(240px, 1.2fr); grid-template-areas: "art head head" "art hp stats" "art matchups stats" "moves moves moves"; }
+.team-view-sheet[data-size="medium"][data-stats="none"] { grid-template-columns: 96px minmax(0, 1fr); grid-template-areas: "art head" "art hp" "art matchups" "moves moves"; }
+.team-view-sheet[data-size="small"] { grid-template-columns: 84px minmax(0, 1fr); grid-template-areas: "art head" "art hp" "matchups matchups" "stats stats" "moves moves"; }
+.team-view-sheet[data-size="small"][data-stats="none"] { grid-template-areas: "art head" "art hp" "matchups matchups" "moves moves"; }
+.team-view-sheet-art { grid-area: art; }
+.team-view-sheet-head { display: flex; flex-wrap: wrap; grid-area: head; align-items: center; gap: 4px 14px; min-width: 0; font-size: calc(13px * var(--font-scale, 1)); }
+.team-view-sheet-head h3 { margin: 0; font-size: calc(16px * var(--font-scale, 1)); }
+.team-view-sheet-hp { grid-area: hp; min-width: 0; }
+.team-view-sheet-hp .team-view-hp { display: flex; flex-wrap: wrap; width: 100%; }
+.team-view-sheet-matchups { grid-area: matchups; }
+.team-view-sheet-moves { grid-area: moves; margin: 0; }
+.team-view-sheet-stats { grid-area: stats; min-width: 0; }
+/* « Modifier le Pokémon » at the top right of the sheet, the line of its name leaving it its room. */
+.team-view-sheet > .pokemon-edit { position: absolute; top: 8px; right: 8px; z-index: 1; }
+.team-view-sheet:has(> .pokemon-edit) .team-view-sheet-head { padding-right: 150px; }
+.team-view-sheet:has(> .pokemon-edit.compact) .team-view-sheet-head { padding-right: 46px; }
+.team-view-card-facts .team-view-hp, .team-view-summary-facts .team-view-hp { display: flex; flex-wrap: wrap; width: 100%; }
+.team-view-hp > .error { flex-basis: 100%; }

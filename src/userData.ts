@@ -4,7 +4,7 @@ import { log, logError } from "./logger";
 import { isSiteColor } from "./palette";
 import { currentFontSize, currentVolume, isFontSize, isVolume, setFontSize, setVolume, subscribePreferences } from "./preferences";
 import { currentSiteColor, currentTheme, setSiteColor, setTheme, subscribeAppearance } from "./theme";
-import type { ButtonLabels, PokedexColumns, SpoilerMode, StatsView, TeamCardLayout, UserSettings } from "./types";
+import type { ButtonLabels, CookingArrows, CookingLetters, PokedexColumns, SpoilerMode, StatsView, TeamCardLayout, TeamStatsView, TeamStrip, UserSettings } from "./types";
 
 /**
  * Settings and wanted Pokémon of the signed-in user: colour of the site, theme, size of the texts, volume of the
@@ -33,8 +33,12 @@ export interface UserData {
   characterIntroDone: boolean;
   /** The buttons that are only an emoji: shown so, or written with their name. */
   buttonLabels: ButtonLabels;
-  /** How the cards of the Pokémon of a sheet are laid out. */
+  /** How the Pokémon of a sheet are shown, the strip that goes from one to another, and their statistics. */
   teamCard: TeamCardLayout;
+  teamStrip: TeamStrip;
+  teamStats: TeamStatsView;
+  cookingLetters: CookingLetters;
+  cookingArrows: CookingArrows;
   /** The widths of the columns of the Pokédex set by hand, as a ratio; null: those of the site. */
   pokedexColumns: PokedexColumns | null;
 }
@@ -46,6 +50,10 @@ export function isPokedexColumns(value: unknown): value is PokedexColumns {
 
 /** Longest fear that the user may write down. */
 export const CUSTOM_PHOBIA_MAX_LENGTH = 60;
+
+const TEAM_CARDS: readonly TeamCardLayout[] = ["B", "C", "D", "jeu", "tableau", "fiches"];
+const TEAM_STRIPS: readonly TeamStrip[] = ["aucun", "ligne", "colonne", "pastilles", "jeu"];
+const TEAM_STATS: readonly TeamStatsView[] = ["tableau", "barres", "radar"];
 
 const GUEST_KEY = "pokemon-uneon:guest-settings";
 /** Set by `public/peche-minijeu.html` when the theme is changed there: that choice, the latest, goes to the account. */
@@ -91,7 +99,11 @@ function clean(value: unknown): UserSettings {
     ...(raw.buttonLabels === "emoji" || raw.buttonLabels === "label" ? { buttonLabels: raw.buttonLabels } : {}),
     ...(isFontSize(raw.fontSize) ? { fontSize: raw.fontSize } : {}),
     ...(isVolume(raw.volume) ? { volume: raw.volume } : {}),
-    ...(raw.teamCard === "B" || raw.teamCard === "C" || raw.teamCard === "D" ? { teamCard: raw.teamCard } : {}),
+    ...(TEAM_CARDS.includes(raw.teamCard as TeamCardLayout) ? { teamCard: raw.teamCard as TeamCardLayout } : {}),
+    ...(TEAM_STRIPS.includes(raw.teamStrip as TeamStrip) ? { teamStrip: raw.teamStrip as TeamStrip } : {}),
+    ...(TEAM_STATS.includes(raw.teamStats as TeamStatsView) ? { teamStats: raw.teamStats as TeamStatsView } : {}),
+    ...(raw.cookingLetters === "ED" || raw.cookingLetters === "QD" ? { cookingLetters: raw.cookingLetters } : {}),
+    ...(raw.cookingArrows === "vertical" || raw.cookingArrows === "horizontal" ? { cookingArrows: raw.cookingArrows } : {}),
     ...(isPokedexColumns(raw.pokedexColumns) ? { pokedexColumns: raw.pokedexColumns } : {}),
   };
 }
@@ -107,6 +119,10 @@ function toData(value: UserSettings): UserData {
     characterIntroDone: value.characterIntroDone === true,
     buttonLabels: value.buttonLabels ?? "emoji",
     teamCard: value.teamCard ?? "B",
+    teamStrip: value.teamStrip ?? "aucun",
+    teamStats: value.teamStats ?? "tableau",
+    cookingLetters: value.cookingLetters ?? "ED",
+    cookingArrows: value.cookingArrows ?? "vertical",
     pokedexColumns: value.pokedexColumns ?? null,
   };
 }
@@ -267,9 +283,24 @@ export function setSpoilers(spoilers: SpoilerMode): void {
   update({ spoilers });
 }
 
-/** How the cards of the Pokémon of a sheet are laid out, for the user. */
+/** How the Pokémon of a sheet are shown, for the user. */
 export function setTeamCard(teamCard: TeamCardLayout): void {
   update({ teamCard });
+}
+
+/** The strip that goes from a Pokémon of the team to another. */
+export function setTeamStrip(teamStrip: TeamStrip): void {
+  update({ teamStrip });
+}
+
+/** How the statistics show on the sheets of the team. */
+export function setTeamStats(teamStats: TeamStatsView): void {
+  update({ teamStats });
+}
+
+/** The keys that heat and cool the pot of the camping, chosen by the user (demand of 29/12/2026). */
+export function setCookingKeys(keys: { cookingLetters?: CookingLetters; cookingArrows?: CookingArrows }): void {
+  update(keys);
 }
 
 /** The widths of the columns of the Pokédex, set by hand; null gives back those of the site. */

@@ -1,0 +1,24 @@
+/* The zones for the game master (ZoneSimulator.tsx): encounters, objects left, shops. */
+.zone-fields { margin-bottom: 14px; }
+.zone-fields label:not(.combat-check) { display: grid; gap: 4px; margin: 0; font-size: calc(13px * var(--font-scale, 1)); }
+.zone-fields select, .zone-fields input[type="search"] { width: auto; max-width: 100%; margin: 0; }
+.zone-caption { margin: 0 0 8px; color: var(--page-text); font-weight: 700; }
+.zone-met { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 10px; margin: 0 0 14px; padding: 0; list-style: none; }
+.panel.zone-met-one { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 12px; margin: 0; padding: 10px 12px; }
+.zone-met-art .pokemon-artwork, .zone-met-art .pokemon-art-placeholder { display: grid; place-items: center; width: 96px; height: 96px; object-fit: contain; }
+.zone-met-one h3, .zone-met-one p { margin: 0 0 3px; }
+.zone-met-one h3 small { color: var(--muted); font-weight: 400; }
+.zone-roll { color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
+.zone-dropped { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.zone-dropped > .panel { margin: 0; padding: 8px 12px; }
+.zone-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
+.zone-places span { color: var(--muted); }
+.zone-table-wrap { overflow-x: auto; }
+.zone-table { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--font-scale, 1)); }
+.zone-table th { color: var(--muted); text-align: left; }
+.zone-table :is(th, td) { padding: 4px 10px 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.zone-table td:not(.zone-effect) { white-space: nowrap; }
+.zone-table .pokemon-type-icon.round { width: 18px; height: 18px; margin-right: 3px; vertical-align: -4px; }
+.zone-table tr[data-sought] { background: var(--soft); font-weight: 700; }
+.zone-effect { min-width: 220px; color: var(--muted); font-weight: 400; }
+.zone-price { font-variant-numeric: tabular-nums; }

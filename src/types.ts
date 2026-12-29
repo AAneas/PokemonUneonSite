@@ -204,6 +204,10 @@ export interface Character {
   badges?: string[];
   /** The type its Bracelet Téra gives, among those of its badges (migration 0013); null: none chosen. */
   teraType?: string | null;
+  /** The meal its player cooked at the camping, waiting for a game master (migration 0015); null: none. */
+  campRequest?: CampRequest | null;
+  /** The spice of its Pokémon until the next camping (migration 0015); null: none. */
+  spice?: Spice | null;
   /** The tables where a game master turned off the rise of the whole team for its player (questionnaire 80). */
   levelUpLockedIn?: string[];
   /** The tables it plays in, and those where it is the active character of its player. */
@@ -239,10 +243,11 @@ export type TableCharacter = (Character & { full: true; active: boolean }) | (Ch
 /**
  * What the journal of a table notes (migration 0010); « restore »: a return to a restore point; « item »: an object
  * added to a bag, given or held; « release »: a Pokémon released; « pokedex »: a tier of the Pokédex rewarded;
- * « encounter » and « capture »: the simple capture (migration 0011).
+ * « encounter » and « capture »: the simple capture (migration 0011); « camp »: a meal of the camping proposed,
+ * validated or refused (migration 0015).
  */
 export type TableEventType = "dice" | "level_up" | "level" | "evolution" | "heal" | "heal_table" | "hp" | "restore"
-  | "item" | "release" | "pokedex" | "encounter" | "capture";
+  | "item" | "release" | "pokedex" | "encounter" | "capture" | "camp";
 
 /**
  * An event of the journal of a table: a die of a sheet, a rise of level, an evolution, a heal, HP given by a game
@@ -375,6 +380,8 @@ export interface Encounter {
   throwRequests?: ThrowRequest[];
   /** The Balls thrown in the last turn the game master threw, in order (the last one is `lastThrow`). */
   turnThrows?: BallThrow[];
+  /** What Sapereau or Excavarenne already gave in trade, in order (migration 0015). */
+  bartered?: string[];
   /** Caught: the Pokémon that joined its trainer (its player may give it a nickname). */
   capturedPokemonId?: string | null;
   /**
@@ -438,6 +445,34 @@ export interface EncounterChanges {
  * wild Pokémon does after a failed Ball (stays, attacks, flees), or ends the encounter.
  */
 export type EncounterAction = "stay" | "attack" | "flee" | "end" | "reroll" | "refuse_reroll" | "request_reroll" | "scan";
+
+/**
+ * A meal cooked at the camping (slice 9): one food of the bag, the effects of the spice (one Épice bonus of the bag for
+ * each, demand of 28/12/2026; none: the meal gives back HP only), the score of the game.
+ */
+export interface CampMeal {
+  food: string;
+  effects: string[];
+  score: number;
+}
+
+/** A meal proposed to a game master, since `at`. */
+export interface CampRequest extends CampMeal {
+  at: string;
+}
+
+/**
+ * The spice of the Pokémon of a character until its next camping: +`bonus` % on each of its `effects`. `effect` tells
+ * them in one text (« Attaque, Vitesse »; « Tout » for the six): all a spice of before the boxes of the pot holds.
+ */
+export interface Spice {
+  effect: string;
+  effects?: string[];
+  bonus: number;
+  food: string;
+  score: number;
+  at: string;
+}
 
 /** What a game master of a table may change in a character playing there; what is left out stays. */
 export interface CharacterChanges {
@@ -511,20 +546,37 @@ export interface UserSettings {
   fontSize?: number;
   /** The volume of the sounds, from 0 (none) to 100 (default). */
   volume?: number;
-  /** How the cards of the Pokémon of a sheet are laid out, for this user (demand of 27/12/2026): B by default. */
+  /** How the Pokémon of a sheet are shown, for this user (demands of 27 and 29/12/2026): B by default. */
   teamCard?: TeamCardLayout;
+  /** The strip that goes from a Pokémon of the team to another (demand of 29/12/2026): none by default. */
+  teamStrip?: TeamStrip;
+  /** How the statistics show on the sheets of the team: the table by default. */
+  teamStats?: TeamStatsView;
   /**
    * The widths of the three columns of the Pokédex (habitats, list, sheet), as a ratio, set by hand by this user
    * (demand of 27/12/2026); the site's own when none.
    */
   pokedexColumns?: PokedexColumns;
+  /** The letters that heat and cool the pot of the camping (demand of 29/12/2026): E and D by default, or Q and D. */
+  cookingLetters?: CookingLetters;
+  /** The arrows that heat and cool the pot: ↑ and ↓ by default, or ← and →. */
+  cookingArrows?: CookingArrows;
 }
+
+export type CookingLetters = "ED" | "QD";
+export type CookingArrows = "vertical" | "horizontal";
 
 /** Three widths in proportion, each above 0. */
 export type PokedexColumns = [number, number, number];
 
-/** B: compact, the moves in tiles 2 × 2; C: a card to collect; D: a dense list, a line for each Pokémon. */
-export type TeamCardLayout = "B" | "C" | "D";
+/**
+ * B: compact cards; C: a card to collect; D: a list, a line for each Pokémon; then as the summary of the games, as a
+ * table that compares the team, and as dense sheets.
+ */
+export type TeamCardLayout = "B" | "C" | "D" | "jeu" | "tableau" | "fiches";
+/** The strip over (or beside) the sheet of the Pokémon chosen in it; none: every sheet follows the other. */
+export type TeamStrip = "aucun" | "ligne" | "colonne" | "pastilles" | "jeu";
+export type TeamStatsView = "tableau" | "barres" | "radar";
 
 export type ButtonLabels = "emoji" | "label";
 

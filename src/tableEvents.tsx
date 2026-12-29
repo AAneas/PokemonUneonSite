@@ -5,6 +5,7 @@ import type { GameAdapter } from "./data/gameAdapter";
 import { isMissingFunction } from "./data/rpc";
 import { loadSpeciesNames, type NameOf } from "./data/speciesNames";
 import { diceOutcome } from "./domain/character";
+import { effectsText, spiceEffects } from "./domain/rules/camping";
 import { log } from "./logger";
 import type { Table, TableEvent } from "./types";
 
@@ -156,6 +157,8 @@ function encounterText(payload: Record<string, unknown>, who: string, nameOf?: N
     }
     case "scan":
       return `📱 ${who} scanne ${name}`;
+    case "barter":
+      return `🔁 ${who} échange une Baie Nanab contre ${text(payload.item) || "un objet"} avec ${name}`;
     default:
       return `🌿 Rencontre avec ${name}`;
   }
@@ -171,6 +174,29 @@ function captureText(payload: Record<string, unknown>, who: string, from: string
     return `🎉 ${who} capture ${name}${payload.shiny === true ? " chromatique ✨" : ""} (niv. ${String(payload.level ?? "?")}) avec une ${ball}${where ? ` → ${where}` : ""}${from}`;
   }
   return `💢 ${upper(name)} sort de la ${ball} de ${who} après ${shakes} secousse${shakes > 1 ? "s" : ""}${from}`;
+}
+
+/**
+ * What the journal says of the camping (migration 0015, slice 9). The spice has one effect for each Épice bonus put in
+ * the pot (demand of 28/12/2026): none, and the meal gives back HP only.
+ */
+function campText(payload: Record<string, unknown>, who: string): string {
+  const food = text(payload.food) || "un aliment";
+  const effects = effectsText(spiceEffects({
+    effect: text(payload.effect), effects: Array.isArray(payload.effects) ? payload.effects.filter((one): one is string => typeof one === "string") : null,
+  }));
+  switch (payload.action) {
+    case "propose":
+      return `⛺ ${who} propose un repas de camping : ${food}, ${effects ? `épice ${effects}` : "sans épice"}, score ${String(payload.score ?? "?")} / 100`;
+    case "accept": {
+      const healed = typeof payload.healed === "number" ? payload.healed : 0;
+      return `⛺ Repas de ${who} validé : ${food}, ${effects ? `épice ${effects} +${String(payload.bonus ?? "?")} %` : "sans épice"}${healed ? `, ${healed} Pokémon soigné${healed > 1 ? "s" : ""}` : ""}`;
+    }
+    case "refuse":
+      return `⛺ Repas de ${who} refusé (${food})`;
+    default:
+      return `⛺ Camping de ${who}`;
+  }
 }
 
 /**
@@ -193,6 +219,8 @@ export function eventText(event: TableEvent, master: boolean, nameOf?: NameOf): 
       if (payload.delta === -1) {
         return `⬇️ L'équipe de ${who} redescend d'un niveau${payload.undoes ? " (montée annulée)" : ""} : ${levels}${from}`;
       }
+      // One Pokémon alone, raised by its player or a game master (migration 0015).
+      if (payload.single === true) return `⬆️ ${who} fait monter d'un niveau ${levels}${from}${payload.undone ? " — annulée" : ""}`;
       return `⬆️ L'équipe de ${who} monte d'un niveau : ${levels}${from}${payload.undone ? " — annulée" : ""}`;
     }
     case "level":
@@ -221,6 +249,8 @@ export function eventText(event: TableEvent, master: boolean, nameOf?: NameOf): 
       return encounterText(payload, who, nameOf);
     case "capture":
       return captureText(payload, who, from, nameOf);
+    case "camp":
+      return campText(payload, who);
     default:
       return "Événement inconnu";
   }

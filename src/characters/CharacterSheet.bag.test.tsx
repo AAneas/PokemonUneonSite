@@ -85,7 +85,9 @@ describe("the bag on the sheet of a character", () => {
     await waitFor(() => expect(bag()).toEqual(["🫐 Baie Oran×2", "🍎 Restes×1"]));
 
     const holdChoice = card().getByRole("combobox", { name: "Faire tenir un objet à Bulbizarre" });
-    expect(within(holdChoice).getAllByRole("option").map((option) => option.textContent)).toEqual(["🎀", "🫐 Baie Oran (×2)", "🍎 Restes (×1)"]);
+    // « — » (nothing) first in the list (demands of 28/12/2026), and nothing to take back yet.
+    expect(within(holdChoice).getAllByRole("option", { hidden: true }).map((option) => option.textContent)).toEqual(["🎀", "—", "🫐 Baie Oran (×2)", "🍎 Restes (×1)"]);
+    expect(within(holdChoice).getByRole("option", { name: "—" })).toBeDisabled();
     fireEvent.change(holdChoice, { target: { value: "Restes" } });
     expect(await card().findByText("Tient : 🍎 Restes")).toBeInTheDocument();
     expect(bag()).toEqual(["🫐 Baie Oran×2"]);
@@ -97,7 +99,9 @@ describe("the bag on the sheet of a character", () => {
     fireEvent.change(card().getByRole("combobox", { name: "Faire tenir un objet à Bulbizarre" }), { target: { value: "Baie Oran" } });
     expect(await card().findByText("Tient : 🫐 Baie Oran")).toBeInTheDocument();
     expect(bag()).toEqual(["🫐 Baie Oran×1", "🍎 Restes×1"]);
-    fireEvent.click(card().getByRole("button", { name: "Reprendre" }));
+    // « — » gives the object back to the bag, instead of a button « Reprendre » (demands of 28/12/2026).
+    const again = card().getByRole("combobox", { name: "Faire tenir un objet à Bulbizarre" });
+    fireEvent.change(again, { target: { value: (within(again).getByRole("option", { name: "—" }) as HTMLOptionElement).value } });
     await waitFor(() => expect(card().queryByText(/^Tient :/)).not.toBeInTheDocument());
     expect(bag()).toEqual(["🫐 Baie Oran×2", "🍎 Restes×1"]);
     iris = await characterOf();
@@ -153,45 +157,40 @@ describe("the bag on the sheet of a character", () => {
     const card = () => within(screen.getByRole("article", { name: "Bulbizarre" }));
     // A Potion is not held: only the berries and the objects held.
     const holdChoice = await card().findByRole("combobox", { name: "Faire tenir un objet à Bulbizarre" }, SLOW);
-    expect(within(holdChoice).getAllByRole("option").map((option) => option.textContent)).toEqual(["🎀", "🫐 Baie Oran (×2)", "🍎 Restes (×1)"]);
-    // The Restes are held, not used; the Potion is used on a Pokémon of the team.
-    expect(screen.queryByRole("button", { name: "🍎 Restes" })).not.toBeInTheDocument();
-    fireEvent.click(await screen.findByRole("button", { name: "🥤 Potion" }, SLOW));
+    expect(within(holdChoice).getAllByRole("option", { hidden: true }).map((option) => option.textContent)).toEqual(["🎀", "—", "🫐 Baie Oran (×2)", "🍎 Restes (×1)"]);
+    // The name of an object opens its menu (demands of 28/12/2026). The Restes are held, not used; the Potion is used
+    // on a Pokémon of the team.
+    fireEvent.click(await screen.findByRole("button", { name: "Restes" }, SLOW));
+    expect(screen.queryByRole("menuitem", { name: "Utiliser…" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Potion" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Utiliser…" }));
     const use = within(screen.getByRole("group", { name: "Utiliser Potion" }));
     expect(use.getByRole("combobox", { name: "Pokémon sur qui utiliser Potion" })).toHaveValue(bulbizarre.id);
     fireEvent.click(use.getByRole("button", { name: "Utiliser" }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "🥤 Potion" })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Potion" })).not.toBeInTheDocument());
     expect((await characterOf()).pokemon.find((one) => one.id === bulbizarre.id)!.hp).toBe(22);
     // A refusal of the rules is told: at full HP, a berry that gives back HP is refused.
     await as("Meneuse");
     await adapter.setPokemonHp(tableId, bulbizarre.id, null, "Bulbizarre");
     await as("Joueur");
-    fireEvent.click(screen.getByRole("button", { name: "🫐 Baie Oran" }));
+    fireEvent.click(screen.getByRole("button", { name: "Baie Oran" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Utiliser…" }));
     fireEvent.click(within(screen.getByRole("group", { name: "Utiliser Baie Oran" })).getByRole("button", { name: "Utiliser" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Ce Pokémon a déjà tous ses PV.");
   }, 20000);
 
-  it("lays the cards of the team out as the user chose, B, C or D, with a button whose emoji changes at each click", async () => {
+  it("shows the moves of a Pokémon in tiles, all each is under the pointer, never an empty tile", async () => {
     await as("Joueur");
     render(<Sheet adapter={adapter} initial={await characterOf()} own masterTable={null} tableId={tableId} tables={tables} />);
     const grid = document.querySelector(".team-grid")!;
-    // B by default: the moves in tiles, the places left as empty tiles.
+    // The compact cards by default; the other views are chosen in a list (CharacterSheet.team.test.tsx).
     expect(grid).toHaveClass("team-cards-b");
-    expect(grid.querySelectorAll(".move-empty")).toHaveLength(0);
-    expect(grid.querySelector("li.move-row")!.getAttribute("title")).toMatch(/^Charge · Normal · Puissance /);
+    const moves = grid.querySelectorAll(".team-view-moves > li");
+    expect(moves.length).toBeGreaterThan(0);
+    expect(grid.querySelectorAll("li.team-view-move[title]")).toHaveLength(moves.length);
+    expect(moves[0].getAttribute("title")).toMatch(/^Charge · Normal · Puissance /);
     // The round logo of its type before its name (« Pokémon Home »).
-    expect(grid.querySelector("li.move-row > img.pokemon-type-icon.round")!.getAttribute("src")).toMatch(/Normal_HOME/);
-    const button = () => screen.getByRole("button", { name: /^Disposition des cartes/ });
-    expect(button()).toHaveTextContent("🔳");
-    fireEvent.click(button());
-    expect(grid).toHaveClass("team-cards-c");
-    expect(button()).toHaveTextContent("🎴");
-    fireEvent.click(button());
-    expect(grid).toHaveClass("team-cards-d");
-    expect(button()).toHaveAccessibleName("Disposition des cartes : Liste");
-    expect(button()).toHaveAttribute("title", "Disposition : Liste");
-    fireEvent.click(button());
-    expect(grid).toHaveClass("team-cards-b");
+    expect(moves[0].querySelector("img.pokemon-type-icon.round")!.getAttribute("src")).toMatch(/Normal_HOME/);
   });
 
   it("ticks the badges by their illustrations, then shows them, as a game master of the table", async () => {

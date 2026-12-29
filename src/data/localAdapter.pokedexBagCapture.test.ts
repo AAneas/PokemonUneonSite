@@ -238,7 +238,7 @@ describe("the Pokédex of each character, the bag and the simple capture of the 
     expect(await adapter.getTableEncounter(tableId)).toBeNull();
     await as("Meneuse");
     await expect(start("lave")).rejects.toThrow("Lieu de rencontre inconnu.");
-    await expect(adapter.startEncounter(tableId, "R1", "herbes", "jour")).rejects.toThrow("Aucun Pokémon ne se rencontre ici à ce moment.");
+    await expect(adapter.startEncounter(tableId, "R4", "herbes", "jour")).rejects.toThrow("Aucun Pokémon ne se rencontre ici à ce moment.");
     // Zoé reached the level Confirmé: what she meets becomes « seen ». Iris is a beginner: nothing does.
     await adapter.updateCharacter(tableId, zoe.id, { expertise: "confirme" });
 

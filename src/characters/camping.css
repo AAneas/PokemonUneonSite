@@ -1,0 +1,222 @@
+/* The game of camping and cooking under the Tente of the bag (slice 9, S36; demands of 28/12/2026): a window over the page. */
+.camping-overlay { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: center; align-items: flex-start; padding: 24px 12px; background: rgba(10, 10, 20, .55); backdrop-filter: blur(4px); overflow-y: auto; }
+.camping {
+  /* The width of the pot: every piece of the game is sized after it. */
+  --pot: clamp(128px, 40vw, 176px);
+  display: grid; gap: 10px; width: min(520px, 100%); padding: 14px 16px 16px;
+  border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--text); box-shadow: 0 18px 50px var(--shadow);
+  transition: width .3s ease;
+}
+/* Before the game starts, the foods are at the left of the pot: they leave with « Cuisiner », and the pot is in the middle. */
+.camping.is-choosing { width: min(650px, 100%); }
+.camping:focus { outline: none; }
+.camping-title { margin: 0; color: var(--heading); font-size: calc(20px * var(--font-scale, 1)); }
+.camping > .hint, .camping > .error, .camping-sent, .camping-game > .hint { margin: 0; }
+.camping-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.camping-actions button { margin: 0; }
+
+/* The food: one button by food of the bag, one pressed at a time; at the left of the pot. */
+.camping-table { display: grid; grid-template-columns: 118px minmax(0, 1fr); align-items: start; gap: 12px; }
+.camping-table.is-launched { grid-template-columns: minmax(0, 1fr); }
+.camping-foods { display: grid; justify-items: center; gap: 6px; padding: 8px 6px; border: 1px solid var(--line); border-radius: 12px; text-align: center; }
+.camping-foods-label { font-weight: 800; }
+.camping-foods-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-height: calc(var(--pot) + 6px); padding: 2px; overflow-y: auto; }
+.camping-food { margin: 0; padding: 3px 8px; border: 2px solid var(--line); border-radius: 12px; background: var(--field); color: var(--text); font-size: calc(24px * var(--font-scale, 1)); line-height: 1.25; }
+.camping-food:hover { border-color: var(--line-strong); background: var(--hover); }
+.camping-food[aria-pressed="true"] { border-color: var(--accent); background: var(--soft-strong); box-shadow: 0 0 0 2px var(--soft-strong); }
+.camping-food-name { min-height: 1.4em; color: var(--heading); font-size: calc(13px * var(--font-scale, 1)); }
+
+.camping-game { display: grid; gap: 10px; }
+/* While the game runs a click on it heats: nothing is selected. */
+.camping-game.is-running { user-select: none; -webkit-user-select: none; }
+
+/* The time of the game: a cursor that goes from left to right. */
+.camping-timer { display: flex; align-items: center; gap: 8px; }
+.camping-timer-track { position: relative; flex: 1; height: 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--soft); }
+.camping-timer-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--line-strong); transition: width .1s linear; }
+.camping-timer-cursor { position: absolute; top: -5px; width: 6px; height: 18px; margin-left: -3px; border-radius: 3px; background: var(--accent-fill); box-shadow: 0 0 0 1px var(--panel); transition: left .1s linear; }
+.camping-timer-left { min-width: 3.2em; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* The pot between the labels of its boxes, the thermometer on its right. */
+.camping-play { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; align-items: start; gap: 6px; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+
+/* The six boxes: a colour each, the same on the pot and beside its label. */
+.camping .is-left.is-row-0 { --box: 250, 190, 40; }
+.camping .is-left.is-row-1 { --box: 226, 62, 52; }
+.camping .is-left.is-row-2 { --box: 58, 120, 226; }
+.camping .is-right.is-row-0 { --box: 60, 180, 90; }
+.camping .is-right.is-row-1 { --box: 170, 80, 215; }
+.camping .is-right.is-row-2 { --box: 30, 180, 195; }
+
+/* The pot lies 22px under the top of the game, as the tube of the thermometer under its flame: their rows match. */
+.camping-labels { display: grid; grid-template-rows: repeat(3, 1fr); height: var(--pot); margin: 22px 0 0; padding: 0; list-style: none; font-size: calc(12px * var(--font-scale, 1)); font-weight: 800; line-height: 1.15; }
+.camping-labels li { display: flex; align-items: center; min-width: 0; overflow-wrap: anywhere; color: var(--muted); }
+.camping-labels.is-left li { justify-content: flex-end; text-align: right; }
+/* A box to tick for each effect, of the colour of its box on the pot (demand of 29/12/2026). */
+.camping-labels label { display: inline-flex; align-items: center; gap: 4px; min-width: 0; margin: 0; font-weight: 800; cursor: pointer; }
+.camping-labels.is-left label { flex-direction: row-reverse; }
+.camping-labels input { flex: none; width: 17px; height: 17px; margin: 0; padding: 0; accent-color: rgb(var(--box)); outline: 2px solid rgb(var(--box)); outline-offset: -1px; border-radius: 4px; cursor: pointer; }
+.camping-labels input:focus-visible { outline-offset: 2px; }
+.camping-labels label:has(:disabled), .camping-labels input:disabled { cursor: default; }
+.camping-labels li.is-chosen { color: var(--heading); }
+.camping-labels li.is-off { visibility: hidden; }
+
+/* The pot seen from above, the fire under it, the Pokémon that help at its bottom corners. */
+.camping-stage { position: relative; width: calc(var(--pot) + 20px); height: calc(var(--pot) + 56px); }
+.camping-pot {
+  position: absolute; left: 10px; top: 22px; z-index: 1; width: var(--pot); height: var(--pot);
+  border: 6px solid #3d3a40; border-radius: 50%; background: #2a272c; box-shadow: 0 4px 10px rgba(0, 0, 0, .35), inset 0 0 0 2px #6a6570;
+  touch-action: none;
+}
+/* Its two handles. */
+.camping-pot::before, .camping-pot::after { content: ""; position: absolute; top: 50%; z-index: -1; width: 12px; height: 34px; margin-top: -17px; border-radius: 6px; background: #3d3a40; }
+.camping-pot::before { left: -15px; }
+.camping-pot::after { right: -15px; }
+
+/* The soup fills the pot and turns with the spoon, the food and the spices in it. */
+.camping-soup {
+  position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
+  background:
+    conic-gradient(from 20deg, rgba(255, 255, 255, .24), rgba(255, 255, 255, 0) 22%, rgba(110, 50, 0, .24) 50%, rgba(255, 255, 255, 0) 78%, rgba(255, 255, 255, .24)),
+    radial-gradient(circle at 50% 50%, #f3c069 0%, #e09a3d 55%, #b9691f 100%);
+  /* The shade of the rim: the same all around, whatever the turn of the soup. */
+  box-shadow: inset 0 0 10px rgba(60, 25, 0, .6);
+  transform: rotate(var(--stir, 0deg)); transition: transform .14s linear;
+}
+.camping-soup > span { position: absolute; line-height: 1; transform: translate(-50%, -50%); }
+.camping-soup-food { left: 36%; top: 60%; font-size: calc(var(--pot) * .2); }
+.camping-soup-spice { font-size: calc(var(--pot) * .14); }
+.camping-bubble { position: absolute; width: 9px; height: 9px; border: 1px solid rgba(255, 255, 255, .7); border-radius: 50%; background: rgba(255, 255, 255, .28); opacity: calc(.15 + .85 * var(--fire, .35)); animation: camping-bubble 1.1s ease-in-out infinite alternate; }
+.camping-bubble:nth-of-type(1) { left: 58%; top: 30%; }
+.camping-bubble:nth-of-type(2) { left: 70%; top: 58%; width: 6px; height: 6px; animation-delay: -.4s; }
+.camping-bubble:nth-of-type(3) { left: 30%; top: 34%; width: 7px; height: 7px; animation-delay: -.7s; }
+.camping-bubble:nth-of-type(4) { left: 50%; top: 78%; width: 5px; height: 5px; animation-delay: -.2s; }
+@keyframes camping-bubble { from { transform: scale(.5); } to { transform: scale(1.25); } }
+
+/* The spoon: it goes round with the soup and turns as much the other way, so that it keeps its tilt, as a ladle. */
+.camping-ladle-orbit { position: absolute; left: 50%; top: 50%; z-index: 2; width: 0; height: 0; transform: rotate(var(--stir, 0deg)); transition: transform .14s linear; pointer-events: none; }
+.camping-ladle { position: absolute; left: 0; top: calc(var(--pot) * -.2); width: 0; height: 0; transform: rotate(calc(-1 * var(--stir, 0deg))); transition: transform .14s linear; }
+.camping-ladle::before { content: ""; position: absolute; left: -4px; bottom: -2px; width: 8px; height: calc(var(--pot) * .42); border-radius: 4px; background: linear-gradient(90deg, #8a5a33, #c08a57, #8a5a33); box-shadow: 0 1px 2px rgba(0, 0, 0, .4); transform-origin: 50% 100%; transform: rotate(32deg); }
+.camping-ladle::after { content: ""; position: absolute; left: -11px; top: -9px; width: 22px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #cf9b68, #7a4d2a); box-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
+
+/* The boxes of the spices, over the pot before the game starts: six slices, see-through. */
+.camping-boxes { position: absolute; inset: 0; z-index: 3; border-radius: 50%; overflow: hidden; }
+.camping-box { position: absolute; inset: 0; margin: 0; padding: 0; border: 0; background: rgba(var(--box), .42); cursor: pointer; }
+.camping-box:hover, .camping-box:focus-visible { outline: none; background: rgba(var(--box), .66); }
+.camping-box[aria-pressed="true"] { background: rgba(var(--box), .8); }
+.camping-box.is-left.is-row-0 { clip-path: polygon(50% 50%, 0% 21.13%, 0% 0%, 50% 0%); }
+.camping-box.is-left.is-row-1 { clip-path: polygon(50% 50%, 0% 78.87%, 0% 21.13%); }
+.camping-box.is-left.is-row-2 { clip-path: polygon(50% 50%, 50% 100%, 0% 100%, 0% 78.87%); }
+.camping-box.is-right.is-row-0 { clip-path: polygon(50% 50%, 50% 0%, 100% 0%, 100% 21.13%); }
+.camping-box.is-right.is-row-1 { clip-path: polygon(50% 50%, 100% 21.13%, 100% 78.87%); }
+.camping-box.is-right.is-row-2 { clip-path: polygon(50% 50%, 100% 78.87%, 100% 100%, 50% 100%); }
+.camping-box-spice { position: absolute; font-size: calc(var(--pot) * .16); line-height: 1; transform: translate(-50%, -50%); }
+/* Where the spice lies in its box, and in the soup once the game starts. */
+.is-left.is-row-0 > .camping-box-spice, .camping-soup-spice.is-left.is-row-0 { left: 35%; top: 24%; }
+.is-left.is-row-1 > .camping-box-spice, .camping-soup-spice.is-left.is-row-1 { left: 20%; top: 50%; }
+.is-left.is-row-2 > .camping-box-spice, .camping-soup-spice.is-left.is-row-2 { left: 35%; top: 76%; }
+.is-right.is-row-0 > .camping-box-spice, .camping-soup-spice.is-right.is-row-0 { left: 65%; top: 24%; }
+.is-right.is-row-1 > .camping-box-spice, .camping-soup-spice.is-right.is-row-1 { left: 80%; top: 50%; }
+.is-right.is-row-2 > .camping-box-spice, .camping-soup-spice.is-right.is-row-2 { left: 65%; top: 76%; }
+
+/* The countdown between « Cuisiner » and the start of the game, over the pot. */
+.camping-countdown { position: absolute; left: 10px; top: 22px; z-index: 6; display: grid; place-items: center; width: var(--pot); height: var(--pot); color: #fff; font-size: calc(var(--pot) * .5); font-weight: 900; line-height: 1; text-shadow: 0 2px 10px rgba(0, 0, 0, .8), 0 0 2px #000; pointer-events: none; animation: camping-count 1s ease-out both; }
+@keyframes camping-count { from { opacity: 0; transform: scale(1.7); } 25% { opacity: 1; transform: scale(1); } to { opacity: .55; transform: scale(.9); } }
+
+/* The fire under the pot: it grows and dies down with the thermometer. */
+.camping-fire { position: absolute; left: 50%; bottom: 0; z-index: 0; display: flex; align-items: flex-end; justify-content: center; transform: translateX(-50%); line-height: 1; pointer-events: none; }
+.camping-fire span { display: inline-block; margin: 0 -3px; font-size: calc(12px + 32px * var(--fire, .35)); opacity: calc(.4 + .6 * var(--fire, .35)); transform-origin: 50% 100%; animation: camping-flicker .5s ease-in-out infinite alternate; transition: font-size .2s linear; }
+.camping-fire span:nth-child(2) { font-size: calc(16px + 40px * var(--fire, .35)); animation-delay: -.2s; }
+.camping-fire span:nth-child(3) { animation-delay: -.35s; }
+@keyframes camping-flicker { from { transform: scale(1, .92) rotate(-3deg); } to { transform: scale(1.05, 1.06) rotate(3deg); } }
+
+/* The Pokémon that heats at the bottom left of the pot, the one that cools at its bottom right. */
+.camping-helper { position: absolute; bottom: 0; z-index: 4; display: grid; justify-items: center; line-height: 1; }
+.camping-helper.is-heat { left: 0; }
+.camping-helper.is-cool { right: 0; }
+.camping-helper-emoji { position: relative; display: block; margin: 0; padding: 0 2px; border: 0; border-radius: 10px; background: none; font-size: calc(30px * var(--font-scale, 1)); line-height: 1.15; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .4)); }
+button.camping-helper-emoji { cursor: pointer; }
+button.camping-helper-emoji:hover, button.camping-helper-emoji:focus-visible { outline: 2px solid var(--accent); background: var(--soft-strong); }
+/* Several may help: a click picks the next one. */
+button.camping-helper-emoji::after { content: "↻"; position: absolute; right: -4px; top: -4px; display: grid; place-items: center; width: 14px; height: 14px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--panel); color: var(--heading); font-size: 10px; font-weight: 800; line-height: 1; }
+.camping-helper small { padding: 0 4px; border-radius: 6px; background: var(--panel); color: var(--muted); font-size: calc(10px * var(--font-scale, 1)); font-weight: 800; line-height: 1.3; white-space: nowrap; }
+
+/* The help of a Pokémon: the sign of the type of its move, from its emoji to the pot. */
+.camping-burst { position: absolute; bottom: 30px; z-index: 5; width: 0; height: 0; pointer-events: none; }
+.camping-burst.is-heat { left: 18px; --dx: calc(var(--pot) / 2 - 8px); }
+.camping-burst.is-cool { right: 18px; --dx: calc(8px - var(--pot) / 2); }
+.camping-burst i { position: absolute; left: 0; top: 0; font-style: normal; font-size: calc(18px * var(--font-scale, 1)); line-height: 1; opacity: 0; animation: camping-burst .55s ease-out forwards; }
+.camping-burst i:nth-child(2) { --spread: -14px; animation-delay: .07s; }
+.camping-burst i:nth-child(3) { --spread: 14px; animation-delay: .14s; }
+@keyframes camping-burst {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.5); }
+  15% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx) + var(--spread, 0px)), calc(-50% - var(--pot) / 2 + var(--spread, 0px))) scale(1.4); }
+}
+
+/* The thermometer: the flame at its top, the snowflake under its round bottom, graduations on its side. */
+.camping-thermo { display: grid; justify-items: center; gap: 2px; padding: 0 10px 0 2px; }
+.camping-thermo-end { display: grid; place-items: center; height: 20px; font-size: 18px; line-height: 1; }
+.camping-thermo-body { position: relative; display: grid; justify-items: center; }
+.camping-thermo-tube { position: relative; z-index: 1; width: 18px; height: var(--pot); border: 2px solid var(--line-strong); border-bottom: 0; border-radius: 9px 9px 0 0; background: var(--field); overflow: hidden; }
+.camping-thermo-fill { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(to top, #58b4e8 0%, #ffd166 55%, #ef476f 100%) bottom / 100% var(--pot) no-repeat; transition: height .1s linear; }
+.camping-thermo-zone { position: absolute; left: 0; right: 0; border-top: 2px solid #2ea043; border-bottom: 2px solid #2ea043; background: rgba(46, 160, 67, .4); }
+.camping-thermo-mark { position: absolute; left: 0; right: 0; height: 3px; margin-bottom: -1.5px; background: var(--text); transition: bottom .1s linear; }
+.camping-thermo.is-good .camping-thermo-tube, .camping-thermo.is-good .camping-thermo-bulb { border-color: #2ea043; }
+.camping-thermo-bulb { width: 34px; height: 34px; margin-top: -9px; border: 2px solid var(--line-strong); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #a9dcf8, #58b4e8 70%); }
+.camping-thermo-ticks { position: absolute; left: calc(50% + 11px); top: 0; width: 10px; height: var(--pot); }
+.camping-thermo-ticks i { position: absolute; left: 0; width: 5px; height: 1px; background: var(--muted); }
+.camping-thermo-ticks i.is-long { width: 9px; height: 2px; margin-bottom: -.5px; }
+
+/* The keys chosen by the player. */
+.camping-keys { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
+.camping-keys select { width: auto; margin: 0; padding: 3px 6px; font-size: inherit; }
+
+/* The Épices bonus left, the players who help. */
+.camping-check { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; }
+.camping-check input { width: auto; margin: 0; padding: 0; }
+.camping-friends { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.camping-friends legend { padding: 0 4px; color: var(--muted); font-size: 0.85rem; }
+
+/* The buttons of the pot, the keys and the clicks that do the same under each. */
+.camping-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 6px; }
+.camping-control { display: grid; justify-items: center; gap: 3px; text-align: center; }
+.camping-control button { width: 100%; margin: 0; padding: 8px 4px; }
+.camping-control button:disabled { cursor: default; }
+.camping-control small { color: var(--muted); font-size: calc(11px * var(--font-scale, 1)); line-height: 1.6; }
+.camping kbd { display: inline-block; min-width: 1.6em; padding: 0 4px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; background: var(--field); color: var(--text); font: inherit; font-weight: 800; line-height: 1.3; text-align: center; }
+
+.camping-state { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-weight: 800; }
+.camping-state .is-good { color: var(--success); }
+.camping-state .is-bad { color: var(--accent); }
+
+/* What the meal gives: a line each. */
+.camping-result { display: grid; gap: 4px; margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); list-style: none; line-height: 1.4; }
+.camping-result strong { color: var(--heading); }
+
+/* A narrow window: the foods over the pot rather than at its left. */
+@media (max-width: 600px) {
+  .camping-table { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 420px) {
+  .camping { --pot: clamp(112px, 36vw, 150px); padding: 12px 10px 14px; }
+  .camping-play { gap: 3px; }
+  .camping-labels { font-size: calc(10.5px * var(--font-scale, 1)); }
+  .camping-thermo { padding-right: 8px; }
+}
+
+/* Nothing moves by itself: the spoon still follows the hand, the help of a Pokémon shows without flying. */
+@media (prefers-reduced-motion: reduce) {
+  .camping-soup { transform: none; transition: none; }
+  .camping-ladle-orbit, .camping-ladle, .camping-timer-fill, .camping-timer-cursor, .camping-thermo-fill, .camping-thermo-mark, .camping-fire span { transition: none; }
+  .camping { transition: none; }
+  .camping-fire span, .camping-bubble, .camping-countdown { animation: none; }
+  .camping-burst i { animation: none; }
+  .camping-burst i:first-child { opacity: 1; transform: translate(calc(-50% + var(--dx) / 2), calc(-50% - var(--pot) / 4)); }
+}
+
+/* On the bag: the meal that waits for a game master, the spice until the next camping. */
+.camp-status { display: grid; gap: 4px; margin: 0 0 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); }
+.camp-status p { margin: 0; }
+.camp-status-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 8px; vertical-align: middle; }

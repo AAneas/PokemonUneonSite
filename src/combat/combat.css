@@ -1,0 +1,167 @@
+/* The bracelet, the objects of the bag and « Auto » in a fight; the duels of the arenas (28/12/2026). */
+.combat-transform { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.combat-transform-part { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.combat-transform select { width: auto; margin: 0; }
+.combat-transform button { width: auto; margin: 0; }
+.combat-transform .combat-note { flex-basis: 100%; margin: 0; }
+.combat-tag.is-changed { border-color: var(--accent); font-weight: 700; }
+.combat-auto { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; font-weight: 600; }
+.combat-auto input { width: auto; margin: 0; }
+.combat-by-site .combat-note { margin: 0; }
+.combat-items { margin-bottom: 12px; }
+.combat-items .combat-note { flex-basis: 100%; margin: 0; }
+.combat-items select { width: auto; min-width: 120px; }
+
+/* Free fight or duels of an arena. */
+.combat-modes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.combat-modes button { width: auto; margin: 0; }
+.combat-modes button[aria-selected="true"] { background: var(--soft-strong); border-color: var(--accent); color: var(--heading); }
+
+.arena-setup { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+.arena-setup > * { min-width: 0; }
+.arena-setup-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.arena-setup-row label { display: grid; gap: 4px; margin: 0; font-weight: 600; }
+.arena-setup-row select { width: auto; max-width: 100%; font-weight: 400; }
+/* Nothing of a challenger goes past its frame, even on a screen narrower than a frame (350 px, 28/12/2026): its column
+   never asks for more than the page has, and each of its lines may shrink and wrap. */
+.arena-challengers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.arena-challenger { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); box-sizing: border-box; }
+.arena-challenger > *, .arena-challenger fieldset { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.arena-challenger fieldset { min-inline-size: 0; }
+.arena-options, .arena-picks { grid-template-columns: minmax(0, 1fr); }
+.arena-challenger label { overflow-wrap: anywhere; }
+.arena-challenger select, .arena-challenger input[type="number"] { max-width: 100%; box-sizing: border-box; }
+.arena-challenger.is-off { opacity: .7; }
+.arena-challenger > .combat-check { display: flex; align-items: center; gap: 6px; margin: 0; }
+.arena-challenger > .combat-check input { width: auto; margin: 0; }
+.arena-challenger label { margin: 0; }
+.arena-challenger select, .arena-challenger input[type="number"] { width: auto; }
+.arena-challenger .combat-note { margin: 0; }
+.arena-picks { display: grid; gap: 4px; margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.arena-picks legend { padding: 0 6px; color: var(--heading); font-weight: 700; font-size: calc(13px * var(--font-scale, 1)); }
+.arena-picks .combat-check { display: flex; align-items: center; gap: 6px; font-size: calc(14px * var(--font-scale, 1)); }
+.arena-picks .combat-check input { width: auto; margin: 0; }
+.arena-pick-out { color: var(--muted); }
+.arena-start { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.arena-start button { width: auto; margin: 0; }
+.arena-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; }
+.arena-bar > button { width: auto; margin: 0; }
+.arena-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.arena-tabs button { width: auto; margin: 0; }
+.arena-tabs [role="tab"][aria-selected="true"] { background: var(--soft-strong); border-color: var(--accent); color: var(--heading); }
+.arena-reward { display: grid; gap: 8px; margin: 0 0 16px; text-align: center; }
+.arena-reward p { margin: 0; }
+.arena-reward button { justify-self: center; width: auto; margin: 0; }
+
+/* The card of a Pokémon in a fight: its talent; terastallized, a see-through crystal of its type behind it (28/12/2026). */
+.combat-art-wrap { position: relative; display: grid; place-items: center; width: 128px; height: 128px; margin: 0 auto; isolation: isolate; }
+.combat-art-wrap .combat-art { position: relative; z-index: 1; }
+.combat-tera-crystal {
+  position: absolute; inset: -6px 10px; z-index: 0; pointer-events: none;
+  clip-path: polygon(50% 0, 88% 22%, 100% 58%, 72% 100%, 28% 100%, 0 58%, 12% 22%);
+  background:
+    linear-gradient(115deg, rgb(255 255 255 / .55) 0 18%, transparent 19% 46%, rgb(255 255 255 / .3) 47% 52%, transparent 53%),
+    linear-gradient(200deg, transparent 0 58%, rgb(255 255 255 / .25) 59% 64%, transparent 65%),
+    linear-gradient(160deg, color-mix(in srgb, var(--tera-color, #7ad) 70%, white), color-mix(in srgb, var(--tera-color, #7ad) 85%, black));
+  opacity: .55;
+  filter: drop-shadow(0 0 10px var(--tera-color, #7ad));
+}
+.combat-talent { margin: 0 0 8px; color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); }
+.combat-talent strong { color: var(--heading); }
+
+/* The Pokémon the trainers send in (an official fight): one choice at the start, another after each K.O. */
+.combat-entries { display: grid; gap: 12px; }
+.combat-entry-choice { display: grid; gap: 8px; margin: 0; }
+.combat-entry-choice .combat-note { margin: 0; }
+.combat-entry-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.combat-entry-buttons button { display: grid; justify-items: start; width: auto; margin: 0; text-align: left; }
+.combat-items { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 12px 0 0; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 10px; }
+.combat-items-title { flex-basis: 100%; color: var(--heading); font-weight: 700; font-size: calc(13px * var(--font-scale, 1)); }
+.combat-items label { margin: 0; }
+.combat-items button { width: auto; margin: 0; }
+
+/* The duels: simulation or official fight, and what is written on the sheet. */
+.arena-mode { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.arena-mode legend { flex-basis: 100%; padding: 0; margin: 0 0 4px; color: var(--heading); font-weight: 700; }
+.arena-mode label { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.arena-mode label:has(input:checked) { border-color: var(--accent); background: var(--soft-strong); color: var(--heading); font-weight: 600; }
+.arena-mode input { width: auto; margin: 0; }
+.arena-options { display: grid; gap: 6px; margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.arena-options legend { padding: 0 6px; color: var(--heading); font-weight: 700; font-size: calc(13px * var(--font-scale, 1)); }
+.arena-options .combat-check { display: flex; align-items: center; gap: 6px; }
+.arena-options .combat-check input { width: auto; margin: 0; }
+.arena-sheet { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.arena-sheet button { width: auto; margin: 0; }
+.arena-sheet .combat-note { margin: 0; }
+.arena-picks-title { color: var(--heading); font-weight: 700; font-size: calc(13px * var(--font-scale, 1)); }
+.arena-picks ul { margin: 0; padding-left: 18px; font-size: calc(14px * var(--font-scale, 1)); }
+.arena-picks .combat-note { margin: 0; }
+
+/* The champion to challenge: one frame each, as the starters at the creation of a character (28/12/2026): its
+   illustration, the number of its arena with its badge, its name, the logo of its favourite type. */
+.arena-champion-choice { display: grid; gap: 6px; min-width: 0; }
+.arena-champions { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; max-height: 372px; margin: 0; padding: 4px; overflow-y: auto; list-style: none; border: 1px solid var(--line); border-radius: 10px; }
+.arena-champions li { min-width: 0; }
+.arena-champion { display: grid; justify-items: center; align-content: start; gap: 3px; width: 100%; height: 100%; margin: 0; padding: 6px 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--text); font-size: calc(12px * var(--font-scale, 1)); font-weight: 400; cursor: pointer; }
+.arena-champion:hover { background: var(--hover); }
+.arena-champion[aria-pressed="true"] { border-color: var(--accent); background: var(--soft-strong); box-shadow: 0 0 0 1px var(--accent); }
+.arena-champion-arts { display: flex; justify-content: center; align-items: flex-end; gap: 2px; width: 100%; height: 76px; }
+.arena-champion-art { min-width: 0; max-width: 100%; height: 76px; object-fit: contain; }
+.arena-champion-arts.is-two .arena-champion-art { max-width: calc(50% - 1px); }
+.arena-champion-initial { display: grid; place-items: center; width: 40px; height: 60px; border: 1px dashed var(--line); border-radius: 8px; background: var(--soft); color: var(--heading); font-weight: 700; font-size: calc(20px * var(--font-scale, 1)); }
+.arena-champion-arena { display: inline-flex; align-items: center; justify-content: center; gap: 4px; color: var(--muted); }
+.arena-champion-badge { width: 22px; height: 22px; object-fit: contain; }
+.arena-champion-name { color: var(--heading); font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+.arena-champion-stands { color: var(--muted); text-align: center; }
+.arena-champion-types { display: inline-flex; justify-content: center; gap: 2px; min-height: 18px; line-height: 0; }
+.arena-champion-types .pokemon-type-icon { width: auto; height: 18px; }
+
+/* After an official duel: the PtdR the site proposes and the rise of the team, for the game master to give. */
+.arena-reward-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.arena-reward-row label { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 0; }
+.arena-reward-row input { width: 110px; max-width: 100%; margin: 0; }
+.arena-reward-row .combat-note { flex-basis: 100%; margin: 0; }
+
+/* A Pokémon of the reserve its trainer may send in: a click in its frame does it (28/12/2026). */
+.combat-fighter.is-choice { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); cursor: pointer; }
+.combat-fighter.is-choice:hover { background: var(--hover); }
+.combat-fighter.is-choice .combat-art { filter: none; opacity: .9; }
+.combat-fighter.is-choice .combat-adjust { cursor: auto; }
+.combat-send { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0 0 8px; }
+.combat-send button { width: auto; margin: 0; }
+.combat-hidden-reserve { margin: 0; text-align: center; }
+
+/* The change of Pokémon while the turn is prepared, without its cost (questionnaire 91). */
+.combat-swap { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 10px; }
+.combat-swap label { display: grid; gap: 2px; min-width: 0; margin: 0; font-size: calc(13px * var(--font-scale, 1)); }
+.combat-swap select { width: auto; max-width: 100%; margin: 0; }
+.combat-swap button { width: auto; margin: 0; }
+.combat-swap .combat-note { flex-basis: 100%; margin: 0; }
+
+/* The end of the game, proposed once the last boss is beaten. */
+.combat-endgame { display: grid; justify-items: center; gap: 8px; margin: 0 0 16px; text-align: center; }
+.combat-endgame p { margin: 0; }
+.combat-endgame-tables { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.combat-endgame button { width: auto; margin: 0; }
+
+/* The damage calculator of the game master (questionnaire 162, 28/12/2026): what is set for each Pokémon under its
+   statistics, then the answer in its own frame. */
+.calc-adjust { margin: 0 0 12px; }
+.calc-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); align-items: end; gap: 0 8px; }
+.calc-fields label { display: block; min-width: 0; margin: 8px 0 0; font-size: calc(13px * var(--font-scale, 1)); }
+.calc-fields input, .calc-fields select { width: 100%; box-sizing: border-box; }
+.calc-side { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; min-width: 0; }
+/* Beside a longer attacker, the answer follows the page down its column, under the target. */
+.calc-result { position: sticky; top: 8px; min-width: 0; }
+.calc-conditions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin: 0 0 12px; }
+.calc-conditions label { display: grid; gap: 4px; margin: 0; font-size: calc(13px * var(--font-scale, 1)); }
+.calc-conditions select { width: auto; max-width: 100%; }
+.calc-title { margin: 0 0 8px; overflow-wrap: anywhere; }
+.calc-lines { display: grid; gap: 6px; margin: 0 0 10px; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.calc-lines strong { color: var(--heading); }
+.calc-damage { font-size: calc(17px * var(--font-scale, 1)); }
+
+/* The fight of a table: the trainer of each Pokémon, the team of the trainer faced. */
+.combat-trainer { margin: 0; color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); }
+.table-foes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 12px; }
+.table-foes > button { justify-self: start; align-self: start; width: auto; margin: 0; }

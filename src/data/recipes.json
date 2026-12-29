@@ -12,11 +12,11 @@
   "options": [
    [
     {"item": "Baie Oran", "quantity": 1},
-    {"item": "Baie Citrus", "quantity": 1}
+    {"item": "Baie Sitrus", "quantity": 1}
    ],
    [
     {"item": "Potion", "quantity": 1},
-    {"item": "Baie Citrus", "quantity": 1}
+    {"item": "Baie Sitrus", "quantity": 1}
    ]
   ]
  },
@@ -84,7 +84,7 @@
   "result": "Super Ball",
   "options": [
    [
-    {"item": "Baie Citrus", "quantity": 1}
+    {"item": "Baie Sitrus", "quantity": 1}
    ],
    [
     {"item": "Super Potion", "quantity": 1}

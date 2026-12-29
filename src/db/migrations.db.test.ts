@@ -19,18 +19,18 @@ type Listed = { tables: TableRow[]; memberships: Array<{ tableId: string; userId
 
 /** Every function that the site calls: the only ones that the public key may run. */
 const SITE_FUNCTIONS = [
-  "add_item", "add_suggestion", "add_suggestion_comment", "add_trainer_title", "answer_suggestion", "apply_species_change", "cancel_password_reset", "cancel_throw",
+  "add_item", "add_suggestion", "add_suggestion_comment", "add_trainer_title", "answer_camp", "answer_suggestion", "apply_season", "apply_species_change", "barter", "cancel_password_reset", "cancel_throw",
   "change_password", "change_pokemon_form", "change_pseudonyme", "complete_character", "craft_item", "create_character", "create_table", "current_account",
   "delete_account", "delete_character", "delete_suggestion", "delete_table", "demote_to_player", "digitize_pokemon", "edit_my_suggestion", "encounter_action",
   "evolve_pokemon", "export_table", "find_pseudonymes", "get_table_encounter", "give_item", "heal_table", "heal_team", "hide_illustration", "hide_suggestion_image",
-  "hold_item", "join_table", "leave_table", "level_up_team", "list_characters", "list_illustrations", "list_masterless_tables", "list_password_reset_requests", "list_restore_points",
+  "hold_item", "join_table", "leave_table", "level_up_pokemon", "level_up_team", "list_characters", "list_illustrations", "list_masterless_tables", "list_password_reset_requests", "list_restore_points",
   "list_suggestions", "list_table_characters", "list_table_events", "list_table_items", "list_tables", "list_trainer_titles",
   "load_artwork_directions", "load_illustration", "load_my_species_changes", "load_pokedex", "load_species_overrides", "load_suggestion_image", "load_user_settings",
-  "master_update_character", "promote_to_master", "propose_species_change", "react_to_suggestion", "refuse_shiny", "regenerate_invite_code",
-  "release_pokemon", "remove_member", "rename_member", "rename_table", "report_illustration", "report_suggestion_image", "request_password_reset", "resolve_throws", "restore_table", "roll_dice",
+  "market_barter", "master_update_character", "promote_to_master", "propose_camp", "propose_species_change", "react_to_suggestion", "refuse_shiny", "regenerate_invite_code",
+  "release_pokemon", "remove_member", "rename_member", "rename_table", "reorder_team", "report_illustration", "report_suggestion_image", "request_password_reset", "resolve_throws", "restore_table", "roll_dice",
   "save_artwork_direction", "save_character", "save_user_settings", "send_suggestion", "set_active_character", "set_capstick_obtained", "set_character_table",
   "set_illustration_keywords", "set_item_pocket", "set_master_species_change", "set_pokedex_wanted", "set_pokemon_hp", "set_pokemon_level", "set_table_discovery",
-  "set_table_scenario", "set_team_level_up", "set_temporary_password", "share_illustration", "sign_in", "sign_out", "sign_up", "start_encounter",
+  "set_table_scenario", "set_team_level_up", "set_temporary_password", "share_illustration", "sign_in", "sign_out", "sign_up", "start_encounter", "start_encounter",
   "take_over_table", "throw_ball", "undo_level_up", "update_encounter", "update_pokemon", "upload_illustration", "use_item", "withdraw_my_suggestion",
 ];
 const TABLES = [

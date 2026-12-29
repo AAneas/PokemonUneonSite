@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import { ComboBox, folded, type ComboOption } from "../components/ComboBox";
 import { useFloatingBelow } from "../components/floating";
+import { PictureCaption } from "../components/LargePokemon";
 import { TypeIcon } from "../components/TypeIcon";
 import type { GameAdapter } from "../data/gameAdapter";
 import { badgeTypes } from "../data/badges";
 import type { EvolutionStage } from "../data/evolution";
 import {
-  categoryLabel, CT_CATEGORY, itemEffectText, itemExtra, itemInfo, itemLabel, itemUse, lureType, OTHER_CATEGORY, resaleText, sortedBag, TERA_BRACELET,
-  TERA_MEGA_BRACELET, useItems, VITAMIN_LABELS, VITAMIN_MOST, VITAMIN_POINTS, vitaminStat,
+  categoryLabel, CT_CATEGORY, isHoldable, isUnique, itemEffectText, itemExtra, itemInfo, itemLabel, itemUse, lureType, OTHER_CATEGORY, resaleText, sortedBag,
+  TERA_BRACELET, TERA_MEGA_BRACELET, useItems, VITAMIN_LABELS, VITAMIN_MOST, VITAMIN_POINTS, vitaminStat,
   type ItemInfo, type ItemsData, type ItemUse,
 } from "../data/itemsData";
 import { usePokedex } from "../data/pokemonData";
@@ -16,14 +17,24 @@ import { canCraft, FORM_ITEMS, ingredientInBag, otherForms, shownTypes, SILVALLY
 import { rememberLure } from "../fishingLure";
 import { log } from "../logger";
 import type { BagItem, Character, ItemChoice, OwnedPokemon, Table, TableItem } from "../types";
+import { TRADER_NAMES, type Trader } from "../domain/rules/barter";
+import { TENT } from "../domain/rules/camping";
+import { UNIQUE_POCKETS, uniqueRefusal } from "../domain/rules/uniqueItems";
+import { CampingPanel, CampStatus } from "./CampingPanel";
 import { CtPicker } from "./CtPicker";
+import { MarketBarter } from "./MarketBarter";
+import "./bag.css";
 
 /*
  * The bag of a character (migration 0011, questionnaire 79): its objects by category, the effect of each under the
  * pointer; a game master of a table where it plays fills it or takes out of it; its player gives objects to another
- * character of the table. The Capstick is a rare object of the character, given by the box of the sheet. A click on an
- * object of the bag uses it (migration 0013), but for the Balls, the objects held, the Épice bonus, the treasures (but
- * Repousse and Miel), the fossils and the Canne à Pêche.
+ * character of the table. The Capstick is a rare object of the character, given by the box of the sheet.
+ *
+ * Since 28/12/2026: a click on the emoji of an object shows its picture; a click on its name opens a small menu, to use
+ * it (migration 0013; not the Balls, the objects held, the Épice bonus, the treasures but Repousse and Miel, the
+ * fossils nor the Canne à Pêche) or to make a Pokémon of the team hold it (the berries and the objects held). The rare
+ * objects and the lures are unique: no quantity, and a cross for a game master, which takes one out of the bag. A game
+ * master opens the trade of the market with the button at the top right of the frame (migration 0015).
  */
 
 /** The most of one object a bag keeps, as the base. */
@@ -34,13 +45,20 @@ export function bagFailure(caught: unknown, fallback: string, migration = "0011"
   return caught instanceof Error ? caught.message : fallback;
 }
 
-/** The bag after a Pokémon holds `item` (null: none) instead of `held`: what the base does, before it is read again. */
+/**
+ * The bag after a Pokémon holds `item` (null: none) instead of `held`: what the base does, before it is read again.
+ * The lines of the bag keep their pocket (that of an object of no list).
+ */
 export function bagAfterHold(bag: readonly BagItem[], item: string | null, held: string | null): BagItem[] {
   const next = new Map(bag.map((line) => [line.item, line.quantity]));
+  const pockets = new Map(bag.flatMap((line) => (line.category ? [[line.item, line.category] as const] : [])));
   if (item !== null) next.set(item, (next.get(item) ?? 0) - 1);
   if (held !== null) next.set(held, (next.get(held) ?? 0) + 1);
   return [...next].filter(([, quantity]) => quantity > 0)
-    .map(([name, quantity]) => ({ item: name, quantity }))
+    .map(([name, quantity]): BagItem => {
+      const category = pockets.get(name);
+      return category ? { item: name, quantity, category } : { item: name, quantity };
+    })
     .sort((a, b) => a.item.localeCompare(b.item, "fr"));
 }
 
@@ -113,8 +131,8 @@ function ItemUseForm({ item, info, use, team, labelOf, stagesOf, learnsCt, teraT
   const stat = vitaminStat(item);
   // The Cartouche changes the form of Motisma, the Clé USB that of Genesect (Silvallié robot has no other form).
   const formItem = FORM_ITEMS[item] ?? null;
-  // Out of a fight, the Tente starts the game of camping and cooking, still to come (demand of 27/12/2026).
-  const tent = item === "Tente";
+  // Out of a fight, the Tente starts the game of camping and cooking (CampingPanel, migration 0015).
+  const tent = item === TENT;
   const { pokedex } = usePokedex();
   // The Pokémon it may be used on: those that learn the CT and do not know it yet, those the stone makes evolve.
   const candidates = ct !== null ? team.filter((one) => !one.moves.includes(ct) && learnsCt(one, ct))
@@ -193,7 +211,6 @@ function ItemUseForm({ item, info, use, team, labelOf, stagesOf, learnsCt, teraT
         </label>
       )}
       {formItem && !silvally && pokemon && forms.length === 0 && <p className="hint">{labelOf(pokemon)} n'a pas d'autre forme : l'objet est seulement noté comme utilisé.</p>}
-      {tent && <p className="hint">Hors combat, elle lance le mini-jeu camping et cuisine, qui n'existe pas encore sur le site.</p>}
       {mustForget && pokemon && (
         <label>
           <span>Oublier</span>
@@ -298,6 +315,132 @@ function WorkshopForm({ bag, info, busy, onCraft, onCancel }: {
   );
 }
 
+/**
+ * The picture of an object, large over the page as the other images of the site (demand of 28/12/2026): a click on its
+ * emoji in the bag shows it; a click anywhere, or Escape, closes it. Its name leads to the page the picture comes from
+ * (demand of 29/12/2026). Without a picture, it says so.
+ */
+function ItemPicture({ item, info, onClose }: { item: string; info: ItemInfo | null; onClose: () => void }) {
+  const [broken, setBroken] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { box.current?.focus(); }, []);
+  useEffect(() => {
+    // Escape closes this window only: what is under it (a sheet, another window) does not hear it.
+    const close = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      onClose();
+    };
+    document.addEventListener("keydown", close, true);
+    return () => document.removeEventListener("keydown", close, true);
+  }, [onClose]);
+  const image = info?.image && !broken ? info.image : null;
+  return (
+    <div ref={box} className="artwork-zoom bag-picture" role="dialog" aria-modal="true" aria-label={`Illustration de ${item}`} tabIndex={-1} onClick={onClose}>
+      <figure className="large-figure">
+        {image
+          ? <img className="zoomed-illustration" src={image} alt={item} referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+          : <p className="bag-picture-none">{broken ? "L'illustration de cet objet n'a pas pu être chargée." : "Pas encore d'illustration pour cet objet."}</p>}
+        <PictureCaption emoji={info?.emoji} name={item} href={image ? info?.imageSource : null} />
+      </figure>
+    </div>
+  );
+}
+
+/** The lines of a menu that may be chosen, in their order. */
+function menuLines(box: HTMLElement | null): HTMLButtonElement[] {
+  return [...(box?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [])];
+}
+
+/**
+ * The small menu a click on the name of an object of the bag opens (demand of 28/12/2026): use it, or make a Pokémon
+ * of the team hold it (the one it held goes back to the bag). It floats under the name; the arrows move in it, Escape
+ * or a click out of it closes it.
+ */
+function ItemMenu({ item, anchor, onUse, holders, labelOf, onHold, onClose }: {
+  item: string;
+  anchor: RefObject<HTMLElement | null>;
+  /** Opens the use of the object; null when it is not used. */
+  onUse: (() => void) | null;
+  /** The Pokémon of the team that may hold it; null when it is not held. */
+  holders: OwnedPokemon[] | null;
+  labelOf: (pokemon: OwnedPokemon) => string;
+  onHold: (pokemon: OwnedPokemon) => void;
+  /** `refocus`: the focus goes back to the name of the object (Escape). */
+  onClose: (refocus: boolean) => void;
+}) {
+  // With several Pokémon in the team, the one that holds it is chosen in a second list.
+  const [choosing, setChoosing] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useFloatingBelow(anchor, box, true, false);
+  // The focus on its first line, in each list.
+  useEffect(() => { menuLines(box.current)[0]?.focus(); }, [choosing]);
+  useEffect(() => {
+    const out = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (!box.current?.contains(target) && !anchor.current?.contains(target)) onClose(false);
+    };
+    // Escape closes the menu only: what is under it does not hear it.
+    const escape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      onClose(true);
+    };
+    document.addEventListener("mousedown", out);
+    document.addEventListener("keydown", escape, true);
+    return () => {
+      document.removeEventListener("mousedown", out);
+      document.removeEventListener("keydown", escape, true);
+    };
+  }, [anchor, onClose]);
+  const move = (event: KeyboardEvent<HTMLDivElement>) => {
+    const lines = menuLines(box.current);
+    const at = lines.indexOf(document.activeElement as HTMLButtonElement);
+    const to = event.key === "ArrowDown" ? lines[(at + 1) % lines.length]
+      : event.key === "ArrowUp" ? lines[(at <= 0 ? lines.length : at) - 1]
+      : event.key === "Home" ? lines[0]
+      : event.key === "End" ? lines[lines.length - 1]
+      : undefined;
+    if (to) {
+      event.preventDefault();
+      to.focus();
+    } else if (event.key === "Tab") onClose(false);
+  };
+  const holdLine = (pokemon: OwnedPokemon, text: string) => {
+    const same = pokemon.heldItem === item;
+    return (
+      <button
+        key={pokemon.id}
+        type="button"
+        role="menuitem"
+        disabled={same}
+        title={same ? "Il tient déjà cet objet." : pokemon.heldItem ? `${pokemon.heldItem}, qu'il tient, retourne dans le sac.` : undefined}
+        onClick={() => onHold(pokemon)}
+      >
+        {text}{pokemon.heldItem && <small> (tient {pokemon.heldItem})</small>}
+      </button>
+    );
+  };
+  return (
+    <div ref={box} className="bag-menu" role="menu" aria-label={`Actions : ${item}`} onKeyDown={move}>
+      {!choosing && onUse && <button type="button" role="menuitem" onClick={onUse}>Utiliser…</button>}
+      {!choosing && holders?.length === 1 && holdLine(holders[0], `Donner à ${labelOf(holders[0])}`)}
+      {!choosing && holders && holders.length > 1 && (
+        <button type="button" role="menuitem" onClick={() => setChoosing(true)}>Donner à un Pokémon…</button>
+      )}
+      {choosing && holders && (
+        <>
+          <div role="group" aria-label={`Donner ${item} à`}>
+            <p className="bag-menu-title" aria-hidden="true">Donner à :</p>
+            {holders.map((pokemon) => holdLine(pokemon, labelOf(pokemon)))}
+          </div>
+          <button type="button" role="menuitem" onClick={() => setChoosing(false)}>‹ Retour</button>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** What the journal of the site says of an object used. */
 function usedText(item: string, pokemon: string | null, character: string): string {
   return `🎒 ${character} utilise ${item}${pokemon ? ` sur ${pokemon}` : ""}`;
@@ -328,14 +471,45 @@ export function BagPanel({ adapter, character, own, masterTable, contextTable, t
   const [stepError, setStepError] = useState("");
   // The object whose use is open under its line.
   const [using, setUsing] = useState<string | null>(null);
+  // The object whose menu is open under its name, and the name clicked.
+  const [menu, setMenu] = useState<string | null>(null);
+  const menuAnchor = useRef<HTMLElement | null>(null);
+  const closeMenu = useCallback((refocus: boolean) => {
+    setMenu(null);
+    if (refocus) menuAnchor.current?.focus();
+  }, []);
+  // The object whose picture is shown over the page, and the emoji clicked.
+  const [picture, setPicture] = useState<string | null>(null);
+  const pictureOpener = useRef<HTMLElement | null>(null);
+  const closePicture = useCallback(() => {
+    setPicture(null);
+    pictureOpener.current?.focus();
+  }, []);
+  // The use opened from the menu takes the focus, so that the keyboard goes on in it.
+  const useSlot = useRef<HTMLDivElement | null>(null);
+  const focusUse = useRef(false);
+  useEffect(() => {
+    if (!focusUse.current || using === null) return;
+    focusUse.current = false;
+    useSlot.current?.focus();
+  }, [using]);
+  const openUse = (item: string) => {
+    if (using === item) useSlot.current?.focus();
+    else {
+      focusUse.current = true;
+      setUsing(item);
+    }
+  };
+  // The trade of the market, open for a game master.
+  const [bartering, setBartering] = useState(false);
   const groups = useMemo(() => bagGroups(bag, data, character.capstick === true), [bag, data, character.capstick]);
   // Without the migration 0011 the base gives no bag: only a game master is told.
   if (character.items === undefined) {
     return masterTable ? <section className="panel bag-panel" aria-label="Sac"><p className="hint">Le sac attend la mise à jour de la base (migration 0011).</p></section> : null;
   }
   const empty = groups.length === 0;
-  /** One more or one less of an object, by a game master: at 0 it leaves the bag. */
-  const step = async (item: string, by: 1 | -1) => {
+  /** More or fewer of an object, by a game master: at 0 it leaves the bag. */
+  const step = async (item: string, by: number) => {
     if (!masterTable || stepping) return;
     setStepping(item);
     setStepError("");
@@ -347,8 +521,71 @@ export function BagPanel({ adapter, character, own, masterTable, contextTable, t
       setStepping(null);
     }
   };
+  /**
+   * The cross of the Capstick, for a game master: it is no object of the bag but the box « Capstick obtenu » of the
+   * sheet, unticked here; its improvements leave with it, after a confirmation.
+   */
+  const removeCapstick = async () => {
+    if (!masterTable || stepping) return;
+    if ((character.capstickUpgrades ?? 0) > 0 && !window.confirm(`Retirer le Capstick de ${character.sheet.name} ? Ses améliorations seront perdues.`)) return;
+    setStepping("Capstick");
+    setStepError("");
+    try {
+      onChanged(await adapter.updateCharacter(masterTable, character.id, { capstick: false, capstickUpgrades: 0 }));
+      log("action", `🎒 Capstick retiré à ${character.sheet.name}`);
+    } catch (caught) {
+      setStepError(caught instanceof Error ? caught.message : "Retrait impossible.");
+    } finally {
+      setStepping(null);
+    }
+  };
   const team = character.pokemon.filter((pokemon) => pokemon.slot !== null && !pokemon.sealed).sort((a, b) => (a.slot ?? 7) - (b.slot ?? 7));
   const mayUse = own || masterTable !== null;
+  /** What the menu of an object of the bag offers: its use, the change of the Bracelet Téra, a Pokémon that holds it. */
+  const actionsOf = (line: BagItem & { capstick?: true }) => ({
+    use: line.capstick || !mayUse ? null : itemUse(data, line.item),
+    upgrade: !line.capstick && masterTable !== null && line.item === TERA_BRACELET,
+    holds: !line.capstick && mayUse && team.length > 0 && isHoldable(data, line.item, line.category),
+  });
+  // The line whose menu is open: none once its object left the bag.
+  const menuLine = menu === null ? undefined : groups.flatMap(([, lines]) => lines).find((line) => line.item === menu && !line.capstick);
+  const menuActions = menuLine ? actionsOf(menuLine) : null;
+  /** A Pokémon of the team holds an object of the bag, as with its 🎀 on the sheet: the one it held goes back to the bag. */
+  const hold = async (item: string, pokemon: OwnedPokemon) => {
+    if (stepping) return;
+    setStepping(item);
+    setStepError("");
+    try {
+      const label = labelOf(pokemon);
+      const table = masterTable ?? (contextTable && character.tableIds.includes(contextTable) ? contextTable : null);
+      const changed = await adapter.holdItem(table, pokemon.id, item, label);
+      log("action", `🎒 ${label} (${character.sheet.name}) tient ${item}`);
+      onChanged({
+        ...character,
+        items: bagAfterHold(bag, item, pokemon.heldItem),
+        pokemon: character.pokemon.map((one) => (one.id === changed.id ? changed : one)),
+      });
+    } catch (caught) {
+      setStepError(bagFailure(caught, "Impossible de lui faire tenir cet objet."));
+    } finally {
+      setStepping(null);
+    }
+  };
+  /** The trade of the market, by a game master: a Baie Nanab of the bag against an object of the merchant. */
+  const marketBarter = async (trader: Trader, item: string): Promise<string | null> => {
+    if (!masterTable || stepping) return "Une autre action est en cours.";
+    setStepping("Troc");
+    try {
+      const items = await adapter.marketBarter(masterTable, character.id, trader, item);
+      log("action", `🔁 Troc du marché : ${character.sheet.name} échange une Baie Nanab contre ${item} avec ${TRADER_NAMES[trader]}`);
+      onChanged({ ...character, items });
+      return null;
+    } catch (caught) {
+      return bagFailure(caught, "Troc impossible.", "0015");
+    } finally {
+      setStepping(null);
+    }
+  };
   /** Uses an object of the bag, on a Pokémon or not; a lure goes in the fishing game of its player (on this device). */
   const apply = async (item: string, pokemon: OwnedPokemon | null, choice: ItemChoice) => {
     if (stepping) return;
@@ -383,6 +620,20 @@ export function BagPanel({ adapter, character, own, masterTable, contextTable, t
       setStepping(null);
     }
   };
+  /** A game master validates or refuses the meal proposed at the camping (migration 0015). */
+  const answerCamp = async (accept: boolean) => {
+    if (!masterTable || stepping) return;
+    setStepping(TENT);
+    setStepError("");
+    try {
+      onChanged(await adapter.answerCamp(masterTable, character.id, accept));
+      log("action", `⛺ Repas de camping de ${character.sheet.name} ${accept ? "validé" : "refusé"}`);
+    } catch (caught) {
+      setStepError(bagFailure(caught, accept ? "Validation impossible." : "Refus impossible.", "0015"));
+    } finally {
+      setStepping(null);
+    }
+  };
   /** A game master changes the Bracelet Téra into the Bracelet Téra-Méga: the new one comes in, then the old one leaves. */
   const upgradeBracelet = async () => {
     if (!masterTable || stepping) return;
@@ -404,7 +655,15 @@ export function BagPanel({ adapter, character, own, masterTable, contextTable, t
     <section className="panel bag-panel" aria-labelledby="sheet-bag">
       <header className="sheet-header">
         <h2 id="sheet-bag">🎒 Sac</h2>
+        {/* The trade of the market, for a game master only for now (demand of 28/12/2026). */}
+        {masterTable && (
+          <button type="button" className="secondary bag-barter-open" aria-expanded={bartering} title="Troc de Sapereau et d'Excavarenne, sans rencontre : réservé au meneur pour l'instant" onClick={() => setBartering((open) => !open)}>
+            🔁 Troc
+          </button>
+        )}
       </header>
+      {masterTable && bartering && <MarketBarter character={character} busy={stepping !== null} onBarter={marketBarter} onClose={() => setBartering(false)} />}
+      <CampStatus character={character} master={masterTable !== null} busy={stepping !== null} onAnswer={(accept) => { void answerCamp(accept); }} />
       {empty && <p className="empty">Le sac est vide.</p>}
       {groups.map(([category, lines]) => (
         <div key={category} className="bag-group">
@@ -412,62 +671,121 @@ export function BagPanel({ adapter, character, own, masterTable, contextTable, t
           <ul className="bag-lines">
             {lines.map((line) => {
               const info = itemInfo(data, line.item);
-              const use = line.capstick || !mayUse ? null : itemUse(data, line.item);
-              const upgrade = masterTable !== null && line.item === TERA_BRACELET;
-              const name = <>{itemLabel(data, line.item)}<ItemExtra info={info} /></>;
+              const { use, upgrade, holds } = actionsOf(line);
+              // A rare object or a lure: one for a character, so no quantity; a cross takes it out (demand of 28/12/2026).
+              const unique = line.capstick === true || isUnique(data, line.item, line.category);
+              const name = <>{line.item}<ItemExtra info={info} /></>;
               return (
                 <li key={line.item} className="bag-line" title={itemEffectText(info) || undefined}>
-                  {use || upgrade
-                    ? (
-                      <button type="button" className="link-button bag-item-use" aria-expanded={using === line.item} onClick={() => setUsing((open) => (open === line.item ? null : line.item))}>
-                        {name}
-                      </button>
-                    )
-                    : <span>{name}</span>}
-                  {!line.capstick && <b aria-label={`${line.quantity} exemplaire${line.quantity > 1 ? "s" : ""}`}>×{line.quantity.toLocaleString("fr-FR")}</b>}
-                  {!line.capstick && masterTable && (
+                  <span className="bag-item">
+                    {/* Its emoji shows its picture; its name opens its menu (demand of 28/12/2026). */}
+                    {info?.emoji && (
+                      <>
+                        <button
+                          type="button"
+                          className="bag-emoji"
+                          aria-label={`Voir l'illustration : ${line.item}`}
+                          title="Voir l'illustration"
+                          onClick={(event) => { pictureOpener.current = event.currentTarget; setPicture(line.item); }}
+                        >
+                          {info.emoji}
+                        </button>
+                        {" "}
+                      </>
+                    )}
+                    {use || upgrade || holds
+                      ? (
+                        <button
+                          type="button"
+                          className="link-button bag-item-use"
+                          aria-haspopup="menu"
+                          aria-expanded={menu === line.item}
+                          onClick={(event) => { menuAnchor.current = event.currentTarget; setMenu((open) => (open === line.item ? null : line.item)); }}
+                        >
+                          {name}
+                        </button>
+                      )
+                      : <span>{name}</span>}
+                  </span>
+                  {!unique && <b aria-label={`${line.quantity} exemplaire${line.quantity > 1 ? "s" : ""}`}>×{line.quantity.toLocaleString("fr-FR")}</b>}
+                  {!unique && masterTable && (
                     <span className="bag-stepper">
                       <button type="button" className="icon-button" disabled={stepping !== null || line.quantity >= MOST} aria-label={`Ajouter un exemplaire : ${line.item}`} onClick={() => { void step(line.item, 1); }}>▲</button>
                       <button type="button" className="icon-button" disabled={stepping !== null} aria-label={`Retirer un exemplaire : ${line.item}`} onClick={() => { void step(line.item, -1); }}>▼</button>
                     </span>
                   )}
+                  {/* Its sign « ✕ » is drawn by the style sheet (bag.css): the text of the line stays the name of the object. */}
+                  {unique && masterTable && (
+                    <button
+                      type="button"
+                      className="icon-button bag-remove"
+                      disabled={stepping !== null}
+                      aria-label={`Retirer du sac : ${line.item}`}
+                      title="Retirer du sac"
+                      onClick={() => { void (line.capstick ? removeCapstick() : step(line.item, -line.quantity)); }}
+                    />
+                  )}
                 </li>
               );
             })}
           </ul>
-          {/* Under the objects of its pocket, the use of the one clicked. */}
+          {/* Under the objects of its pocket, the use of the one chosen in its menu. */}
           {lines.filter((line) => line.item === using && !line.capstick).map((line) => {
             const use = mayUse ? itemUse(data, line.item) : null;
             const upgrade = masterTable !== null && line.item === TERA_BRACELET;
-            if (use && line.item === "Atelier Pokéball") {
+            // The game of camping has its own window, over the page.
+            if (use && line.item === TENT) {
               return (
-                <WorkshopForm key={line.item} bag={bag} info={itemInfo(data, line.item)} busy={stepping !== null}
-                  onCraft={(result, option) => { void craft(result, option); }} onCancel={() => setUsing(null)} />
+                <CampingPanel key={line.item} adapter={adapter} character={character} tableId={masterTable ?? contextTable ?? character.tableIds[0] ?? null}
+                  master={masterTable !== null} team={team} onChanged={onChanged} onClose={() => setUsing(null)} />
               );
             }
-            return (use || upgrade) && (
-              <ItemUseForm
-                key={line.item}
-                item={line.item}
-                info={itemInfo(data, line.item)}
-                use={use}
-                team={team}
-                labelOf={labelOf}
-                stagesOf={stagesOf}
-                learnsCt={learnsCt}
-                teraTypes={badgeTypes(character.badges)}
-                teraType={character.teraType ?? null}
-                lure={lureType(data, line.item)}
-                upgrade={upgrade}
-                busy={stepping !== null}
-                onUse={(pokemon, choice) => { if (use) void apply(line.item, pokemon, choice); }}
-                onUpgrade={() => { void upgradeBracelet(); }}
-                onCancel={() => setUsing(null)}
-              />
+            if (!use && !upgrade) return null;
+            // Opened from the menu, it takes the focus: the keyboard goes on in it.
+            return (
+              <div key={line.item} ref={useSlot} className="bag-use-slot" tabIndex={-1}>
+                {use && line.item === "Atelier Pokéball"
+                  ? (
+                    <WorkshopForm bag={bag} info={itemInfo(data, line.item)} busy={stepping !== null}
+                      onCraft={(result, option) => { void craft(result, option); }} onCancel={() => setUsing(null)} />
+                  )
+                  : (
+                    <ItemUseForm
+                      item={line.item}
+                      info={itemInfo(data, line.item)}
+                      use={use}
+                      team={team}
+                      labelOf={labelOf}
+                      stagesOf={stagesOf}
+                      learnsCt={learnsCt}
+                      teraTypes={badgeTypes(character.badges)}
+                      teraType={character.teraType ?? null}
+                      lure={lureType(data, line.item)}
+                      upgrade={upgrade}
+                      busy={stepping !== null}
+                      onUse={(pokemon, choice) => { if (use) void apply(line.item, pokemon, choice); }}
+                      onUpgrade={() => { void upgradeBracelet(); }}
+                      onCancel={() => setUsing(null)}
+                    />
+                  )}
+              </div>
             );
           })}
         </div>
       ))}
+      {menuLine && menuActions && (
+        <ItemMenu
+          key={menuLine.item}
+          item={menuLine.item}
+          anchor={menuAnchor}
+          onUse={menuActions.use || menuActions.upgrade ? () => { closeMenu(false); openUse(menuLine.item); } : null}
+          holders={menuActions.holds ? team : null}
+          labelOf={labelOf}
+          onHold={(pokemon) => { closeMenu(true); void hold(menuLine.item, pokemon); }}
+          onClose={closeMenu}
+        />
+      )}
+      {picture !== null && <ItemPicture item={picture} info={itemInfo(data, picture)} onClose={closePicture} />}
       {stepError && <p className="error" role="alert">{stepError}</p>}
       {masterTable && <BagFiller adapter={adapter} character={character} tableId={masterTable} data={data} onChanged={onChanged} />}
       {/* Its player gives; so does the game master who made an NPC (a shopkeeper, a professor…). */}
@@ -568,16 +886,17 @@ function BagFiller({ adapter, character, tableId, data, onChanged }: {
     adapter.listTableItems(tableId).then((found) => { if (current) setTableItems(found); }, () => undefined);
     return () => { current = false; };
   }, [adapter, tableId]);
-  // The Capstick is given by the box of the sheet, not put in the bag; nor the Bracelet Téra-Méga, that a game master
-  // makes of the Bracelet Téra with a click on it in the bag. The pocket of the CT offers a CT of each move of the
-  // game; at the right: what a care gives back (« 20 PV »), what a berry cures, the type of a stone, the Pokémon of a
-  // fossil, what a treasure sells for; then the objects of this table.
+  // The Bracelet Téra-Méga is not offered: a game master makes it of the Bracelet Téra with a click on it in the bag. The
+  // Capstick is (demand of 29/12/2026), though it is a box of the sheet rather than an object of the bag. The pocket of
+  // the CT offers a CT of each move of the game; at the right: what a care gives back (« 20 PV »), the type of a stone,
+  // the Pokémon of a fossil, what a treasure sells for, but not what a berry cures; then the objects of this table.
   const choices = useMemo((): ComboOption[] => {
     if (category === CT_CATEGORY) return [];
     const listed = (data?.items ?? [])
-      .filter((item) => item.name.toLowerCase() !== "capstick" && item.name !== TERA_MEGA_BRACELET && (!category || item.category === category))
+      .filter((item) => item.name !== TERA_MEGA_BRACELET && (!category || item.category === category))
       .map((item): ComboOption => {
-        const extra = itemExtra(item) ? <ItemExtra info={item} /> : undefined;
+        const told = itemExtra(item);
+        const extra = told && !told.cures ? <ItemExtra info={item} /> : undefined;
         return { value: item.name, emoji: item.emoji, hint: item.heals ?? extra ?? resaleText(item) ?? (category ? undefined : item.category), title: item.effect || undefined };
       });
     const named = tableItems
@@ -585,10 +904,14 @@ function BagFiller({ adapter, character, tableId, data, onChanged }: {
       .map((item): ComboOption => ({ value: item.item, hint: category ? undefined : item.category }));
     return [...listed, ...named];
   }, [category, data, tableItems]);
-  const count = Math.trunc(Number(quantity));
+  const bag = character.items ?? [];
+  // A rare object or a lure is unique: no quantity is asked, and a bag that has it takes no other (demand of 28/12/2026).
+  const unique = isUnique(data, name.trim(), tableItems.find((one) => folded(one.item) === folded(name.trim()))?.category);
+  const capstick = folded(name.trim()) === "capstick";
+  const already = capstick ? character.capstick === true : unique && bag.some((line) => folded(line.item) === folded(name.trim()));
+  const count = unique ? 1 : Math.trunc(Number(quantity));
   const valid = name.trim() !== "" && Number.isFinite(count) && count >= 1 && count <= MOST;
   const [asking, setAsking] = useState(false);
-  const bag = character.items ?? [];
   // The pockets of the rules, then those the game masters of this table created.
   const rules = data?.categories ?? [];
   const pockets = [
@@ -602,6 +925,14 @@ function BagFiller({ adapter, character, tableId, data, onChanged }: {
 
   async function change(sign: 1 | -1, pocket?: string) {
     if (!valid) return;
+    if (sign > 0 && already) {
+      setError(uniqueRefusal(name.trim()));
+      return;
+    }
+    if (capstick) {
+      await changeCapstick(sign > 0);
+      return;
+    }
     if (sign > 0 && !pocket && unknown(name.trim())) {
       setAsking(true);
       return;
@@ -613,14 +944,38 @@ function BagFiller({ adapter, character, tableId, data, onChanged }: {
         await adapter.setItemPocket(tableId, name.trim(), pocket);
         setTableItems((current) => [...current.filter((one) => folded(one.item) !== folded(name.trim())), { item: name.trim(), category: pocket }]);
       }
-      const items = await adapter.addItem(tableId, character.id, name.trim(), sign * count);
-      log("action", `🎒 ${sign > 0 ? "Ajout" : "Retrait"} de ${name.trim()} ×${count} (${character.sheet.name})`);
+      // An object of no list put in a unique pocket is unique from then on.
+      const one = unique || (pocket !== undefined && UNIQUE_POCKETS.includes(pocket));
+      const many = one ? 1 : count;
+      const items = await adapter.addItem(tableId, character.id, name.trim(), sign * many);
+      log("action", `🎒 ${sign > 0 ? "Ajout" : "Retrait"} de ${name.trim()}${one ? "" : ` ×${many}`} (${character.sheet.name})`);
       onChanged({ ...character, items });
       setName("");
       setQuantity("1");
       setAsking(false);
     } catch (caught) {
       setError(bagFailure(caught, sign > 0 ? "Ajout impossible." : "Retrait impossible."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** The Capstick: the box « Capstick obtenu » of the sheet, ticked or not; its improvements leave with it. */
+  async function changeCapstick(given: boolean) {
+    if (!given && !character.capstick) {
+      setError("Il n'y a pas de « Capstick » dans le sac.");
+      return;
+    }
+    if (!given && (character.capstickUpgrades ?? 0) > 0
+      && !window.confirm(`Retirer le Capstick de ${character.sheet.name} ? Ses améliorations seront perdues.`)) return;
+    setError("");
+    setBusy(true);
+    try {
+      onChanged(await adapter.updateCharacter(tableId, character.id, given ? { capstick: true } : { capstick: false, capstickUpgrades: 0 }));
+      log("action", `🎒 Capstick ${given ? "donné" : "retiré"} à ${character.sheet.name}`);
+      setName("");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : given ? "Ajout impossible." : "Retrait impossible.");
     } finally {
       setBusy(false);
     }
@@ -646,8 +1001,8 @@ function BagFiller({ adapter, character, tableId, data, onChanged }: {
             stepper
           />
         )}
-      <input className="bag-quantity" type="number" aria-label="Quantité" min={1} max={MOST} value={quantity} onChange={(event) => setQuantity(event.target.value)} />
-      <button type="submit" className="secondary" disabled={!valid || busy}>Ajouter</button>
+      {!unique && <input className="bag-quantity" type="number" aria-label="Quantité" min={1} max={MOST} value={quantity} onChange={(event) => setQuantity(event.target.value)} />}
+      <button type="submit" className="secondary" disabled={!valid || busy || already} title={already ? "Cet objet est unique : le sac en a déjà un." : undefined}>Ajouter</button>
       <button type="button" className="secondary" disabled={!valid || busy} onClick={() => { void change(-1); }}>Retirer</button>
       {asking && <PocketDialog item={name.trim()} pockets={pockets} anchor={formRef} onChoose={(pocket) => change(1, pocket)} onCancel={() => setAsking(false)} />}
       {error && <p className="error" role="alert">{error}</p>}
@@ -693,7 +1048,9 @@ function BagGift({ adapter, character, contextTable, tables, data, onChanged }: 
 
   if (choices.length === 0) return null;
   const held = bag.find((line) => line.item === item);
-  const count = Math.trunc(Number(quantity));
+  // A rare object or a lure is unique: it is given without a quantity (demand of 28/12/2026).
+  const unique = isUnique(data, item, held?.category);
+  const count = unique ? 1 : Math.trunc(Number(quantity));
   const valid = held !== undefined && Number.isFinite(count) && count >= 1 && count <= held.quantity && to !== "" && tableId !== null;
   const tableName = (id: string) => tables.find((table) => table.id === id)?.name ?? "la table";
 
@@ -705,7 +1062,7 @@ function BagGift({ adapter, character, contextTable, tables, data, onChanged }: 
     try {
       const items = await adapter.giveItem(tableId, character.id, item, count, to);
       const toName = recipients?.find((one) => one.id === to)?.name ?? "";
-      log("action", `🎁 ${character.sheet.name} donne ${item} ×${count} à ${toName}`);
+      log("action", `🎁 ${character.sheet.name} donne ${item}${unique ? "" : ` ×${count}`} à ${toName}`);
       onChanged({ ...character, items });
       setOpen(false);
       setQuantity("1");
@@ -731,9 +1088,13 @@ function BagGift({ adapter, character, contextTable, tables, data, onChanged }: 
         </select>
       )}
       <select aria-label="Objet à donner" value={item} onChange={(event) => setItem(event.target.value)}>
-        {bag.map((line) => <option key={line.item} value={line.item}>{`${itemLabel(data, line.item)} (×${line.quantity})`}</option>)}
+        {bag.map((line) => (
+          <option key={line.item} value={line.item}>
+            {isUnique(data, line.item, line.category) ? itemLabel(data, line.item) : `${itemLabel(data, line.item)} (×${line.quantity})`}
+          </option>
+        ))}
       </select>
-      <input className="bag-quantity" type="number" aria-label="Quantité à donner" min={1} max={held?.quantity ?? 1} value={quantity} onChange={(event) => setQuantity(event.target.value)} />
+      {!unique && <input className="bag-quantity" type="number" aria-label="Quantité à donner" min={1} max={held?.quantity ?? 1} value={quantity} onChange={(event) => setQuantity(event.target.value)} />}
       <select aria-label="À" value={to} disabled={!recipients?.length} onChange={(event) => setTo(event.target.value)}>
         {recipients === null && <option value="">Chargement…</option>}
         {recipients?.length === 0 && <option value="">Aucun autre personnage à cette table</option>}

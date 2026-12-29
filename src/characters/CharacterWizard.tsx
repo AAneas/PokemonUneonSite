@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronIcon } from "../components/Icons";
+import { LargePokemon } from "../components/LargePokemon";
 import { PokemonArtwork } from "../components/PokemonArtwork";
 import { mapZoneId, RegionMap } from "../components/RegionMap";
 import { Required } from "../components/Required";
@@ -8,7 +9,7 @@ import { getTypeGroup, TypeIcon } from "../components/TypeIcon";
 import type { GameAdapter } from "../data/gameAdapter";
 import { inPokedexOrder } from "../data/pokedexOrder";
 import { requestOfficials, usePokedex } from "../data/pokemonData";
-import { bestRank, byRank, nameRank, searchKey, type NameRank } from "../data/pokemonNames";
+import { bestRank, byRank, nameRank, nameSearch, searchKey, textRank, type NameRank } from "../data/pokemonNames";
 import zoneData from "../data/zones.json";
 import {
   cleanHeight, DEFAULT_AGE, DEFAULT_SHELL, drawSex, GENDERS, genderOf, keptNickname, MISSING_LABELS, missingFields, movesByLevel, SCENARIOS,
@@ -236,22 +237,23 @@ function StarterPicker({ sheet, onChange, missing, officialsOnly, discoveries, m
   );
   const categories = STARTER_CATEGORIES.filter((item) => item.value !== "sinnoh" || master || sinnohVisited);
   const found = useMemo(() => {
-    const key = searchKey(query.trim());
+    const search = nameSearch(query);
     const shown = boxes.filter((box) => (officialsOnly || category === "all" || box.starter.category === category)
       && (excludedTypes.size === 0 || boxForms(box).some((id) => typesOf(id).some((type) => !excludedTypes.has(getTypeGroup(type))))));
-    if (!key) return shown;
-    // By its name in every language, its identifier, or the names of what it evolves into: the names in the language of
-    // the site first, then in English, then in the other languages (decision of 27/12/2026).
+    if (!search) return shown;
+    // By its name in every language, its identifier, or the names of what it evolves into: the name itself first, then
+    // those that start with the search, those that hold it, and last the near ones (a few wrong keys away, or heard the
+    // same); at equal closeness, the language of the site, then English, then the other languages.
     const rank = (box: StarterBox): NameRank | null => {
       const forms = [...new Set([...boxForms(box), ...box.starters.map((starter) => starter.ids[0])])];
-      if (forms.some((id) => searchKey(id) === key)) return 0;
+      if (forms.some((id) => searchKey(id) === search.plain)) return 0;
       return bestRank(forms.flatMap((id) => {
         const entry = pokedexById.get(id);
         const listed = STARTER_BY_OWN_ID.get(id);
         return [
-          listed && searchKey(listed.pokedexName).includes(key) ? 0 : null,
-          entry ? nameRank(entry, key) : null,
-          ...(lines.get(id) ?? []).map((stage) => nameRank(stage, key)),
+          listed ? textRank(listed.pokedexName, search) : null,
+          entry ? nameRank(entry, search) : null,
+          ...(lines.get(id) ?? []).map((stage) => nameRank(stage, search)),
         ];
       }));
     };
@@ -416,7 +418,7 @@ function StarterPicker({ sheet, onChange, missing, officialsOnly, discoveries, m
           )}
           {entry && zoomed && (
             <div className="artwork-zoom" role="dialog" aria-modal="true" aria-label={`Illustration de ${shownName}`} onClick={() => setZoomed(false)}>
-              <PokemonArtwork pokemon={entry} variant={variant} full interactive={false} />
+              <LargePokemon pokemon={entry} variant={variant} />
             </div>
           )}
           <div className="starter-details-fields">
@@ -902,7 +904,7 @@ function ShinyCompare({ entry, sex }: { entry: PokemonEntry; sex: PokemonSex | n
       </div>
       {zoomed && (
         <div className="artwork-zoom" role="dialog" aria-modal="true" aria-label={`Illustration de ${entry.nameFr}`} onClick={() => setZoomed(false)}>
-          {pictures(undefined, true)}
+          <LargePokemon pokemon={entry} variant={starterVariant(entry, sex, true)}>{pictures(undefined, true)}</LargePokemon>
         </div>
       )}
     </>

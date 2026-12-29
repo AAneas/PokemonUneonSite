@@ -16,13 +16,24 @@ vi.mock("./data/officiels.json", () => {
   return {
     default: [
       official("0092", "Fantominus", { heightCm: 130, massG: 100, femaleRatio: 0.5, eggGroups: ["Amorphe"], captureRate: 190 }),
-      official("0106", "Kicklee", { heightCm: 150, massG: 49_800, femaleRatio: 0, eggGroups: ["Humanoïde"] }),
-      official("0113", "Leveinard", { heightCm: 110, massG: 34_600, femaleRatio: 1, eggGroups: ["Fée"], captureRate: 30 }),
+      // The Chinese names: the Mandarin one is written "traditional / simplified". Those of Leveinard are borrowed from
+      // Porygon2, which has two simplified writings, and those of Wailord from Étourvol, whose Cantonese name is another.
+      official("0106", "Kicklee", {
+        heightCm: 150, massG: 49_800, femaleRatio: 0, eggGroups: ["Humanoïde"],
+        names: { ...noNames, zhYue: "飛腿郎", zhCmn: "飛腿郎 / 飞腿郎" },
+      }),
+      official("0113", "Leveinard", {
+        heightCm: 110, massG: 34_600, femaleRatio: 1, eggGroups: ["Fée"], captureRate: 30,
+        names: { ...noNames, zhYue: "多邊獸Ⅱ", zhCmn: "多邊獸Ⅱ / 多边兽Ⅱ / 多边兽２型" },
+      }),
       official("0150", "Mewtwo", {
         heightCm: 200, massG: 122_000, femaleRatio: null, eggGroups: ["Inconnu"], captureRate: 3, legendary: true,
         names: { ...noNames, ja: "ミュウツー", jaRomaji: "Mewtwo", de: "Mewtu", zhCmn: "超夢 / 超梦" },
       }),
-      official("0321", "Wailord", { heightCm: 1450, massG: 398_000, femaleRatio: 0.5, eggGroups: ["Terrestre", "Aquatique 2"], captureRate: 60 }),
+      official("0321", "Wailord", {
+        heightCm: 1450, massG: 398_000, femaleRatio: 0.5, eggGroups: ["Terrestre", "Aquatique 2"], captureRate: 60,
+        names: { ...noNames, zhYue: "姆克兒", zhCmn: "姆克鳥 / 姆克鸟" },
+      }),
       // What a page of Poképédia may leave out: the sheet then says nothing of it (9999: no region known either).
       official("9999", "Inconnu des jeux", { heightCm: null, massG: null, eggGroups: [], captureRate: null }),
     ],
@@ -96,6 +107,23 @@ describe("what the Pokédex says of a species in the official games", () => {
     expect(container.querySelector(".pokemon-legendary")).toHaveTextContent(/^Légendaire$/);
     // In the order of the sheet; the Japanese name in katakana, then as registered in Latin letters.
     expect(otherNames(container)).toEqual(["Allemand : Mewtu", "Japonais : ミュウツー (Mewtwo)", "Chinois mandarin : 超夢 / 超梦"]);
+  });
+
+  it("does not repeat on the Mandarin line the writing the Cantonese line already gives", async () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    await openOfficials();
+    // "Traditional / simplified", the traditional one being the Cantonese name: the Mandarin line keeps the simplified.
+    openSheet("Kicklee");
+    expect(otherNames(container)).toEqual(["Chinois cantonais : 飛腿郎", "Chinois mandarin : 飞腿郎"]);
+    // Two simplified writings: both are kept.
+    openSheet("Leveinard");
+    expect(otherNames(container)).toEqual(["Chinois cantonais : 多邊獸Ⅱ", "Chinois mandarin : 多边兽Ⅱ / 多边兽２型"]);
+    // The Cantonese name is another one: nothing is left out.
+    openSheet("Wailord");
+    expect(otherNames(container)).toEqual(["Chinois cantonais : 姆克兒", "Chinois mandarin : 姆克鳥 / 姆克鸟"]);
+    // No Cantonese name: the Mandarin line is whole (the same name in both, see Flamiaou in PokedexScreen.test.tsx).
+    openSheet("Mewtwo");
+    expect(otherNames(container)).toContain("Chinois mandarin : 超夢 / 超梦");
   });
 
   it("leaves out what is not known of a species", async () => {

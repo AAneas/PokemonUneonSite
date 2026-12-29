@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isUniqueItem } from "../domain/rules/uniqueItems";
 
 /**
  * The objects of the rules (src/data/items.json, read from the workbook by scripts/import_objets.py): downloaded with
@@ -17,6 +18,15 @@ export interface ItemInfo {
   where: string;
   /** What a care or a berry gives back: « 20 PV », « 10 PV + 1d5 », « Tous les PV ». */
   heals?: string;
+  /**
+   * Its picture, large: the link of the column A of the workbook when it leads to an image, else the image its page
+   * shows (DeviantArt, Danbooru), found by the import with `--fetch-images` (demands of 28/12/2026).
+   */
+  image?: string;
+  /** A small version of its picture, when its page gives one: for the small displays. */
+  thumbnail?: string;
+  /** The page its picture comes from, when the link of the workbook is a page and not an image. */
+  imageSource?: string;
 }
 
 export interface ItemsData {
@@ -161,6 +171,14 @@ export const HELD_CATEGORY = "Objets tenus";
 export function isHoldable(data: ItemsData | null, name: string, pocket?: string | null): boolean {
   if (/^Baie\s/i.test(name)) return true;
   return (itemInfo(data, name)?.category ?? pocket) === HELD_CATEGORY;
+}
+
+/**
+ * A character has one of it at most (demand of 28/12/2026): a rare object or a lure, of the rules or of no list
+ * (`pocket`: the pocket a game master chose for it). No quantity is told nor asked for it.
+ */
+export function isUnique(data: ItemsData | null, name: string, pocket?: string | null): boolean {
+  return isUniqueItem(name, itemInfo(data, name)?.category ?? pocket);
 }
 
 /** The treasures whose price is not told as what they sell for: they are used. */

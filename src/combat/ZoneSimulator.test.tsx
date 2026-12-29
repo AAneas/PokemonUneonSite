@@ -1,0 +1,78 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import CombatScreen from "../CombatScreen";
+
+const SLOW = { timeout: 8000 };
+
+/** The page of the trial fight, on one of the tabs of the zones. */
+async function open(tab: string, field: string) {
+  render(<CombatScreen onBack={() => undefined} />);
+  fireEvent.click(screen.getByRole("tab", { name: tab }));
+  return screen.findByRole("combobox", { name: field }, SLOW);
+}
+const pick = (name: string, value: string) => fireEvent.change(screen.getByRole("combobox", { name }), { target: { value } });
+
+describe("the zones for the game master (29/12/2026)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("draws encounters of a place: the die, the chromatic one and the object left", async () => {
+    const zone = await open("❗ Rencontres", "Lieu");
+    expect(within(zone).getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "🌿 Bourg Saint Fines-Herbes", "⛺️ Plaine Conscience", "🏕️ Coin Plante-au-feu", "🌲 Forêt Alizé",
+      "👷🏼‍♂️ Regroupement Chantier", "⛏️ Mine de rien", "🏙️ Métropole Igone",
+    ]);
+    pick("Lieu", "V1");
+    pick("Milieu", "herbes");
+    pick("Saison", "printemps-ete");
+    pick("Nombre", "3");
+    // Every die at its highest: beyond the last range with the Capstick, the type sought; 1000 on the d1000.
+    vi.spyOn(Math, "random").mockReturnValue(0.99999);
+    fireEvent.click(screen.getByRole("button", { name: "🎲 Lancer" }));
+    const met = () => within(within(screen.getByRole("region", { name: "Pokémon rencontrés" })).getByRole("list")).getAllByRole("listitem");
+    expect(met()).toHaveLength(3);
+    expect(met()[0]).toHaveTextContent(/Chromaticité : 1000 \/ 1000/);
+    expect(met()[0]).toHaveTextContent(/Objet laissé : .+ 329 \/ 329/);
+    expect(within(met()[0]).queryByTitle("Chromatique")).toBeNull();
+    expect(met()[0]).not.toHaveTextContent("zone bonus");
+
+    pick("Type cherché au Capstick", "Insecte");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Charme Chroma" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Titre Dénicheur" }));
+    pick("Nombre", "1");
+    fireEvent.click(screen.getByRole("button", { name: "🎲 Lancer" }));
+    expect(met()).toHaveLength(1);
+    expect(met()[0]).toHaveTextContent("zone bonus du Capstick");
+    expect(within(met()[0]).getByTitle(/Insecte/)).toBeInTheDocument();
+    expect(within(met()[0]).getByTitle("Chromatique")).toBeInTheDocument();
+    expect(met()[0]).toHaveTextContent("329 puis 329 / 329");
+    // The Pokémon of the place, with their chance; those of the type sought stand out.
+    expect(document.querySelectorAll(".zone-table tr[data-sought]").length).toBeGreaterThan(0);
+  }, 20000);
+
+  it("lists the objects the Pokémon of a zone leave, and rolls them", async () => {
+    await open("🎁 Drops", "Lieu");
+    pick("Lieu", "V1");
+    expect(screen.getByRole("row", { name: /^1 à 53 16,1 % 🫐 Baie Oran/ })).toBeInTheDocument();
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    pick("Nombre", "2");
+    fireEvent.click(screen.getByRole("button", { name: "🎲 Lancer" }));
+    const drawn = within(screen.getByRole("region", { name: "Objets tirés" })).getAllByRole("listitem");
+    expect(drawn.map((line) => line.textContent)).toEqual(["🫐 Baie Oran 1 / 329", "🫐 Baie Oran 1 / 329"]);
+  }, 20000);
+
+  it("shows the places and the shops of a zone, what is estimated and what is left to set", async () => {
+    await open("🏪 Magasins", "Lieu");
+    pick("Lieu", "V3");
+    expect(screen.getByRole("region", { name: "Boutique" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Musée" })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un objet" }), { target: { value: "poke ball" } });
+    expect(within(screen.getByRole("region", { name: "Boutique" })).getByRole("row", { name: /^🔴 Poké Ball 200 PtdR/ })).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Musée" })).getByText("Aucun objet de ce nom.")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un objet" }), { target: { value: "" } });
+    pick("Lieu", "V4");
+    expect(screen.getAllByText(/^≈ .+ PtdR$/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("à fixer").length).toBeGreaterThan(0);
+    pick("Lieu", "V8");
+    expect(screen.getByText("Aucun magasin dans le classeur pour ce lieu.")).toBeInTheDocument();
+  }, 20000);
+});

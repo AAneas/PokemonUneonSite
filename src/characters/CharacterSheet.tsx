@@ -1,6 +1,8 @@
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { LargePokemon } from "../components/LargePokemon";
 import { PokemonArtwork } from "../components/PokemonArtwork";
-import { useFitLevel } from "../components/useFitLevel";
+import { StatusIcon } from "../components/StatusIcon";
+import { useWidth } from "../components/useWidth";
 import { PokedexLink, Zoomable } from "../components/Zoomable";
 import { Required } from "../components/Required";
 import { MoveParts } from "../components/MoveSummary";
@@ -8,22 +10,28 @@ import { getTypeColor, TypeIcon } from "../components/TypeIcon";
 import { BADGES, badgeImage, orderedBadges } from "../data/badges";
 import { stagesFinder, type EvolutionStage } from "../data/evolution";
 import type { GameAdapter } from "../data/gameAdapter";
-import { isHoldable, itemInfo, itemLabel, sortedBag, statusEmoji, useItems, type ItemsData } from "../data/itemsData";
+import { isHoldable, itemInfo, itemLabel, sortedBag, useItems, type ItemsData } from "../data/itemsData";
 import { usePokedex } from "../data/pokemonData";
 import { SCALPION_LINE, shownTypes } from "../data/workshop";
-import { cleanHeight, EXPERTISES, expertiseLabel, genderOf, GENDERS, hpText, pokemonName, SEX_LABELS, SHEET_LIMITS, showsStats } from "../domain/character";
+import { cleanHeight, EXPERTISES, expertiseLabel, genderOf, GENDERS, pokemonName, SEX_LABELS, SHEET_LIMITS, showsStats } from "../domain/character";
+import { spiceEffects } from "../domain/rules/camping";
 import { CAPSTICK_FINAL_LEVEL, capstickUpgradeLabel } from "../domain/rules/capture";
-import { MAJOR_STATUSES } from "../domain/rules/status";
+import { BREEDER_TITLE, levelAdvice, levelAdviceText } from "../domain/rules/levelAdvice";
 import { statsAtLevel, withVitamins } from "../domain/rules/stats";
 import { log } from "../logger";
-import type { BagItem, Character, CharacterChanges, CharacterSheet, Expertise, OwnedPokemon, PokemonChanges, PokemonSex, Table, TeamCardLayout } from "../types";
+import type { BagItem, Character, CharacterChanges, CharacterSheet, Expertise, OwnedPokemon, PokemonChanges, PokemonSex, Table } from "../types";
 import type { PokemonEntry } from "../types/pokemon";
-import { isPhobic, setTeamCard, useUserData } from "../userData";
+import { isPhobic, useUserData } from "../userData";
 import { BagPanel, bagAfterHold, bagFailure } from "./BagPanel";
 import { characterName } from "./CharacterPrompts";
 import { formatHeight, HeightField } from "./HeightField";
 import { IllustrationImage, IllustrationModeration, IllustrationPicker, illustrationSource } from "./Illustration";
-import { DiceBox, HpControl, SheetNotices, useSheetNotices } from "./SheetActions";
+import { DiceBox, SheetNotices, useSheetNotices } from "./SheetActions";
+import { ArtFrame, HpLine, MoveList, StatsBlock, TalentLine, teamMember, TeamView, TeamViewChoice, type TeamActions } from "./TeamViews";
+import type { DragBinding } from "./dragOrder";
+import { HoldSelect } from "./HoldSelect";
+import { DragGrip, EditPokemonButton, LevelUpButton, Matchups, showsMatchups, StatusPicker } from "./teamPieces";
+import { useSheetFrame } from "./sheetFrame";
 import { TitlePicker } from "./TitlePicker";
 import { titleShown, titleTooltip } from "./titles";
 import { ctLearnable, learnableMoves, moveData, starterOf, starterVariant, talentOf, usePokemonEntries } from "./pokemonInfo";
@@ -35,11 +43,6 @@ import { FixedSizeSwitch, portraitSizes, TrainerPortrait, useFixedSize } from ".
  * plays changes everything, numbers included (decision of 25/12/2026).
  */
 
-/** The statistics, their names, and shorter when the table does not hold whole (demand of 27/12/2026). */
-const STAT_LABELS = [
-  ["hp", "PV", "PV"], ["attack", "Attaque", "Atq."], ["defense", "Défense", "Déf."], ["specialAttack", "Atq. spé.", "Atq. spé."],
-  ["specialDefense", "Déf. spé.", "Déf. spé."], ["speed", "Vitesse", "Vit."],
-] as const;
 const SEX_EMOJIS: Record<PokemonSex, string> = { m: "♂️", f: "♀️" };
 /** The most moves a Pokémon knows at once. */
 const MAX_MOVES = 4;
@@ -62,55 +65,6 @@ function MoveSummary({ name, categoryIcon = false }: { name: string; categoryIco
   return <MoveParts name={name} move={moveData(name)} categoryIcon={categoryIcon} />;
 }
 
-/**
- * What a card tells under the name: « 36/36 PV », the status (« — » for none, with its emoji), the talent. When that
- * does not hold on one line: the talent without « Talent : », then the status as its emoji only, then on several
- * lines (demand of 27/12/2026).
- */
-function CardFacts({ hp, status, talent }: { hp: string; status: string | null; talent: string | null }) {
-  const ref = useRef<HTMLParagraphElement>(null);
-  const level = useFitLevel(ref, 3, `${hp}|${status}|${talent}`);
-  const emoji = status ? statusEmoji(status) : null;
-  const statusShown = !status ? "—" : emoji ? (level >= 2 ? emoji : `${emoji} ${status}`) : status;
-  return (
-    <p ref={ref} className="team-card-line team-card-facts" data-fit={level}>
-      <span>{hp}</span>
-      <span title={status ?? undefined}>Statut : {statusShown}</span>
-      {talent && <span title={level >= 1 ? "Talent" : undefined}>{level >= 1 ? talent : `Talent : ${talent}`}</span>}
-    </p>
-  );
-}
-
-/** « 36/36 PV » for a game master or a trained trainer; « PV : Fatigué » as a beginner sees them. */
-function hpShown(hp: string | null): string {
-  if (hp === null) return "PV : BST à compléter";
-  const numbers = hp.match(/^(\d+) \/ (\d+)$/);
-  return numbers ? `${numbers[1]}/${numbers[2]} PV` : `PV : ${hp}`;
-}
-
-/**
- * The statistics of a Pokémon: their names shortened (« Atq. », « Déf. », « Vit. ») when the table does not hold whole,
- * then its cells narrower.
- */
-function StatsTable({ stats }: { stats: Record<(typeof STAT_LABELS)[number][0], number> }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const level = useFitLevel(ref, 2, STAT_LABELS.map(([key]) => stats[key]).join());
-  return (
-    <div ref={ref} className="team-stats-wrap" data-fit={level}>
-      <table className="team-stats">
-        <tbody>
-          <tr>{STAT_LABELS.map(([key, label, short]) => <th key={key} scope="col" title={level > 0 && short !== label ? label : undefined}>{level > 0 ? short : label}</th>)}</tr>
-          <tr>{STAT_LABELS.map(([key]) => <td key={key}>{stats[key]}</td>)}</tr>
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/**
- * A move of a card: the round logo of its type before its name; all it is under the pointer (the layouts B, C and D show
- * less).
- */
 /** All a move is, for a tooltip: its type, power, category, accuracy and effect; its name first when `withName`. */
 function moveTooltip(name: string, withName = true): string {
   const move = moveData(name);
@@ -118,45 +72,6 @@ function moveTooltip(name: string, withName = true): string {
   const power = move.category === "Statut" ? null : move.power === null ? move.powerNote ?? "?" : move.power === 0 ? "—" : String(move.power);
   const accuracy = move.alwaysHits ? "—" : move.accuracy != null ? `${move.accuracy} %` : move.accuracyNote ?? "?";
   return [...(withName ? [move.name] : []), move.type ?? "type variable", ...(power === null ? [] : [`Puissance ${power}`]), move.category ?? "catégorie variable", `Précision ${accuracy}`, ...(move.effect ? [move.effect] : [])].join(" · ");
-}
-
-function MoveRow({ name }: { name: string }) {
-  const move = moveData(name);
-  return (
-    <li className="move-row" title={moveTooltip(name)}>
-      <TypeIcon type={move?.type ?? "Inconnu"} round />
-      <MoveSummary name={name} categoryIcon />
-    </li>
-  );
-}
-
-/** The layouts of the cards, in the order of the button that changes them, with the emoji it shows and their name. */
-const TEAM_CARDS: ReadonlyArray<{ layout: TeamCardLayout; emoji: string; label: string }> = [
-  { layout: "B", emoji: "🔳", label: "Compacte" },
-  { layout: "C", emoji: "🎴", label: "Carte" },
-  { layout: "D", emoji: "📋", label: "Liste" },
-];
-
-/**
- * The button that changes the layout of the cards for the user: its emoji and its tooltip name the one shown, simply
- * (demand of 27/12/2026); a click goes to the next.
- */
-function TeamCardButton() {
-  const { teamCard } = useUserData();
-  const at = Math.max(0, TEAM_CARDS.findIndex((one) => one.layout === teamCard));
-  const now = TEAM_CARDS[at];
-  const next = TEAM_CARDS[(at + 1) % TEAM_CARDS.length];
-  return (
-    <button
-      type="button"
-      className="secondary"
-      aria-label={`Disposition des cartes : ${now.label}`}
-      title={`Disposition : ${now.label}`}
-      onClick={() => setTeamCard(next.layout)}
-    >
-      {now.emoji}
-    </button>
-  );
 }
 
 /** The forms of Motisma of Uneon, from the Pokédex. */
@@ -172,7 +87,7 @@ interface PokemonSave {
   form?: { formId: string; moves: string[] };
 }
 
-function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, editing, onEditing, onSave, onSetHp, onEvolve, bag, items, pokedexOwner, onHold, onRelease }: {
+function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, editing, onEditing, onSave, onSetHp, onEvolve, bag, items, pokedexOwner, onHold, onRelease, onLevelUp, teraType, canReorder, drag }: {
   pokemon: OwnedPokemon;
   entry: PokemonEntry | undefined;
   expertise: Expertise;
@@ -196,6 +111,13 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
   onHold: (item: string | null) => void;
   /** Its trainer releases it; null for anyone else. */
   onRelease: (() => void) | null;
+  /** It rises by one level (demands of 28/12/2026): a game master, or its player while the rise is allowed; else null. */
+  onLevelUp: (() => void) | null;
+  /** The Téra type of its trainer: its moves of that type get a golden edge. */
+  teraType: string | null;
+  /** The viewer may drag the card to change the order of the team (demand of 28/12/2026). */
+  canReorder: boolean;
+  drag?: DragBinding;
 }) {
   const setEditing = onEditing;
   const [nickname, setNickname] = useState(pokemon.nickname);
@@ -203,6 +125,24 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
   // Chromatic or not: a button 🌟 after its sex while it is changed (demand of 27/12/2026), no longer a box to tick.
   const [shiny, setShiny] = useState(pokemon.shiny);
   useEffect(() => { if (!editing) setShiny(pokemon.shiny); }, [editing, pokemon.shiny]);
+  // Its level, its status and its sex: a game master changes them where they are shown (demand of 28/12/2026), no
+  // longer in fields of their own under the moves.
+  const [level, setLevel] = useState(String(pokemon.level));
+  useEffect(() => { if (!editing) setLevel(String(pokemon.level)); }, [editing, pokemon.level]);
+  const [status, setStatus] = useState(pokemon.status ?? "");
+  useEffect(() => { if (!editing) setStatus(pokemon.status ?? ""); }, [editing, pokemon.status]);
+  const [sex, setSex] = useState<PokemonSex | null>(pokemon.sex);
+  useEffect(() => { if (!editing) setSex(pokemon.sex); }, [editing, pokemon.sex]);
+  /** A game master is changing it: what only they change becomes a field in place. */
+  const changing = editing && master;
+  // Its own width chooses what it shows (demands of 28/12/2026): « Modifier le Pokémon » written or as a sheet and its pencil, the
+  // large label of its status at the right of its talent or its small icon on the illustration.
+  const card = useRef<HTMLElement | null>(null);
+  const facts = useRef<HTMLDivElement>(null);
+  const cardWidth = useWidth(card);
+  const factsWidth = useWidth(facts);
+  const compactEdit = cardWidth > 0 && cardWidth < 430;
+  const statusBeside = factsWidth === 0 || factsWidth >= 250;
   const species = entry?.nameFr ?? starterOf(pokemon.formId)?.name ?? `Pokémon ${pokemon.formId}`;
   // With the vitamins it took (migration 0013).
   const stats = entry?.baseStats?.length === 6 ? withVitamins(statsAtLevel(entry.baseStats, pokemon.level), pokemon.vitamins) : null;
@@ -210,104 +150,141 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
   const shown = pokemonName(pokemon.nickname, species);
   // What it may hold: the berries and the objects held only (demand of 27/12/2026).
   const holdable = sortedBag(bag ?? [], items).filter((line) => isHoldable(items, line.item, line.category));
-  const sexEmoji = pokemon.sex ? <span title={SEX_LABELS[pokemon.sex]}> {SEX_EMOJIS[pokemon.sex]}</span> : null;
+  // Its sex after its name; a game master who changes it clicks it to change it (no Pokémon without a sex).
+  const shownSex = changing ? sex : pokemon.sex;
+  const sexEmoji = changing
+    ? (
+      <>
+        {" "}
+        <button
+          type="button"
+          className="secondary sex-toggle"
+          aria-label={`Sexe : ${shownSex ? SEX_LABELS[shownSex] : "à choisir"}`}
+          title={`${shownSex ? SEX_LABELS[shownSex] : "Sexe à choisir"} (cliquer pour changer)`}
+          onClick={() => setSex((current) => current === "m" ? "f" : "m")}
+        >
+          {shownSex ? SEX_EMOJIS[shownSex] : "⚥"}
+        </button>
+      </>
+    )
+    : pokemon.sex ? <span title={SEX_LABELS[pokemon.sex]}> {SEX_EMOJIS[pokemon.sex]}</span> : null;
   const { phobias, buttonLabels } = useUserData();
   const openPokedex = useContext(PokedexLink);
   // The name of its species opens its sheet in the Pokédex: its weaknesses, its evolutions… (questionnaire 111).
   const speciesName = entry && openPokedex && !editing
     ? <button type="button" className="link-button pokedex-link" title="Voir sa fiche dans le Pokédex (faiblesses, évolutions…)" onClick={() => openPokedex(entry.id, pokedexOwner)}>{species}</button>
     : species;
-  // While it is changed, the button 🌟 shows it chromatic or not to this user only, until it is saved (27/12/2026).
-  const variant = entry ? starterVariant(entry, pokemon.sex, editing ? shiny : pokemon.shiny) : null;
+  // While it is changed, the buttons of its sex and 🌟 show it so to this user only, until it is saved (27/12/2026).
+  const variant = entry ? starterVariant(entry, shownSex, editing ? shiny : pokemon.shiny) : null;
   // Silvallié robot keeps the first type its Clé USB gave it (migration 0014).
   const types = shownTypes(entry?.types ?? starterOf(pokemon.formId)?.types ?? [], pokemon.mainType);
   // The colours of its types: the band of the layout C.
   const colors = { "--type-1": getTypeColor(types[0] ?? "Inconnu"), "--type-2": getTypeColor(types[types.length - 1] ?? "Inconnu") } as CSSProperties;
+  const member = teamMember(pokemon, entry, expertise, master, items, teraType);
+  const info = pokemon.heldItem ? itemInfo(items, pokemon.heldItem) : null;
+  // At 0 HP it is K.O. and has no status (demand of 28/12/2026).
+  const ko = pokemon.hp === 0;
+
+  // Always at the top right of the card, whatever the layout (demand of 28/12/2026): a sheet and its pencil when it is narrow.
+  const editButton = mayChange && !editing && <EditPokemonButton className="team-card-edit" compact={compactEdit} onEdit={() => setEditing(true)} />;
+  const editMark = mayChange && !editing ? (compactEdit ? "emoji" : "text") : undefined;
+  const heading = (
+    <h3>
+      {entry?.emoji}{entry?.emoji ? " " : ""}
+      {/* The nickname is changed where it is written. */}
+      {editing
+        ? <input className="nickname-input" aria-label="Surnom" value={nickname} maxLength={SHEET_LIMITS.nickname} placeholder={species} onChange={(event) => setNickname(event.target.value)} />
+        : pokemon.nickname ? shown : speciesName}
+      {pokemon.nickname || editing ? <small> ({pokemon.nickname && !editing ? speciesName : species}{sexEmoji})</small> : sexEmoji}
+      {changing
+        ? <>{" "}<button type="button" className="secondary shiny-toggle" aria-pressed={shiny} aria-label="Chromatique" title={shiny ? "Chromatique (cliquer pour l'enlever)" : "Pas chromatique (cliquer pour le rendre chromatique)"} onClick={() => setShiny((current) => !current)}>🌟</button></>
+        : pokemon.shiny && <span title="Chromatique"> ✨</span>}
+    </h3>
+  );
+  const levelLine = (
+    <p className="team-card-line">
+      <span className="team-card-level">
+        {changing
+          ? <label className="level-field">Niv. <input type="number" className="level-input" aria-label="Niveau" min={1} max={1000} value={level} onChange={(event) => setLevel(event.target.value)} /></label>
+          : <>Niv. {pokemon.level}</>}
+        {onLevelUp && !editing && pokemon.level < 1000 && <LevelUpButton label={shown} level={pokemon.level} onLevelUp={onLevelUp} />}
+      </span>
+      <span className="team-card-types">{types.map((type) => <TypeIcon key={type} type={type} />)}</span>
+    </p>
+  );
+  // Its status, picked by a game master where it is shown: the large labels, and only those its types allow.
+  const statusField = changing
+    ? ko
+      ? <span title="K.O. : aucun statut tant qu'il est à 0 PV"><StatusIcon status="K.O." size="large" /></span>
+      : <StatusPicker label={shown} value={status} types={types} onChange={setStatus} />
+    : null;
+  // A click shows it large, as in the Pokédex; on a phobic Pokémon, the click blurs or clears it instead.
+  const picture = entry && variant
+    ? isPhobic(entry, phobias)
+      ? <PokemonArtwork pokemon={entry} variant={variant} />
+      : (
+        <Zoomable label={shown} large={<LargePokemon pokemon={entry} variant={variant} />}>
+          <PokemonArtwork pokemon={entry} variant={variant} interactive={false} />
+        </Zoomable>
+      )
+    : <span className="pokemon-art-placeholder" aria-hidden="true">?</span>;
+  // The object it holds; its trainer, or a game master of the table, gives it one of the bag (questionnaire 79), or
+  // none with « — » at the top of the list 🎀 (demands of 28/12/2026).
+  const mayHold = mayChange && (holdable.length > 0 || pokemon.heldItem !== null);
+  const heldLine = !editing && (pokemon.heldItem || mayHold) ? (
+    <p className="team-card-line team-card-held">
+      {pokemon.heldItem && <span title={info?.effect || undefined}>Tient : {itemLabel(items, pokemon.heldItem)}</span>}
+      {mayHold && <HoldSelect label={shown} held={pokemon.heldItem} holdable={holdable} items={items} emoji={buttonLabels !== "label"} onHold={onHold} />}
+    </p>
+  ) : null;
+  const matchups = showsMatchups(expertise, master) && !editing && <Matchups types={types} master={master} />;
+  const evolveButtons = mayChange && !editing && stages
+    // Its player once the level is reached (nothing is announced without the Capstick); a game master at any time.
+    .filter((stage) => master || (stage.level !== null && pokemon.level >= stage.level))
+    .map((stage) => (
+      <button key={stage.entry.id} type="button" className="secondary evolve-button" title={stage.condition ?? undefined} onClick={() => onEvolve(stage)}>
+        Faire évoluer en {evolutionName(pokemon, stage)}
+      </button>
+    ));
+  const editor = editing && (
+    <PokemonEditor
+      pokemon={pokemon}
+      master={master}
+      nickname={nickname}
+      shiny={shiny}
+      level={level}
+      status={ko ? "" : status}
+      sex={sex}
+      onCancel={() => setEditing(false)}
+      onSave={async (save) => { await onSave(save); setEditing(false); }}
+      onRelease={onRelease ?? undefined}
+    />
+  );
+  const grip = canReorder && !editing && <DragGrip />;
+  // The card is dragged in the team, and measures itself: both take its node.
+  const { ref: dragNode, ...dragging } = (editing ? undefined : drag) ?? ({} as Partial<DragBinding>);
+  const node = (element: HTMLElement | null) => { card.current = element; dragNode?.(element); };
+
+  // The illustration not cut, over the halo of its types, its object on it; beside it the HP, the talent and its status,
+  // the object and the matchups; under both, from the left edge, the statistics and the moves.
   return (
-    <article className={`team-card${editing ? " editing" : ""}`} aria-label={shown} style={colors}>
-      {mayChange && !editing && <button type="button" className="secondary team-card-edit" onClick={() => setEditing(true)}>Modifier le Pokémon</button>}
-      {/* Its name, level and types on one line over the card; the illustration, then the rest beside it. */}
-      <div className="team-card-head">
-        <h3>
-          {entry?.emoji}{entry?.emoji ? " " : ""}
-          {/* The nickname is changed where it is written. */}
-          {editing
-            ? <input className="nickname-input" aria-label="Surnom" value={nickname} maxLength={SHEET_LIMITS.nickname} placeholder={species} onChange={(event) => setNickname(event.target.value)} />
-            : pokemon.nickname ? shown : speciesName}
-          {pokemon.nickname || editing ? <small> ({pokemon.nickname && !editing ? speciesName : species}{sexEmoji})</small> : sexEmoji}
-          {editing && master
-            ? <>{" "}<button type="button" className="secondary shiny-toggle" aria-pressed={shiny} aria-label="Chromatique" title={shiny ? "Chromatique (cliquer pour l'enlever)" : "Pas chromatique (cliquer pour le rendre chromatique)"} onClick={() => setShiny((current) => !current)}>🌟</button></>
-            : pokemon.shiny && <span title="Chromatique"> ✨</span>}
-        </h3>
-        <p className="team-card-line">
-          <span>Niv. {pokemon.level}</span>
-          <span className="team-card-types">{types.map((type) => <TypeIcon key={type} type={type} />)}</span>
-        </p>
+    <article ref={node} className={`team-card team-view-card${editing ? " editing" : ""}`} data-edit={editMark} aria-label={shown} style={colors} {...dragging}>
+      {grip}
+      {editButton}
+      <div className="team-card-head">{heading}{levelLine}</div>
+      <div className="team-view-card-top">
+        <ArtFrame member={member} className="team-view-card-art" status={!statusBeside && !changing}>{picture}</ArtFrame>
+        <div className="team-view-card-facts" ref={facts}>
+          <HpLine member={member} onSet={master ? onSetHp : null} />
+          <TalentLine member={member} beside={statusBeside} className="team-card-line">{statusField ?? undefined}</TalentLine>
+          {heldLine}
+          {matchups}
+        </div>
       </div>
-      <div className="team-card-art">
-        {/* A click shows it large, as in the Pokédex; on a phobic Pokémon, the click blurs or clears it instead. */}
-        {entry && variant
-          ? isPhobic(entry, phobias)
-            ? <PokemonArtwork pokemon={entry} variant={variant} />
-            : (
-              <Zoomable label={shown} large={<PokemonArtwork pokemon={entry} variant={variant} full interactive={false} />}>
-                <PokemonArtwork pokemon={entry} variant={variant} interactive={false} />
-              </Zoomable>
-            )
-          : <span className="pokemon-art-placeholder" aria-hidden="true">?</span>}
-      </div>
-      <div className="team-card-body">
-        <CardFacts hp={hpShown(stats ? hpText(pokemon.hp, stats.hp, expertise, master) : null)} status={pokemon.status} talent={talent || null} />
-        {/* The object it holds; its trainer, or a game master of the table, gives it one of the bag (questionnaire 79). */}
-        {!editing && (pokemon.heldItem || (mayChange && holdable.length)) ? (
-          <p className="team-card-line team-card-held">
-            {pokemon.heldItem && <span title={itemInfo(items, pokemon.heldItem)?.effect || undefined}>Tient : {itemLabel(items, pokemon.heldItem)}</span>}
-            {mayChange && pokemon.heldItem && <button type="button" className="link-button" onClick={() => onHold(null)}>Reprendre</button>}
-            {mayChange && holdable.length > 0 && (
-              <select aria-label={`Faire tenir un objet à ${shown}`} value="" onChange={(event) => { if (event.target.value) onHold(event.target.value); }}>
-                {/* « 🎀 » while the buttons are emojis (demand of 27/12/2026). */}
-                <option value="">{buttonLabels !== "label" ? "🎀" : pokemon.heldItem ? "Faire tenir autre chose…" : "Faire tenir…"}</option>
-                {holdable.map((line) => <option key={line.item} value={line.item}>{`${itemLabel(items, line.item)} (×${line.quantity})`}</option>)}
-              </select>
-            )}
-          </p>
-        ) : null}
-        {master && <HpControl hp={pokemon.hp} max={stats?.hp ?? null} label={shown} onSet={onSetHp} />}
-        {stats && showsStats(expertise, master) && <StatsTable stats={stats} />}
-        {!editing && (
-          <>
-            <h4>Capacités</h4>
-            {pokemon.moves.length === 0
-              ? <p className="empty">Aucune capacité : le tableur n'en donne pas encore à ce Pokémon.</p>
-              : (
-                <ul className="move-list">
-                  {pokemon.moves.map((name) => <MoveRow key={name} name={name} />)}
-                  {/* The places left, as empty tiles in the layout B; none when more than two are left (27/12/2026). */}
-                  {Array.from({ length: MAX_MOVES - pokemon.moves.length > 2 ? 0 : Math.max(0, MAX_MOVES - pokemon.moves.length) }, (_, index) => <li key={`empty${index}`} className="move-row move-empty" aria-hidden="true">—</li>)}
-                </ul>
-              )}
-          </>
-        )}
-        {mayChange && !editing && stages
-          // Its player once the level is reached (nothing is announced without the Capstick); a game master at any time.
-          .filter((stage) => master || (stage.level !== null && pokemon.level >= stage.level))
-          .map((stage) => (
-            <button key={stage.entry.id} type="button" className="secondary evolve-button" title={stage.condition ?? undefined} onClick={() => onEvolve(stage)}>
-              Faire évoluer en {evolutionName(pokemon, stage)}
-            </button>
-          ))}
-        {editing && (
-          <PokemonEditor
-            pokemon={pokemon}
-            master={master}
-            nickname={nickname}
-            shiny={shiny}
-            onCancel={() => setEditing(false)}
-            onSave={async (save) => { await onSave(save); setEditing(false); }}
-            onRelease={onRelease ?? undefined}
-          />
-        )}
-      </div>
+      {stats && showsStats(expertise, master) && <StatsBlock stats={stats} level={pokemon.level} />}
+      {!editing && <MoveList moves={pokemon.moves} stab={member.stab} />}
+      {evolveButtons}
+      {editor}
     </article>
   );
 }
@@ -320,13 +297,17 @@ function evolutionName(pokemon: OwnedPokemon, stage: EvolutionStage): string {
   return SCALPION_LINE.test(pokemon.formId) ? `${stage.entry.nameFr.replace(/\s*(brave|lâche)$/, "")} (brave ou lâche, au hasard)` : stage.entry.nameFr;
 }
 
-function PokemonEditor({ pokemon, master, nickname, shiny, onCancel, onSave, onRelease }: {
+function PokemonEditor({ pokemon, master, nickname, shiny, level, status, sex, onCancel, onSave, onRelease }: {
   pokemon: OwnedPokemon;
   master: boolean;
   /** Typed in the title of the card. */
   nickname: string;
   /** Chosen with the button 🌟 of the title. */
   shiny: boolean;
+  /** What a game master changes where the card shows it (demand of 28/12/2026): its level, its status, its sex. */
+  level: string;
+  status: string;
+  sex: PokemonSex | null;
   onCancel: () => void;
   onSave: (save: PokemonSave) => Promise<void>;
   /** Released for good, after a confirmation: offered while the Pokémon is being changed only. */
@@ -337,14 +318,11 @@ function PokemonEditor({ pokemon, master, nickname, shiny, onCancel, onSave, onR
   const forms = useMemo(() => (rotom ? rotomForms(pokedex) : []), [rotom, pokedex]);
   const [formId, setFormId] = useState(pokemon.formId);
   const [chosen, setChosen] = useState<string[]>(pokemon.moves);
-  const [level, setLevel] = useState(String(pokemon.level));
-  const [status, setStatus] = useState(pokemon.status ?? "");
-  const [sex, setSex] = useState<PokemonSex | "">(pokemon.sex ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const levelNumber = master ? Math.trunc(Number(level)) || pokemon.level : pokemon.level;
   // The moves it may learn now; those it knows stay until taken away, but for Motisma, whose form takes them.
-  const unlocked = unlockedMoves(formId, pokemon.sex, levelNumber);
+  const unlocked = unlockedMoves(formId, sex, levelNumber);
   const offered = rotom ? unlocked : [...new Set([...pokemon.moves, ...unlocked])];
   const tooMany = chosen.length > MAX_MOVES;
 
@@ -352,7 +330,7 @@ function PokemonEditor({ pokemon, master, nickname, shiny, onCancel, onSave, onR
     setFormId(next);
     // Each form keeps its own moves: those chosen the last time it took this form, still learnable.
     const kept = next === pokemon.formId ? pokemon.moves : pokemon.formMoves?.[next] ?? [];
-    const allowed = new Set(unlockedMoves(next, pokemon.sex, levelNumber));
+    const allowed = new Set(unlockedMoves(next, sex, levelNumber));
     setChosen(kept.filter((name) => allowed.has(name)));
   }
 
@@ -369,11 +347,7 @@ function PokemonEditor({ pokemon, master, nickname, shiny, onCancel, onSave, onR
     if (formId === pokemon.formId) changes.moves = chosen;
     if (master) {
       // The HP are changed on the card itself (« PV », Fixer, Ajouter, Retirer), not here.
-      Object.assign(changes, {
-        status: status || null,
-        sex: sex || null,
-        shiny,
-      });
+      Object.assign(changes, { status: status || null, sex, shiny });
     }
     try {
       await onSave({
@@ -416,27 +390,6 @@ function PokemonEditor({ pokemon, master, nickname, shiny, onCancel, onSave, onR
             </ul>
           )}
       </fieldset>
-      {master && (
-        <div className="wizard-row">
-          <label>Niveau<input type="number" min={1} max={1000} value={level} onChange={(event) => setLevel(event.target.value)} /></label>
-          <label>
-            Statut
-            <select value={status} onChange={(event) => setStatus(event.target.value)}>
-              <option value="">—</option>
-              {MAJOR_STATUSES.map((item) => <option key={item} value={item}>{item}</option>)}
-            </select>
-          </label>
-          <label>
-            Sexe
-            <select value={sex} onChange={(event) => setSex(event.target.value as PokemonSex | "")}>
-              {/* No Pokémon without sex in this role-play: the empty choice is only there for one made before that rule. */}
-              {!pokemon.sex && <option value="">à choisir</option>}
-              <option value="m">{SEX_LABELS.m}</option>
-              <option value="f">{SEX_LABELS.f}</option>
-            </select>
-          </label>
-        </div>
-      )}
       {error && <p className="error" role="alert">{error}</p>}
       <div className="wizard-nav">
         {/* Why it cannot be saved: said when the pointer is on the button (a disabled button shows no title of its own). */}
@@ -666,6 +619,8 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [editingPokemon, setEditingPokemon] = useState<string | null>(null);
+  // The frames of the sheet as wide as the user drags their sides (demand of 28/12/2026).
+  const frame = useSheetFrame();
   const { notices, add: addNotices, dismiss } = useSheetNotices();
   const master = masterTable !== null;
   const entries = usePokemonEntries(character.pokemon.map((pokemon) => pokemon.formId));
@@ -687,8 +642,8 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
   const gender = genderOf(character.sheet.gender);
   const name = characterName(character);
   const team = character.pokemon.filter((pokemon) => pokemon.slot !== null);
-  // The layout of the cards the user chose (B, C or D).
-  const { teamCard, buttonLabels } = useUserData();
+  // The view and the strip the user chose for the team.
+  const { teamCard, teamStrip, buttonLabels } = useUserData();
   // Out of the team: in the PC, or in a closed Ball while the team was full, without the Capstick (migration 0011).
   const stored = character.pokemon.filter((pokemon) => pokemon.slot === null && !pokemon.sealed);
   const sealed = character.pokemon.filter((pokemon) => pokemon.slot === null && pokemon.sealed);
@@ -846,6 +801,33 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
       .finally(() => setBusy(false));
   }
 
+  /**
+   * One Pokémon rises by one level (demands of 28/12/2026): the base gives its new HP and notes it. A game master sets
+   * its level; its player raises it as they raise their whole team, while a game master lets them (migration 0015).
+   */
+  function levelUpOne(pokemon: OwnedPokemon) {
+    void act(async () => {
+      const changed = masterTable
+        ? await adapter.setPokemonLevel(masterTable, pokemon.id, pokemon.level + 1, labelOf(pokemon))
+        : await adapter.levelUpPokemon(fromTable, pokemon.id, labelOf(pokemon));
+      log("action", `📏 ${labelOf(changed)} (${name}) passe au niveau ${changed.level}`);
+      onChanged({ ...character, pokemon: character.pokemon.map((item) => item.id === changed.id ? changed : item) });
+    }, "Montée de niveau impossible.");
+  }
+
+  /** Its player, or a game master of the table, drags the cards to change the order of the team (demand of 28/12/2026). */
+  async function reorder(order: string[]) {
+    setError("");
+    try {
+      const changed = await adapter.reorderTeam(fromTable, character.id, order);
+      log("action", `↕️ Nouvel ordre de l'équipe de ${name}`);
+      onChanged(changed);
+    } catch (caught) {
+      setError(reason(caught, "Changement de l'ordre impossible."));
+      throw caught;
+    }
+  }
+
   async function setHp(pokemon: OwnedPokemon, hp: number | null) {
     if (!masterTable) return;
     const changed = await adapter.setPokemonHp(masterTable, pokemon.id, hp, labelOf(pokemon));
@@ -870,8 +852,57 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
   const heightCm = cleanHeight(character.sheet.heightCm);
   const locked = (character.levelUpLockedIn ?? []).length > 0;
   const lockedHere = masterTable !== null && (character.levelUpLockedIn ?? []).includes(masterTable);
+  // Who raises the team raises one Pokémon too: a game master, or its player while no game master forbids it.
+  const mayLevelUp = master || (own && !locked);
+  // What the views may do, as the cards do.
+  const teamActions: TeamActions = {
+    master,
+    mayChange: own || master,
+    editingId: editingPokemon,
+    onEdit: (pokemon) => setEditingPokemon(pokemon.id),
+    onLevelUp: mayLevelUp ? levelUpOne : null,
+    onSetHp: master ? setHp : null,
+    onHold: hold,
+    holdable: sortedBag(character.items ?? [], items).filter((line) => isHoldable(items, line.item, line.category)),
+    items,
+    emojiButtons: buttonLabels !== "label",
+    onReorder: own || master ? reorder : null,
+    busy,
+  };
+  const canReorder = own || master;
+  const spice = character.spice ?? null;
+  const advice = levelAdvice(
+    team.map((pokemon) => pokemon.level), character.badges?.length ?? 0,
+    spice && spiceEffects(spice).includes("XP") ? spice.bonus : 0, character.title === BREEDER_TITLE,
+  );
+  /** The card of a Pokémon of the team; dragged to change the order of the team when `drag` is given. */
+  const cardOf = (pokemon: OwnedPokemon, drag?: DragBinding) => (
+    <PokemonCard
+      key={pokemon.id}
+      drag={drag}
+      canReorder={canReorder && drag !== undefined}
+      teraType={character.teraType ?? null}
+      onLevelUp={mayLevelUp ? () => levelUpOne(pokemon) : null}
+      pokemon={pokemon}
+      entry={entries.get(pokemon.formId)}
+      expertise={character.expertise}
+      master={master}
+      mayChange={own || master}
+      stages={stagesOf.get(pokemon.id) ?? []}
+      editing={editingPokemon === pokemon.id}
+      onEditing={(open) => setEditingPokemon(open ? pokemon.id : null)}
+      onSave={(save) => savePokemon(pokemon, save)}
+      onSetHp={(hp) => setHp(pokemon, hp)}
+      onEvolve={(stage) => evolve(pokemon, stage)}
+      bag={character.items}
+      items={items}
+      pokedexOwner={pokedexOwner}
+      onHold={(item) => hold(pokemon, item)}
+      onRelease={own ? () => release(pokemon) : null}
+    />
+  );
   return (
-    <div className="character-sheet">
+    <div className={`character-sheet${frame.sized ? " sized" : ""}`} ref={frame.ref} style={frame.style}>
       {editing ? (
         <IdentityEditor adapter={adapter} character={character} master={master} tableNames={tableNames} onCancel={() => setEditing(false)} onSave={saveSheet} />
       ) : (
@@ -959,7 +990,7 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
         <header className="sheet-header">
           <h2 id="sheet-team">Équipe</h2>
           <div className="sheet-actions">
-            {(master || (own && !locked)) && team.length > 0 && (
+            {mayLevelUp && team.length > 0 && (
               <button type="button" className="secondary" disabled={busy} onClick={() => levelUp(1)}>⬆️ Monter toute l'équipe d'un niveau</button>
             )}
             {/* The loss of a level next to the rise, before the box that lets the player rise (demand of 27/12/2026). */}
@@ -976,35 +1007,21 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
             {master && team.length > 0 && (
               <button type="button" className="secondary" disabled={busy} aria-label="Soigner l'équipe" title="Soigner l'équipe" onClick={healTeam}>💖</button>
             )}
-            {team.length > 0 && <TeamCardButton />}
+            {team.length > 0 && <TeamViewChoice />}
           </div>
         </header>
         {own && !master && locked && <p className="hint">Un meneur de votre table a désactivé la montée de niveau de toute l'équipe.</p>}
+        {/* A quiet advice, for who may raise the levels (29/12/2026): the XP of a spice makes it show sooner. */}
+        {mayLevelUp && advice && <p className="hint level-advice">{levelAdviceText(advice)}</p>}
         <SheetNotices notices={notices} onDismiss={dismiss} />
         {team.length === 0 && <p className="empty">Aucun Pokémon dans l'équipe.</p>}
-        <div className={`team-grid team-cards-${teamCard.toLowerCase()}`}>
-          {team.map((pokemon) => (
-            <PokemonCard
-              key={pokemon.id}
-              pokemon={pokemon}
-              entry={entries.get(pokemon.formId)}
-              expertise={character.expertise}
-              master={master}
-              mayChange={own || master}
-              stages={stagesOf.get(pokemon.id) ?? []}
-              editing={editingPokemon === pokemon.id}
-              onEditing={(open) => setEditingPokemon(open ? pokemon.id : null)}
-              onSave={(save) => savePokemon(pokemon, save)}
-              onSetHp={(hp) => setHp(pokemon, hp)}
-              onEvolve={(stage) => evolve(pokemon, stage)}
-              bag={character.items}
-              items={items}
-              pokedexOwner={pokedexOwner}
-              onHold={(item) => hold(pokemon, item)}
-              onRelease={own ? () => release(pokemon) : null}
-            />
-          ))}
-        </div>
+        <TeamView
+          view={teamCard}
+          strip={teamStrip}
+          members={team.map((pokemon) => teamMember(pokemon, entries.get(pokemon.formId), character.expertise, master, items, character.teraType ?? null))}
+          cardOf={cardOf}
+          actions={teamActions}
+        />
         {/* Caught while the team was full, without the Capstick: in their closed Ball until they go to the PC. */}
         {sealed.length > 0 && (
           <div className="stored-pokemon">
@@ -1035,6 +1052,7 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
         onChanged={onChanged}
       />
 
+      {frame.handles}
     </div>
   );
 }

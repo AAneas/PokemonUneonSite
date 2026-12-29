@@ -5,7 +5,7 @@ import { TypeIcon } from "./TypeIcon";
  * The pictures of the categories of the moves, those of Pokémon Home without their frame (Poképédia, « Catégorie de
  * capacité », demand of 27/12/2026): shorter than their names on the cards of the team.
  */
-const CATEGORY_ICONS: Readonly<Record<string, string>> = {
+export const CATEGORY_ICONS: Readonly<Record<string, string>> = {
   Physique: "https://www.pokepedia.fr/images/thumb/9/99/Autocollant_Cat%C3%A9gorie_Physique_HOME.png/45px-Autocollant_Cat%C3%A9gorie_Physique_HOME.png",
   Spéciale: "https://www.pokepedia.fr/images/thumb/8/83/Autocollant_Cat%C3%A9gorie_Sp%C3%A9ciale_HOME.png/45px-Autocollant_Cat%C3%A9gorie_Sp%C3%A9ciale_HOME.png",
   Statut: "https://www.pokepedia.fr/images/thumb/a/a1/Autocollant_Cat%C3%A9gorie_Statut_HOME.png/45px-Autocollant_Cat%C3%A9gorie_Statut_HOME.png",

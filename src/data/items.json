@@ -21,7 +21,10 @@
    "category": "Balls",
    "effect": "Permet de capturer les Pokémon sauvages",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, D : Route 1 : Plaine Conscience, A&D : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A&D : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
-   "recipe": "Baie Fraive | Baie Ceriz"
+   "recipe": "Baie Fraive | Baie Ceriz",
+   "image": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df7u62z-c5464c1a-1712-465b-b903-5101339aefa2.png/v1/fill/w_1280,h_1281/transparent_poke_ball_by_ace_zeroartic_df7u62z-fullview.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGY3dTYyei1jNTQ2NGMxYS0xNzEyLTQ2NWItYjkwMy01MTAxMzM5YWVmYTIucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.Hd2uFeMs61QGuhhpreFlcPR-m6vlzNlccLm15RYG4DU",
+   "thumbnail": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df7u62z-c5464c1a-1712-465b-b903-5101339aefa2.png/v1/fit/w_150,h_150/transparent_poke_ball_by_ace_zeroartic_df7u62z-150.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGY3dTYyei1jNTQ2NGMxYS0xNzEyLTQ2NWItYjkwMy01MTAxMzM5YWVmYTIucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.Hd2uFeMs61QGuhhpreFlcPR-m6vlzNlccLm15RYG4DU",
+   "imageSource": "https://www.deviantart.com/ace-zeroartic/art/Transparent-Poke-Ball-920157515"
   },
   {
    "name": "Super Ball",
@@ -31,7 +34,10 @@
    "category": "Balls",
    "effect": "Offre un bonus de capture",
    "where": "A&D : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
-   "recipe": "Baie Citrus | Super Potion | Épice bonus"
+   "recipe": "Baie Sitrus | Super Potion | Épice bonus",
+   "image": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df7wn04-ccdb517a-7032-493c-9b0f-68285d1396d2.png/v1/fill/w_1280,h_1281/transparent_great_ball_by_ace_zeroartic_df7wn04-fullview.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGY3d24wNC1jY2RiNTE3YS03MDMyLTQ5M2MtOWIwZi02ODI4NWQxMzk2ZDIucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.P_XBF_gl8yTjF_ETR0k1xkbXJ0JVZPV6U8nLqXX0Cc4",
+   "thumbnail": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df7wn04-ccdb517a-7032-493c-9b0f-68285d1396d2.png/v1/fit/w_150,h_150/transparent_great_ball_by_ace_zeroartic_df7wn04-150.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGY3d24wNC1jY2RiNTE3YS03MDMyLTQ5M2MtOWIwZi02ODI4NWQxMzk2ZDIucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.P_XBF_gl8yTjF_ETR0k1xkbXJ0JVZPV6U8nLqXX0Cc4",
+   "imageSource": "https://www.deviantart.com/ace-zeroartic/art/Transparent-Great-Ball-920272756"
   },
   {
    "name": "Hyper Ball",
@@ -41,7 +47,10 @@
    "category": "Balls",
    "effect": "Offre un important bonus de capture",
    "where": "A&D : Grande Ville : Métropole Igone",
-   "recipe": "Baie Prine | Hyper Potion | Rappel | Super Bonbon"
+   "recipe": "Baie Prine | Hyper Potion | Rappel | Super Bonbon",
+   "image": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df7ymrw-13c92242-8efd-42ee-ac47-44469cd1aa43.png/v1/fill/w_1280,h_1281/transparent_ultra_ball_by_ace_zeroartic_df7ymrw-fullview.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGY3eW1ydy0xM2M5MjI0Mi04ZWZkLTQyZWUtYWM0Ny00NDQ2OWNkMWFhNDMucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.tLqvwF13KYTGdEwmU0UtT3Df2-GU-O7dacYXAYnI-hs",
+   "thumbnail": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df7ymrw-13c92242-8efd-42ee-ac47-44469cd1aa43.png/v1/fit/w_150,h_150/transparent_ultra_ball_by_ace_zeroartic_df7ymrw-150.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGY3eW1ydy0xM2M5MjI0Mi04ZWZkLTQyZWUtYWM0Ny00NDQ2OWNkMWFhNDMucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.tLqvwF13KYTGdEwmU0UtT3Df2-GU-O7dacYXAYnI-hs",
+   "imageSource": "https://www.deviantart.com/ace-zeroartic/art/Transparent-Ultra-Ball-920365772"
   },
   {
    "name": "Faiblo Ball",
@@ -51,7 +60,10 @@
    "category": "Balls",
    "effect": "Donne un bonus de capture sur les Pokémon à faible niveau",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, D : Route 1 : Plaine Conscience, A&D : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Ville arène roche : Regroupement Chantier, A : Grande Ville : Métropole Igone",
-   "recipe": "Baie Nanab | Repousse | Petit Champignon"
+   "recipe": "Baie Nanab | Repousse | Petit Champignon",
+   "image": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df3uwmv-3f99b167-4cea-4834-83b7-401e4556b3d3.png/v1/fill/w_1280,h_1281/nest_ball_by_ace_zeroartic_df3uwmv-fullview.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGYzdXdtdi0zZjk5YjE2Ny00Y2VhLTQ4MzQtODNiNy00MDFlNDU1NmIzZDMucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.7xJq_GpGTKlrPn6xxNocv2fTBuZkGCT5AZyZA3YZ2Oc",
+   "thumbnail": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df3uwmv-3f99b167-4cea-4834-83b7-401e4556b3d3.png/v1/fit/w_150,h_150/nest_ball_by_ace_zeroartic_df3uwmv-150.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGYzdXdtdi0zZjk5YjE2Ny00Y2VhLTQ4MzQtODNiNy00MDFlNDU1NmIzZDMucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.7xJq_GpGTKlrPn6xxNocv2fTBuZkGCT5AZyZA3YZ2Oc",
+   "imageSource": "https://www.deviantart.com/ace-zeroartic/art/Nest-Ball-913473463"
   },
   {
    "name": "Soin Ball",
@@ -61,7 +73,10 @@
    "category": "Balls",
    "effect": "Soigne les Pokémon capturés",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, D : Route 1 : Plaine Conscience, A : Ville arène roche : Regroupement Chantier, A : Grande Ville : Métropole Igone",
-   "recipe": "Baie Oran | Potion | Miel"
+   "recipe": "Baie Oran | Potion | Miel",
+   "image": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df4ehh7-27779924-8206-4270-9096-0ee1e3c39d1f.png/v1/fill/w_1280,h_1281/heal_ball_by_ace_zeroartic_df4ehh7-fullview.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGY0ZWhoNy0yNzc3OTkyNC04MjA2LTQyNzAtOTA5Ni0wZWUxZTNjMzlkMWYucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.r6P_-Ci_lhvrJj4Xmc8LKvWXU491Iu99mHiouT100G4",
+   "thumbnail": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df4ehh7-27779924-8206-4270-9096-0ee1e3c39d1f.png/v1/fit/w_150,h_150/heal_ball_by_ace_zeroartic_df4ehh7-150.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGY0ZWhoNy0yNzc3OTkyNC04MjA2LTQyNzAtOTA5Ni0wZWUxZTNjMzlkMWYucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.r6P_-Ci_lhvrJj4Xmc8LKvWXU491Iu99mHiouT100G4",
+   "imageSource": "https://www.deviantart.com/ace-zeroartic/art/Heal-Ball-914386939"
   },
   {
    "name": "Rapide Ball",
@@ -71,7 +86,10 @@
    "category": "Balls",
    "effect": "Donne un bonus de capture si elle est lancée dès le début du combat",
    "where": "A&D : Grande Ville : Métropole Igone",
-   "recipe": "Guérison | Rappel Max"
+   "recipe": "Guérison | Rappel Max",
+   "image": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df4gmwq-53c091ee-3c95-40e7-b4f3-f83fcea53b37.png/v1/fill/w_1280,h_1281/quick_ball_by_ace_zeroartic_df4gmwq-fullview.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGY0Z213cS01M2MwOTFlZS0zYzk1LTQwZTctYjRmMy1mODNmY2VhNTNiMzcucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.9082Dwdvi7IkSLthg7HWBHPb4b9Y-Cqwb6h6we8J0fM",
+   "thumbnail": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df4gmwq-53c091ee-3c95-40e7-b4f3-f83fcea53b37.png/v1/fit/w_150,h_150/quick_ball_by_ace_zeroartic_df4gmwq-150.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGY0Z213cS01M2MwOTFlZS0zYzk1LTQwZTctYjRmMy1mODNmY2VhNTNiMzcucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.9082Dwdvi7IkSLthg7HWBHPb4b9Y-Cqwb6h6we8J0fM",
+   "imageSource": "https://www.deviantart.com/ace-zeroartic/art/Quick-Ball-914487290"
   },
   {
    "name": "Chrono Ball",
@@ -81,7 +99,10 @@
    "category": "Balls",
    "effect": "Donne un bonus de capture selon la durée du combat",
    "where": "A&D : Ville arène roche : Regroupement Chantier, A : Grande Ville : Métropole Igone",
-   "recipe": "Lait Meumeu"
+   "recipe": "Lait Meumeu",
+   "image": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df4caq7-e2b9293b-7245-4c08-aaaf-c15339992404.png/v1/fill/w_1280,h_1281/timer_ball_by_ace_zeroartic_df4caq7-fullview.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGY0Y2FxNy1lMmI5MjkzYi03MjQ1LTRjMDgtYWFhZi1jMTUzMzk5OTI0MDQucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.kV66B-m7NOLwa2SzPFEThQzx6aa_SiToLEhgVPXNLI0",
+   "thumbnail": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df4caq7-e2b9293b-7245-4c08-aaaf-c15339992404.png/v1/fit/w_150,h_150/timer_ball_by_ace_zeroartic_df4caq7-150.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGY0Y2FxNy1lMmI5MjkzYi03MjQ1LTRjMDgtYWFhZi1jMTUzMzk5OTI0MDQucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.kV66B-m7NOLwa2SzPFEThQzx6aa_SiToLEhgVPXNLI0",
+   "imageSource": "https://www.deviantart.com/ace-zeroartic/art/Timer-Ball-914284879"
   },
   {
    "name": "Filet Ball",
@@ -91,7 +112,10 @@
    "category": "Balls",
    "effect": "Donne un bonus de capture pour un Pokémon de type Eau, Insecte ou Fée",
    "where": "A : Ville de départ : Bourg Saint Fines-Herbes, A&D : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Ville arène roche : Regroupement Chantier, A : Grande Ville : Métropole Igone",
-   "recipe": "Engrais | Leurre"
+   "recipe": "Engrais | Leurre",
+   "image": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df4a6to-99ebd595-4264-4a93-a559-9cdc7bf61486.png/v1/fill/w_1280,h_1281/net_ball_by_ace_zeroartic_df4a6to-fullview.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGY0YTZ0by05OWViZDU5NS00MjY0LTRhOTMtYTU1OS05Y2RjN2JmNjE0ODYucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.FKFIi2dssEOU9-TbSxeum1oxNJuSffBiMFk2ZnepMfY",
+   "thumbnail": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df4a6to-99ebd595-4264-4a93-a559-9cdc7bf61486.png/v1/fit/w_150,h_150/net_ball_by_ace_zeroartic_df4a6to-150.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGY0YTZ0by05OWViZDU5NS00MjY0LTRhOTMtYTU1OS05Y2RjN2JmNjE0ODYucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.FKFIi2dssEOU9-TbSxeum1oxNJuSffBiMFk2ZnepMfY",
+   "imageSource": "https://www.deviantart.com/ace-zeroartic/art/Net-Ball-914186508"
   },
   {
    "name": "Master Ball",
@@ -101,7 +125,10 @@
    "category": "Balls",
    "effect": "Capture à coup sûr",
    "where": "",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df8125x-c8cf4bb9-5308-41f5-9615-844b771b5556.png/v1/fill/w_1280,h_1281/transparent_master_ball_by_ace_zeroartic_df8125x-fullview.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGY4MTI1eC1jOGNmNGJiOS01MzA4LTQxZjUtOTYxNS04NDRiNzcxYjU1NTYucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.VeUPmosCPpalEX2U9evzHnPvmK133L2oFc3AFUzFvHc",
+   "thumbnail": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df8125x-c8cf4bb9-5308-41f5-9615-844b771b5556.png/v1/fit/w_150,h_150/transparent_master_ball_by_ace_zeroartic_df8125x-150.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGY4MTI1eC1jOGNmNGJiOS01MzA4LTQxZjUtOTYxNS04NDRiNzcxYjU1NTYucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.VeUPmosCPpalEX2U9evzHnPvmK133L2oFc3AFUzFvHc",
+   "imageSource": "https://www.deviantart.com/ace-zeroartic/art/Transparent-Master-Ball-920479029"
   },
   {
    "name": "Safari Ball",
@@ -111,7 +138,10 @@
    "category": "Balls",
    "effect": "",
    "where": "Parc Safari",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df3fag9-3dc0d06f-2d67-4606-9365-fa0f3bc97e94.png/v1/fill/w_1280,h_1281/safari_ball_by_ace_zeroartic_df3fag9-fullview.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGYzZmFnOS0zZGMwZDA2Zi0yZDY3LTQ2MDYtOTM2NS1mYTBmM2JjOTdlOTQucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.kKS9B5leZdhaBFMCMfHU9iKPn3ubKmAwSFumePvhwyc",
+   "thumbnail": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df3fag9-3dc0d06f-2d67-4606-9365-fa0f3bc97e94.png/v1/fit/w_150,h_150/safari_ball_by_ace_zeroartic_df3fag9-150.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGYzZmFnOS0zZGMwZDA2Zi0yZDY3LTQ2MDYtOTM2NS1mYTBmM2JjOTdlOTQucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.kKS9B5leZdhaBFMCMfHU9iKPn3ubKmAwSFumePvhwyc",
+   "imageSource": "https://www.deviantart.com/ace-zeroartic/art/Safari-Ball-912744873"
   },
   {
    "name": "Snatch Ball",
@@ -121,7 +151,10 @@
    "category": "Balls",
    "effect": "Permet de capturer les Pokémon des dresseurs",
    "where": "Repère Team des Teams : Repère φ2 (Phi-deux)",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df7pgqp-d14bd415-084f-4e17-ba30-90afcf3e1822.png/v1/fill/w_1280,h_1281/team_rocket_s_ball_by_ace_zeroartic_df7pgqp-fullview.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGY3cGdxcC1kMTRiZDQxNS0wODRmLTRlMTctYmEzMC05MGFmY2YzZTE4MjIucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.AaZ-RnUZ2jWxKnnJ4yFPWM47VACdCHSwqodCVED1fSQ",
+   "thumbnail": "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/c861d306-8f42-4864-ab2e-61a271518c8a/df7pgqp-d14bd415-084f-4e17-ba30-90afcf3e1822.png/v1/fit/w_150,h_150/team_rocket_s_ball_by_ace_zeroartic_df7pgqp-150.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MSIsInBhdGgiOiIvZi9jODYxZDMwNi04ZjQyLTQ4NjQtYWIyZS02MWEyNzE1MThjOGEvZGY3cGdxcC1kMTRiZDQxNS0wODRmLTRlMTctYmEzMC05MGFmY2YzZTE4MjIucG5nIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.AaZ-RnUZ2jWxKnnJ4yFPWM47VACdCHSwqodCVED1fSQ",
+   "imageSource": "https://www.deviantart.com/ace-zeroartic/art/Team-Rocket-s-Ball-919938049"
   },
   {
    "name": "Potion",
@@ -132,6 +165,7 @@
    "effect": "Rend 20 PV",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A&D : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
    "recipe": "Baie Oran",
+   "image": "https://archives.bulbagarden.net/media/upload/9/99/Potion_SV.png",
    "heals": "20 PV"
   },
   {
@@ -142,7 +176,8 @@
    "category": "Soins",
    "effect": "Rend 50 PV",
    "where": "A&D : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
-   "recipe": "Baie Oran + Baie Citrus | Potion + Baie Citrus",
+   "recipe": "Baie Oran + Baie Sitrus | Potion + Baie Sitrus",
+   "image": "https://archives.bulbagarden.net/media/upload/3/30/Bag_Super_Potion_SV_Sprite.png",
    "heals": "50 PV"
   },
   {
@@ -154,6 +189,7 @@
    "effect": "Rend 100 PV",
    "where": "A&D : Ville arène Eau/Feu/Plante : Coin Plante-au-feu",
    "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/d/d9/Bag_Moomoo_Milk_SV_Sprite.png",
    "heals": "100 PV"
   },
   {
@@ -165,6 +201,7 @@
    "effect": "Rend 200 PV",
    "where": "A&D : Grande Ville : Métropole Igone",
    "recipe": "4 Super Potion",
+   "image": "https://archives.bulbagarden.net/media/upload/2/2a/Bag_Hyper_Potion_SV_Sprite.png",
    "heals": "200 PV"
   },
   {
@@ -176,6 +213,7 @@
    "effect": "Rend tous les PV et soigne les altérations d'état",
    "where": "A : Grande Ville : Métropole Igone",
    "recipe": "3 Hyper Potion",
+   "image": "https://archives.bulbagarden.net/media/upload/9/96/Bag_Full_Restore_SV_Sprite.png",
    "heals": "Tous les PV"
   },
   {
@@ -187,6 +225,7 @@
    "effect": "Ranime un Pokémon K.O. et restaure la moitié de ses PV max",
    "where": "D : Route 3 : Mine de rien, A&D : Grande Ville : Métropole Igone",
    "recipe": "Guérison",
+   "image": "https://archives.bulbagarden.net/media/upload/6/62/GO_Revive.png",
    "heals": "½ des PV max"
   },
   {
@@ -198,6 +237,7 @@
    "effect": "Ranime un Pokémon K.O. et restaure la totalité de ses PV max",
    "where": "A : Grande Ville : Métropole Igone",
    "recipe": "2 Rappel",
+   "image": "https://archives.bulbagarden.net/media/upload/d/d8/GO_Max_Revive.png",
    "heals": "Tous les PV"
   },
   {
@@ -209,6 +249,7 @@
    "effect": "Ranime tous les Pokémon K.O. et restaure tous leurs PV.",
    "where": "Détour : Volcan Fer",
    "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/1/12/Dream_Sacred_Ash_Sprite.png",
    "heals": "Tous les PV"
   },
   {
@@ -220,10 +261,11 @@
    "effect": "Restaure 10 PV + 1D5",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, D : Route 1 : Plaine Conscience, A&D&E : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, D : Route 2 : Forêt Alizé, A&D : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
    "recipe": "",
+   "image": "https://www.serebii.net/brilliantdiamondshiningpearl/berries/7.png",
    "heals": "10 PV + 1d5"
   },
   {
-   "name": "Baie Citrus",
+   "name": "Baie Sitrus",
    "nameEn": "Sitrus Berry",
    "emoji": "🍐",
    "price": 300,
@@ -231,6 +273,7 @@
    "effect": "Restaure 25 PV + 1D10",
    "where": "E : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, D : Route 2 : Forêt Alizé, A&D : Grande Ville : Métropole Igone",
    "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/e/e0/Bag_Sitrus_Berry_SV_Sprite.png",
    "heals": "25 PV + 1d10"
   },
   {
@@ -241,7 +284,8 @@
    "category": "Soins",
    "effect": "Rend un Pokémon plus facile à capturer et capsticker",
    "where": "A : Ville de départ : Bourg Saint Fines-Herbes, D : Route 1 : Plaine Conscience, A&D : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, D : Route 2 : Forêt Alizé, A : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/2/2e/GO_Nanab_Berry.png"
   },
   {
    "name": "Baie Fraive",
@@ -251,7 +295,8 @@
    "category": "Soins",
    "effect": "Soigne l'empoisonnement, la brûlure et la confusion",
    "where": "A : Ville de départ : Bourg Saint Fines-Herbes, A&D&E : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, D : Route 2 : Forêt Alizé, A&D : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/b/bd/Bag_Rawst_Berry_SV_Sprite.png"
   },
   {
    "name": "Baie Ceriz",
@@ -261,7 +306,8 @@
    "category": "Soins",
    "effect": "Soigne le sommeil, le gel et la paralysie",
    "where": "A : Ville de départ : Bourg Saint Fines-Herbes, A&D&E : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, D : Route 2 : Forêt Alizé, A : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/0/08/Bag_Cheri_Berry_SV_Sprite.png"
   },
   {
    "name": "Baie Prine",
@@ -271,7 +317,8 @@
    "category": "Soins",
    "effect": "Soigne les altérations d'état",
    "where": "E : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, D : Route 2 : Forêt Alizé, A&D : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/0/05/Bag_Lum_Berry_SV_Sprite.png"
   },
   {
    "name": "Restes",
@@ -281,7 +328,8 @@
    "category": "Objets tenus",
    "effect": "Permet de récupérer 1/16e des PV maximum à la fin de chaque tour.",
    "where": "D&E : Route 2 : Forêt Alizé",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/7/7f/Bag_Leftovers_SV_Sprite.png"
   },
   {
    "name": "Griffe Rasoir",
@@ -291,7 +339,8 @@
    "category": "Objets tenus",
    "effect": "Augmente la fréquence des coups critiques",
    "where": "D&E : Ville arène roche : Regroupement Chantier ou E : Route 3 : Mine de rien",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/a/ac/Bag_Razor_Claw_SV_Sprite.png"
   },
   {
    "name": "Bandeau",
@@ -301,7 +350,8 @@
    "category": "Objets tenus",
    "effect": "Empêche parfois d’être mis K.O., ne laissant qu’un PV",
    "where": "Ville arène sol : Côte Eau",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/1/14/Bag_Focus_Band_SV_Sprite.png"
   },
   {
    "name": "Grelot Coque",
@@ -311,7 +361,8 @@
    "category": "Objets tenus",
    "effect": "Fait récupérer 1/8è des PV que le Pokémon inflige à son adversaire en l'attaquant",
    "where": "Détour 2 : Épave Enture",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/3/34/Bag_Shell_Bell_SV_Sprite.png"
   },
   {
    "name": "Loupe",
@@ -321,7 +372,8 @@
    "category": "Objets tenus",
    "effect": "Augmentant un peu la Précision des capacités",
    "where": "Ville arène ténèbres : Cité Les Viseurs",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/1/18/Bag_Wide_Lens_SV_Sprite.png"
   },
   {
    "name": "Pièce Rune",
@@ -331,7 +383,8 @@
    "category": "Objets tenus",
    "effect": "Augmente les Points de Réputation gagnés",
    "where": "Ville arène ténèbres : Cité Les Viseurs : Casino",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/e/e4/Bag_Amulet_Coin_SV_Sprite.png"
   },
   {
    "name": "Protéine",
@@ -341,7 +394,8 @@
    "category": "Améliorations",
    "effect": "Augmente l'attaque",
    "where": "A&D : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/b/bf/Bag_Protein_SV_Sprite.png"
   },
   {
    "name": "Fer",
@@ -351,7 +405,8 @@
    "category": "Améliorations",
    "effect": "Augmente la défense",
    "where": "A&D : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/a/af/Bag_Iron_SV_Sprite.png"
   },
   {
    "name": "Calcium",
@@ -361,7 +416,8 @@
    "category": "Améliorations",
    "effect": "Augmente l'attaque spéciale",
    "where": "A : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/b/b7/Bag_Calcium_SV_Sprite.png"
   },
   {
    "name": "Zinc",
@@ -371,7 +427,8 @@
    "category": "Améliorations",
    "effect": "Augmente la défense spéciale",
    "where": "A : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/3/33/Bag_Zinc_SV_Sprite.png"
   },
   {
    "name": "Carbone",
@@ -381,7 +438,8 @@
    "category": "Améliorations",
    "effect": "Augmente la vitesse",
    "where": "A : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/3/32/Bag_Carbos_SV_Sprite.png"
   },
   {
    "name": "PV Plus",
@@ -391,7 +449,8 @@
    "category": "Améliorations",
    "effect": "Augmente les PV max",
    "where": "A&D : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/0/0e/Bag_HP_Up_SV_Sprite.png"
   },
   {
    "name": "Double Extra",
@@ -401,7 +460,8 @@
    "category": "Améliorations",
    "effect": "Augmente de 2 niveaux la puissance offensive et la puissance défensive du Pokémon sur lequel il est utilisé pendant la durée d'un combat. Cependant, si le Pokémon est rappelé dans l'équipe, l'effet se dissipe.",
    "where": "E : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A&D : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/7/78/Bag_Aux_Powerguard_LA_Sprite.png"
   },
   {
    "name": "Esquive Extra",
@@ -411,7 +471,8 @@
    "category": "Améliorations",
    "effect": "Augmente d'un niveau l'esquive du Pokémon sur lequel elle est utilisée pendant la durée d'un combat. Cependant, si le Pokémon est rappelé dans l'équipe, l'effet se dissipe.",
    "where": "E : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A&D : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/d/de/Bag_Aux_Evasion_LA_Sprite.png"
   },
   {
    "name": "Épice bonus",
@@ -421,7 +482,8 @@
    "category": "Améliorations",
    "effect": "Donne un bonus momentané sur tout ce qu'un Pokémon peut faire si ajouté au repas camping",
    "where": "Ville de départ : Bourg Saint Fines-Herbes : Jardin public, A&D&E : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, D : Route 2 : Forêt Alizé",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/b/b0/Bag_Bitter_Herba_Mystica_SV_Sprite.png"
   },
   {
    "name": "Super Bonbon",
@@ -431,7 +493,8 @@
    "category": "Améliorations",
    "effect": "Fait monter d'un niveau",
    "where": "A&D : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/2/25/Rare_Candy_SV.png"
   },
   {
    "name": "Pilule Talent",
@@ -441,7 +504,8 @@
    "category": "Améliorations",
    "effect": "Permet à un Pokémon de changer de talent",
    "where": "A&D : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/6/63/Bag_Ability_Capsule_SV_Sprite.png"
   },
   {
    "name": "Bloc de Tourbe",
@@ -451,7 +515,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer certains Pokémon en type Sol",
    "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/e/e3/Bag_Peat_Block_SV_Sprite.png"
   },
   {
    "name": "Pierre Ovale",
@@ -461,7 +526,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer certains Pokémon en type Normal",
    "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/8/8b/Bag_Oval_Stone_LA_Sprite.png"
   },
   {
    "name": "Sachet Senteur",
@@ -471,7 +537,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer certains Pokémon en type Poison",
    "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/2/2f/Dream_Sachet_Sprite.png"
   },
   {
    "name": "Joyau Insecte",
@@ -481,7 +548,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer certains Pokémon en type Insecte",
    "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://lh3.googleusercontent.com/d/1NVOjYAI-61e6SBE1SKJoXdDhiqZggPtW"
   },
   {
    "name": "Pierre Foudre",
@@ -491,7 +559,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer certains Pokémon en type Électrique",
    "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/5/5b/Bag_Thunder_Stone_SV_Sprite.png"
   },
   {
    "name": "Protecteur",
@@ -501,7 +570,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer certains Pokémon en type Combat",
    "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/b/b6/Bag_Protector_LA_Sprite.png"
   },
   {
    "name": "Joyau Psy",
@@ -511,7 +581,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer certains Pokémon en type Psy",
    "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/7/70/Dream_Psychic_Gem_Sprite.png"
   },
   {
    "name": "Roche Royale",
@@ -521,7 +592,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer certains Pokémon en type Roche",
    "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/6/66/Bag_Sun_Stone_SV_Sprite.png"
   },
   {
    "name": "Pierre Aube",
@@ -531,7 +603,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer certains Pokémon en type Vol",
    "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/d/d5/Bag_Dawn_Stone_SV_Sprite.png"
   },
   {
    "name": "Écaille Draco",
@@ -541,7 +614,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer certains Pokémon en type Dragon",
    "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/c/c5/GO_Dragon_Scale.png"
   },
   {
    "name": "Pierre Feu",
@@ -551,7 +625,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer certains Pokémon en type Feu",
    "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/b/b4/Bag_Fire_Stone_SV_Sprite.png"
   },
   {
    "name": "Pierre Eau",
@@ -561,7 +636,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer certains Pokémon en type Eau",
    "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/b/b7/Bag_Water_Stone_SV_Sprite.png"
   },
   {
    "name": "Pierre Plante",
@@ -571,7 +647,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer certains Pokémon en type Plante",
    "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/4/4e/Bag_Leaf_Stone_SV_Sprite.png"
   },
   {
    "name": "Pierre Éclat",
@@ -581,7 +658,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer certains Pokémon en type Fée",
    "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/c/cd/Bag_Shiny_Stone_SV_Sprite.png"
   },
   {
    "name": "Pierre Glace",
@@ -591,7 +669,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer certains Pokémon en type Glace",
    "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/d/d0/Bag_Ice_Stone_SV_Sprite.png"
   },
   {
    "name": "Pierre Lune",
@@ -601,7 +680,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer certains Pokémon en type Ténèbres",
    "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/0/08/Bag_Moon_Stone_SV_Sprite.png"
   },
   {
    "name": "Peau Métal",
@@ -611,7 +691,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer certains Pokémon en type Acier",
    "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/7/7e/Bag_Metal_Coat_SV_Sprite.png"
   },
   {
    "name": "Pierre Nuit",
@@ -621,7 +702,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer certains Pokémon en type Spectre",
    "where": "AM&D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine, A : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/9/9d/Bag_Dusk_Stone_SV_Sprite.png"
   },
   {
    "name": "Rouleau du Feu",
@@ -631,7 +713,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer Wushours en Shifours style Griffe du Tigre",
    "where": "Ville arène sol : Côte Eau : Pokéathlon",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/0/05/Bag_Scroll_of_Waters_SV_Sprite.png"
   },
   {
    "name": "Rouleau du Dragon",
@@ -641,7 +724,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer Wushours en Shifours style Poing du Dragon",
    "where": "Ville arène sol : Côte Eau : Pokéathlon",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/1/1d/Bag_Scroll_of_Darkness_SV_Sprite.png"
   },
   {
    "name": "Lance électrique",
@@ -661,7 +745,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer Charbambin en Chevaliectre",
    "where": "Ville arène spectre et normal : Hameau Diable, Ville arène roche : Regroupement Chantier : Musée et Mini-jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://i.pinimg.com/736x/c4/30/4f/c4304fc0e5c4b179794d9ca22f765bbe.jpg"
   },
   {
    "name": "Casque kabuto",
@@ -671,7 +756,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer Charbambin en Étinsecte",
    "where": "Ville arène spectre et normal : Hameau Diable, Ville arène roche : Regroupement Chantier : Musée et Mini-jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSYVuBV6iqqWqfzE401sJbM3VBEMbrLM7lrfA&usqp=CAU"
   },
   {
    "name": "Shuriken sombres",
@@ -681,7 +767,8 @@
    "category": "Évolution",
    "effect": "Fait évoluer Charbambin en Shinobscur",
    "where": "Ville arène spectre et normal : Hameau Diable, Ville arène roche : Regroupement Chantier : Musée et Mini-jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://files.cults3d.com/uploaders/24633628/illustration-file/aadd1ae0-eb5f-4039-9b53-5dc313e805c8/Shuriken-4-eye-F.jpg"
   },
   {
    "name": "Leurre Acier",
@@ -691,7 +778,10 @@
    "category": "Leurres",
    "effect": "Augmente les prises de Pokémon Acier lors de la pêche",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
-   "recipe": "Badge Acier"
+   "recipe": "Badge Acier",
+   "image": "https://cdn.donmai.us/original/c7/97/c797bded8ad7f13d102c337676fae400.png",
+   "thumbnail": "https://cdn.donmai.us/180x180/c7/97/c797bded8ad7f13d102c337676fae400.jpg",
+   "imageSource": "https://danbooru.donmai.us/posts/3896992"
   },
   {
    "name": "Leurre Combat",
@@ -701,7 +791,10 @@
    "category": "Leurres",
    "effect": "Augmente les prises de Pokémon Combat lors de la pêche",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
-   "recipe": "Badge Combat"
+   "recipe": "Badge Combat",
+   "image": "https://cdn.donmai.us/original/c7/97/c797bded8ad7f13d102c337676fae400.png",
+   "thumbnail": "https://cdn.donmai.us/180x180/c7/97/c797bded8ad7f13d102c337676fae400.jpg",
+   "imageSource": "https://danbooru.donmai.us/posts/3896992"
   },
   {
    "name": "Leurre Dragon",
@@ -711,7 +804,10 @@
    "category": "Leurres",
    "effect": "Augmente les prises de Pokémon Dragon lors de la pêche",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
-   "recipe": "Badge Dragon"
+   "recipe": "Badge Dragon",
+   "image": "https://cdn.donmai.us/original/c7/97/c797bded8ad7f13d102c337676fae400.png",
+   "thumbnail": "https://cdn.donmai.us/180x180/c7/97/c797bded8ad7f13d102c337676fae400.jpg",
+   "imageSource": "https://danbooru.donmai.us/posts/3896992"
   },
   {
    "name": "Leurre Eau",
@@ -721,7 +817,10 @@
    "category": "Leurres",
    "effect": "Augmente les prises de Pokémon de monotype Eau lors de la pêche",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
-   "recipe": "Badge Plante-Eau-Feu"
+   "recipe": "Badge Plante-Eau-Feu",
+   "image": "https://cdn.donmai.us/original/c7/97/c797bded8ad7f13d102c337676fae400.png",
+   "thumbnail": "https://cdn.donmai.us/180x180/c7/97/c797bded8ad7f13d102c337676fae400.jpg",
+   "imageSource": "https://danbooru.donmai.us/posts/3896992"
   },
   {
    "name": "Leurre Électrique",
@@ -731,7 +830,10 @@
    "category": "Leurres",
    "effect": "Augmente les prises de Pokémon Électrique lors de la pêche",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
-   "recipe": "Badge Électrique"
+   "recipe": "Badge Électrique",
+   "image": "https://cdn.donmai.us/original/c7/97/c797bded8ad7f13d102c337676fae400.png",
+   "thumbnail": "https://cdn.donmai.us/180x180/c7/97/c797bded8ad7f13d102c337676fae400.jpg",
+   "imageSource": "https://danbooru.donmai.us/posts/3896992"
   },
   {
    "name": "Leurre Fée",
@@ -741,7 +843,10 @@
    "category": "Leurres",
    "effect": "Augmente les prises de Pokémon Fée lors de la pêche",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
-   "recipe": "Badge Fée"
+   "recipe": "Badge Fée",
+   "image": "https://cdn.donmai.us/original/c7/97/c797bded8ad7f13d102c337676fae400.png",
+   "thumbnail": "https://cdn.donmai.us/180x180/c7/97/c797bded8ad7f13d102c337676fae400.jpg",
+   "imageSource": "https://danbooru.donmai.us/posts/3896992"
   },
   {
    "name": "Leurre Feu",
@@ -751,7 +856,10 @@
    "category": "Leurres",
    "effect": "Augmente les prises de Pokémon Feu lors de la pêche",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
-   "recipe": "Badge Plante-Eau-Feu"
+   "recipe": "Badge Plante-Eau-Feu",
+   "image": "https://cdn.donmai.us/original/c7/97/c797bded8ad7f13d102c337676fae400.png",
+   "thumbnail": "https://cdn.donmai.us/180x180/c7/97/c797bded8ad7f13d102c337676fae400.jpg",
+   "imageSource": "https://danbooru.donmai.us/posts/3896992"
   },
   {
    "name": "Leurre Glace",
@@ -761,7 +869,10 @@
    "category": "Leurres",
    "effect": "Augmente les prises de Pokémon Glace lors de la pêche",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
-   "recipe": "Badge Glace"
+   "recipe": "Badge Glace",
+   "image": "https://cdn.donmai.us/original/c7/97/c797bded8ad7f13d102c337676fae400.png",
+   "thumbnail": "https://cdn.donmai.us/180x180/c7/97/c797bded8ad7f13d102c337676fae400.jpg",
+   "imageSource": "https://danbooru.donmai.us/posts/3896992"
   },
   {
    "name": "Leurre Normal",
@@ -771,7 +882,10 @@
    "category": "Leurres",
    "effect": "Augmente les prises de Pokémon Normal lors de la pêche",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
-   "recipe": "Badge Normal"
+   "recipe": "Badge Normal",
+   "image": "https://cdn.donmai.us/original/c7/97/c797bded8ad7f13d102c337676fae400.png",
+   "thumbnail": "https://cdn.donmai.us/180x180/c7/97/c797bded8ad7f13d102c337676fae400.jpg",
+   "imageSource": "https://danbooru.donmai.us/posts/3896992"
   },
   {
    "name": "Leurre Insecte",
@@ -781,7 +895,10 @@
    "category": "Leurres",
    "effect": "Augmente les prises de Pokémon Insecte lors de la pêche",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
-   "recipe": "Badge Insecte"
+   "recipe": "Badge Insecte",
+   "image": "https://cdn.donmai.us/original/c7/97/c797bded8ad7f13d102c337676fae400.png",
+   "thumbnail": "https://cdn.donmai.us/180x180/c7/97/c797bded8ad7f13d102c337676fae400.jpg",
+   "imageSource": "https://danbooru.donmai.us/posts/3896992"
   },
   {
    "name": "Leurre Plante",
@@ -791,7 +908,10 @@
    "category": "Leurres",
    "effect": "Augmente les prises de Pokémon Plante lors de la pêche",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
-   "recipe": "Badge Plante-Eau-Feu"
+   "recipe": "Badge Plante-Eau-Feu",
+   "image": "https://cdn.donmai.us/original/c7/97/c797bded8ad7f13d102c337676fae400.png",
+   "thumbnail": "https://cdn.donmai.us/180x180/c7/97/c797bded8ad7f13d102c337676fae400.jpg",
+   "imageSource": "https://danbooru.donmai.us/posts/3896992"
   },
   {
    "name": "Leurre Poison",
@@ -801,7 +921,10 @@
    "category": "Leurres",
    "effect": "Augmente les prises de Pokémon Poison lors de la pêche",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
-   "recipe": "Badge Poison"
+   "recipe": "Badge Poison",
+   "image": "https://cdn.donmai.us/original/c7/97/c797bded8ad7f13d102c337676fae400.png",
+   "thumbnail": "https://cdn.donmai.us/180x180/c7/97/c797bded8ad7f13d102c337676fae400.jpg",
+   "imageSource": "https://danbooru.donmai.us/posts/3896992"
   },
   {
    "name": "Leurre Psy",
@@ -811,7 +934,10 @@
    "category": "Leurres",
    "effect": "Augmente les prises de Pokémon Psy lors de la pêche",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
-   "recipe": "Badge Psy"
+   "recipe": "Badge Psy",
+   "image": "https://cdn.donmai.us/original/c7/97/c797bded8ad7f13d102c337676fae400.png",
+   "thumbnail": "https://cdn.donmai.us/180x180/c7/97/c797bded8ad7f13d102c337676fae400.jpg",
+   "imageSource": "https://danbooru.donmai.us/posts/3896992"
   },
   {
    "name": "Leurre Roche",
@@ -821,7 +947,10 @@
    "category": "Leurres",
    "effect": "Augmente les prises de Pokémon Roche lors de la pêche",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
-   "recipe": "Badge Roche"
+   "recipe": "Badge Roche",
+   "image": "https://cdn.donmai.us/original/c7/97/c797bded8ad7f13d102c337676fae400.png",
+   "thumbnail": "https://cdn.donmai.us/180x180/c7/97/c797bded8ad7f13d102c337676fae400.jpg",
+   "imageSource": "https://danbooru.donmai.us/posts/3896992"
   },
   {
    "name": "Leurre Sol",
@@ -831,7 +960,10 @@
    "category": "Leurres",
    "effect": "Augmente les prises de Pokémon Sol lors de la pêche",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
-   "recipe": "Badge Sol"
+   "recipe": "Badge Sol",
+   "image": "https://cdn.donmai.us/original/c7/97/c797bded8ad7f13d102c337676fae400.png",
+   "thumbnail": "https://cdn.donmai.us/180x180/c7/97/c797bded8ad7f13d102c337676fae400.jpg",
+   "imageSource": "https://danbooru.donmai.us/posts/3896992"
   },
   {
    "name": "Leurre Spectre",
@@ -841,7 +973,10 @@
    "category": "Leurres",
    "effect": "Augmente les prises de Pokémon Spectre lors de la pêche",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
-   "recipe": "Badge Spectre"
+   "recipe": "Badge Spectre",
+   "image": "https://cdn.donmai.us/original/c7/97/c797bded8ad7f13d102c337676fae400.png",
+   "thumbnail": "https://cdn.donmai.us/180x180/c7/97/c797bded8ad7f13d102c337676fae400.jpg",
+   "imageSource": "https://danbooru.donmai.us/posts/3896992"
   },
   {
    "name": "Leurre Ténèbres",
@@ -851,7 +986,10 @@
    "category": "Leurres",
    "effect": "Augmente les prises de Pokémon Ténèbres lors de la pêche",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
-   "recipe": "Badge Ténèbres"
+   "recipe": "Badge Ténèbres",
+   "image": "https://cdn.donmai.us/original/c7/97/c797bded8ad7f13d102c337676fae400.png",
+   "thumbnail": "https://cdn.donmai.us/180x180/c7/97/c797bded8ad7f13d102c337676fae400.jpg",
+   "imageSource": "https://danbooru.donmai.us/posts/3896992"
   },
   {
    "name": "Leurre Vol",
@@ -861,7 +999,10 @@
    "category": "Leurres",
    "effect": "Augmente les prises de Pokémon Vol lors de la pêche",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, A : Grande Ville : Métropole Igone",
-   "recipe": "Badge Vol"
+   "recipe": "Badge Vol",
+   "image": "https://cdn.donmai.us/original/c7/97/c797bded8ad7f13d102c337676fae400.png",
+   "thumbnail": "https://cdn.donmai.us/180x180/c7/97/c797bded8ad7f13d102c337676fae400.jpg",
+   "imageSource": "https://danbooru.donmai.us/posts/3896992"
   },
   {
    "name": "Engrais",
@@ -871,7 +1012,8 @@
    "category": "Trésors",
    "effect": "Fait pousser les baies plus vite et plus nombreuses",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, D : Route 1 : Plaine Conscience, A : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, D : Route 2 : Forêt Alizé, A : Ville arène roche : Regroupement Chantier, A : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/6/6d/Dream_Rich_Mulch_Sprite.png"
   },
   {
    "name": "Repousse",
@@ -881,7 +1023,8 @@
    "category": "Trésors",
    "effect": "Permet de ne pas rencontrer de Pokémon sauvage sur une route",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, D : Route 2 : Forêt Alizé, A&D : Ville arène roche : Regroupement Chantier, A&D : Grande Ville : Métropole Igone",
-   "recipe": "Engrais"
+   "recipe": "Engrais",
+   "image": "https://archives.bulbagarden.net/media/upload/9/9e/Bag_Repel_SV_Sprite.png"
   },
   {
    "name": "Miel",
@@ -891,7 +1034,8 @@
    "category": "Trésors",
    "effect": "Lancer de dé de rencontre hautes herbes avec zone bonus menant à jetter un dé pour les Pokémon visibles",
    "where": "A&D : Ville de départ : Bourg Saint Fines-Herbes, D : Route 1 : Plaine Conscience, A&D : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, D : Route 2 : Forêt Alizé, A : Grande Ville : Métropole Igone",
-   "recipe": "Baie Nanab"
+   "recipe": "Baie Nanab",
+   "image": "https://archives.bulbagarden.net/media/upload/2/22/Bag_Honey_SV_Sprite.png"
   },
   {
    "name": "Petit Champignon",
@@ -901,7 +1045,8 @@
    "category": "Trésors",
    "effect": "",
    "where": "D : Route 1 : Plaine Conscience, D&E : Ville arène Eau/Feu/Plante : Coin Plante-au-feu, D : Route 2 : Forêt Alizé, D : Route 7 : Marais Veur",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/6/60/Bag_Tiny_Mushroom_SV_Sprite.png"
   },
   {
    "name": "Perle",
@@ -911,7 +1056,8 @@
    "category": "Trésors",
    "effect": "",
    "where": "D : Ville arène roche : Regroupement Chantier, Détour 2 : Épave Enture, D : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/9/91/Bag_Pearl_SV_Sprite.png"
   },
   {
    "name": "Poussière d'Étoile",
@@ -921,7 +1067,8 @@
    "category": "Trésors",
    "effect": "",
    "where": "D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/5/51/Bag_Stardust_SV_Sprite.png"
   },
   {
    "name": "Os Rare",
@@ -931,7 +1078,8 @@
    "category": "Trésors",
    "effect": "",
    "where": "D : Ville arène roche : Regroupement Chantier, D : Route 3 : Mine de rien : Mini jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/c/c3/Bag_Rare_Bone_SV_Sprite.png"
   },
   {
    "name": "Gros Champignon",
@@ -941,7 +1089,8 @@
    "category": "Trésors",
    "effect": "",
    "where": "D : Route 2 : Forêt Alizé, Route 7 : Marais Veur",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/d/d4/Bag_Big_Mushroom_SV_Sprite.png"
   },
   {
    "name": "Grande Perle",
@@ -951,7 +1100,8 @@
    "category": "Trésors",
    "effect": "",
    "where": "Détour 2 : Épave Enture",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/9/97/Bag_Big_Pearl_SV_Sprite.png"
   },
   {
    "name": "Morceau d'Étoile",
@@ -961,7 +1111,8 @@
    "category": "Trésors",
    "effect": "",
    "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/c/c0/Bag_Star_Piece_SV_Sprite.png"
   },
   {
    "name": "Pépite",
@@ -971,7 +1122,8 @@
    "category": "Trésors",
    "effect": "",
    "where": "D : Route 3 : Mine de rien : Mini jeu Mine, D : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/2/23/Nugget_SV.png"
   },
   {
    "name": "Champignon Suave",
@@ -981,7 +1133,8 @@
    "category": "Trésors",
    "effect": "",
    "where": "D : Route 2 : Forêt Alizé, Route 7 : Marais Veur",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/8/85/Bag_Balm_Mushroom_SV_Sprite.png"
   },
   {
    "name": "Maxi Pépite",
@@ -991,7 +1144,8 @@
    "category": "Trésors",
    "effect": "",
    "where": "D : Route 3 : Mine de rien : Mini jeu Mine, D : Grande Ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/6/65/Bag_Big_Nugget_SV_Sprite.png"
   },
   {
    "name": "Perle Triple",
@@ -1001,7 +1155,8 @@
    "category": "Trésors",
    "effect": "",
    "where": "Détour 2 : Épave Enture",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/4/40/Bag_Pearl_String_SV_Sprite.png"
   },
   {
    "name": "Morceau de Comète",
@@ -1011,7 +1166,8 @@
    "category": "Trésors",
    "effect": "",
    "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/5/53/Bag_Comet_Shard_SV_Sprite.png"
   },
   {
    "name": "Fossile Dôme",
@@ -1021,7 +1177,8 @@
    "category": "Fossiles",
    "effect": "Peut être ressuscité en Kabuto",
    "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/9/9b/Dome_Fossil_PE.png"
   },
   {
    "name": "Nautile",
@@ -1031,7 +1188,8 @@
    "category": "Fossiles",
    "effect": "Peut être ressuscité en Amonita",
    "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/e/e9/Helix_Fossil_PE.png"
   },
   {
    "name": "Vieil Ambre",
@@ -1041,7 +1199,8 @@
    "category": "Fossiles",
    "effect": "Peut être ressuscité en Ptéra",
    "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/4/4f/RG_Old_Amber.png"
   },
   {
    "name": "Fossile Racine",
@@ -1051,7 +1210,8 @@
    "category": "Fossiles",
    "effect": "Peut être ressuscité en Lilia",
    "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/e/ec/Dream_Root_Fossil_Sprite.png"
   },
   {
    "name": "Fossile Griffe",
@@ -1061,7 +1221,8 @@
    "category": "Fossiles",
    "effect": "Peut être ressuscité en Anorith",
    "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/7/7e/Dream_Claw_Fossil_Sprite.png"
   },
   {
    "name": "Fossile Crâne",
@@ -1071,7 +1232,8 @@
    "category": "Fossiles",
    "effect": "Peut être ressuscité en Kranidos",
    "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/1/1f/Dream_Skull_Fossil_Sprite.png"
   },
   {
    "name": "Fossile Armure",
@@ -1081,7 +1243,8 @@
    "category": "Fossiles",
    "effect": "Peut être ressuscité en Dinoclier",
    "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/c/c8/Dream_Armor_Fossil_Sprite.png"
   },
   {
    "name": "Fossile Plume",
@@ -1091,7 +1254,8 @@
    "category": "Fossiles",
    "effect": "Peut être ressuscité en Arkéapti",
    "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/e/e3/Dream_Plume_Fossil_Sprite.png"
   },
   {
    "name": "Fossile Plaque",
@@ -1101,7 +1265,8 @@
    "category": "Fossiles",
    "effect": "Peut être ressuscité en Carapagos",
    "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/e/ee/Dream_Cover_Fossil_Sprite.png"
   },
   {
    "name": "Fossile Mâchoire",
@@ -1111,7 +1276,8 @@
    "category": "Fossiles",
    "effect": "Peut être ressuscité en Ptyranidur",
    "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/3/3d/Dream_Jaw_Fossil_Sprite.png"
   },
   {
    "name": "Fossile Nageoire",
@@ -1121,7 +1287,8 @@
    "category": "Fossiles",
    "effect": "Peut être ressuscité en Amagara",
    "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/f/ff/Dream_Sail_Fossil_Sprite.png"
   },
   {
    "name": "Fossile Oiseau",
@@ -1131,7 +1298,8 @@
    "category": "Fossiles",
    "effect": "Peut être ressuscité en Galvagon",
    "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/d/d0/Galar_Fossils_Adventures.png"
   },
   {
    "name": "Fossile Aileron",
@@ -1141,7 +1309,8 @@
    "category": "Fossiles",
    "effect": "Peut être ressuscité en Galvagla",
    "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/d/d0/Galar_Fossils_Adventures.png"
   },
   {
    "name": "Fossile Poisson",
@@ -1151,7 +1320,8 @@
    "category": "Fossiles",
    "effect": "Peut être ressuscité en Hydragla",
    "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/d/d0/Galar_Fossils_Adventures.png"
   },
   {
    "name": "Fossile Dragon",
@@ -1161,7 +1331,8 @@
    "category": "Fossiles",
    "effect": "Peut être ressuscité en Hydragon",
    "where": "D : Route 3 : Mine de rien : Mini jeu Mine",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/d/d0/Galar_Fossils_Adventures.png"
   },
   {
    "name": "Smartphone",
@@ -1171,7 +1342,8 @@
    "category": "Objets rares",
    "effect": "Pokédex, consulter les informations d'un Pokémon, nom d'espèce, illustrations, type, faiblesses, pierre évolutive, jugement de la force du Pokémon (plutôt faible/fort), est-il prêt d'évoluer, lieux de rencontre (habitat), Réseaux sociaux, radio, appareil photo, consultation et gain de points de réputation, contacter personnages, Internet (informations sur la ville, la route, les news, tutoriels sur les mécaniques du jeu, efficacité des attaques selon le type, reproduction possible entre espèces, demander des infos au MJ), Mémo, (lieux de plantation des baies, Pokémon dans la pension), Lumière, Carte, Horloge",
    "where": "Départ",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://lh3.googleusercontent.com/d/1OYnurdum0BmhwXSvB_pBLwub_MsWHt7d"
   },
   {
    "name": "Capstick",
@@ -1181,7 +1353,8 @@
    "category": "Objets rares",
    "effect": "Permet de prendre momentanément le contrôle d'un Pokémon, et d'attirer différentes espèces de Pokémon selon le niveau du Capstick,",
    "where": "Offert par les Pokémon Rangers entre la forêt et la ville minière",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://lh3.googleusercontent.com/d/12CZ1B6o8GD0E0Z_CkoKCqOZYeha53sHn"
   },
   {
    "name": "Bracelet Téra",
@@ -1191,7 +1364,8 @@
    "category": "Objets rares",
    "effect": "Permet de téracristalliser une fois par combat, dans un type choisi parmi ceux des badges d'arène obtenus. Amélioré, il devient le Bracelet Téra-Méga.",
    "where": "",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://i.ebayimg.com/images/g/vgIAAOSwvkVhtnQP/s-l400.jpg"
   },
   {
    "name": "Bracelet Téra-Méga",
@@ -1201,7 +1375,8 @@
    "category": "Objets rares",
    "effect": "Permet de téracristalliser grâce aux badges d'arène ou de méga-évoluer : une seule transformation par combat.",
    "where": "",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://i.ebayimg.com/images/g/vgIAAOSwvkVhtnQP/s-l400.jpg"
   },
   {
    "name": "Tente",
@@ -1211,7 +1386,8 @@
    "category": "Objets rares",
    "effect": "Permet de faire passer la journée et cuisiner en ajoutant des épices bonus",
    "where": "Offert par les habitants du Coin Plante-au-feu",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://lh3.googleusercontent.com/d/1kv8okUrsNTrTeBzHRED6JrUxsFz02eeI"
   },
   {
    "name": "Atelier Pokéball",
@@ -1221,7 +1397,8 @@
    "category": "Objets rares",
    "effect": "Permet de fabriquer des objets à partir de leurs ingrédients.",
    "where": "",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://lh3.googleusercontent.com/d/1Py79i1SKDwoyMvvPjGKNg6DnQtL12cIN"
   },
   {
    "name": "Canne à Pêche",
@@ -1231,7 +1408,8 @@
    "category": "Objets rares",
    "effect": "Permet de pêcher",
    "where": "Donné : Ville de départ : Bourg Saint Fines-Herbes",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/6/60/Key_Fishing_Rod_Sprite.png"
   },
   {
    "name": "Nectar",
@@ -1241,7 +1419,8 @@
    "category": "Objets rares",
    "effect": "Permet de changer le type de Plumeline",
    "where": "Route 7 : Marais Veur",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/1/13/Bag_Purple_Nectar_SV_Sprite.png"
   },
   {
    "name": "Cartouche de jeu vidéo",
@@ -1251,7 +1430,8 @@
    "category": "Objets rares",
    "effect": "Permet de faire changer de forme Motisma",
    "where": "A : Grande ville : Métropole Igone",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://www.teechu.com/wp-content/uploads/2017/08/game-boy-cartridge-concept-sheet2.jpg"
   },
   {
    "name": "Clé USB",
@@ -1261,7 +1441,8 @@
    "category": "Objets rares",
    "effect": "Permet de changer le type de Genesect et Silvallié robot",
    "where": "Fondation Æther",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://cdn.pixabay.com/photo/2013/07/13/10/43/usb-157656_960_720.png"
   },
   {
    "name": "Vase Scellé",
@@ -1271,7 +1452,8 @@
    "category": "Objets rares",
    "effect": "Permet de faire changer de forme Hoopa",
    "where": "Ville arène roche : Regroupement Chantier : Musée",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://lh3.googleusercontent.com/d/1CxVLt3KUSDZo72Fz2ecFrG_rDmp05acS"
   },
   {
    "name": "Orbe Platiné",
@@ -1281,7 +1463,8 @@
    "category": "Objets rares",
    "effect": "Transforme Giratina",
    "where": "Monde Distorsion",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/1/14/Bag_Griseous_Orb_SV_Sprite.png"
   },
   {
    "name": "Orbe Adamant",
@@ -1291,7 +1474,8 @@
    "category": "Objets rares",
    "effect": "Transforme Dialga",
    "where": "Colonnes Lances",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/3/3f/Bag_Adamant_Orb_SV_Sprite.png"
   },
   {
    "name": "Orbe Perlé",
@@ -1301,7 +1485,8 @@
    "category": "Objets rares",
    "effect": "Transforme Palkia",
    "where": "Colonnes Lances",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/d/d2/Bag_Lustrous_Orb_SV_Sprite.png"
   },
   {
    "name": "Plaque Légende",
@@ -1311,7 +1496,8 @@
    "category": "Objets rares",
    "effect": "Permet de changer le type d'Arceus",
    "where": "Colonnes Lances",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/0/02/Bag_Legend_Plate_LA_Sprite.png"
   },
   {
    "name": "Gracidée",
@@ -1321,7 +1507,8 @@
    "category": "Objets rares",
    "effect": "Permet de faire changer de forme Shaymin",
    "where": "D : Route 1 : Plaine Conscience",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/d/d0/Bag_Gracidea_SV_Sprite.png"
   },
   {
    "name": "Miroir Sacré",
@@ -1331,7 +1518,8 @@
    "category": "Objets rares",
    "effect": "Permet de faire changer les Avatar et Totem et vice-versa",
    "where": "Ville arène fée : Bourgade Âge-Lointain",
-   "recipe": ""
+   "recipe": "",
+   "image": "https://archives.bulbagarden.net/media/upload/4/4f/Bag_Reveal_Glass_SV_Sprite.png"
   },
   {
    "name": "Masques",

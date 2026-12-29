@@ -892,7 +892,18 @@ input.color-code { width: 100%; margin: 0; padding: 4px 6px; font-family: ui-mon
 /* The characters (DOCUMENT_CODAGE.md, §14): « Mes personnages », the creation in steps, the sheet and its team. */
 .characters-page { min-height: 100vh; padding: 0 16px 12px; color: var(--page-text); }
 .characters-page > .panel, .character-sheet { max-width: 980px; margin: 0 auto 16px; }
-.character-sheet { display: grid; gap: 16px; }
+.character-sheet { position: relative; display: grid; gap: 16px; }
+/* Its frames as wide as the user drags their sides (demand of 28/12/2026): `sheetFrame.tsx` gives the margins. */
+.character-sheet.sized { max-width: none; }
+.sheet-edge { position: absolute; top: 0; bottom: 0; z-index: 2; width: 12px; cursor: ew-resize; touch-action: none; }
+.sheet-edge-left { left: -14px; }
+.sheet-edge-right { right: -14px; }
+.sheet-edge::after { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 4px; border-radius: 999px; background: var(--page-heading); opacity: .14; transition: opacity .12s; }
+.sheet-edge:hover::after, .sheet-edge:focus-visible::after, body.resizing-frames .sheet-edge::after { opacity: .65; }
+.sheet-edge:focus-visible { outline: none; }
+body.resizing-frames, body.resizing-frames * { cursor: ew-resize !important; user-select: none !important; }
+@media (max-width: 760px) { .sheet-edge { display: none; } }
+@media print { .sheet-edge { display: none; } .character-sheet.sized { margin-inline: auto !important; } }
 .loading-line { color: var(--page-heading); text-align: center; }
 .checkbox { display: flex; align-items: center; gap: 8px; font-weight: 700; }
 .checkbox input, .inline-choices input, .table-choices input { width: auto; margin: 0; }
@@ -1055,17 +1066,12 @@ dd.missing { color: var(--error); font-weight: 800; }
 .sheet-editor { display: grid; gap: 8px; }
 .sheet-editor > label { display: grid; gap: 4px; }
 .team-grid { display: grid; gap: 12px; }
-.team-card { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 12px 16px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
-.team-card-art .pokemon-artwork, .team-card-art .pokemon-art-placeholder { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
-.team-card-body { display: grid; gap: 6px; align-content: start; min-width: 0; }
-.team-card-body h3, .team-card-body h4, .team-card-body p { margin: 0; }
-.team-card-body h4 { color: var(--heading); font-size: calc(14px * var(--font-scale, 1)); }
-.team-card-body > .secondary { justify-self: start; margin: 0; padding: 6px 10px; }
+.team-card { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
 .team-card-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: calc(14px * var(--font-scale, 1)); }
 .team-slot { color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); }
-.team-stats { border-collapse: collapse; font-size: calc(13px * var(--font-scale, 1)); text-align: center; }
-.team-stats th, .team-stats td { padding: 3px 8px; border: 1px solid var(--line); }
-.team-stats th { color: var(--muted); font-weight: 700; }
+.stats-fit-table { border-collapse: collapse; font-size: calc(13px * var(--font-scale, 1)); text-align: center; white-space: nowrap; }
+.stats-fit-table th, .stats-fit-table td { padding: 3px 8px; border: 1px solid var(--line); }
+.stats-fit-table th { color: var(--muted); font-weight: 700; }
 .move-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .move-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; padding: 4px 8px; border-radius: 8px; background: var(--soft); font-size: calc(13px * var(--font-scale, 1)); }
 .move-row .move-dot { white-space: pre; }
@@ -1082,15 +1088,15 @@ dd.missing { color: var(--error); font-weight: 800; }
 .dice-actions button { margin-top: 0; }
 
 @media (max-width: 640px) {
-  .starter-details, .team-card { grid-template-columns: 1fr; }
-  .starter-details-art, .team-card-art { max-width: 200px; justify-self: center; }
+  .starter-details { grid-template-columns: 1fr; }
+  .starter-details-art { max-width: 200px; justify-self: center; }
   .starter-filters { grid-template-columns: 1fr; }
 }
 
 /* Printing a sheet (decision of 25/12/2026): the sheet only, on white. */
 @media print {
   .characters-page { padding: 0; color: #000; }
-  .characters-page .pokedex-header-actions, .sheet-actions, .team-card-body > .secondary, .dice-box, .legal-footer { display: none !important; }
+  .characters-page .pokedex-header-actions, .sheet-actions, .dice-box, .legal-footer { display: none !important; }
   .characters-page .panel, .team-card { border-color: #999; background: #fff; color: #000; break-inside: avoid; }
   .learnable:not([open]) { display: none; }
 }
@@ -1222,8 +1228,14 @@ html[data-button-labels="label"] .badge-list { display: block; }
 .sheet-name-field select { width: auto; font-size: calc(15px * var(--font-scale, 1)); }
 .sheet-name-field input { width: min(320px, 60vw); font-size: calc(20px * var(--font-scale, 1)); font-weight: 800; }
 .team-card { position: relative; }
-.team-card-edit { position: absolute; top: 8px; right: 8px; margin: 0; padding: 4px 10px; font-size: calc(13px * var(--font-scale, 1)); }
-.team-card-head { display: flex; grid-column: 1 / -1; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding-right: 150px; }
+/* « Modifier le Pokémon » at the top right of the card in every layout (demand of 28/12/2026): written, or a sheet and its pencil
+   when the card is narrow (`data-edit`); the head leaves it its room. */
+.team-card-edit { position: absolute; top: 8px; right: 8px; z-index: 1; }
+.pokemon-edit { margin: 0; padding: 4px 10px; font-size: calc(13px * var(--font-scale, 1)); white-space: nowrap; }
+.pokemon-edit.compact { min-width: 0; padding: 3px 7px; font-size: 15px; line-height: 1.25; }
+.team-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.team-card[data-edit="text"] > .team-card-head { padding-right: 150px; }
+.team-card[data-edit="emoji"] > .team-card-head { padding-right: 46px; }
 .team-card-head h3, .team-card-head p { margin: 0; }
 /* The two types of a Pokémon side by side, close (demand of 27/12/2026). */
 .team-card-types { display: inline-flex; align-items: center; gap: 3px; }
@@ -1232,14 +1244,13 @@ html[data-button-labels="label"] .badge-list { display: block; }
 .team-card .move-row > .pokemon-type-icon:first-child:not(.round) { width: 30px; height: 10px; }
 /* The type is told by that logo: not again among the details of the move. */
 .team-card .move-row > .pokemon-type-icon:not(:first-child) { display: none; }
-.move-empty { display: none; }
 
 /*
- * The layouts of the cards, chosen by each user with the button of the team (demand of 27/12/2026). B: compact, a small
- * artwork, the moves in tiles 2 × 2 (their effect under the pointer), the places left as empty tiles.
+ * The layouts of the cards, chosen by each user with the list of the team (demands of 27 and 29/12/2026). B: compact, a small
+ * artwork, the moves in tiles 2 × 2 (their effect under the pointer), no empty tile for the places left (28/12/2026).
  */
 .team-cards-b { grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr)); }
-.team-cards-b .team-card { grid-template-columns: 84px minmax(0, 1fr); gap: 6px 12px; padding: 10px 12px; }
+.team-cards-b .team-card { padding: 10px 12px; }
 .team-cards-b .move-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .team-cards-b .move-row { display: block; padding: 5px 8px; font-size: calc(12px * var(--font-scale, 1)); }
 .team-cards-b .move-row strong { display: block; font-size: calc(13px * var(--font-scale, 1)); }
@@ -1247,16 +1258,12 @@ html[data-button-labels="label"] .badge-list { display: block; }
 .team-cards-b .move-row .pokemon-type-icon { height: 14px; vertical-align: -2px; }
 .team-cards-b .move-row > .pokemon-type-icon:first-child { float: left; margin-top: 1px; }
 .team-cards-b .move-dot-effect, .team-cards-b .move-effect, .team-cards-c .move-dot-effect, .team-cards-c .move-effect { display: none; }
-.team-cards-b li.move-empty { display: grid; place-items: center; border: 1px dashed var(--line); background: none; color: var(--muted); }
 
 /* C: a card to collect: a band in the colours of its types, a large artwork, several cards on a line. */
 .team-cards-c { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); align-items: start; }
-.team-cards-c .team-card { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0 0 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(40, 20, 25, .12); }
+.team-cards-c .team-card { padding: 0 0 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(40, 20, 25, .12); }
 .team-cards-c .team-card-head { padding: 8px 10px; background: linear-gradient(90deg, var(--type-1), var(--type-2)); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .45); }
 .team-cards-c .team-card-head .pokedex-link, .team-cards-c .team-card-head small { color: inherit; }
-.team-cards-c .team-card-art { padding: 0 18%; }
-.team-cards-c .team-card-body { padding: 0 10px; }
-.team-cards-c .team-card-edit { position: static; order: 10; justify-self: start; margin: 0 10px; }
 .team-cards-c .move-row { font-size: calc(12px * var(--font-scale, 1)); }
 
 /*
@@ -1265,39 +1272,17 @@ html[data-button-labels="label"] .badge-list { display: block; }
  * holds only, the rest under both.
  */
 .team-cards-d { container: team-list / inline-size; gap: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
-.team-cards-d .team-card { grid-template-columns: clamp(140px, 28%, 260px) minmax(0, 1fr); gap: 6px 16px; padding: 10px 12px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+.team-cards-d .team-card { padding: 10px 12px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
 .team-cards-d .team-card:first-child { border-top: 0; }
-.team-cards-d .team-card-head { grid-column: 2; }
-.team-cards-d .team-card-art { grid-row: 1 / span 2; grid-column: 1; align-self: center; }
-.team-cards-d .team-card-body { grid-column: 2; gap: 6px; }
-.team-cards-d .team-card-body h4 { display: none; }
 .team-cards-d .move-list { display: flex; flex-wrap: wrap; gap: 4px; }
 .team-cards-d .move-row { padding: 1px 8px; border-radius: 999px; }
 .team-cards-d .move-row > :not(strong, :first-child) { display: none; }
-/* In the list, « Modifier le Pokémon » stays in the top right corner, on a narrow screen too. */
-@media (max-width: 760px) {
-  .team-cards-d .team-card-edit { position: absolute; }
-  .team-cards-d .team-card-head { padding-right: 150px; }
-}
-@container team-list (max-width: 620px) {
-  .team-cards-d .team-card { grid-template-columns: 110px minmax(0, 1fr); }
-  .team-cards-d .team-card-art { grid-row: 1 / span 4; align-self: start; }
-  .team-cards-d .team-card-body { display: contents; }
-  .team-cards-d .team-card-body > * { grid-column: 2; }
-  .team-cards-d .team-card-body > :not(.team-card-line) { grid-column: 1 / -1; justify-self: start; }
-}
-/*
- * Demands of 27/12/2026 on the cards. Their content never widens them: a table or a line too long no longer pushes the
- * rest out of the card (the column of the body may shrink below its widest child).
- */
-.team-card-body { grid-template-columns: minmax(0, 1fr); }
-/* « 36/36 PV · Statut · Talent » on one line while it is shortened (`CardFacts`), on several lines at last. */
-.team-card-facts:not([data-fit="3"]) { flex-wrap: nowrap; overflow: hidden; }
-.team-card-facts > span { white-space: nowrap; }
-/* The statistics: their short names when the whole table does not hold; still too wide, it scrolls. */
-.team-stats-wrap { min-width: 0; max-width: 100%; overflow: hidden; }
-.team-stats-wrap[data-fit="2"] { overflow-x: auto; }
-.team-stats-wrap[data-fit="2"] :is(th, td) { padding: 3px 3px; }
+/* The statistics (demand of 28/12/2026): their names in full while the table holds, then « spé. », then « Atq spé » and
+   « Def spé », then their initials (`StatsTable`); still too wide, it scrolls. */
+.stats-fit { min-width: 0; max-width: 100%; overflow: hidden; }
+.stats-fit[data-fit="2"] :is(th, td) { padding: 3px 6px; }
+.stats-fit[data-fit="3"] { overflow-x: auto; }
+.stats-fit[data-fit="3"] :is(th, td) { padding: 3px 5px; }
 /* The HP of a game master: buttons as high as the field, « Ajouter » and « Retirer » never apart. */
 .hp-control { align-items: center; }
 .hp-control input { width: 5rem; height: 32px; padding: 2px 6px; }
@@ -1311,23 +1296,12 @@ html[data-button-labels="label"] .badge-list { display: block; }
 .team-card.editing .team-card-head { padding-right: 0; }
 .team-card.editing .team-card-head h3 { flex: 1 1 auto; }
 .team-card-head h3 small { white-space: nowrap; }
-.shiny-toggle { min-height: 0; margin: 0; padding: 0 6px; font-size: .8em; line-height: 1.5; vertical-align: middle; }
+.shiny-toggle, .sex-toggle { min-height: 0; margin: 0; padding: 0 6px; font-size: .8em; line-height: 1.5; vertical-align: middle; }
+/* Its level, typed where it is written while a game master changes it (demand of 28/12/2026). */
+.level-field { display: inline-flex; align-items: center; gap: 5px; margin: 0; font: inherit; }
+.level-input { width: calc(4ch + 30px); height: 26px; margin: 0; padding: 0 4px; border-radius: 8px; font: inherit; }
 .shiny-toggle[aria-pressed="false"] { filter: grayscale(1); opacity: .5; }
-/*
- * The compact layout when a single card holds on a line but there is room beside its artwork (demand of 27/12/2026,
- * as the list): a large artwork on the left, its name, its numbers and its statistics beside it, the moves under both.
- */
 .team-cards-b { container: team-compact / inline-size; }
-/* Very narrow (demand of 27/12/2026): beside the small artwork, its name and the lines of its numbers; the rest under
-   both, the whole width. */
-@container team-compact (max-width: 519px) {
-  .team-cards-b .team-card-head { grid-column: 2; grid-row: 1; padding-right: 0; }
-  .team-cards-b .team-card-art { grid-column: 1; grid-row: 1 / span 3; align-self: start; }
-  .team-cards-b .team-card-body { display: contents; }
-  .team-cards-b .team-card-body > * { grid-column: 1 / -1; }
-  .team-cards-b .team-card-body > .team-card-line { grid-column: 2; }
-  .team-cards-b .team-card-edit { position: static; grid-column: 1 / -1; justify-self: start; order: 10; }
-}
 /* A badge shown large, as an artwork of the Pokédex. */
 .badge-zoomed { width: min(70vmin, 512px); height: auto; object-fit: contain; }
 .badge-list .zoomable { cursor: zoom-in; }
@@ -1337,15 +1311,6 @@ html[data-button-labels="label"] .badge-list { display: block; }
 /* The window of the CT, its height changed by dragging its top edge. */
 .ct-resize { flex: none; height: 8px; margin: -14px -14px 0; border-radius: 10px 10px 0 0; cursor: ns-resize; touch-action: none; }
 .ct-resize:hover { background: var(--soft); }
-@container team-compact (min-width: 520px) and (max-width: 875px) {
-  .team-cards-b .team-card { grid-template-columns: clamp(140px, 32%, 240px) minmax(0, 1fr); gap: 6px 16px; }
-  .team-cards-b .team-card-head { grid-column: 2; grid-row: 1; }
-  .team-cards-b .team-card-art { grid-column: 1; grid-row: 1 / span 5; align-self: start; }
-  .team-cards-b .team-card-body { display: contents; }
-  .team-cards-b .team-card-body > * { grid-column: 2; }
-  .team-cards-b .team-card-body > :is(h4, .move-list, .evolve-button, .pokemon-editor, p.empty) { grid-column: 1 / -1; }
-  .team-cards-b .team-card-body > .evolve-button { justify-self: start; }
-}
 .dice-box { display: grid; justify-items: end; gap: 2px; }
 /* The printer, « Modifier la fiche » and the bin on the line of the dice, as high as their buttons, even when a hint
    writes under the dice where they are announced (demand of 27/12/2026). */
@@ -1383,12 +1348,10 @@ html[data-button-labels="label"] .badge-list { display: block; }
   .characters-page .pokedex-header { align-items: stretch; gap: 12px; }
   .characters-page .pokedex-header h1 { align-self: flex-start; }
   .characters-page .pokedex-header-actions { justify-content: center; margin: 4px 0 8px; }
-  .team-card-head { padding-right: 0; }
-  .team-card-edit { position: static; justify-self: end; }
   .dice-box { justify-items: start; }
   .dice-box .dice-actions { flex-wrap: wrap; }
 }
-@media print { .dice-box, .team-card-edit { display: none !important; } }
+@media print { .dice-box, .team-card-edit, .pokemon-edit { display: none !important; } }
 
 /* 26/12/2026 (3): the types of the regional forms centred and close, four forms in two rows, the filters of the first
    Pokémon on one row, the faces of the die, the buttons of the header centred between the title and the frame. */
@@ -1496,6 +1459,12 @@ html[data-button-labels="label"] .badge-list { display: block; }
 .shiny-offer .shiny-compare { width: min(240px, 100%); }
 /* The large picture is drawn inside the question: it must not keep the width of the small one, which pushed it aside. */
 .artwork-zoom .shiny-compare { width: auto; cursor: zoom-out; }
+/* A picture shown large, with its name under it, which leads to the page it comes from (demand of 29/12/2026). */
+.large-figure { display: grid; justify-items: center; gap: 10px; margin: 0; }
+.artwork-zoom .large-figure .pokemon-artwork, .artwork-zoom .large-figure .pokemon-art-placeholder { width: min(76vmin, 720px); }
+.large-caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; max-width: 92vw; padding: 5px 14px; border-radius: 999px; background: var(--panel); color: var(--text); font-size: calc(14px * var(--font-scale, 1)); font-weight: 700; }
+.large-caption a { color: var(--heading); cursor: pointer; }
+.large-caption .pokemon-type-icon { height: 18px; width: auto; }
 /* The height of the trainer, right under their image, in the frame of the illustration. */
 .illustration-shown { display: grid; justify-items: start; gap: 6px; min-width: min(100%, 280px); }
 .illustration-shown .height-field, .illustration-picker > .height-field { width: 100%; margin-top: 0; }
@@ -1644,15 +1613,20 @@ html[data-button-labels="label"] .badge-list { display: block; }
 .combo-label { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; }
 .combo-hint { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; margin-left: 12px; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
 .combo-hint .pokemon-type-icon { height: 16px; width: auto; }
-/* 27/12/2026: two triangles to go to the option before or after, as those of a number. */
+/* 27/12/2026: two triangles to go to the option before or after; at the left of the field since 29/12/2026. */
 .combo-stepper { display: inline-flex; flex-direction: column; flex: none; }
 .combo-stepper button { width: auto; min-height: 0; margin: 0; padding: 0 6px; border: 1px solid var(--line); background: var(--soft); color: var(--muted); font-size: 9px; line-height: 14px; box-shadow: none; }
 .combo-stepper button:first-child { border-radius: 6px 6px 0 0; border-bottom: 0; }
 .combo-stepper button:last-child { border-radius: 0 0 6px 6px; }
 .bag-form .error { flex-basis: 100%; margin: 0; }
-.bag-quantity { width: 6rem; }
+/* Two digits and the arrows of the browser inside (demand of 29/12/2026); a longer number scrolls in it. */
+.bag-quantity { width: calc(2ch + 2.9rem); }
 .bag-gift { margin-top: 10px; }
-.team-card-held select { max-width: 15rem; }
+/* « Faire tenir » as a small button, as high as the line, never as wide as its longest object (demand of 28/12/2026). */
+:is(.team-card-held, .team-view-held-line) .hold-select { width: auto; max-width: 15rem; field-sizing: content; padding: 3px 8px; border-radius: 8px; background: var(--soft); color: var(--heading); font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; cursor: pointer; }
+:is(.team-card-held, .team-view-held-line) .hold-select-emoji { appearance: none; width: 32px; height: 28px; padding: 0; text-align: center; text-align-last: center; font-size: calc(15px * var(--font-scale, 1)); line-height: 26px; }
+:is(.team-card-held, .team-view-held-line) .hold-select:hover { border-color: var(--line-strong); }
+:is(.team-card-held, .team-view-held-line) .hold-select option { color: var(--text); background: var(--field); font-weight: 400; text-align: left; }
 .release-button { margin-top: 6px; }
 .save-hint { display: inline-flex; }
 .stored-pokemon h3 { margin: 14px 0 6px; font-size: calc(15px * var(--font-scale, 1)); }
@@ -1699,6 +1673,11 @@ html[data-button-labels="label"] .badge-list { display: block; }
 .encounter-master .hp-control { margin: 0; }
 .encounter-request, .encounter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
 .encounter-throw-form, .encounter-start { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+/* The trade of Sapereau and Excavarenne (slice 14). */
+.encounter-barter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.encounter-barter select { width: auto; max-width: 100%; }
+.encounter-barter-title, .encounter-barter-after { flex-basis: 100%; margin: 0; }
+.encounter-barter-title { color: var(--heading); font-weight: 700; }
 /* The Balls ready (migration 0012): one line each, in the order the game master gives. */
 .encounter-queue { display: grid; gap: 6px; margin-top: 10px; }
 .encounter-queue p { margin: 0; }
@@ -1797,3 +1776,57 @@ html.theme-dark .inspector-frame.taken, html.surfaces-dark .inspector-frame.take
 .bag-use.workshop > label { display: flex; align-items: center; gap: 6px; }
 .bag-use.workshop > label input { width: auto; margin: 0; }
 .bag-use.workshop .empty { margin: 0; }
+
+/* The cards of the team (demands of 28/12/2026): what it holds on its illustration (its picture where a card is alone on
+   its line), one level more for a game master, the order changed by dragging the cards, the weaknesses. */
+.held-badge { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 2px; border-radius: 999px; background: var(--field); box-shadow: 0 1px 4px rgba(0, 0, 0, .3); font-size: 15px; line-height: 1; }
+.held-badge .held-image { display: none; width: 32px; height: 32px; object-fit: contain; }
+.team-cards-c { container: team-cards / inline-size; }
+.team-cards-d .held-badge.has-image .held-image { display: block; }
+.team-cards-d .held-badge.has-image .held-emoji { display: none; }
+.team-cards-d .held-badge.has-image { height: auto; padding: 2px; border-radius: 10px; }
+@container team-compact (max-width: 871px) {
+  .held-badge.has-image .held-image { display: block; }
+  .held-badge.has-image .held-emoji { display: none; }
+  .held-badge.has-image { height: auto; padding: 2px; border-radius: 10px; }
+}
+@container team-cards (max-width: 511px) {
+  .held-badge.has-image .held-image { display: block; }
+  .held-badge.has-image .held-emoji { display: none; }
+  .held-badge.has-image { height: auto; padding: 2px; border-radius: 10px; }
+}
+.team-card-level { display: inline-flex; align-items: center; gap: 4px; }
+.level-up-one { min-width: 0; height: 24px; margin: 0; padding: 0 5px; font-size: 13px; line-height: 1; }
+.drag-grip { position: absolute; top: 7px; left: 3px; z-index: 1; padding: 0 2px; color: var(--muted); cursor: grab; font-size: 16px; line-height: 1; touch-action: none; user-select: none; }
+.team-card:has(> .drag-grip) { padding-left: 20px; }
+.team-cards-c .team-card:has(> .drag-grip) { padding-left: 0; }
+.team-cards-c .team-card > .drag-grip { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+[data-dragging] { opacity: .55; outline: 2px dashed var(--accent); outline-offset: 2px; }
+body.dragging-order, body.dragging-order * { cursor: grabbing !important; user-select: none !important; }
+.matchups { display: grid; gap: 2px; margin: 0; font-size: calc(12px * var(--font-scale, 1)); }
+.matchups-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.matchups dt { min-width: 6.4em; color: var(--muted); font-weight: 700; }
+/* On each line the types gathered by multiplier, a small space between two groups (demand of 28/12/2026). */
+.matchups dd { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; margin: 0; }
+.matchup-group { display: inline-flex; align-items: center; gap: 2px; }
+.matchup-group small { margin-left: 1px; font-size: 10px; font-weight: 800; }
+.matchup { display: inline-flex; align-items: center; }
+.matchup .pokemon-type-icon.round { width: 18px; height: 18px; }
+.matchups-inline dt { min-width: 0; font-size: 11px; }
+/* Weaknesses, resistances and immunities on one line, where the sheet is wide. */
+.matchups-line { display: flex; flex-wrap: wrap; gap: 3px 18px; }
+.matchups-line dt { min-width: 0; }
+/* The status a game master picks: the large labels of Écarlate et Violet, « — » for none (demands of 28/12/2026). */
+.status-picker { position: relative; display: inline-flex; vertical-align: middle; }
+.status-picker-button { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 26px; margin: 0; padding: 2px 6px; }
+.status-picker-button .status-icon-large, .status-picker-list .status-icon-large { width: auto; height: 20px; }
+.status-picker-none { font-weight: 800; }
+.status-picker-list { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; display: grid; grid-template-columns: repeat(2, max-content); gap: 4px; padding: 6px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--field); box-shadow: 0 6px 18px rgba(0, 0, 0, .28); }
+.status-picker-list button { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 28px; margin: 0; padding: 3px 6px; font-weight: 800; }
+.status-picker-list button[aria-selected="true"] { border-color: var(--accent); background: var(--soft-strong); }
+.status-icon-large { width: 64px; height: auto; vertical-align: middle; }
+.status-icon-small { width: 20px; height: 20px; object-fit: contain; vertical-align: middle; }
+.status-icon-emoji { font-size: 16px; }
+/* Four moves of the layout D: four in a row or two by two, never three and one (demand of 28/12/2026). */
+.team-cards-d .move-list[data-count="4"] { display: grid; grid-template-columns: repeat(4, max-content); }
+@container team-list (max-width: 760px) { .team-cards-d .move-list[data-count="4"] { grid-template-columns: repeat(2, max-content); } }

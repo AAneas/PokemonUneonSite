@@ -1,0 +1,973 @@
+{
+ "note": "Proposition du 28/12/2026 tirée de Pokemon_idees.txt (équipe d'arène, remplaçants, vraie équipe), à valider par l'utilisateur (questionnaire 112).",
+ "champions": [
+  {
+   "id": "solal",
+   "name": "Solal",
+   "arena": 1,
+   "city": "Coin Plante-au-feu",
+   "badge": "Piment",
+   "tera": [
+    "Eau",
+    "Feu",
+    "Plante"
+   ],
+   "level": 11,
+   "team": [
+    {
+     "id": "U535"
+    },
+    {
+     "id": "U420"
+    }
+   ],
+   "alternates": [
+    {
+     "id": "U152"
+    },
+    {
+     "id": "U43"
+    },
+    {
+     "id": "U422S"
+    },
+    {
+     "id": "U273f"
+    },
+    {
+     "id": "U116"
+    },
+    {
+     "id": "U170R"
+    }
+   ],
+   "trueTeam": [
+    {
+     "id": "U134"
+    },
+    {
+     "id": "U470"
+    },
+    {
+     "id": "U154"
+    },
+    {
+     "id": "U537"
+    },
+    {
+     "id": "U776",
+     "mega": true
+    },
+    {
+     "id": "U549"
+    }
+   ],
+   "art": [
+    "1V11p24GLTucw3Mexst1trJBhtg1jrZRi"
+   ]
+  },
+  {
+   "id": "rose",
+   "name": "Rose",
+   "arena": 1,
+   "city": "Coin Plante-au-feu",
+   "badge": "Piment",
+   "tera": [
+    "Eau",
+    "Feu",
+    "Plante"
+   ],
+   "level": 11,
+   "team": [
+    {
+     "id": "U90R"
+    }
+   ],
+   "alternates": [
+    {
+     "id": "U60"
+    },
+    {
+     "id": "U535"
+    },
+    {
+     "id": "U420"
+    },
+    {
+     "id": "U152"
+    },
+    {
+     "id": "U43"
+    },
+    {
+     "id": "U422S"
+    },
+    {
+     "id": "U273f"
+    },
+    {
+     "id": "U116"
+    },
+    {
+     "id": "U170R"
+    }
+   ],
+   "trueTeam": [],
+   "standsFor": "solal",
+   "art": [
+    "1ngFa8JE6GKIYwLIPyhyfda_kebgVqEon"
+   ]
+  },
+  {
+   "id": "dwayne",
+   "name": "Dwayne",
+   "arena": 2,
+   "city": "Regroupement Chantier",
+   "badge": "Fossile",
+   "tera": [
+    "Roche",
+    "Sol",
+    "Acier"
+   ],
+   "level": 22,
+   "team": [
+    {
+     "id": "U27"
+    },
+    {
+     "id": "U838"
+    },
+    {
+     "id": "U524"
+    },
+    {
+     "id": "U74"
+    }
+   ],
+   "alternates": [
+    {
+     "id": "U837"
+    },
+    {
+     "id": "U246"
+    },
+    {
+     "id": "U337"
+    },
+    {
+     "id": "U950-1"
+    },
+    {
+     "id": "U397"
+    },
+    {
+     "id": "U396"
+    },
+    {
+     "id": "U511"
+    }
+   ],
+   "trueTeam": [
+    {
+     "id": "S706"
+    },
+    {
+     "id": "U28"
+    },
+    {
+     "id": "U248R",
+     "mega": true
+    },
+    {
+     "id": "U112"
+    },
+    {
+     "id": "U839"
+    },
+    {
+     "id": "U474"
+    }
+   ],
+   "art": [
+    "12pjr_NK9_CTA_6aKOl_H-01ny2y-XgRw"
+   ]
+  },
+  {
+   "id": "charles",
+   "name": "Charles",
+   "arena": 2,
+   "city": "Regroupement Chantier",
+   "badge": "Mineur",
+   "tera": [
+    "Roche",
+    "Sol",
+    "Acier"
+   ],
+   "level": 22,
+   "team": [
+    {
+     "id": "U408"
+    },
+    {
+     "id": "U837"
+    },
+    {
+     "id": "U343"
+    },
+    {
+     "id": "U543"
+    }
+   ],
+   "alternates": [
+    {
+     "id": "U436"
+    },
+    {
+     "id": "U950-1"
+    },
+    {
+     "id": "U449m"
+    },
+    {
+     "id": "U304"
+    }
+   ],
+   "trueTeam": [
+    {
+     "id": "U76"
+    },
+    {
+     "id": "U839"
+    },
+    {
+     "id": "U409"
+    },
+    {
+     "id": "U344"
+    },
+    {
+     "id": "U450m"
+    },
+    {
+     "id": "U306",
+     "mega": true
+    }
+   ],
+   "art": [
+    "1pnmg_rJ7i6j3UmZKtJqdzghQlYcQvKH8"
+   ]
+  },
+  {
+   "id": "limus",
+   "name": "Limus",
+   "arena": 3,
+   "city": "Côte Eau",
+   "badge": "Boue",
+   "tera": [
+    "Sol",
+    "Eau",
+    "Combat"
+   ],
+   "level": 38,
+   "team": [
+    {
+     "id": "U297"
+    },
+    {
+     "id": "U351"
+    },
+    {
+     "id": "U961"
+    },
+    {
+     "id": "U450m"
+    },
+    {
+     "id": "U183m"
+    }
+   ],
+   "alternates": [
+    {
+     "id": "U712"
+    },
+    {
+     "id": "U741"
+    },
+    {
+     "id": "U610"
+    },
+    {
+     "id": "U618"
+    },
+    {
+     "id": "U51"
+    },
+    {
+     "id": "U262"
+    },
+    {
+     "id": "U259"
+    }
+   ],
+   "trueTeam": [
+    {
+     "id": "U297",
+     "mega": true
+    },
+    {
+     "id": "U184m"
+    },
+    {
+     "id": "U713"
+    },
+    {
+     "id": "U500"
+    },
+    {
+     "id": "U612"
+    },
+    {
+     "id": "U977"
+    }
+   ],
+   "art": [
+    "1viO8SutDqu7BDKL2pBiNOOyk9dO0N3Kp"
+   ]
+  },
+  {
+   "id": "bastien",
+   "name": "Bastien",
+   "arena": 3,
+   "city": "Côte Eau",
+   "badge": "Poing",
+   "tera": [
+    "Sol",
+    "Eau",
+    "Combat"
+   ],
+   "level": 38,
+   "team": [
+    {
+     "id": "U67"
+    },
+    {
+     "id": "U297"
+    },
+    {
+     "id": "U364m"
+    },
+    {
+     "id": "U533"
+    },
+    {
+     "id": "U771R"
+    }
+   ],
+   "alternates": [
+    {
+     "id": "U916m"
+    },
+    {
+     "id": "U701"
+    }
+   ],
+   "trueTeam": [
+    {
+     "id": "U68",
+     "mega": true
+    },
+    {
+     "id": "U297"
+    },
+    {
+     "id": "U363m"
+    },
+    {
+     "id": "U534"
+    },
+    {
+     "id": "U916m"
+    },
+    {
+     "id": "U289"
+    }
+   ],
+   "art": [
+    "1qCZDS_TjQken2LKrOSS6htGAEvhk4lrW"
+   ]
+  },
+  {
+   "id": "eole",
+   "name": "Éole/Carolina",
+   "arena": 4,
+   "city": "Val Sahérienne",
+   "badge": "Valkyrie",
+   "tera": [
+    "Vol",
+    "Dragon"
+   ],
+   "level": 49,
+   "team": [
+    {
+     "id": "U18",
+     "mega": true
+    },
+    {
+     "id": "U22"
+    },
+    {
+     "id": "U142"
+    },
+    {
+     "id": "U472"
+    },
+    {
+     "id": "U277"
+    }
+   ],
+   "alternates": [
+    {
+     "id": "U148"
+    }
+   ],
+   "trueTeam": [
+    {
+     "id": "U970"
+    },
+    {
+     "id": "U628"
+    },
+    {
+     "id": "U142"
+    },
+    {
+     "id": "U472"
+    },
+    {
+     "id": "U630"
+    }
+   ],
+   "art": [
+    "12-uXZgnR6SHi6a3qWN_CObv-pI4IDCfd",
+    "1Wte1s1QsiC44V-Rh57cr2uDdAJRyToOI"
+   ]
+  },
+  {
+   "id": "drago",
+   "name": "Drago/Roy",
+   "arena": 4,
+   "city": "Val Sahérienne",
+   "badge": "Draconique",
+   "tera": [
+    "Vol",
+    "Dragon"
+   ],
+   "level": 49,
+   "team": [
+    {
+     "id": "U6",
+     "mega": true
+    },
+    {
+     "id": "U373"
+    },
+    {
+     "id": "U148"
+    },
+    {
+     "id": "U695"
+    },
+    {
+     "id": "U330"
+    },
+    {
+     "id": "U982m"
+    }
+   ],
+   "alternates": [],
+   "trueTeam": [
+    {
+     "id": "U6"
+    },
+    {
+     "id": "U149",
+     "mega": true
+    },
+    {
+     "id": "U715"
+    },
+    {
+     "id": "U373"
+    },
+    {
+     "id": "U468m"
+    }
+   ],
+   "art": [
+    "1noc7GKGDFW6mylGaGjvFHcF5oRhn-NUU",
+    "10dKAFIVZUrPjHeS186U5OMxD6bXEimR2"
+   ]
+  },
+  {
+   "id": "marie-line",
+   "name": "Marie-Line",
+   "arena": 5,
+   "city": "Bourgade Âge-Lointain",
+   "badge": "Pixie",
+   "tera": [
+    "Fée",
+    "Vol",
+    "Poison"
+   ],
+   "level": 57,
+   "team": [
+    {
+     "id": "U195",
+     "mega": true
+    },
+    {
+     "id": "U576"
+    },
+    {
+     "id": "U31"
+    },
+    {
+     "id": "U432"
+    },
+    {
+     "id": "U700"
+    },
+    {
+     "id": "U184f"
+    }
+   ],
+   "alternates": [
+    {
+     "id": "U157f"
+    }
+   ],
+   "trueTeam": [
+    {
+     "id": "U468f"
+    },
+    {
+     "id": "U609",
+     "mega": true
+    },
+    {
+     "id": "U655"
+    },
+    {
+     "id": "U130Rf"
+    },
+    {
+     "id": "U858m"
+    },
+    {
+     "id": "U282C"
+    }
+   ],
+   "art": [
+    "1gdTGUY5kPb2rNrlFAprPZWa7Ah3KfolF"
+   ]
+  },
+  {
+   "id": "jeannine",
+   "name": "Jeannine",
+   "arena": 5,
+   "city": "Bourgade Âge-Lointain",
+   "badge": "Kunai",
+   "tera": [
+    "Fée",
+    "Poison"
+   ],
+   "level": 57,
+   "team": [
+    {
+     "id": "U454",
+     "mega": true
+    },
+    {
+     "id": "U24F"
+    },
+    {
+     "id": "U197"
+    },
+    {
+     "id": "U851"
+    },
+    {
+     "id": "U71"
+    },
+    {
+     "id": "U591"
+    }
+   ],
+   "alternates": [
+    {
+     "id": "U756"
+    }
+   ],
+   "trueTeam": [
+    {
+     "id": "U454"
+    },
+    {
+     "id": "U286"
+    },
+    {
+     "id": "U851"
+    },
+    {
+     "id": "U780P"
+    },
+    {
+     "id": "U604"
+    }
+   ],
+   "art": [
+    "1HiSV9Usl5KH5hOKfH_msAEjE0OU2uC3a"
+   ]
+  },
+  {
+   "id": "wayne",
+   "name": "Wayne",
+   "arena": 6,
+   "city": "Cité Les Viseurs",
+   "badge": "Cinéma",
+   "tera": [
+    "Ténèbres",
+    "Combat",
+    "Normal",
+    "Spectre"
+   ],
+   "level": 66,
+   "team": [
+    {
+     "id": "U920N",
+     "mega": true
+    },
+    {
+     "id": "U508"
+    },
+    {
+     "id": "U818"
+    },
+    {
+     "id": "U964"
+    }
+   ],
+   "alternates": [
+    {
+     "id": "U302"
+    },
+    {
+     "id": "U303"
+    },
+    {
+     "id": "U586m"
+    },
+    {
+     "id": "U877J"
+    },
+    {
+     "id": "U53f"
+    }
+   ],
+   "trueTeam": [
+    {
+     "id": "U937T",
+     "mega": true
+    },
+    {
+     "id": "U768"
+    },
+    {
+     "id": "U823"
+    },
+    {
+     "id": "U683N"
+    }
+   ],
+   "art": [
+    "1n32vF7_o8dTLoY474sak1ZbPhaHGleKO"
+   ]
+  },
+  {
+   "id": "violette",
+   "name": "Violette",
+   "arena": 6,
+   "city": "Cité Les Viseurs",
+   "badge": "Papillon",
+   "tera": [
+    "Insecte",
+    "Plante"
+   ],
+   "level": 66,
+   "team": [
+    {
+     "id": "U920H",
+     "mega": true
+    },
+    {
+     "id": "U214"
+    },
+    {
+     "id": "U416"
+    },
+    {
+     "id": "U666"
+    }
+   ],
+   "alternates": [],
+   "trueTeam": [
+    {
+     "id": "U937",
+     "mega": true
+    },
+    {
+     "id": "U542E"
+    },
+    {
+     "id": "U617"
+    },
+    {
+     "id": "U637"
+    },
+    {
+     "id": "U873"
+    },
+    {
+     "id": "U212"
+    }
+   ],
+   "art": [
+    "1HCg4Kz1FeP9jirEjOCAl0XRdxCw8EtXn"
+   ]
+  },
+  {
+   "id": "polaris",
+   "name": "Polaris",
+   "arena": 7,
+   "city": "Commune Hiver",
+   "badge": "Diadème",
+   "tera": [
+    "Glace",
+    "Eau"
+   ],
+   "level": 73,
+   "team": [
+    {
+     "id": "U869"
+    },
+    {
+     "id": "U671"
+    },
+    {
+     "id": "U521",
+     "mega": true
+    },
+    {
+     "id": "U573"
+    },
+    {
+     "id": "U471"
+    },
+    {
+     "id": "U284"
+    }
+   ],
+   "alternates": [],
+   "trueTeam": [
+    {
+     "id": "U620"
+    },
+    {
+     "id": "U330",
+     "mega": true
+    },
+    {
+     "id": "U405"
+    }
+   ],
+   "art": [
+    "1cfFV8qEN6Cjz1IHjh4GrIVXbGQ3maPLQ"
+   ]
+  },
+  {
+   "id": "inezia",
+   "name": "Inezia",
+   "arena": 7,
+   "city": "Commune Hiver",
+   "badge": "Microphone",
+   "tera": [
+    "Électrique",
+    "Acier"
+   ],
+   "level": 73,
+   "team": [
+    {
+     "id": "U181f",
+     "mega": true
+    },
+    {
+     "id": "U695"
+    },
+    {
+     "id": "U668f"
+    },
+    {
+     "id": "U497"
+    },
+    {
+     "id": "U949"
+    },
+    {
+     "id": "U26R"
+    }
+   ],
+   "alternates": [],
+   "trueTeam": [
+    {
+     "id": "U181f",
+     "mega": true
+    },
+    {
+     "id": "U695"
+    },
+    {
+     "id": "U668f"
+    },
+    {
+     "id": "U497"
+    },
+    {
+     "id": "U949"
+    },
+    {
+     "id": "U26R"
+    }
+   ],
+   "art": [
+    "1pmUZExKio6XIzlWUcJTN3cF1MSv3qI8U"
+   ]
+  },
+  {
+   "id": "adele-artheon",
+   "name": "Adèle et Arthéon",
+   "arena": 8,
+   "city": "Hameau Diable",
+   "badge": "Masque",
+   "tera": "tout",
+   "level": 77,
+   "team": [
+    {
+     "id": "U115m"
+    },
+    {
+     "id": "U115f"
+    },
+    {
+     "id": "U354",
+     "mega": true
+    },
+    {
+     "id": "U327"
+    },
+    {
+     "id": "U876"
+    },
+    {
+     "id": "U876"
+    }
+   ],
+   "alternates": [
+    {
+     "id": "U225"
+    },
+    {
+     "id": "U778"
+    }
+   ],
+   "trueTeam": [
+    {
+     "id": "U678"
+    },
+    {
+     "id": "U678"
+    },
+    {
+     "id": "U202"
+    },
+    {
+     "id": "U442"
+    },
+    {
+     "id": "U354",
+     "mega": true
+    },
+    {
+     "id": "U428S",
+     "mega": true
+    }
+   ],
+   "art": [
+    "1Cqpmr-vBfBQHgeBRbK947LCNLZp45FCd"
+   ]
+  },
+  {
+   "id": "levy-tatia",
+   "name": "Lévy et Tatia",
+   "arena": 8,
+   "city": "Hameau Diable",
+   "badge": "Pensées",
+   "tera": "tout",
+   "level": 77,
+   "team": [
+    {
+     "id": "U359F",
+     "mega": true
+    },
+    {
+     "id": "U359T",
+     "mega": true
+    },
+    {
+     "id": "U53f"
+    },
+    {
+     "id": "U301"
+    },
+    {
+     "id": "U828P"
+    },
+    {
+     "id": "U65"
+    }
+   ],
+   "alternates": [],
+   "trueTeam": [
+    {
+     "id": "U981F"
+    },
+    {
+     "id": "U981T"
+    },
+    {
+     "id": "U196"
+    },
+    {
+     "id": "U430"
+    },
+    {
+     "id": "U668m",
+     "mega": true
+    },
+    {
+     "id": "U668f",
+     "mega": true
+    }
+   ]
+  }
+ ]
+}

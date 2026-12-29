@@ -14,6 +14,9 @@ import type { UserSettings } from "./types";
 
 // The full Pokédex list renders well over a thousand buttons: page-wide
 // getByRole("button") queries are very slow in jsdom, so scope them.
+// Each test draws the 1 400 rows of the list, some of them several times: half a minute on a busy computer.
+vi.setConfig({ testTimeout: 90_000 });
+
 const tabs = () => within(document.querySelector<HTMLElement>(".pokedex-tabs")!);
 // Every tab lists its habitats beside its Pokémon: "Tous" for the whole region of the tab, then each place.
 const habitatList = () => within(document.querySelector<HTMLElement>(".habitat-list")!);
@@ -437,6 +440,36 @@ describe("PokedexScreen", () => {
       .toBeLessThan(labels.findIndex((label) => label.startsWith("Pokémon personnalisés")));
   });
 
+  it("forgives a name mistyped or written as it is heard, and still lists a habitat by its name", () => {
+    const { container } = render(<PokedexScreen onBack={vi.fn()} />);
+    // « Drakos »: no Pokémon bears that name, Drackhaus is heard the same (request of 28/12/2026).
+    search("Drakos");
+    expect(listedNames(container)).toContain("Drackhaus");
+    expect(listTitle()).toHaveTextContent(/Tous$/);
+    // One wrong key, two letters swapped.
+    search("Bulbixarre");
+    expect(listedNames(container)).toEqual(["Bulbizarre"]);
+    search("Bulbiazrre");
+    expect(listedNames(container)).toEqual(["Bulbizarre"]);
+    // The name itself first, then those that start with the search, and the near ones last.
+    search("mewt");
+    const names = listedNames(container) as string[];
+    expect(names[0]).toBe("Mewtwo");
+    expect(names.indexOf("Mew")).toBeGreaterThan(names.indexOf("Mewtwo"));
+
+    // « Plaine » is nearly the start of Lainergie, but no Pokémon bears it: the habitat of that name is listed.
+    const allZones = zoneButtons().length;
+    search("plaine");
+    expect(zoneNames()).toEqual(["Plaine Conscience"]);
+    expect(listTitle()).toHaveTextContent(/Plaine Conscience$/);
+    expect(listedNames(container)).not.toContain("Lainergie mâle");
+    // A habitat is found whatever its signs and accents.
+    search("foret-alize");
+    expect(zoneNames()).toEqual(["Forêt Alizé"]);
+    search("");
+    expect(zoneButtons()).toHaveLength(allZones);
+  });
+
   it("opens on the sheet of a Pokémon of a character sheet, in its tab, an official one once downloaded", async () => {
     const back = vi.fn();
     const view = render(<PokedexScreen onBack={back} backLabel="Retour à la fiche" initialPokemonId="U4" />);
@@ -550,7 +583,7 @@ describe("PokedexScreen", () => {
       "Allemand 🇩🇪 Flamiau",
       "Japonais 🇯🇵 ニャビー (Nyabby)",
       "Coréen 🇰🇷 냐오불",
-      "Chinois cantonais 🇭🇰 火斑喵",
+      // Written the same in Cantonese: said once, on the Mandarin line (decision of 28/12/2026).
       "Chinois mandarin 🇨🇳 火斑喵",
     ]);
     expect(container.querySelector(".pokemon-species details")).not.toBeInTheDocument();
@@ -1518,9 +1551,11 @@ describe("PokedexScreen", () => {
       "Commune Hiver", "Mont Struosité", "Cimetière Rance", "Hameau Diable",
     ];
     search("Latios");
+    // The name typed first; Latias, one key away from it, is found after it (request of 28/12/2026).
+    expect(listedNames(document.body)).toEqual(["Latios", "Latias"]);
     const found = zoneButtons().slice(1).filter((button) => !button.classList.contains("without-pokemon"));
     expect(found.map((button) => button.querySelector(".habitat-name")!.textContent!.replace(/^\S+ /, ""))).toEqual(roamed);
-    found.forEach((button) => expect(button).toHaveAccessibleName(/ 1 Pokémon$/));
+    found.forEach((button) => expect(button).toHaveAccessibleName(/ 2 Pokémon$/));
 
     // Where no zone sheet lists them, the row says that they roam the region; elsewhere, how the sheet meets them.
     search("");
@@ -1596,7 +1631,8 @@ describe("PokedexScreen", () => {
     fireEvent.click(container.querySelector(".type-filter-all")!);
     expect(listedNames(container)).toEqual([]);
     fireEvent.click(menu.getByRole("button", { name: "Inconnu" }));
-    expect(listedNames(container)).toEqual(["Terapagos", "Méga-Terapagos", "Terapagos Gigamax"]);
+    // The name itself, then the one that starts with it, then the one that holds it (request of 28/12/2026).
+    expect(listedNames(container)).toEqual(["Terapagos", "Terapagos Gigamax", "Méga-Terapagos"]);
     search("Silvallié");
     expect(listedNames(container)).toEqual(["Silvallié primordial", "Méga-Silvallié"]);
   });
@@ -1715,6 +1751,11 @@ describe("PokedexScreen", () => {
     // Looked for by their attributes: a search by role in the whole page, with its 1 400 rows, takes seconds each time.
     fireEvent.click(container.querySelector<HTMLElement>('[aria-label="Agrandir l’illustration de Bulbizarre"]')!);
     expect(container.querySelector('[role="dialog"]')).toHaveAttribute("aria-label", "Illustration de Bulbizarre");
+    // « [emoji] Nom [types] » under it, the name leading to the page of the picture (demand of 29/12/2026).
+    const caption = container.querySelector('[role="dialog"] figcaption')!;
+    expect(caption.textContent).toMatch(/^\S+ Bulbizarre/u);
+    expect(caption.querySelector("a")).toHaveAttribute("href", expect.stringMatching(/^https?:/));
+    expect(caption.querySelectorAll("img").length).toBeGreaterThan(0);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(container.querySelector('[role="dialog"]')).toBeNull();
     // Opening and closing redraw the whole page twice: more than ten seconds in jsdom, twice that on a busy machine.

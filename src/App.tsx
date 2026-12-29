@@ -4,6 +4,7 @@ import {
 } from "./AccountScreens";
 import { LocalAdapter } from "./data/localAdapter";
 import { httpRpc, isMissingFunction } from "./data/rpc";
+import { seasonLetter } from "./data/seasonForms";
 import { SupabaseAdapter } from "./data/supabaseAdapter";
 import { startArtworkDirections } from "./artworkDirections";
 import { CharacterIntro, CharacterLabel, TableCharacterChooser, type CharacterView } from "./characters/CharacterPrompts";
@@ -337,6 +338,8 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
   // True when the database does not have the functions of the characters yet: the rest of the site works without them.
   const [charactersMissing, setCharactersMissing] = useState(false);
   const missingRef = useRef(false);
+  /** The season whose forms were asked for (see `readCharacters`). */
+  const seasonRef = useRef<string | null>(null);
   // The table whose character is to choose (on joining it, or from its card), if any.
   const [chooserFor, setChooserFor] = useState<string | null>(null);
   const [characterBusy, setCharacterBusy] = useState(false);
@@ -390,6 +393,12 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
   async function readCharacters() {
     if (missingRef.current) return;
     try {
+      // Once when the site opens, and again if the season changes while it stays open: Larveyette, Couverdure and
+      // Manternel take the form of the season (demand of 28/12/2026). The characters are read whatever happens.
+      if (seasonRef.current !== seasonLetter()) {
+        seasonRef.current = seasonLetter();
+        await adapter.applySeason().catch(() => undefined);
+      }
       setCharacters(await adapter.listCharacters());
     } catch (caught) {
       if (!isMissingFunction(caught)) throw caught;
@@ -706,7 +715,7 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
     return (
       <>
         <Suspense fallback={<main className="loading">Chargement du combat…</main>}>
-          <CombatScreen onBack={() => setPage("tables")} />
+          <CombatScreen onBack={() => setPage("tables")} adapter={adapter} user={user} tables={tables} memberships={memberships} />
         </Suspense>
         {suggestionsWindow}
       {eventToasts}

@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import {
+  applyBattleItem, battleItemRefusal, createBattle, entryChoices, isActive, markCaptured, playTurn, replacementsOf, sendIn, swapIn, swapRefusal,
+  terastallize, transformRefusal, trainerKey, withCombatant, type BattleState, type CombatantInput,
+} from "./battle";
+import { act, get, mon, plain } from "./fightTesting";
+
+// Several trainers share the side of the players (29/12/2026): each has one Pokémon on the field, sends its own, and
+// has its own bracelet and its own object of the turn.
+
+const tackle = plain("Charge", { power: 40 });
+const of = (owner: string, ids: string[]): CombatantInput[] => ids.map((id) => ({ ...mon(id, [tackle], { side: "joueurs" }), name: id.toUpperCase(), owner, waiting: true }));
+const ids = (state: BattleState) => entryChoices(state, "joueurs").map((one) => one.id);
+
+function table(): BattleState {
+  return createBattle({
+    combatants: [...of("iris", ["i1", "i2"]), ...of("noé", ["n1", "n2"]), { ...mon("w", [tackle], { side: "adversaires" }), name: "Sauvage" }],
+    seed: "essai", rosters: { joueurs: { field: 2, chooses: true }, adversaires: { field: 1 } },
+  });
+}
+
+describe("several trainers on the side of the players", () => {
+  it("lets each trainer send one of its own Pokémon", () => {
+    let state = table();
+    expect(ids(state)).toEqual(["i1", "i2", "n1", "n2"]);
+    state = sendIn(state, "i2");
+    // Iris has a Pokémon on the field: the place left is for the other trainer.
+    expect(ids(state)).toEqual(["n1", "n2"]);
+    state = sendIn(state, "n1");
+    expect(ids(state)).toEqual([]);
+    expect(replacementsOf(state, get(state, "i2")).map((one) => one.id)).toEqual(["i1"]);
+    expect(() => swapIn(state, "i2", "n2")).toThrow();
+    state = swapIn(state, "i2", "i1");
+    expect(isActive(get(state, "i1"))).toBe(true);
+    expect(swapRefusal(state, "n1")).toBeNull();
+  });
+
+  it("goes on with those left when a trainer has no Pokémon left", () => {
+    let state = sendIn(sendIn(table(), "i1"), "n1");
+    for (const id of ["i1", "i2"]) state = withCombatant(state, id, (one) => { one.hp = 0; });
+    state = playTurn(state, [act("n1", "w")]);
+    expect(state.outcome).toBeNull();
+    // Nobody of the other trainer takes the place left.
+    expect(ids(state)).toEqual([]);
+    for (const id of ["n1", "n2"]) state = withCombatant(state, id, (one) => { one.hp = 0; });
+    expect(playTurn(state, [act("w", "n1")]).outcome).toBe("défaite");
+  });
+
+  it("gives each trainer its bracelet and its object of the turn", () => {
+    let state = sendIn(sendIn(table(), "i1"), "n1");
+    state = terastallize(state, "i1", "Feu");
+    expect(transformRefusal(state, trainerKey(get(state, "i1")), "tera", false)).not.toBeNull();
+    expect(transformRefusal(state, trainerKey(get(state, "n1")), "tera", false)).toBeNull();
+    for (const id of ["i1", "n1"]) state = withCombatant(state, id, (one) => { one.hp = 100; });
+    state = applyBattleItem(state, "Potion", "i1");
+    expect(battleItemRefusal(state, "Potion", "i1")).not.toBeNull();
+    expect(battleItemRefusal(state, "Potion", "n1")).toBeNull();
+  });
+
+  it("ends on a capture made by a Ball of the encounter", () => {
+    const state = markCaptured(sendIn(sendIn(table(), "i1"), "n1"), "w", "Sauvage est capturé par Iris !");
+    expect(state.outcome).toBe("capture");
+    expect(state.log.some((event) => event.text === "Sauvage est capturé par Iris !")).toBe(true);
+    expect(() => markCaptured(state, "w", "")).toThrow("Ce combat est terminé.");
+  });
+});

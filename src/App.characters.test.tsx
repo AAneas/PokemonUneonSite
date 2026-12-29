@@ -234,7 +234,8 @@ describe("The characters", () => {
     expect(await screen.findByRole("heading", { name: /Iris la Brave/, level: 2 }, SLOW)).toBeInTheDocument();
     expect(screen.getByText("Partie de rien.")).toBeInTheDocument();
     const team = await screen.findByRole("article", { name: "Bulbizarre" }, SLOW);
-    expect(await within(team).findByText(/^\d+\/\d+ PV$/, {}, SLOW)).toBeInTheDocument();
+    // Its HP as numbers, which the game master changes where they are written.
+    expect(await within(team).findByRole("spinbutton", { name: "PV actuels de Bulbizarre" }, SLOW)).toBeInTheDocument();
     expect(within(team).getByRole("table")).toBeInTheDocument();
     // No gender, no shell, no Nuzlocke, no title nor badges yet: the story with the rest.
     const identity = screen.getByRole("region", { name: /Iris la Brave/ });
@@ -292,16 +293,16 @@ describe("The characters", () => {
     expect(card.querySelector(".team-card-line")).toHaveTextContent(/^Niv\. 2/);
 
     // Precise HP, then the whole team healed.
-    const hp = within(card).getByRole("form", { name: "PV de Salamèche" });
-    fireEvent.change(within(hp).getByLabelText("PV"), { target: { value: "5" } });
-    fireEvent.click(within(hp).getByRole("button", { name: "Fixer" }));
-    expect(await within(card).findByText(/^5\/\d+ PV$/)).toBeInTheDocument();
-    fireEvent.change(within(hp).getByLabelText("PV"), { target: { value: "2" } });
-    fireEvent.click(within(hp).getByRole("button", { name: "Retirer" }));
-    expect(await within(card).findByText(/^3\/\d+ PV$/)).toBeInTheDocument();
+    const hp = await within(card).findByRole("spinbutton", { name: "PV actuels de Salamèche" }, SLOW);
+    fireEvent.change(hp, { target: { value: "5" } });
+    fireEvent.keyDown(hp, { key: "Enter" });
+    await waitFor(() => expect(storedCharacters()[0].pokemon[0].hp).toBe(5));
+    await waitFor(() => expect(hp).toBeEnabled());
+    fireEvent.change(within(card).getByRole("spinbutton", { name: "Nombre de PV à ajouter ou retirer à Salamèche" }), { target: { value: "2" } });
+    fireEvent.click(within(card).getByRole("button", { name: "Retirer" }));
+    await waitFor(() => expect(hp).toHaveValue(3));
     fireEvent.click(screen.getByRole("button", { name: "Soigner l'équipe" }));
-    await waitFor(() => expect(within(screen.getByRole("article", { name: "Salamèche" })).getByText(/^(\d+)\/\1 PV$/)).toBeInTheDocument());
-    expect(within(screen.getByRole("article", { name: "Salamèche" })).getByText("Statut : —")).toBeInTheDocument();
+    await waitFor(() => expect(hp).toHaveValue(Number(hp.getAttribute("max"))));
 
     // Chromatic with the button 🌟 after its sex, no longer a box to tick.
     fireEvent.click(within(screen.getByRole("article", { name: "Salamèche" })).getByRole("button", { name: "Modifier le Pokémon" }));

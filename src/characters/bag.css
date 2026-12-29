@@ -1,0 +1,41 @@
+/* The bag of a character (BagPanel.tsx), demands of 28/12/2026: the emoji of an object shows its picture, its name
+   opens a small menu; a cross takes a unique object out of the bag; the trade of the market, for a game master. */
+
+/* The emoji of an object, a button without a frame: the space between it and the name is a space of the text. */
+.bag-emoji { margin: 0; padding: 0; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; line-height: inherit; cursor: zoom-in; }
+.bag-emoji:hover { filter: brightness(1.15); }
+.bag-emoji:focus-visible, .bag-item-use:focus-visible, .bag-remove:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* The cross of a unique object, for a game master: its sign is drawn here, so that the text of the line stays the name. */
+.bag-line .bag-remove { width: auto; min-height: 0; padding: 0 5px; border-radius: 6px; color: var(--muted); font-size: 10px; line-height: 16px; }
+.bag-line .bag-remove::before { content: "✕"; }
+.bag-line .bag-remove:hover:not(:disabled) { border-color: var(--error); color: var(--error); }
+
+/* The small menu under the name of an object: use it, make a Pokémon hold it. */
+.bag-menu { position: fixed; top: 0; left: 0; z-index: 60; display: flex; flex-direction: column; gap: 2px; min-width: 11rem; max-width: min(22rem, calc(100vw - 16px)); padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); font-size: calc(13px * var(--font-scale, 1)); }
+.bag-menu [role="group"] { display: flex; flex-direction: column; gap: 2px; }
+.bag-menu-title { margin: 0; padding: 4px 8px 2px; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
+.bag-menu button { margin: 0; padding: 6px 8px; border: 0; border-radius: 6px; background: none; color: var(--text); font: inherit; text-align: left; }
+.bag-menu button:hover:not(:disabled), .bag-menu button:focus-visible { background: var(--soft-strong); outline: none; }
+.bag-menu button:disabled { cursor: default; }
+.bag-menu small { color: var(--muted); font-size: .92em; }
+
+/* The use of an object, opened from its menu, takes the focus without a frame: it is no button. */
+.bag-use-slot:focus { outline: none; }
+
+/* The picture of an object, large over the page: as the other images of the site (`.artwork-zoom`), with its name. */
+/* A small sprite (a berry) is shown larger; a large image keeps the limits of `.zoomed-illustration`. */
+.artwork-zoom.bag-picture .zoomed-illustration { min-width: min(44vmin, 260px); max-height: 80vh; }
+.bag-picture-none { margin: 0; padding: 14px 18px; border-radius: 12px; background: var(--panel); color: var(--muted); text-align: center; }
+
+/* The trade of the market: its button at the top right of the bag, its form under the title. */
+.sheet-header .bag-barter-open { margin: 0; padding: 5px 10px; font-size: calc(13px * var(--font-scale, 1)); }
+.bag-barter { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 10px; margin: 0 0 12px; padding: 8px 10px; border: 1px dashed var(--line-strong); border-radius: 8px; background: var(--soft); }
+.bag-barter-title { flex-basis: 100%; margin: 0; color: var(--heading); font-weight: 700; }
+.bag-barter label { display: grid; gap: 2px; font-size: 0.85rem; }
+.bag-barter select { width: auto; max-width: 100%; }
+.bag-barter .secondary { margin: 0; }
+.bag-barter .hint, .bag-barter .error { flex-basis: 100%; margin: 0; }
+.bag-barter .hint .link-button { margin: 0; font-size: inherit; }
+
+@media print { .bag-remove, .bag-menu, .bag-barter, .bag-barter-open { display: none; } }

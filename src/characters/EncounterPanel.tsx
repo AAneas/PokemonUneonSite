@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import captureIcon from "../assets/capture.png";
 import { PokemonArtwork } from "../components/PokemonArtwork";
 import { TypeIcon } from "../components/TypeIcon";
+import { badgeTypes } from "../data/badges";
 import { ENCOUNTER_ZONES, PLACE_LABELS } from "../data/encounterRules";
 import type { GameAdapter } from "../data/gameAdapter";
 import { itemLabel, useItems } from "../data/itemsData";
 import { isMissingFunction } from "../data/rpc";
 import { SEX_LABELS } from "../domain/character";
+import { BARTER_PRICE, barterOffer, barterRefusal, traderOf } from "../domain/rules/barter";
 import { MAJOR_STATUSES, VOLATILE_STATUSES } from "../domain/rules/status";
 import { STRENGTH_LABELS, strengthDegree, strengthOf } from "../domain/rules/strength";
 import { log } from "../logger";
@@ -164,6 +166,7 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, v
   const referenceTeam = reference
     ? { name: reference.sheet.name || "votre personnage", pokemon: reference.pokemon.filter((pokemon) => pokemon.slot !== null) }
     : undefined;
+  const speciesName = encounter ? speciesEntries.get(encounter.formId)?.nameFr ?? starterOf(encounter.formId)?.name ?? `Pokémon ${encounter.formId}` : "";
   // The Balls of the same turn thrown before the last one: told at once, above it.
   const turn = encounter?.turnThrows ?? [];
   const earlier = turn.length > 1 && turn[turn.length - 1].n === encounter?.lastThrow?.n ? turn.slice(0, -1) : [];
@@ -183,8 +186,8 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, v
     }
   }
 
-  const start = (zone: string, place: EncounterPlace, period: "jour" | "nuit") => run(async () => {
-    const started = await adapter.startEncounter(tableId, zone, place, period);
+  const start = (zone: string, place: EncounterPlace, period: "jour" | "nuit", type: string | null) => run(async () => {
+    const started = await (type ? adapter.startEncounter(tableId, zone, place, period, type) : adapter.startEncounter(tableId, zone, place, period));
     log("action", `🌿 Rencontre lancée (${PLACE_LABELS[place]})`);
     setEncounter(started);
   }, "Impossible de lancer une rencontre.");
@@ -212,6 +215,21 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, v
       {shaking ? <ThrowShown ball={shaking} shaking /> : toldHere && <ThrowShown ball={toldHere} shaking={false} />}
       {/* Not while the Ball shakes: the outcome would be known before it closes or opens. */}
       {encounter && !active && !shaking && !(encounter.state === "captured" && toldHere) && <EncounterOutcome encounter={encounter} />}
+      {active && traderOf(active.formId) && (master || choices.length > 0) && (
+        <BarterForm
+          encounter={active}
+          throwers={choices}
+          busy={busy}
+          master={master}
+          name={speciesName}
+          onBarter={(characterId, item) => run(async () => {
+            setEncounter(await adapter.barter(active.id, characterId, item));
+            log("action", `🔁 Troc : une Baie Nanab contre ${item}`);
+            onThrown();
+          }, "Troc impossible.")}
+          onRefuse={() => act("flee")}
+        />
+      )}
       {message && <p role="status">{message}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {active && master && (
@@ -249,7 +267,7 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, v
           onScan={() => act("scan")}
         />
       )}
-      {master && !active && <StartForm busy={busy} onStart={start} />}
+      {master && !active && <StartForm busy={busy} types={soughtTypes(characters)} onStart={start} />}
     </section>
   );
 }
@@ -554,8 +572,77 @@ function ThrowForm({ encounter, throwers: choices, busy, master, onThrow, onRequ
   );
 }
 
+/**
+ * The trade of Sapereau and Excavarenne (slice 14, questionnaire 148): a Baie Nanab of the bag against an object of its
+ * offer, as many times as the bag has Baies Nanab; the player stops when they want. Refused before any trade, or without
+ * a Baie Nanab, the Pokémon flees without a fight: the game master says so. After a trade, it stays.
+ */
+function BarterForm({ encounter, throwers: choices, busy, master, name, onBarter, onRefuse }: {
+  encounter: Encounter;
+  throwers: ReturnType<typeof throwers>;
+  busy: boolean;
+  master: boolean;
+  /** The name of its species. */
+  name: string;
+  onBarter: (characterId: string, item: string) => void;
+  onRefuse: () => void;
+}) {
+  const items = useItems();
+  const [chosenTrader, setTraderId] = useState("");
+  const trader = choices.find((one) => one.id === chosenTrader) ?? choices[0] ?? null;
+  const bartered = encounter.bartered ?? [];
+  const offer = barterOffer(encounter.formId, bartered);
+  const [chosenItem, setItem] = useState("");
+  const item = offer.includes(chosenItem) ? chosenItem : offer[0] ?? "";
+  const nanabs = trader?.items?.find((line) => line.item === BARTER_PRICE)?.quantity ?? 0;
+  const refusal = trader ? barterRefusal(encounter.formId, bartered, item, nanabs) : null;
+  const traded = bartered.length > 0;
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (trader && item && !refusal) onBarter(trader.id, item);
+  };
+  return (
+    <form className="encounter-barter" aria-label="Troc" onSubmit={submit}>
+      <p className="encounter-barter-title">🔁 {name} propose un objet contre une Baie Nanab.</p>
+      {choices.length > 1 && (
+        <select aria-label="Personnage qui échange" value={trader?.id ?? ""} onChange={(event) => setTraderId(event.target.value)}>
+          {choices.map((one) => <option key={one.id} value={one.id}>{one.sheet.name || "Personnage sans nom"}{one.npc ? " (PNJ)" : ""}</option>)}
+        </select>
+      )}
+      <select aria-label="Objet proposé" value={item} onChange={(event) => setItem(event.target.value)}>
+        {offer.map((one) => <option key={one} value={one}>{itemLabel(items, one)}</option>)}
+      </select>
+      {trader && (
+        <button type="submit" className="secondary" disabled={busy || Boolean(refusal)} title={refusal ?? undefined}>Échanger une Baie Nanab</button>
+      )}
+      {trader && <span className="hint">{refusal ?? `${trader.sheet.name || "Ce personnage"} a ${nanabs} Baie${nanabs > 1 ? "s" : ""} Nanab.`}</span>}
+      {master && !traded && (
+        <button type="button" className="secondary" disabled={busy} onClick={onRefuse} title="Refus du troc, ou pas de Baie Nanab : il s'enfuit sans combat.">Refus : il s'enfuit</button>
+      )}
+      {traded && (
+        <p className="hint encounter-barter-after">
+          Déjà échangé : {bartered.join(", ")}. {name} reste tant qu'un joueur est dans la zone : on peut encore échanger, l'affronter ou le capturer.
+        </p>
+      )}
+    </form>
+  );
+}
+
 /** A game master starts an encounter: the zone, the place, and whether it is day or night there. */
-function StartForm({ busy, onStart }: { busy: boolean; onStart: (zone: string, place: EncounterPlace, period: "jour" | "nuit") => void }) {
+/** The types a character of the table can seek with the Capstick: those of the badges of each one who has it (migration 0016). */
+function soughtTypes(characters: TableCharacter[] | null): string[] {
+  const types = (characters ?? []).flatMap((character) => (character.full && !character.draft && character.capstick ? badgeTypes(character.badges) : []));
+  return [...new Set(types)].sort((a, b) => a.localeCompare(b, "fr"));
+}
+
+function StartForm({ busy, types, onStart }: {
+  busy: boolean;
+  /** The types that can be sought with the Capstick; none: the choice is not shown. */
+  types: readonly string[];
+  onStart: (zone: string, place: EncounterPlace, period: "jour" | "nuit", type: string | null) => void;
+}) {
+  const [sought, setSought] = useState("");
+  const type = types.includes(sought) ? sought : null;
   const [zoneId, setZoneId] = useState(ENCOUNTER_ZONES[0]?.id ?? "");
   const zone = ENCOUNTER_ZONES.find((one) => one.id === zoneId) ?? ENCOUNTER_ZONES[0];
   const [place, setPlace] = useState<EncounterPlace>(zone?.places[0] ?? "herbes");
@@ -564,7 +651,7 @@ function StartForm({ busy, onStart }: { busy: boolean; onStart: (zone: string, p
     if (zone && !zone.places.includes(place)) setPlace(zone.places[0]);
   }, [zone, place]);
   if (!zone) return null;
-  const submit = (event: FormEvent) => { event.preventDefault(); onStart(zone.id, place, period); };
+  const submit = (event: FormEvent) => { event.preventDefault(); onStart(zone.id, place, period, type); };
   return (
     <form className="encounter-start" aria-label="Lancer une rencontre" onSubmit={submit}>
       <select aria-label="Zone" value={zone.id} onChange={(event) => setZoneId(event.target.value)}>
@@ -577,6 +664,17 @@ function StartForm({ busy, onStart }: { busy: boolean; onStart: (zone: string, p
         <option value="jour">Jour</option>
         <option value="nuit">Nuit</option>
       </select>
+      {types.length > 0 && (
+        <select
+          aria-label="Type cherché au Capstick"
+          title="Capstick : un Pokémon de ce type est plus probable. Les types sont ceux des badges des personnages de la table qui ont le Capstick."
+          value={type ?? ""}
+          onChange={(event) => setSought(event.target.value)}
+        >
+          <option value="">🌀 Aucun type cherché</option>
+          {types.map((one) => <option key={one} value={one}>🌀 {one}</option>)}
+        </select>
+      )}
       <button type="submit" className="secondary" disabled={busy}>🌿 Lancer une rencontre</button>
     </form>
   );

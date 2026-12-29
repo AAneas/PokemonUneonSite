@@ -1,14 +1,16 @@
 """Lit les onglets de zone du classeur (« 🌿Bourg Saint Fines-Herbes »…) : les Pokémon sauvages de chaque zone, tirés
-au dé selon le lieu (hautes herbes, Pokémon visibles, dans l'eau), le moment (jour, nuit) et la saison. Écrit
+au dé selon le lieu (hautes herbes, Pokémon visibles, dans l'eau), le moment (jour, nuit), la saison et, quand le bloc
+en dépend, la phase de la partie (avant ou après la fin du jeu : drapeau « Partie terminée » de la table). Écrit
 src/data/encounters.json, que lisent le site (mode local) et la base (npm run rules:sql).
 
-    python -I -X utf8 scripts/import_rencontres.py --workbook <export.xlsx> [--zones V1]
+    python -I -X utf8 scripts/import_rencontres.py --workbook <export.xlsx> [--zones V1,R1,V2]
 
 Le classeur n'est jamais modifié. Dans chaque onglet : la cellule J1 donne la « zone bonus du Capstick » (le dé va
 jusqu'à la dernière plage du bloc, plus ce bonus : au-delà, pas de Pokémon) ; à partir de la ligne 5, une ligne par
 Pokémon : la plage du dé (colonnes A et B), son numéro sans le « U » (C), son nom (G), son niveau (K, « Nv7 ») et le
-bloc où il se rencontre (P, « Hautes herbes de jour en printemps ou été »). La ligne 3 est le résultat du tirage du
-tableur : elle est ignorée.
+bloc où il se rencontre (P, « Hautes herbes de jour en printemps ou été », « Visibles de jour après avoir fini le jeu
+en hiver ou automne »). La ligne 3 est le résultat du tirage du tableur : elle est ignorée, comme les lignes des
+dresseurs de la zone (colonne P : leur nom) et des scènes du scénario.
 
 Pour chaque Pokémon sont aussi notés, d'après src/data/pokedex.json et src/data/officiels.json : ses types, s'il est
 légendaire, fabuleux, paradoxe ou Ultra-Chimère (capture impossible avant l'amélioration finale du Capstick), la part
@@ -47,22 +49,28 @@ def number_text(value):
     return text[:-2] if re.fullmatch(r"\d+\.0", text) else text
 
 
+PLACES = {"Hautes herbes": "herbes", "Visibles": "visible", "Dans l'eau": "eau"}
+PHASES = {"avant": "avant", "après": "apres"}
+
+
 def block_of(label):
-    """Le lieu, le moment et la saison d'un bloc, d'après son libellé ; None quand il ne se lit pas."""
-    text = re.sub(r"\s+", " ", str(label or "")).strip()
-    match = re.fullmatch(r"Hautes herbes(?: de (jour|nuit))?(?: en (.+))?", text)
-    if match:
-        season = match.group(2)
-        if season is not None and season not in SEASONS:
-            return None
-        return {"place": "herbes", "period": match.group(1), "season": SEASONS.get(season) if season else None}
-    match = re.fullmatch(r"Visibles(?: de (jour|nuit))?", text)
-    if match:
-        return {"place": "visible", "period": match.group(1), "season": None}
-    match = re.fullmatch(r"Dans l'eau(?: de (jour|nuit))?", text.replace("’", "'"))
-    if match:
-        return {"place": "eau", "period": match.group(1), "season": None}
-    return None
+    """Le lieu, le moment, la phase de la partie et la saison d'un bloc, d'après son libellé ; None quand ce n'est pas un
+    bloc de rencontre (dresseur, scène) ou qu'il ne se lit pas."""
+    text = re.sub(r"\s+", " ", str(label or "")).strip().replace("’", "'")
+    match = re.fullmatch(r"(Hautes herbes|Visibles|Dans l'eau)(?: de (jour|nuit))?(?: (avant|après) avoir fini le jeu)?(?: en (.+))?", text)
+    if not match:
+        return None
+    season = match.group(4)
+    if season is not None and season not in SEASONS:
+        return None
+    return {"place": PLACES[match.group(1)], "period": match.group(2),
+            "phase": PHASES[match.group(3)] if match.group(3) else None,
+            "season": SEASONS.get(season) if season else None}
+
+
+def is_block_label(label):
+    """Un libellé qui commence comme un bloc de rencontre : s'il ne se lit pas, c'est une erreur à signaler."""
+    return re.match(r"(Hautes herbes|Visibles|Dans l['’]eau)\b", str(label or "").strip()) is not None
 
 
 def fixed_sex(pokemon_id):
@@ -80,7 +88,7 @@ def read_zone(sheet, pokedex, officials):
     rows = list(sheet.iter_rows(values_only=True))
     first = (list(rows[0]) + [None] * 10)[:10]
     bonus = whole(first[9]) or 0
-    blocks, order, problems = {}, [], []
+    blocks, order, problems, skipped = {}, [], [], {}
     for number, row in enumerate(rows[FIRST_ROW - 1:], FIRST_ROW):
         cells = (list(row) + [None] * 16)[:16]
         if cells[0] is None and cells[2] is None:
@@ -88,7 +96,11 @@ def read_zone(sheet, pokedex, officials):
         label = re.sub(r"\s+", " ", str(cells[15] or "")).strip()
         where = block_of(label)
         if where is None:
-            problems.append(f"ligne {number} : bloc illisible « {label} »")
+            if is_block_label(label):
+                problems.append(f"ligne {number} : bloc illisible « {label} »")
+            else:
+                # Les Pokémon des dresseurs de la zone, des missions et des scènes : pas des rencontres sauvages.
+                skipped[label] = skipped.get(label, 0) + 1
             continue
         low, high = whole(cells[0]), whole(cells[1])
         pokemon_id = "U" + number_text(cells[2]) if cells[2] is not None else None
@@ -129,13 +141,13 @@ def read_zone(sheet, pokedex, officials):
             expected = slot["max"] + 1
         block["sides"] = block["slots"][-1]["max"] + bonus
         result.append(block)
-    return {"capstickBonus": bonus, "blocks": result}, problems
+    return {"capstickBonus": bonus, "blocks": result}, problems, skipped
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--workbook", type=Path, default=PROJECT_ROOT / "Unean_Pokemon.xlsx")
-    parser.add_argument("--zones", default="V1", help="identifiants des zones à lire, séparés par des virgules (V1 par défaut)")
+    parser.add_argument("--zones", default="V1,R1,V2,R2,V3,R3,V4", help="identifiants des zones à lire, séparés par des virgules (V1 à V4 et R1 à R3 par défaut)")
     parser.add_argument("--output", type=Path, default=PROJECT_ROOT / "src" / "data" / "encounters.json")
     args = parser.parse_args()
 
@@ -154,12 +166,13 @@ def main():
             print(f"{zone_id} : onglet introuvable", file=sys.stderr)
             failed = True
             continue
-        data, problems = read_zone(sheet, pokedex, officials)
+        data, problems, skipped = read_zone(sheet, pokedex, officials)
         output[zone_id] = {"name": zone["name"], **data}
         for problem in problems:
             print(f"{zone_id} : {problem}", file=sys.stderr)
         count = sum(len(block["slots"]) for block in data["blocks"])
-        print(f"{zone_id} ({zone['name']}) : {len(data['blocks'])} blocs, {count} lignes")
+        ignored = ", ".join(f"{label} ({lines})" for label, lines in skipped.items())
+        print(f"{zone_id} ({zone['name']}) : {len(data['blocks'])} blocs, {count} lignes" + (f" ; ignorées : {ignored}" if ignored else ""))
     if failed:
         sys.exit(1)
     args.output.write_text(json.dumps(output, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

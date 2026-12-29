@@ -17,7 +17,7 @@ import {
   effectOf, type Aim, type Condition, type Hazard, type Hidden, type MoveEffect, type Screen, type StageChanges, type StageName, type Who,
 } from "./moveEffect";
 import {
-  NO_STAGES, OUTCOME_TEXTS, SIDES, copyOf, effectiveSpeed, isActive, isDamaging, isGrounded, outcomeOf, remains,
+  NO_STAGES, OUTCOME_TEXTS, SIDES, copyOf, effectiveSpeed, entryChoices, isActive, isDamaging, isGrounded, mayEnter, outcomeOf, remains, rosterOf,
   type BattleAction, type BattleEvent, type BattleEventKind, type BattleState, type Combatant, type Conditions, type Move, type Side,
 } from "./state";
 
@@ -165,7 +165,7 @@ function release(state: BattleState, gone: Combatant) {
 }
 
 /** A Pokémon goes back in reserve: it loses what only lasts in the fight (DOCUMENT_CODAGE.md, section 6). */
-function withdraw(state: BattleState, actor: Combatant) {
+export function withdraw(state: BattleState, actor: Combatant) {
   const before = actor.conditions.before;
   if (before?.types) actor.types = before.types;
   if (before?.stats) actor.stats = before.stats;
@@ -215,21 +215,98 @@ function welcome(state: BattleState, entrant: Combatant, tell: Tell, turn: numbe
   return true;
 }
 
-/** For each side with nobody left in the fight, the first Pokémon in reserve enters it; the next one if it faints as it enters. */
+/**
+ * For each side with a place left on the field (one, two in a duo), the first Pokémon in reserve that may enter does;
+ * the next one if it faints as it enters. Not for a side whose trainer chooses who enters (`sendIn`).
+ */
 export function enterReserves(state: BattleState, tell: Tell, turn: number): void {
   for (let again = true; again;) {
     again = false;
     for (const side of SIDES) {
+      const roster = rosterOf(state, side);
+      if (roster.chooses) continue;
       const of = state.combatants.filter((combatant) => combatant.side === side);
-      if (of.some(isActive)) continue;
-      const next = of.find((combatant) => combatant.waiting && remains(combatant));
+      if (of.filter(isActive).length >= (roster.field ?? 1)) continue;
+      const next = of.find((combatant) => mayEnter(state, combatant));
       if (!next) continue;
       delete next.waiting;
+      if (state.rosters) next.entered = true;
       tell("enter", `${next.name} entre en combat.`, { actor: next.id });
       welcome(state, next, tell, turn);
       again = true;
     }
   }
+}
+
+/**
+ * The trainer of a side that chooses sends this Pokémon of its reserve into the fight (demand of 28/12/2026): at the
+ * start, or once one of its own fainted. What was laid on its side greets it; the fight may end there.
+ */
+export function sendIn(previous: BattleState, id: string): BattleState {
+  if (previous.outcome) throw new Error("Ce combat est terminé.");
+  const state = prepared(previous);
+  const next = state.combatants.find((combatant) => combatant.id === id);
+  if (!next) throw new Error(`Pokémon inconnu dans ce combat : ${id}.`);
+  if (!entryChoices(state, next.side).some((combatant) => combatant.id === id)) {
+    throw new Error(isActive(next) ? `${next.name} est déjà en combat.` : `${next.name} ne peut pas entrer en combat maintenant.`);
+  }
+  // Between two turns: the journal puts it at the end of the last one (in the first one at the start).
+  const turn = Math.max(1, state.turn);
+  const tell: Tell = (kind, text, details = {}) => { state.log.push({ turn, kind, text, ...details, rolls: details.rolls ?? [] }); };
+  delete next.waiting;
+  next.entered = true;
+  tell("enter", `${next.name} entre en combat.`, { actor: next.id });
+  welcome(state, next, tell, turn);
+  enterReserves(state, tell, turn);
+  state.outcome = outcomeOf(state);
+  if (state.outcome) tell("outcome", OUTCOME_TEXTS[state.outcome]);
+  return state;
+}
+
+/**
+ * Why a Pokémon of the field may not be called back for one of its reserve now, or null (questionnaire 91: free, without
+ * the cost of a turn). ASSUMPTION (28/12/2026), as in the official games: not while something holds it, nor while it
+ * must rest, prepares a move or cannot stop one.
+ */
+export function swapRefusal(state: BattleState, id: string): string | null {
+  if (state.outcome) return "Ce combat est terminé.";
+  const out = state.combatants.find((combatant) => combatant.id === id);
+  if (!out) return `Pokémon inconnu dans ce combat : ${id}.`;
+  if (!isActive(out)) return `${out.name} n'est pas en combat.`;
+  if (cannotLeave(state, out)) return `${out.name} ne peut pas quitter le combat.`;
+  const c: Conditions = out.conditions ?? {};
+  if (c.recharging) return `${out.name} doit se reposer ce tour : il reste en combat.`;
+  if (c.charging || c.locked) return `${out.name} ne peut pas quitter le combat au milieu de sa capacité.`;
+  return null;
+}
+
+/**
+ * The trainer of a side calls a Pokémon of the field back and sends one of its reserve in its place, while the turn is
+ * prepared (questionnaire 91, demand of 28/12/2026): free, it takes no turn, and the Pokémon that enters plays this
+ * turn. The one that leaves loses what only lasts in the fight; what was laid on its side greets the one that enters,
+ * and the fight may end there.
+ */
+export function swapIn(previous: BattleState, outId: string, inId: string): BattleState {
+  const refusal = swapRefusal(previous, outId);
+  if (refusal) throw new Error(refusal);
+  const state = prepared(previous);
+  const out = state.combatants.find((combatant) => combatant.id === outId)!;
+  const next = state.combatants.find((combatant) => combatant.id === inId);
+  if (!next) throw new Error(`Pokémon inconnu dans ce combat : ${inId}.`);
+  if (next.side !== out.side || next.owner !== out.owner || !mayEnter(state, next)) throw new Error(`${next.name} ne peut pas entrer en combat maintenant.`);
+  // While the next turn is prepared: the journal puts it at its start.
+  const turn = state.turn + 1;
+  const tell: Tell = (kind, text, details = {}) => { state.log.push({ turn, kind, text, ...details, rolls: details.rolls ?? [] }); };
+  withdraw(state, out);
+  tell("field", `${out.name} revient en réserve.`, { actor: out.id });
+  delete next.waiting;
+  if (state.rosters) next.entered = true;
+  tell("enter", `${next.name} entre en combat.`, { actor: next.id });
+  welcome(state, next, tell, turn);
+  enterReserves(state, tell, turn);
+  state.outcome = outcomeOf(state);
+  if (state.outcome) tell("outcome", OUTCOME_TEXTS[state.outcome]);
+  return state;
 }
 
 /** One Pokémon of the turn: what it does, and when. `action` null: it rests. */
@@ -287,9 +364,12 @@ class Turn {
   private queue: Entry[] = [];
   /** Those whose K.O. the journal already told. */
   private readonly fallen = new Set<string>();
+  /** A turn played to see what the moves would deal (`rehearseTurn`): each hit is told whole and takes no HP. */
+  private readonly rehearsal: boolean;
 
-  constructor(previous: BattleState, dice?: Dice) {
+  constructor(previous: BattleState, dice?: Dice, rehearsal = false) {
     this.state = prepared(previous);
+    this.rehearsal = rehearsal;
     this.own = !dice;
     this.dice = dice ?? createDice(this.state.seed, this.state.drawn);
     this.number = this.state.turn + 1;
@@ -658,10 +738,11 @@ class Turn {
     this.tell("field", `La météo devient ${weather} pour ${FIELD_TURNS} tours.`, details);
   }
 
-  /** The user goes back in reserve, and the next Pokémon of its side enters at once. */
+  /** The user goes back in reserve, and the next Pokémon of its trainer enters at once. */
   private switchOut(actor: Combatant) {
     const { state } = this;
-    const next = state.combatants.find((other) => other.side === actor.side && other !== actor && other.waiting && remains(other));
+    // ASSUMPTION (28/12/2026): for a side whose trainer chooses, the first of its reserve that may still enter.
+    const next = state.combatants.find((other) => other.side === actor.side && other.owner === actor.owner && other !== actor && mayEnter(state, other));
     if (!next) return;
     if (cannotLeave(state, actor)) {
       this.tell("fail", `${actor.name} ne peut pas quitter le combat.`, { actor: actor.id });
@@ -670,6 +751,7 @@ class Turn {
     withdraw(state, actor);
     this.tell("field", `${actor.name} revient en réserve.`, { actor: actor.id });
     delete next.waiting;
+    if (state.rosters) next.entered = true;
     this.tell("enter", `${next.name} entre en combat.`, { actor: next.id });
     if (welcome(state, next, this.tell, this.number)) this.fallen.add(next.id);
   }
@@ -1055,6 +1137,11 @@ class Turn {
     const remarks = [critical ? "Coup critique !" : "", effectivenessText(effectiveness), remark].filter(Boolean).join(" ");
     const tail = `${label}.${remarks ? ` ${remarks}` : ""}`;
     const details = { actor: actor.id, target: target.id, move: move.name, critical, effectiveness };
+    if (this.rehearsal) {
+      // The damage calculator: the hit is told as the formula gives it, whatever HP its target has left, and takes none.
+      this.tell("damage", `${target.name} perdrait ${raw} PV${tail}`, { ...details, damage: raw });
+      return { damage: raw, clone: false };
+    }
     const clone = this.cloneOf(use, target);
     if (clone) {
       const damage = Math.min(clone.hp, raw);
@@ -1228,7 +1315,7 @@ class Turn {
       moveType: use.type,
       defense: Math.floor(defense),
       defenderTypes: target.types,
-      attackerTypes: actor.types,
+      attackerTypes: actor.stabTypes ?? actor.types,
       bonus,
       weather: this.state.weather,
       effectiveness: this.effectivenessOf(use, target),
@@ -1821,7 +1908,7 @@ class Turn {
         break;
       }
       case "healing-wish":
-        if (!state.combatants.some((other) => other.side === actor.side && other !== actor && other.waiting && remains(other))) {
+        if (!state.combatants.some((other) => other.side === actor.side && other.owner === actor.owner && other !== actor && mayEnter(state, other))) {
           this.tell("fail", `${move.name} échoue : personne n'attend en réserve.`, details);
           break;
         }
@@ -2062,4 +2149,15 @@ class Turn {
 export function playTurn(previous: BattleState, actions: readonly BattleAction[], dice?: Dice): BattleState {
   if (previous.outcome) throw new Error("Ce combat est terminé.");
   return new Turn(previous, dice).play(actions);
+}
+
+/**
+ * A turn played to see what the moves would deal, for the damage calculator (questionnaire 162, 28/12/2026): as
+ * `playTurn` plays it, with the same rules, but each hit is told whole and takes no HP — every hit of a move is
+ * played, and none is cut down to the HP its target has left. What it gives is not a fight to go on with: only its
+ * journal is read. The dice are always given: those of the calculator choose what each roll gives.
+ */
+export function rehearseTurn(previous: BattleState, actions: readonly BattleAction[], dice: Dice): BattleState {
+  if (previous.outcome) throw new Error("Ce combat est terminé.");
+  return new Turn(previous, dice, true).play(actions);
 }

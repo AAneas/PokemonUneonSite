@@ -1,0 +1,63 @@
+/**
+ * What the wild Pokémon of a zone leave behind (src/data/drops.json, the tabs « Drops V1 »… of the workbook, read by
+ * scripts/import_drops.py) and what its shops sell (src/data/shops.json, the tabs « Magasin V1 »…, read by
+ * scripts/import_magasins.py). Loaded at first need, never with the first page.
+ */
+
+export interface DropEntry {
+  /** The range of the die of the zone that gives this object. */
+  min: number;
+  max: number;
+  emoji: string;
+  item: string;
+}
+
+export interface DropTable {
+  die: number;
+  entries: DropEntry[];
+}
+
+export interface ShopEntry {
+  emoji: string;
+  item: string;
+  /** null: the workbook gives none, the game master sets it. */
+  price: number | null;
+  /** The workbook gives none: the price comes from the power of the move of the CT (S28). */
+  estimated?: boolean;
+}
+
+export interface ZoneShops {
+  places: Array<{ emoji: string; name: string; note: string }>;
+  shops: Array<{ name: string; entries: ShopEntry[] }>;
+}
+
+export async function loadDrops(): Promise<Record<string, DropTable>> {
+  return (await import("./drops.json")).default as unknown as Record<string, DropTable>;
+}
+
+export async function loadShops(): Promise<Record<string, ZoneShops>> {
+  return (await import("./shops.json")).default as unknown as Record<string, ZoneShops>;
+}
+
+/** The title that rolls the die of the objects twice, and keeps the rarest. */
+export const FINDER_TITLE = "Dénicheur";
+
+/** How many faces of the die give an object: the fewer, the rarer. */
+export function dropShare(entry: DropEntry): number {
+  return entry.max - entry.min + 1;
+}
+
+export interface DropRoll {
+  /** Each result of the die: one, or two for a Dénicheur. */
+  rolls: number[];
+  /** The object kept, or none: no object has that result. */
+  entry: DropEntry | null;
+}
+
+/** The object a wild Pokémon leaves: a roll of the die of the zone, two for a Dénicheur, who keeps the rarest. */
+export function rollDrop(table: DropTable, finder = false, random: () => number = Math.random): DropRoll {
+  const rolls = Array.from({ length: finder ? 2 : 1 }, () => Math.min(table.die, Math.floor(random() * table.die) + 1));
+  const found = rolls.map((roll) => table.entries.find((entry) => roll >= entry.min && roll <= entry.max)).filter((entry) => entry !== undefined);
+  found.sort((a, b) => dropShare(a) - dropShare(b));
+  return { rolls, entry: found[0] ?? null };
+}

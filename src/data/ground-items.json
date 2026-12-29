@@ -17,7 +17,7 @@
   ]
  },
  {
-  "item": "Baies sauf Prine ou Citrus",
+  "item": "Baies sauf Prine ou Sitrus",
   "pokemon": [
    {"name": "Sapereau de Uneon", "ids": ["U659"]},
    {"name": "Rongourmand", "ids": ["0819"]}
@@ -26,7 +26,7 @@
  {
   "item": "Baies",
   "pokemon": [
-   {"name": "Sapereau de Uneon", "ids": ["U659"], "condition": "sauf Baie Prine et Baie Citrus"},
+   {"name": "Sapereau de Uneon", "ids": ["U659"], "condition": "sauf Baie Prine et Baie Sitrus"},
    {"name": "Excavarenne de Uneon", "ids": ["U660"]}
   ]
  },

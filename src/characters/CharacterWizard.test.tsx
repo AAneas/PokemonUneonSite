@@ -141,6 +141,23 @@ describe("the first Pokémon of a character", () => {
     vi.restoreAllMocks();
   }, 20000);
 
+  it("finds a first Pokémon whose name is mistyped, or written as it is heard", async () => {
+    await wizard();
+    search("miaouss", "uneon");
+    const found = names();
+    expect(found.length).toBeGreaterThan(0);
+    // Two letters swapped, a letter missing, and the name as it is heard (request of 28/12/2026).
+    for (const typed of ["Miaosus", "Miaous", "Myaousse"]) {
+      search(typed, "uneon");
+      expect(names()).toEqual(found);
+    }
+    // Under four letters, only the names that hold the search.
+    search("mia", "uneon");
+    expect(names()).toEqual(expect.arrayContaining(found as string[]));
+    search("mai", "uneon");
+    expect(within(list()).queryByRole("button", { name: /Miaouss/ })).not.toBeInTheDocument();
+  });
+
   it("offers the forms of Sinnoh once the table went there, Mucuscule de Sinnoh and Kraknoix de Kalos once met", async () => {
     await wizard();
     search("", "sinnoh");

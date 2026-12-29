@@ -3,7 +3,7 @@ import {
 } from "../domain/character";
 import { cleanSpeciesChanges } from "../speciesChanges";
 import type {
-  AppUser, BagItem, BallThrow, Character, CharacterChanges, CharacterSheet, CharacterSummary, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile,
+  AppUser, BagItem, BallThrow, CampMeal, Character, CharacterChanges, CharacterSheet, CharacterSummary, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile,
   IllustrationList, ItemChoice, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, RestoreReason, Scenario, SpeciesChanges,
   Suggestion, SuggestionAttachment, SuggestionCategory, SuggestionComment, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table,
   TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowRequest, ThrowResult, ThrowsResolved, UserSettings,
@@ -16,9 +16,13 @@ import { badgeTypes, orderedBadges, BADGES } from "./badges";
 import TITLE_FORMS_DATA from "./trainerTitleForms.json";
 import TRAINER_TITLES from "./trainerTitles.json";
 import { hpAtLevel } from "../domain/rules/stats";
+import { BARTER_PRICE, barterRefusal, TRADER_FORMS, traderOf, type Trader } from "../domain/rules/barter";
+import { isUniqueItem, uniqueRefusal } from "../domain/rules/uniqueItems";
+import { BONUS_SPICE, CAMPER_TITLE, campHeal, chosenEffects, COOK_TITLE, effectsLabel, foodCures, foodHeal, isFood, spiceBonus, TENT } from "../domain/rules/camping";
 import { captureScore, CAPTURE_THRESHOLD, type Ball } from "../domain/rules/capture";
 import { MAJOR_STATUSES, VOLATILE_STATUSES, type StatusName } from "../domain/rules/status";
-import { currentSeason, encounterBlock, loadEncounters } from "./encounterRules";
+import { currentSeason, drawEncounterSlot, encounterBlock, loadEncounters } from "./encounterRules";
+import { seasonalForm, seasonalTypes } from "./seasonForms";
 import { FORM_ITEMS, ingredientInBag, otherForms, SCALPION_LINE, SILVALLY_ROBOT, SILVALLY_TYPES, WORKSHOP_RECIPES } from "./workshop";
 
 const TITLE_FORMS = TITLE_FORMS_DATA as Array<{ name: string; disabled?: boolean; numeric?: { kind?: string; value?: unknown } }>;
@@ -50,7 +54,8 @@ const ILLUSTRATION_REPORTS_KEY = "capture-styler.illustration-reports";
 const HIDDEN_ILLUSTRATIONS_KEY = "capture-styler.hidden-illustrations";
 const ILLUSTRATION_KEYWORDS_KEY = "capture-styler.illustration-keywords";
 /** The discoveries a game master of a table may tick (migration 0010). */
-const DISCOVERIES = ["sinnoh", "S704", "U328K", "apres-jeu"];
+// « distorsion » (migration 0015): the Monde Distorsion reached, one transformation of each kind a fight.
+const DISCOVERIES = ["sinnoh", "S704", "U328K", "apres-jeu", "distorsion"];
 /** The changes of species applied to the whole site, by the identifier of the Pokémon (migration 0011). */
 export const SPECIES_OVERRIDES_KEY = "capture-styler.species-overrides";
 /**
@@ -310,9 +315,21 @@ function withPockets(character: { items?: readonly BagItem[]; tables: ReadonlyAr
   });
 }
 
+/** As the migration 0016: the « Baie Citrus » of a bag kept before 29/12/2026 is the « Baie Sitrus » of the list of objects. */
+function renameSitrus(character: StoredCharacter): void {
+  const old = character.items?.find((line) => line.item === "Baie Citrus");
+  if (old) {
+    const kept = (character.items ?? []).filter((line) => line !== old && line.item !== "Baie Sitrus");
+    const more = character.items?.find((line) => line.item === "Baie Sitrus")?.quantity ?? 0;
+    character.items = [...kept, { item: "Baie Sitrus", quantity: old.quantity + more }].sort((a, b) => a.item.localeCompare(b.item));
+  }
+  for (const pokemon of character.pokemon) if (pokemon.heldItem === "Baie Citrus") pokemon.heldItem = "Baie Sitrus";
+}
+
 function readCharacters(): StoredCharacter[] {
   const characters = read<StoredCharacter[]>(CHARACTERS_KEY, []);
   for (const character of characters) {
+    renameSitrus(character);
     if (character.pokedexOwnedReward !== undefined) continue;
     // As the migration 0011, for a character kept before it: its species are owned, the wanted Pokémon of its account
     // join its Pokédex, and the tiers it already reached reward nothing afterwards.
@@ -325,13 +342,21 @@ function readCharacters(): StoredCharacter[] {
 }
 
 function writeCharacters(characters: StoredCharacter[]): void {
-  for (const character of characters) notePokemonInPokedex(character);
+  for (const character of characters) {
+    // As the trigger of the migration 0015 (demands of 28/12/2026): at 0 HP a Pokémon is K.O. and loses its status;
+    // Larveyette, Couverdure and Manternel take the form of the season.
+    for (const pokemon of character.pokemon) {
+      if (pokemon.hp === 0 && pokemon.status) pokemon.status = null;
+      pokemon.formId = seasonalForm(pokemon.formId);
+    }
+    notePokemonInPokedex(character);
+  }
   write(CHARACTERS_KEY, characters);
 }
 
 /** As `item_name` (0011): the name of an object sent by the site, cleaned. */
 /** The objects use_item knows (migration 0013): always used up. */
-const LOCAL_USED_ITEMS: ReadonlySet<string> = new Set(["Potion", "Super Potion", "Lait Meumeu", "Hyper Potion", "Baie Oran", "Baie Citrus",
+const LOCAL_USED_ITEMS: ReadonlySet<string> = new Set(["Potion", "Super Potion", "Lait Meumeu", "Hyper Potion", "Baie Oran", "Baie Sitrus",
   "Guérison", "Rappel", "Rappel Max", "Cendres Sacrées", "Baie Fraive", "Baie Ceriz", "Baie Prine", "Super Bonbon"]);
 /** As use_item (0013): the rare objects, which stay in the bag, as the CT and the lures. */
 const LOCAL_KEPT_ITEMS: ReadonlySet<string> = new Set(["Smartphone", "Capstick", "Bracelet Téra", "Bracelet Téra-Méga", "Tente",
@@ -346,8 +371,23 @@ function itemName(value: unknown): string {
   return (typeof value === "string" ? value : "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 60);
 }
 
-/** As `bag_add` (0011): objects added to a bag (`delta` > 0), or taken out of it: never more than it holds. */
+/**
+ * As `bag_add` (0015): a bag that has a unique object takes no other one (a rare object or a lure, or an object of no
+ * list that a game master of a table of the character put in one of their pockets).
+ */
+function refuseSecond(character: StoredCharacter, item: string, delta: number): void {
+  if (delta <= 0 || (delta === 1 && !(character.items ?? []).some((line) => line.item === item))) return;
+  const byTable = readTableItems();
+  const pocket = character.tables.map((table) => byTable[table.tableId]?.[item]).find((found) => found !== undefined);
+  if (isUniqueItem(item, pocket)) throw new Error(uniqueRefusal(item));
+}
+
+/**
+ * As `bag_add` (0011, 0015): objects added to a bag (`delta` > 0), or taken out of it: never more than it holds, and one
+ * only of a unique object.
+ */
 function bagAdd(character: StoredCharacter, item: string, delta: number): void {
+  refuseSecond(character, item, delta);
   const items = (character.items ?? []).map(({ item: name, quantity }) => ({ item: name, quantity }));
   const line = items.find((one) => one.item === item);
   const held = line?.quantity ?? 0;
@@ -939,6 +979,8 @@ export class LocalAdapter implements GameAdapter {
       capstickUpgrades: character.capstickUpgrades ?? 0,
       badges: orderedBadges(character.badges),
       teraType: character.teraType ?? null,
+      campRequest: character.campRequest ?? null,
+      spice: character.spice ?? null,
       levelUpLockedIn: this.levelUpLockedIn(stored),
       ownerName: owner?.displayName ?? "Joueur inconnu",
       tableIds,
@@ -1307,6 +1349,22 @@ export class LocalAdapter implements GameAdapter {
     return this.toCharacter(character, characters);
   }
 
+  async reorderTeam(tableId: string | null, characterId: string, order: readonly string[]): Promise<Character> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const character = this.findCharacter(characterId, characters);
+    if (character.userId !== user.id && !(tableId !== null && this.mastersCharacter(user.id, tableId, character.id, characters))) {
+      throw new Error("Seul son joueur, ou un meneur d'une table où il joue, change l'ordre de son équipe.");
+    }
+    const team = character.pokemon.filter((pokemon) => pokemon.slot !== null);
+    const same = order.length === team.length && new Set(order).size === order.length && team.every((pokemon) => order.includes(pokemon.id));
+    if (!same) throw new Error("Cet ordre ne reprend pas exactement les Pokémon de l'équipe.");
+    for (const pokemon of team) pokemon.slot = order.indexOf(pokemon.id) + 1;
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    return this.toCharacter(character, characters);
+  }
+
   async setPokemonLevel(tableId: string, pokemonId: string, level: number, label: string): Promise<OwnedPokemon> {
     const user = this.actingUser();
     const characters = readCharacters();
@@ -1325,6 +1383,39 @@ export class LocalAdapter implements GameAdapter {
     writeCharacters(characters);
     this.logCharacterEvent(user.id, character, tableId, "level", { label: eventLabel(label) || pokemon.nickname || pokemon.formId, from: before, to: level });
     return pokemon;
+  }
+
+  /** As apply_season (0015): written again only when a Pokémon of the three species has not the form of the season. */
+  async applySeason(): Promise<void> {
+    this.actingUser();
+    const characters = readCharacters();
+    if (characters.some((character) => character.pokemon.some((pokemon) => seasonalForm(pokemon.formId) !== pokemon.formId))) writeCharacters(characters);
+  }
+
+  /** As level_up_pokemon (0015): one Pokémon of the team, by one level, with the rights of the rise of the whole team. */
+  async levelUpPokemon(tableId: string | null, pokemonId: string, label: string): Promise<OwnedPokemon> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const character = characters.find((item) => !item.draft && item.pokemon.some((pokemon) => pokemon.id === pokemonId));
+    const pokemon = character?.pokemon.find((item) => item.id === pokemonId);
+    if (!character || !pokemon) throw new Error("Pokémon introuvable.");
+    const master = this.mastersAnyTableOf(user.id, character);
+    if (character.userId !== user.id && !master) {
+      throw new Error("Seul son joueur, ou un meneur d'une de ses tables, fait monter un Pokémon de niveau.");
+    }
+    if (!master && this.levelUpLockedIn(character).length > 0) {
+      throw new Error("Un meneur de votre table a désactivé la montée de niveau par le joueur.");
+    }
+    if (pokemon.slot === null) throw new Error("Seul un Pokémon de l'équipe monte de niveau.");
+    if (pokemon.level >= 1000) throw new Error("Ce Pokémon est déjà au niveau 1000.");
+    pokemon.hp = await hpAfter(pokemon.hp, pokemon.formId, pokemon.level, pokemon.level + 1);
+    pokemon.level += 1;
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    this.logCharacterEvent(user.id, character, tableId, "level_up", {
+      pokemon: [{ id: pokemon.id, label: eventLabel(label) || pokemon.nickname || pokemon.formId, level: pokemon.level }], delta: 1, single: true,
+    });
+    return { ...pokemon };
   }
 
   async undoLevelUp(eventId: number): Promise<Character> {
@@ -1532,6 +1623,8 @@ export class LocalAdapter implements GameAdapter {
     if (!to || to.id === character.id || !this.tablesOf(to).includes(tableId)) throw new Error("Un objet se donne à un autre personnage de la table.");
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 1_000_000_000) throw new Error("La quantité est un nombre entier positif.");
     if (((character.items ?? []).find((line) => line.item === name)?.quantity ?? 0) < quantity) throw new Error(`Il n'y a pas assez de « ${name} » dans le sac.`);
+    // As the base, where a refused gift leaves no restore point: a unique object that the other has already.
+    refuseSecond(to, name, quantity);
     // An exchange between players: a restore point before it.
     this.addRestorePoint(tableId, "gift", { characterName: character.sheet.name, toName: to.sheet.name, item: name, quantity }, characters);
     bagAdd(character, name, -quantity);
@@ -1579,7 +1672,7 @@ export class LocalAdapter implements GameAdapter {
       throw new Error(`Choisissez le Pokémon sur qui utiliser « ${name} ».`);
     }
     const heal = ({ Potion: 20, "Super Potion": 50, "Lait Meumeu": 100, "Hyper Potion": 200 } as Record<string, number>)[name]
-      ?? (name === "Baie Oran" ? 11 + Math.floor(Math.random() * 5) : name === "Baie Citrus" ? 26 + Math.floor(Math.random() * 10) : undefined);
+      ?? (name === "Baie Oran" ? 11 + Math.floor(Math.random() * 5) : name === "Baie Sitrus" ? 26 + Math.floor(Math.random() * 10) : undefined);
     const maxOf = async (one: { formId: string; level: number; vitamins?: OwnedPokemon["vitamins"] }) => {
       const base = readSpeciesOverrides()[one.formId]?.baseStats?.[0] ?? await baseHpOf(one.formId);
       return base === undefined ? null : hpAtLevel(base, one.level) + 2 * (one.vitamins?.hp ?? 0);
@@ -1790,6 +1883,7 @@ export class LocalAdapter implements GameAdapter {
       throwRequests: throwRequests.map(({ moves: _moves, ...request }) => ({ ...request })),
       turnThrows: turnThrows.map((thrown) => ({ ...thrown })),
       capturedPokemonId: encounter.state === "captured" ? pokemonId : null,
+      bartered: [...(encounter.bartered ?? [])],
       lastThrow: seen.lastThrow ? { ...seen.lastThrow } : null,
       capturedByName: characters.find((character) => character.id === encounter.capturedBy)?.sheet.name ?? null,
       hpPercent: maxHp === null ? 100 : Math.round((100 * Math.min(hp ?? maxHp, maxHp)) / maxHp),
@@ -1797,26 +1891,33 @@ export class LocalAdapter implements GameAdapter {
     };
   }
 
-  async startEncounter(tableId: string, zone: string, place: EncounterPlace, period: "jour" | "nuit" | null): Promise<Encounter> {
-    return this.drawEncounter(tableId, zone, place, period, () => undefined);
+  async startEncounter(tableId: string, zone: string, place: EncounterPlace, period: "jour" | "nuit" | null, type: string | null = null): Promise<Encounter> {
+    return this.drawEncounter(tableId, zone, place, period, () => undefined, type);
   }
 
   /** As `start_encounter`: `beforeWrite` runs once everything was checked, before anything is saved. */
-  private async drawEncounter(tableId: string, zone: string, place: EncounterPlace, period: "jour" | "nuit" | null, beforeWrite: () => void): Promise<Encounter> {
+  private async drawEncounter(tableId: string, zone: string, place: EncounterPlace, period: "jour" | "nuit" | null, beforeWrite: () => void,
+    type: string | null = null): Promise<Encounter> {
     const user = this.actingUser();
     if (this.roleIn(user.id, tableId) !== "mj") throw new Error("Seul un meneur de la table lance une rencontre.");
     if (!["herbes", "visible", "eau"].includes(place)) throw new Error("Lieu de rencontre inconnu.");
+    // The type sought with the Capstick: one of the badges of a character of the table who has it (migration 0016).
+    if (type !== null && !readCharacters().some((character) => character.capstick && !character.draft && character.tables.some((item) => item.tableId === tableId)
+      && badgeTypes(character.badges).includes(type))) {
+      throw new Error("Le Capstick n'attire que les types des badges d'un personnage de la table qui l'a.");
+    }
     const data = await loadEncounters();
     const zoneData = Object.prototype.hasOwnProperty.call(data, zone) ? data[zone] : undefined;
-    // The block of the zone: the moment and the season count only when it depends on them.
-    const block = zoneData ? encounterBlock(zoneData, place, period === "jour" || period === "nuit" ? period : null, currentSeason()) : null;
+    // The flag « Partie terminée » of the table: the blocks of after the end of the game (migration 0015).
+    const ended = (read<Table[]>(TABLES_KEY, []).find((item) => item.id === tableId)?.discoveries ?? []).includes("apres-jeu");
+    // The block of the zone: the moment, the phase of the game and the season count only when it depends on them.
+    const block = zoneData ? encounterBlock(zoneData, place, period === "jour" || period === "nuit" ? period : null, currentSeason(), ended) : null;
     if (!block || block.slots.length === 0) throw new Error("Aucun Pokémon ne se rencontre ici à ce moment.");
-    // The die of the block, without the bonus range of the Capstick (none yet at Bourg Saint Fines-Herbes).
-    const sides = Math.max(...block.slots.map((slot) => slot.max));
-    const roll = Math.min(sides, Math.floor(Math.random() * sides) + 1);
-    const slot = block.slots.find((item) => roll >= item.min && roll <= item.max);
+    const slot = drawEncounterSlot(block, type)?.slot;
     if (!slot) throw new Error("Aucun Pokémon ne se rencontre ici à ce moment.");
-    const base = await formBaseHp(slot.pokemonId);
+    // Larveyette, Couverdure and Manternel are met in the form of the season, with its types, whatever the block says.
+    const formId = seasonalForm(slot.pokemonId);
+    const base = await formBaseHp(formId);
     beforeWrite();
     const now = new Date().toISOString();
     const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
@@ -1826,9 +1927,9 @@ export class LocalAdapter implements GameAdapter {
     }
     const encounter: StoredEncounter = {
       id: crypto.randomUUID(), tableId, zone, place, period: block.period ?? "", season: block.season ?? "",
-      formId: slot.pokemonId, level: slot.level,
+      formId, level: slot.level,
       sex: slot.femaleRatio === null ? null : Math.random() < slot.femaleRatio ? "f" : "m",
-      shiny: rollD1000() === SHINY_ROLL, types: [...slot.types], restricted: slot.restricted,
+      shiny: rollD1000() === SHINY_ROLL, types: seasonalTypes(slot.pokemonId, slot.types), restricted: slot.restricted,
       maxHp: base !== undefined ? Math.max(1, hpAtLevel(base, slot.level)) : null, hp: null, status: null,
       turns: 0, attacked: false, bonus: 0, wantsToJoin: false, awaiting: false, rerollRequest: null, throws: 0, lastThrow: null,
       throwRequests: [], turnThrows: [], state: "active", startedBy: user.id, capturedBy: null, pokemonId: null, createdAt: now, endedAt: null,
@@ -1959,7 +2060,139 @@ export class LocalAdapter implements GameAdapter {
     return this.encounterJson(encounter, true, characters);
   }
 
+  /** As `market_barter` (0015): the trade without an encounter, by a game master of a table where the character plays. */
+  async marketBarter(tableId: string, characterId: string, trader: Trader, item: string): Promise<BagItem[]> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    if (!this.mastersCharacter(user.id, tableId, characterId, characters)) throw new Error("Seul un meneur d'une table où joue ce personnage fait le troc du marché.");
+    const character = characters.find((one) => one.id === characterId && !one.draft);
+    if (!character) throw new Error("Personnage introuvable.");
+    const formId = Object.hasOwn(TRADER_FORMS, trader) ? TRADER_FORMS[trader] : null;
+    if (!formId) throw new Error("Seuls Sapereau et Excavarenne proposent un troc.");
+    // Out of an encounter nothing keeps what an Excavarenne already gave: the game master judges it.
+    const nanabs = character.items?.find((line) => line.item === BARTER_PRICE)?.quantity ?? 0;
+    const refusal = barterRefusal(formId, [], item, nanabs);
+    if (refusal) throw new Error(refusal);
+    bagAdd(character, BARTER_PRICE, -1);
+    bagAdd(character, item, 1);
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    this.addEvents([{
+      tableId, authorId: user.id, characterId: character.id, type: "encounter", secret: false,
+      payload: { action: "barter", characterName: character.sheet.name ?? "", formId, item, market: true },
+    }]);
+    return withPockets(character);
+  }
+
   /** As `throw_ball` (0012): a Ball of the bag made ready; it leaves the bag only when the game master throws it. */
+  async barter(encounterId: string, characterId: string, item: string): Promise<Encounter> {
+    const user = this.actingUser();
+    const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
+    const encounter = encounters.find((one) => one.id === encounterId);
+    if (!encounter || this.roleIn(user.id, encounter.tableId) === null) throw new Error("Rencontre introuvable.");
+    if (encounter.state !== "active") throw new Error("Cette rencontre est terminée.");
+    if (!traderOf(encounter.formId)) throw new Error("Seuls Sapereau et Excavarenne proposent un troc.");
+    const characters = readCharacters();
+    const character = characters.find((one) => one.id === characterId && !one.draft);
+    if (!character || !this.tablesOf(character).includes(encounter.tableId)) throw new Error("Ce personnage ne joue pas à cette table.");
+    const master = this.roleIn(user.id, encounter.tableId) === "mj";
+    if (character.userId !== user.id && !master) throw new Error("Seul son joueur, ou un meneur de la table, fait le troc d'un personnage.");
+    const bartered = encounter.bartered ?? [];
+    const nanabs = character.items?.find((line) => line.item === BARTER_PRICE)?.quantity ?? 0;
+    const refusal = barterRefusal(encounter.formId, bartered, item, nanabs);
+    if (refusal) throw new Error(refusal);
+    bagAdd(character, BARTER_PRICE, -1);
+    bagAdd(character, item, 1);
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    encounter.bartered = [...bartered, item];
+    write(ENCOUNTERS_KEY, encounters);
+    this.addEvents([{
+      tableId: encounter.tableId, authorId: user.id, characterId: character.id, type: "encounter", secret: false,
+      payload: { action: "barter", characterName: character.sheet.name ?? "", formId: encounter.formId, item },
+    }]);
+    return this.encounterJson(encounter, master, characters);
+  }
+
+  async proposeCamp(tableId: string, characterId: string, meal: CampMeal): Promise<Character> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const character = characters.find((one) => one.id === characterId && !one.draft);
+    if (!character || !this.tablesOf(character).includes(tableId)) throw new Error("Ce personnage ne joue pas à cette table.");
+    if (character.userId !== user.id && this.roleIn(user.id, tableId) !== "mj") throw new Error("Seul son joueur, ou un meneur de la table, fait camper un personnage.");
+    const has = (item: string, quantity = 1) => (character.items ?? []).some((line) => line.item === item && line.quantity >= quantity);
+    if (!has(TENT)) throw new Error("Il faut une Tente dans le sac pour camper.");
+    const food = typeof meal?.food === "string" ? meal.food : "";
+    if (!isFood(food)) throw new Error("Le repas se fait d'une baie, d'un champignon, de miel ou de lait.");
+    if (!has(food)) throw new Error(`Il n'y a pas de « ${food} » dans le sac.`);
+    // One Épice bonus of the bag for each effect of the spice (demand of 28/12/2026); none: the meal gives back HP only.
+    const effects = chosenEffects(meal?.effects ?? []);
+    if (!effects) throw new Error("Effet d'épice inconnu.");
+    if (effects.length > 0 && !has(BONUS_SPICE, effects.length)) throw new Error("Il faut une Épice bonus dans le sac pour chaque effet de l'épice.");
+    if (!Number.isInteger(meal.score) || meal.score < 0 || meal.score > 100) throw new Error("Le score du repas va de 0 à 100.");
+    const now = new Date().toISOString();
+    character.campRequest = { food, effects, score: meal.score, at: now };
+    character.updatedAt = now;
+    writeCharacters(characters);
+    this.addEvents([{
+      tableId, authorId: user.id, characterId: character.id, type: "camp", secret: false,
+      payload: { action: "propose", characterName: character.sheet.name ?? "", food, effects, effect: effectsLabel(effects), score: meal.score },
+    }]);
+    return this.toCharacter(character, characters);
+  }
+
+  async answerCamp(tableId: string, characterId: string, accept: boolean): Promise<Character> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    if (!this.mastersCharacter(user.id, tableId, characterId, characters)) throw new Error("Seul un meneur d'une table où joue le personnage valide son camping.");
+    const character = this.findCharacter(characterId, characters);
+    const request = character.campRequest;
+    if (!request) throw new Error("Aucun repas n'attend de réponse.");
+    const name = character.sheet.name ?? "";
+    const now = new Date().toISOString();
+    if (!accept) {
+      character.campRequest = null;
+      character.updatedAt = now;
+      writeCharacters(characters);
+      this.addEvents([{ tableId, authorId: user.id, characterId, type: "camp", secret: false, payload: { action: "refuse", characterName: name, food: request.food } }]);
+      return this.toCharacter(character, characters);
+    }
+    const has = (item: string, quantity = 1) => (character.items ?? []).some((line) => line.item === item && line.quantity >= quantity);
+    if (!has(request.food)) throw new Error(`Il n'y a plus de « ${request.food} » dans le sac.`);
+    const effects = chosenEffects(request.effects ?? []) ?? [];
+    if (effects.length > 0 && !has(BONUS_SPICE, effects.length)) throw new Error("Il n'y a plus assez d'Épices bonus dans le sac.");
+    const score = Math.max(0, Math.min(100, Math.round(request.score)));
+    // As answer_camp: the HP max from the base HP and the level, plus 2 by PV Plus.
+    const team = character.pokemon.filter((pokemon) => pokemon.slot !== null && !pokemon.sealed && pokemon.hp !== 0);
+    const maxima = await Promise.all(team.map(async (pokemon) => {
+      const base = readSpeciesOverrides()[pokemon.formId]?.baseStats?.[0] ?? await baseHpOf(pokemon.formId);
+      return base === undefined ? null : hpAtLevel(base, pokemon.level) + 2 * (pokemon.vitamins?.hp ?? 0);
+    }));
+    bagAdd(character, request.food, -1);
+    if (effects.length > 0) bagAdd(character, BONUS_SPICE, -effects.length);
+    let healed = 0;
+    team.forEach((pokemon, index) => {
+      const max = maxima[index];
+      const heal = max === null ? 0 : campHeal(max, score, character.title === CAMPER_TITLE) + foodHeal(request.food, Math.random(), character.title === COOK_TITLE);
+      if (pokemon.hp !== null && max !== null) {
+        if (heal > 0) healed += 1;
+        pokemon.hp = pokemon.hp + heal >= max ? null : pokemon.hp + heal;
+      }
+      if (foodCures(request.food, pokemon.status)) pokemon.status = null;
+    });
+    // Without an Épice bonus in the pot, no spice: the one of the camping before ends.
+    const bonus = effects.length > 0 ? spiceBonus(score) : null;
+    character.campRequest = null;
+    character.spice = bonus === null ? null : { effect: effectsLabel(effects), effects, bonus, food: request.food, score, at: now };
+    character.updatedAt = now;
+    writeCharacters(characters);
+    this.addEvents([{
+      tableId, authorId: user.id, characterId, type: "camp", secret: false,
+      payload: { action: "accept", characterName: name, food: request.food, effects, effect: effectsLabel(effects), bonus, score, healed },
+    }]);
+    return this.toCharacter(character, characters);
+  }
+
   async throwBall(encounterId: string, characterId: string, ball: string, moves: string[]): Promise<ThrowResult> {
     const user = this.actingUser();
     const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);

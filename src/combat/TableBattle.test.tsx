@@ -1,0 +1,177 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import CombatScreen from "../CombatScreen";
+import { loadItems } from "../data/itemsData";
+import { CHARACTERS_KEY, LocalAdapter } from "../data/localAdapter";
+import { resetOfficials } from "../data/pokemonData";
+import { emptySheet } from "../domain/character";
+import type { AppUser, Character, OwnedPokemon, Table, TableMembership } from "../types";
+
+// The fight of a table (step 2 of the V0), in the browser (local mode): two characters against the current encounter or a
+// trainer; what the fight does reaches their sheets and the encounter at once.
+
+const SLOW = { timeout: 8000 };
+
+describe("the fight of a table", () => {
+  const adapter = new LocalAdapter();
+  let master: AppUser;
+  let tableId: string;
+  const chars: Record<string, string> = {};
+  let tables: Table[];
+  let memberships: TableMembership[];
+  const sheet = async (name: string) => (await adapter.listTableCharacters(tableId)).find((one) => one.id === chars[name]) as Character & { full: true };
+
+  beforeAll(async () => {
+    localStorage.clear();
+    await loadItems();
+    master = await adapter.signUp("Meneuse", "");
+    const table = await adapter.createTable(master.id, "Uneon");
+    tableId = table.id;
+    for (const name of ["Iris", "Noé"]) {
+      await adapter.signOut();
+      const player = await adapter.signUp(`Joueur ${name}`, "");
+      await adapter.joinTable(player.id, table.inviteCode);
+      const draft = await adapter.createCharacter({ tableId });
+      await adapter.saveCharacter(draft.id, { ...emptySheet(tableId), name, starter: { pokemonId: "U1", nickname: `Petit ${name}`, sex: "f", shiny: false } });
+      chars[name] = (await adapter.completeCharacter(draft.id, { 5: ["Charge"] })).id;
+    }
+    const rows = JSON.parse(localStorage.getItem(CHARACTERS_KEY)!) as Array<{ id: string; pokemon: OwnedPokemon[] }>;
+    rows.find((one) => one.id === chars.Iris)!.pokemon.push({
+      id: crypto.randomUUID(), formId: "U6", nickname: "", sex: "m", level: 100, hp: null, status: null, shiny: false, moves: ["Lance-Flammes"],
+      heldItem: null, slot: 2, starter: false, region: "", createdAt: new Date().toISOString(),
+    });
+    localStorage.setItem(CHARACTERS_KEY, JSON.stringify(rows));
+    await adapter.signOut();
+    master = await adapter.signIn("Meneuse", "");
+    await adapter.addItem(tableId, chars.Iris, "Poké Ball", 3);
+    await adapter.addItem(tableId, chars.Noé, "Potion", 2);
+    ({ tables, memberships } = await adapter.listTables(master.id));
+  });
+  beforeEach(async () => {
+    localStorage.removeItem(`uneon.combat-table.v1.${master.id}`);
+    const current = await adapter.getTableEncounter(tableId);
+    if (current?.state === "active") await adapter.encounterAction(current.id, "end");
+  });
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+  afterAll(async () => {
+    await adapter.signOut();
+    localStorage.clear();
+    resetOfficials();
+  });
+
+  const open = async () => {
+    render(<CombatScreen onBack={() => undefined} adapter={adapter} user={master} tables={tables} memberships={memberships} />);
+    fireEvent.click(screen.getByRole("tab", { name: "⚔️ Combat de la table" }));
+    await screen.findByRole("list", { name: "Personnages qui combattent" }, SLOW);
+  };
+  const launch = async () => {
+    const button = screen.getByRole("button", { name: "Lancer le combat" });
+    await waitFor(() => expect(button).toBeEnabled(), SLOW);
+    fireEvent.click(button);
+  };
+  const view = () => within(screen.getByRole("region", { name: "Combat de la table" }));
+  const sendIn = (name: RegExp) => fireEvent.click(within(view().getByRole("region", { name: "Pokémon qui entrent en combat" })).getByRole("button", { name }));
+  const adjustHp = (name: string, hp: number) => fireEvent.change(within(view().getByRole("article", { name })).getByLabelText("PV"), { target: { value: String(hp) } });
+  const wildName = () => document.querySelector(".combat-side-adversaires article")!.getAttribute("aria-label")!;
+  /** The encounter of the table, of level 5. */
+  const meet = async () => {
+    const drawn = await adapter.startEncounter(tableId, "V1", "herbes", "jour");
+    return adapter.updateEncounter(drawn.id, { level: 5 });
+  };
+
+  it("plays the current encounter with a Pokémon of each character, and writes the sheets and the encounter", async () => {
+    const encounter = await meet();
+    await open();
+    await launch();
+    // Each character sends one of its own: once Dracaufeu is in, the other Pokémon of Iris is no longer proposed.
+    sendIn(/Dracaufeu/);
+    expect(within(view().getByRole("region", { name: "Pokémon qui entrent en combat" })).queryByRole("button", { name: /Petit Iris/ })).toBeNull();
+    sendIn(/Petit Noé/);
+    adjustHp("Petit Noé", 3);
+    await waitFor(async () => expect((await sheet("Noé")).pokemon[0].hp).toBe(3), SLOW);
+    adjustHp(wildName(), 1);
+    await waitFor(async () => expect((await adapter.getTableEncounter(tableId))?.hp).toBe(1), SLOW);
+
+    // The object of a bag serves the Pokémon of its trainer: the Potion of Noé.
+    const items = view().getByRole("option", { name: "Potion (2) · Noé" });
+    expect(items).toBeInTheDocument();
+
+    adjustHp(wildName(), 0);
+    fireEvent.click(view().getByRole("button", { name: "Jouer le tour" }));
+    await waitFor(async () => expect((await adapter.getTableEncounter(tableId))?.state).toBe("ended"), SLOW);
+    expect((await adapter.getTableEncounter(tableId))?.id).toBe(encounter.id);
+
+    const end = within(await screen.findByRole("status", { name: "Fin du combat" }));
+    const before = (await sheet("Noé")).ptdr;
+    fireEvent.click(await waitFor(() => {
+      const button = within(end.getByRole("group", { name: "Récompenses de Noé" })).getByRole("button", { name: "Donner les PtdR" });
+      expect(button).toBeEnabled();
+      return button;
+    }, SLOW));
+    await waitFor(async () => expect((await sheet("Noé")).ptdr).toBeGreaterThan(before), SLOW);
+    const level = (await sheet("Iris")).pokemon[0].level;
+    const raise = within(end.getByRole("group", { name: "Récompenses de Iris" })).getByRole("button", { name: /Monter l'équipe/ });
+    await waitFor(() => expect(raise).toBeEnabled(), SLOW);
+    fireEvent.click(raise);
+    await waitFor(async () => expect((await sheet("Iris")).pokemon[0].level).toBe(level + 1), SLOW);
+  });
+
+  it("throws the Balls the players made ready: failed, the wild Pokémon attacks; caught, the fight is over", async () => {
+    const encounter = await meet();
+    await adapter.updateEncounter(encounter.id, { bonus: -100 });
+    await adapter.throwBall(encounter.id, chars.Iris, "Poké Ball", []);
+    await open();
+    await launch();
+    sendIn(/Petit Iris/);
+    sendIn(/Petit Noé/);
+    const ready = await waitFor(() => {
+      const button = view().getByRole("button", { name: "Lancer la Ball prête" });
+      expect(button).toBeEnabled();
+      return button;
+    }, SLOW);
+    fireEvent.click(ready);
+    fireEvent.click(await view().findByRole("button", { name: "Il attaque" }, SLOW));
+    await waitFor(async () => expect(await adapter.getTableEncounter(tableId)).toMatchObject({ awaiting: false, turns: 1 }), SLOW);
+
+    await adapter.updateEncounter(encounter.id, { wantsToJoin: true });
+    await adapter.throwBall(encounter.id, chars.Iris, "Poké Ball", []);
+    const again = await waitFor(() => {
+      const button = view().getByRole("button", { name: "Lancer la Ball prête" });
+      expect(button).toBeEnabled();
+      return button;
+    }, SLOW);
+    fireEvent.click(again);
+    const end = within(await screen.findByRole("status", { name: "Fin du combat" }, SLOW));
+    expect(await adapter.getTableEncounter(tableId)).toMatchObject({ state: "captured", capturedByName: "Iris" });
+
+    // The object left: drawn, then given.
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const draw = end.getByRole("button", { name: "🎁 Tirer l'objet laissé" });
+    await waitFor(() => expect(draw).toBeEnabled(), SLOW);
+    fireEvent.click(draw);
+    const give = await end.findByRole("button", { name: "Donner à ce personnage" }, SLOW);
+    const item = end.getByText(/Objet laissé/).querySelector("strong")!.textContent!;
+    const had = (await sheet("Iris")).items?.find((line) => line.item === item)?.quantity ?? 0;
+    fireEvent.click(give);
+    await waitFor(async () => expect((await sheet("Iris")).items?.find((line) => line.item === item)?.quantity).toBe(had + 1), SLOW);
+  }, 20_000);
+
+  it("plays a trainer, as a try that touches no sheet", async () => {
+    await open();
+    expect(screen.getByRole("radio", { name: "❗ Rencontre en cours" })).toBeDisabled();
+    fireEvent.click(within(screen.getByRole("list", { name: "Personnages qui combattent" })).getByRole("checkbox", { name: /Noé/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Reporter sur les fiches" }));
+    expect(within(screen.getByRole("region", { name: "Préparer le combat de la table" })).getByRole("button", { name: "Lancer le combat" })).toBeDisabled();
+    fireEvent.change(screen.getByRole("textbox", { name: "Nom du dresseur" }), { target: { value: "Gamin Léo" } });
+    fireEvent.click(within(screen.getByRole("region", { name: "Préparer le combat de la table" })).getByRole("button", { name: "Lancer le combat" }));
+    const before = (await sheet("Iris")).pokemon.map((pokemon) => pokemon.hp);
+    sendIn(/Dracaufeu/);
+    // Against a trainer: no Ball.
+    expect(view().queryByText("Capture")).toBeNull();
+    adjustHp("Dracaufeu", 5);
+    adjustHp(wildName(), 0);
+    fireEvent.click(view().getByRole("button", { name: "Jouer le tour" }));
+    expect(await screen.findByText(/Fin de l'essai/)).toBeInTheDocument();
+    expect((await sheet("Iris")).pokemon.map((pokemon) => pokemon.hp)).toEqual(before);
+  });
+});

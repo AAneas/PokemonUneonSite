@@ -55,7 +55,7 @@ CORRECTIONS = {
 TEXT_FIXES = [
     ("Âmetrappeur Âmetrompeur", "Âmetrappeur, Âmetrompeur"),
     ("Noadkoko et Uneon et Napalmier", "Noadkoko de Uneon et Napalmier"),
-    ("Sapereau de Uneon pour pas Prine ou Citrus", "Sapereau de Uneon {sauf Baie Prine et Baie Citrus}"),
+    ("Sapereau de Uneon pour pas Prine ou Citrus", "Sapereau de Uneon {sauf Baie Prine et Baie Sitrus}"),
 ]
 
 # Zone emojis as the site writes them: the PDF keeps some of them as unreadable characters.

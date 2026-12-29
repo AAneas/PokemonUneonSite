@@ -41,11 +41,14 @@ const rowOf = (name: string) => [...document.querySelectorAll<HTMLElement>(".pok
 const stateOf = (name: string) => rowOf(name)?.querySelector(".capture-toggle")?.getAttribute("data-state");
 const starsOf = (name: string) => rowOf(name)?.querySelector(".capture-stars") !== null;
 const ballOf = (name: string) => rowOf(name)!.querySelector<HTMLElement>(".capture-toggle")!;
-const pokedexSelect = () => screen.getByRole("combobox", { name: "Pokédex de" });
+// Found by their label in the page itself: a search by role reads the styles of the whole list, seconds each time.
+const findPokedexSelect = () => [...document.querySelectorAll("label")].find((label) => label.querySelector("span")?.textContent === "Pokédex de")?.querySelector("select") ?? null;
+const pokedexSelect = () => findPokedexSelect()!;
 /** The menu of the filter « Possession », opened. */
 function marksMenu() {
-  if (!screen.queryByRole("group", { name: "Filtrer : Possession" })) fireEvent.click(screen.getByRole("button", { name: /^Filtrer : Possession/ }));
-  return within(screen.getByRole("group", { name: "Filtrer : Possession" }));
+  const group = () => document.querySelector<HTMLElement>('[role="group"][aria-label="Filtrer : Possession"]');
+  if (!group()) fireEvent.click(document.querySelector('button[aria-label^="Filtrer : Possession"]')!);
+  return within(group()!);
 }
 /** Only these choices of « Possession » ticked: « Tous » ticks them all, then « Aucun » unticks them all. */
 /** Leaves only these choices ticked, a click on each that differs (« Tous » would draw the whole Pokédex each time). */
@@ -222,7 +225,7 @@ describe("PokedexScreen with the Pokédex of each character", () => {
     adapter.loadPokedex.mockRejectedValue(new Error("La base n'est pas à jour"));
     render(<PokedexScreen onBack={vi.fn()} adapter={adapter} characters={CHARACTERS} owned={new Set(["U7"])} />);
     await waitFor(() => expect(adapter.loadPokedex).toHaveBeenCalled());
-    expect(screen.queryByRole("combobox", { name: "Pokédex de" })).not.toBeInTheDocument();
+    expect(findPokedexSelect()).toBeNull();
     expect(marksMenu().queryByRole("button", { name: "Vus" })).not.toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(stateOf("Carapuce")).toBe("owned");

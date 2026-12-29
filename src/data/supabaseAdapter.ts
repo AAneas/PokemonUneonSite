@@ -1,5 +1,5 @@
 import type {
-  AppUser, BagItem, Character, CharacterChanges, CharacterSheet, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
+  AppUser, BagItem, CampMeal, Character, CharacterChanges, CharacterSheet, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
   MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, Scenario, SpeciesChanges, Suggestion,
   SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
@@ -10,6 +10,7 @@ import {
 } from "./localAdapter";
 import { isMissingFunction, RpcError, SESSION_REQUIRED, TEMPORARY_PASSWORD, type Rpc } from "./rpc";
 import { cleanAttachments, cleanCategory } from "../suggestions/attachments";
+import type { Trader } from "../domain/rules/barter";
 
 /**
  * Where this browser keeps the token of the session. With it the user stays signed in on this device until they
@@ -515,8 +516,35 @@ export class SupabaseAdapter implements GameAdapter {
     return toCharacter((await this.call("level_up_team", { p_table: tableId, p_character: characterId, p_delta: delta, p_labels: labels })) as Character);
   }
 
+  async reorderTeam(tableId: string | null, characterId: string, order: readonly string[]): Promise<Character> {
+    try {
+      return toCharacter((await this.call("reorder_team", { p_table: tableId, p_character: characterId, p_order: order })) as Character);
+    } catch (caught) {
+      if (isMissingFunction(caught)) throw new Error("La base n'est pas encore à jour (migration 0015) : l'ordre de l'équipe l'attend.");
+      throw caught;
+    }
+  }
+
   async setPokemonLevel(tableId: string, pokemonId: string, level: number, label: string): Promise<OwnedPokemon> {
     return toPokemon((await this.call("set_pokemon_level", { p_table: tableId, p_pokemon: pokemonId, p_level: level, p_label: label })) as OwnedPokemon);
+  }
+
+  async levelUpPokemon(tableId: string | null, pokemonId: string, label: string): Promise<OwnedPokemon> {
+    try {
+      return toPokemon((await this.call("level_up_pokemon", { p_table: tableId, p_pokemon: pokemonId, p_label: label })) as OwnedPokemon);
+    } catch (caught) {
+      if (isMissingFunction(caught)) throw new Error("La base n'est pas encore à jour (migration 0015) : la montée d'un seul Pokémon par son joueur l'attend.");
+      throw caught;
+    }
+  }
+
+  async applySeason(): Promise<void> {
+    try {
+      await this.call("apply_season", {});
+    } catch (caught) {
+      // Before the migration 0015 the forms simply stay as they are.
+      if (!isMissingFunction(caught)) throw caught;
+    }
   }
 
   async undoLevelUp(eventId: number): Promise<Character> {
@@ -632,8 +660,14 @@ export class SupabaseAdapter implements GameAdapter {
     return toPokemon((await this.call("digitize_pokemon", { p_table: tableId, p_pokemon: pokemonId })) as OwnedPokemon);
   }
 
-  async startEncounter(tableId: string, zone: string, place: EncounterPlace, period: "jour" | "nuit" | null): Promise<Encounter> {
-    return (await this.call("start_encounter", { p_table: tableId, p_zone: zone, p_place: place, p_period: period })) as Encounter;
+  async startEncounter(tableId: string, zone: string, place: EncounterPlace, period: "jour" | "nuit" | null, type: string | null = null): Promise<Encounter> {
+    try {
+      // The type sought with the Capstick only when there is one: a base before the migration 0016 does not know it.
+      return (await this.call("start_encounter", { p_table: tableId, p_zone: zone, p_place: place, p_period: period, ...(type ? { p_type: type } : {}) })) as Encounter;
+    } catch (caught) {
+      if (type && isMissingFunction(caught)) throw new Error("La base n'est pas encore à jour (migration 0016) : la recherche d'un type au Capstick l'attend.");
+      throw caught;
+    }
   }
 
   async getTableEncounter(tableId: string): Promise<Encounter | null> {
@@ -646,6 +680,39 @@ export class SupabaseAdapter implements GameAdapter {
 
   async encounterAction(encounterId: string, action: EncounterAction): Promise<Encounter> {
     return (await this.call("encounter_action", { p_encounter: encounterId, p_action: action })) as Encounter;
+  }
+
+  async barter(encounterId: string, characterId: string, item: string): Promise<Encounter> {
+    try {
+      return (await this.call("barter", { p_encounter: encounterId, p_character: characterId, p_item: item })) as Encounter;
+    } catch (caught) {
+      if (isMissingFunction(caught)) throw new Error("La base n'est pas encore à jour (migration 0015) : le troc l'attend.");
+      throw caught;
+    }
+  }
+
+  async marketBarter(tableId: string, characterId: string, trader: Trader, item: string): Promise<BagItem[]> {
+    return ((await this.call("market_barter", { p_table: tableId, p_character: characterId, p_trader: trader, p_item: item })) as BagItem[] | null) ?? [];
+  }
+
+  async proposeCamp(tableId: string, characterId: string, meal: CampMeal): Promise<Character> {
+    try {
+      return toCharacter((await this.call("propose_camp", {
+        p_table: tableId, p_character: characterId, p_food: meal.food, p_effects: meal.effects, p_score: meal.score,
+      })) as Character);
+    } catch (caught) {
+      if (isMissingFunction(caught)) throw new Error("La base n'est pas encore à jour (migration 0015) : le camping l'attend.");
+      throw caught;
+    }
+  }
+
+  async answerCamp(tableId: string, characterId: string, accept: boolean): Promise<Character> {
+    try {
+      return toCharacter((await this.call("answer_camp", { p_table: tableId, p_character: characterId, p_accept: accept })) as Character);
+    } catch (caught) {
+      if (isMissingFunction(caught)) throw new Error("La base n'est pas encore à jour (migration 0015) : le camping l'attend.");
+      throw caught;
+    }
   }
 
   async throwBall(encounterId: string, characterId: string, ball: string, moves: string[]): Promise<ThrowResult> {

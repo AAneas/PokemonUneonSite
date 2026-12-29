@@ -9,9 +9,17 @@ import type { BagItem, Character, OwnedPokemon, Table, TableCharacter } from "..
 import { BagPanel, bagAfterHold } from "./BagPanel";
 
 // The bag of a character (migration 0011, questionnaire 79): its objects by category, a game master fills it, its
-// player gives objects to another character of the table.
+// player gives objects to another character of the table. Since 28/12/2026: the emoji of an object shows its picture,
+// its name opens a small menu (use it, make a Pokémon hold it); the rare objects and the lures are unique; a game master
+// opens the trade of the market from the top right of the frame.
 
 const TABLES: Table[] = [{ id: "t1", name: "Uneon" } as Table, { id: "t2", name: "Sinnoh" } as Table];
+
+/** A click on the name of an object opens its menu; « Utiliser… » opens its use under its pocket. */
+function openUse(name: string | RegExp) {
+  fireEvent.click(screen.getByRole("button", { name }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Utiliser…" }));
+}
 
 function character(overrides: Partial<Character> = {}): Character {
   return {
@@ -74,11 +82,11 @@ describe("the bag of a character", () => {
     render(<BagPanel adapter={fakeAdapter() as unknown as GameAdapter} character={character({ items })} own={false} masterTable={null} contextTable={null} tables={TABLES} onChanged={vi.fn()} />);
     // The names alone: without the emoji at the left, nor what is told at the right.
     const named = (category: string) => [...[...document.querySelectorAll(".bag-group")].find((group) => group.querySelector("h3")!.textContent === category)!
-      .querySelectorAll(".bag-line > span:first-child")].map((label) => label.firstChild!.textContent!.replace(/^[^\p{L}]+ /u, ""));
+      .querySelectorAll(".bag-item > :last-child")].map((label) => label.firstChild!.textContent);
     expect(named("🔴 Balls")).toEqual(["Poké Ball", "Super Ball", "Hyper Ball"]);
     expect(named("🥤 Soins")).toEqual(["Super Potion", "Lait Meumeu", "Hyper Potion", "Baie Fraive"]);
     expect(named("💰 Trésors")).toEqual(["Antique pièce", "Zèbre de bois"]);
-    const line = (name: string) => screen.getByText(name, { exact: false, selector: ".bag-line > span" });
+    const line = (name: string) => screen.getByText(name, { exact: false, selector: ".bag-item > span" });
     // The Baie Fraive: an emoji for each status it cures (demand of 27/12/2026).
     const cures = line("Baie Fraive").querySelector(".item-extra")!;
     expect(cures).toHaveAttribute("title", "Soigne : poison, brûlure, confusion");
@@ -129,7 +137,7 @@ describe("the bag of a character", () => {
     const iris = character();
     render(<BagPanel adapter={adapter as unknown as GameAdapter} character={iris} own={false} masterTable="t1" contextTable="t1" tables={TABLES} onChanged={onChanged} />);
     const form = within(screen.getByRole("form", { name: "Remplir le sac" }));
-    // The list of the rules, by category, without the Capstick: drawn under the field once it has the focus.
+    // The list of the rules, by category, the Capstick too (demand of 29/12/2026): drawn under the field once it has the focus.
     const listed = (part: string) => {
       const field = form.getByRole("combobox", { name: "Objet" });
       fireEvent.focus(field);
@@ -140,7 +148,7 @@ describe("the bag of a character", () => {
     const names = () => listed(" .combo-label");
     const options = () => listed("");
     expect(names()).toContain("Super Ball");
-    expect(names()).not.toContain("Capstick");
+    expect(names()).toContain("Capstick");
     // The objects the game masters of this table named, after those of the list, with their pocket.
     await waitFor(() => expect(adapter.listTableItems).toHaveBeenCalledWith("t1"));
     await waitFor(() => expect(options().at(-1)).toBe("Carte routièreCartes"));
@@ -160,6 +168,8 @@ describe("the bag of a character", () => {
     // The cares and the berries: what they give back.
     fireEvent.change(form.getByRole("combobox", { name: "Catégorie" }), { target: { value: "Soins" } });
     expect(options()).toEqual(expect.arrayContaining([expect.stringMatching(/Potion20 PV$/), expect.stringMatching(/Baie Oran10 PV \+ 1d5$/)]));
+    // Not the emojis of what a berry cures (demand of 29/12/2026); the lines of the bag keep them.
+    expect(options()).toEqual(expect.arrayContaining([expect.stringMatching(/^\S+Baie Fraive$/u), expect.stringMatching(/^\S+Baie Prine$/u)]));
     // The pocket of the CT: its own window (CtPicker.test.tsx); a move chosen there names the CT.
     fireEvent.change(form.getByRole("combobox", { name: "Catégorie" }), { target: { value: "CT" } });
     fireEvent.focus(form.getByRole("textbox", { name: "Objet" }));
@@ -257,7 +267,7 @@ describe("the bag of a character", () => {
     expect(screen.queryByRole("form", { name: "Donner un objet" })).not.toBeInTheDocument();
   });
 
-  it("uses an object with a click on it, but the Balls, the objects held, the Épice bonus, most treasures, the fossils and the rod", async () => {
+  it("uses an object from the menu of its name, but the Balls, the objects held, the Épice bonus, most treasures, the fossils and the rod", async () => {
     const adapter = { ...fakeAdapter(), applyItem: vi.fn(async (): Promise<Character> => character({ items: [] })) };
     const onChanged = vi.fn();
     const pokemon = { id: "p1", formId: "U1", nickname: "Bubu", slot: 1, sealed: false } as OwnedPokemon;
@@ -265,11 +275,28 @@ describe("the bag of a character", () => {
       .map((item) => ({ item, quantity: 1 }));
     render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items, pokemon: [pokemon] })} own masterTable={null} contextTable="t1"
       tables={TABLES} labelOf={(one) => `${one.nickname} (Bulbizarre)`} onChanged={onChanged} />);
-    const usable = [...document.querySelectorAll(".bag-item-use")].map((button) => button.textContent!.replace(/^[^\p{L}]+ /u, ""));
-    expect(usable).toEqual(["Baie Oran", "Repousse", "Smartphone", "Objet perdu"]);
+    // The names that open a menu: the objects used, and those a Pokémon holds (the Restes).
+    expect([...document.querySelectorAll(".bag-item-use")].map((button) => button.textContent)).toEqual(["Baie Oran", "Restes", "Repousse", "Smartphone", "Objet perdu"]);
+    const offered = (name: string) => {
+      fireEvent.click(screen.getByRole("button", { name }));
+      const lines = within(screen.getByRole("menu", { name: `Actions : ${name}` })).getAllByRole("menuitem").map((line) => line.textContent);
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+      return lines;
+    };
+    // A berry is used or held; the Restes are held only; Repousse and the Smartphone are used only.
+    expect(offered("Baie Oran")).toEqual(["Utiliser…", "Donner à Bubu (Bulbizarre)"]);
+    expect(offered("Restes")).toEqual(["Donner à Bubu (Bulbizarre)"]);
+    expect(offered("Repousse")).toEqual(["Utiliser…"]);
+    expect(offered("Smartphone")).toEqual(["Utiliser…"]);
+    // A click on the name uses nothing: the menu comes first.
+    fireEvent.click(screen.getByRole("button", { name: "Baie Oran" }));
+    expect(screen.queryByRole("group", { name: "Utiliser Baie Oran" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Baie Oran" }));
 
     // On a Pokémon of the team: it is chosen first.
-    fireEvent.click(screen.getByRole("button", { name: "🫐 Baie Oran" }));
+    openUse("Baie Oran");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     let use = within(screen.getByRole("group", { name: "Utiliser Baie Oran" }));
     expect(use.getByText("Restaure 10 PV + 1D5")).toBeInTheDocument();
     fireEvent.click(use.getByRole("button", { name: "Utiliser" }));
@@ -277,25 +304,25 @@ describe("the bag of a character", () => {
     await waitFor(() => expect(onChanged).toHaveBeenCalledWith(character({ items: [] })));
     expect(screen.queryByRole("group", { name: "Utiliser Baie Oran" })).not.toBeInTheDocument();
     // A rare object stays in the bag, on nobody unless a Pokémon is chosen.
-    fireEvent.click(screen.getByRole("button", { name: "📱 Smartphone" }));
+    openUse("Smartphone");
     use = within(screen.getByRole("group", { name: "Utiliser Smartphone" }));
     expect(use.getByRole("combobox", { name: "Pokémon sur qui utiliser Smartphone" })).toHaveValue("");
     fireEvent.click(use.getByRole("button", { name: "Utiliser" }));
     await waitFor(() => expect(adapter.applyItem).toHaveBeenLastCalledWith("t1", "iris", "Smartphone", null, "", {}));
     // Repousse names no Pokémon. Without the migration 0013, it says so.
     adapter.applyItem.mockRejectedValueOnce(new RpcError("Could not find the function", "PGRST202"));
-    fireEvent.click(screen.getByRole("button", { name: /Repousse$/ }));
+    openUse("Repousse");
     expect(within(screen.getByRole("group", { name: "Utiliser Repousse" })).queryByRole("combobox")).not.toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("group", { name: "Utiliser Repousse" })).getByRole("button", { name: "Utiliser" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Impossible d'utiliser cet objet : la base n'est pas encore à jour (migration 0013).");
   });
 
-  it("lets a game master change the Bracelet Téra into the Bracelet Téra-Méga with a click on it", async () => {
+  it("lets a game master change the Bracelet Téra into the Bracelet Téra-Méga from its menu", async () => {
     const adapter = fakeAdapter();
     const onChanged = vi.fn();
     render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items: [{ item: "Bracelet Téra", quantity: 1 }] })} own={false}
       masterTable="t1" contextTable="t1" tables={TABLES} onChanged={onChanged} />);
-    fireEvent.click(screen.getByRole("button", { name: "💍 Bracelet Téra" }));
+    openUse("Bracelet Téra");
     fireEvent.click(within(screen.getByRole("group", { name: "Utiliser Bracelet Téra" })).getByRole("button", { name: "Changer en Bracelet Téra-Méga" }));
     await waitFor(() => expect(adapter.addItem).toHaveBeenLastCalledWith("t1", "iris", "Bracelet Téra", -1));
     expect(adapter.addItem).toHaveBeenNthCalledWith(1, "t1", "iris", "Bracelet Téra-Méga", 1);
@@ -309,7 +336,7 @@ describe("the bag of a character", () => {
     const knows = { id: "p3", formId: "U7", nickname: "Cara", slot: 3, sealed: false, moves: ["Lance-Soleil"] } as OwnedPokemon;
     render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items: [{ item: "CT Lance-Soleil", quantity: 1 }], pokemon: [full, other, knows] })}
       own masterTable={null} contextTable="t1" tables={TABLES} labelOf={(one) => one.nickname} learnsCt={(one) => one.id !== "p2"} onChanged={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: /CT Lance-Soleil$/ }));
+    openUse("CT Lance-Soleil");
     const use = within(screen.getByRole("group", { name: "Utiliser CT Lance-Soleil" }));
     // Sala cannot learn it, Cara knows it: Bubu alone, named without a list; it forgets one of its four moves.
     expect(use.queryByRole("combobox", { name: "Pokémon sur qui utiliser CT Lance-Soleil" })).not.toBeInTheDocument();
@@ -329,18 +356,18 @@ describe("the bag of a character", () => {
     render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items, pokemon: [nido, bulbi] })} own masterTable={null} contextTable="t1"
       tables={TABLES} labelOf={(one) => one.nickname} onChanged={vi.fn()}
       stagesOf={(one) => (one.id === "p1" ? [stage("0031", "Nidoqueen", "Pierre Lune"), stage("0032", "Autre", "Nv20")] : [stage("0002", "Herbizarre", "Nv16")])} />);
-    fireEvent.click(screen.getByRole("button", { name: /Pierre Lune$/ }));
+    openUse("Pierre Lune");
     let use = within(screen.getByRole("group", { name: "Utiliser Pierre Lune" }));
     expect(use.getByText("Nini évolue en Nidoqueen.")).toBeInTheDocument();
     expect(use.getAllByRole("option").map((option) => option.textContent)).toEqual(["Nini"]);
     fireEvent.click(use.getByRole("button", { name: "Utiliser" }));
     await waitFor(() => expect(adapter.applyItem).toHaveBeenCalledWith("t1", "iris", "Pierre Lune", "p1", "Nini", { to: "0031", toLabel: "Nidoqueen" }));
 
-    fireEvent.click(screen.getByRole("button", { name: /Protéine$/ }));
+    openUse("Protéine");
     use = within(screen.getByRole("group", { name: "Utiliser Protéine" }));
     expect(use.getByText("+2 en Attaque (3 sur 10 déjà pris).")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Leurre Eau$/ }));
+    openUse("Leurre Eau");
     use = within(screen.getByRole("group", { name: "Utiliser Leurre Eau" }));
     expect(use.queryByRole("combobox")).not.toBeInTheDocument();
     fireEvent.click(use.getByRole("button", { name: "Utiliser" }));
@@ -352,7 +379,7 @@ describe("the bag of a character", () => {
     const adapter = { ...fakeAdapter(), applyItem: vi.fn(async (): Promise<Character> => character()) };
     const { rerender } = render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items: [{ item: "Bracelet Téra", quantity: 1 }] })} own
       masterTable={null} contextTable="t1" tables={TABLES} onChanged={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "💍 Bracelet Téra" }));
+    openUse("Bracelet Téra");
     let use = within(screen.getByRole("group", { name: "Utiliser Bracelet Téra" }));
     expect(use.getByText("Permet de téracristalliser une fois par combat, dans un type choisi parmi ceux des badges d'arène obtenus.")).toBeInTheDocument();
     expect(use.queryByRole("combobox", { name: "Type Téra" })).not.toBeInTheDocument();
@@ -373,7 +400,7 @@ describe("the bag of a character", () => {
     const items = [{ item: "Cartouche de jeu vidéo", quantity: 1 }, { item: "Clé USB", quantity: 1 }, { item: "Tente", quantity: 1 }];
     render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items, pokemon: [motisma, bulbi] })} own masterTable={null} contextTable="t1"
       tables={TABLES} labelOf={(one) => one.nickname} onChanged={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: /Cartouche de jeu vidéo$/ }));
+    openUse("Cartouche de jeu vidéo");
     let use = within(screen.getByRole("group", { name: "Utiliser Cartouche de jeu vidéo" }));
     // Motisma alone, and its other forms.
     expect(use.getByRole("combobox", { name: "Pokémon sur qui utiliser Cartouche de jeu vidéo" })).toHaveTextContent("Moto");
@@ -385,14 +412,15 @@ describe("the bag of a character", () => {
     fireEvent.click(use.getByRole("button", { name: "Changer de forme" }));
     await waitFor(() => expect(adapter.applyItem).toHaveBeenCalledWith("t1", "iris", "Cartouche de jeu vidéo", "p1", "Moto", { form: "U479F", formLabel: "Motisma Course" }));
 
-    fireEvent.click(screen.getByRole("button", { name: /Clé USB$/ }));
+    openUse("Clé USB");
     use = within(screen.getByRole("group", { name: "Utiliser Clé USB" }));
     expect(use.getByText("Aucun Pokémon de l'équipe ne change de forme avec Clé USB.")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Tente$/ }));
-    use = within(screen.getByRole("group", { name: "Utiliser Tente" }));
-    expect(use.getByText("Hors combat, elle lance le mini-jeu camping et cuisine, qui n'existe pas encore sur le site.")).toBeInTheDocument();
-    expect(use.queryByRole("button", { name: "Utiliser" })).not.toBeInTheDocument();
+    // The Tente opens the game of camping and cooking (src/characters/CampingPanel.test.tsx), not « Utiliser ».
+    openUse("Tente");
+    expect(screen.getByLabelText("Camping de Iris")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: /^Utiliser / })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Utiliser" })).not.toBeInTheDocument();
   });
 
   it("changes the first type of Silvallié robot with the Clé USB, any type but Acier and its own", async () => {
@@ -400,7 +428,7 @@ describe("the bag of a character", () => {
     const robot = { id: "p1", formId: "U773R", nickname: "Robo", slot: 1, sealed: false, moves: [], mainType: "Feu" } as unknown as OwnedPokemon;
     render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items: [{ item: "Clé USB", quantity: 1 }], pokemon: [robot] })} own
       masterTable={null} contextTable="t1" tables={TABLES} labelOf={(one) => one.nickname} onChanged={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: /Clé USB$/ }));
+    openUse("Clé USB");
     const use = within(screen.getByRole("group", { name: "Utiliser Clé USB" }));
     const types = await waitFor(() => within(use.getByRole("combobox", { name: "Type principal" })).getAllByRole("option").map((option) => option.textContent));
     expect(types).toHaveLength(16);
@@ -412,11 +440,38 @@ describe("the bag of a character", () => {
     await waitFor(() => expect(adapter.applyItem).toHaveBeenCalledWith("t1", "iris", "Clé USB", "p1", "Robo", { type: "Dragon" }));
   });
 
+  it("gives and takes the Capstick from the form of the bag, as the box of the sheet", async () => {
+    const given = character({ capstick: true, capstickUpgrades: 1 });
+    const adapter = { ...fakeAdapter(), updateCharacter: vi.fn(async (_table: string, _id: string, changes: { capstick?: boolean }): Promise<Character> => (changes.capstick ? given : character())) };
+    const onChanged = vi.fn();
+    const { rerender } = render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character()} own={false} masterTable="t1" contextTable="t1" tables={TABLES} onChanged={onChanged} />);
+    const form = within(screen.getByRole("form", { name: "Remplir le sac" }));
+    const type = (value: string) => fireEvent.change(form.getByRole("combobox", { name: "Objet" }), { target: { value } });
+    // The triangles come before the field, away from those of the number (demand of 29/12/2026).
+    const field = form.getByRole("combobox", { name: "Objet" });
+    expect(form.getByRole("button", { name: "Proposition suivante" }).compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    type("Capstick");
+    // Unique: no quantity.
+    expect(form.queryByRole("spinbutton", { name: "Quantité" })).not.toBeInTheDocument();
+    fireEvent.click(form.getByRole("button", { name: "Ajouter" }));
+    await waitFor(() => expect(adapter.updateCharacter).toHaveBeenCalledWith("t1", "iris", { capstick: true }));
+    await waitFor(() => expect(onChanged).toHaveBeenCalledWith(given));
+    expect(adapter.addItem).not.toHaveBeenCalled();
+    rerender(<BagPanel adapter={adapter as unknown as GameAdapter} character={given} own={false} masterTable="t1" contextTable="t1" tables={TABLES} onChanged={onChanged} />);
+    type("Capstick");
+    expect(form.getByRole("button", { name: "Ajouter" })).toBeDisabled();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    fireEvent.click(form.getByRole("button", { name: "Retirer" }));
+    await waitFor(() => expect(adapter.updateCharacter).toHaveBeenLastCalledWith("t1", "iris", { capstick: false, capstickUpgrades: 0 }));
+    expect(confirm).toHaveBeenCalled();
+    confirm.mockRestore();
+  });
+
   it("makes objects with the Atelier Pokéball, of the ingredients of the bag", async () => {
     const adapter = { ...fakeAdapter(), craftItem: vi.fn(async (): Promise<Character> => character()) };
     const items = [{ item: "Atelier Pokéball", quantity: 1 }, { item: "Baie Oran", quantity: 2 }, { item: "Leurre Feu", quantity: 1 }];
     render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items })} own masterTable={null} contextTable="t1" tables={TABLES} onChanged={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: /Atelier Pokéball$/ }));
+    openUse("Atelier Pokéball");
     const workshop = within(screen.getByRole("group", { name: "Fabriquer avec l'Atelier Pokéball" }));
     // What the bag allows only, at first, in the order of the recipes: the Potion and the Soin Ball of a Baie Oran, the
     // Filet Ball of the lure.
@@ -429,10 +484,298 @@ describe("the bag of a character", () => {
     await waitFor(() => expect(adapter.craftItem).toHaveBeenCalledWith("t1", "iris", "Filet Ball", 2));
   });
 
+  it("shows the picture of an object with a click on its emoji, or says that it has none", async () => {
+    const data = await loadItems();
+    const ball = data.byName.get("poké ball")!;
+    const items = [{ item: "Poké Ball", quantity: 1 }, { item: "Masques", quantity: 1 }, { item: "CT Lance-Soleil", quantity: 1 }, { item: "Objet perdu", quantity: 1 }];
+    render(<BagPanel adapter={fakeAdapter() as unknown as GameAdapter} character={character({ items })} own={false} masterTable={null} contextTable={null} tables={TABLES} onChanged={vi.fn()} />);
+    // An emoji for each object of the rules; an object of no list has none, so no picture.
+    expect(screen.getAllByRole("button", { name: /^Voir l'illustration : / }).map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Voir l'illustration : Poké Ball", "Voir l'illustration : CT Lance-Soleil", "Voir l'illustration : Masques",
+    ]);
+    const emoji = screen.getByRole("button", { name: "Voir l'illustration : Poké Ball" });
+    expect(emoji.textContent).toBe("🔴");
+    fireEvent.click(emoji);
+    const picture = screen.getByRole("dialog", { name: "Illustration de Poké Ball" });
+    // The large image of the list of the objects, asked without telling the site it is shown on; the page it comes from.
+    const image = within(picture).getByRole("img", { name: "Poké Ball" });
+    expect(image).toHaveAttribute("src", ball.image);
+    expect(image).toHaveAttribute("referrerpolicy", "no-referrer");
+    expect(within(picture).getByRole("link", { name: "Poké Ball" })).toHaveAttribute("href", ball.imageSource);
+    expect(picture.querySelector("figcaption")).toHaveTextContent(/^🔴 Poké Ball$/);
+    // Escape closes it; the focus goes back to the emoji.
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(emoji).toHaveFocus();
+    // An image that cannot be loaded: it says so. A click anywhere closes it.
+    fireEvent.click(emoji);
+    fireEvent.error(within(screen.getByRole("dialog", { name: "Illustration de Poké Ball" })).getByRole("img"));
+    expect(screen.getByText("L'illustration de cet objet n'a pas pu être chargée.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("dialog", { name: "Illustration de Poké Ball" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    // No picture yet (the Masques, a CT): said soberly.
+    for (const name of ["Masques", "CT Lance-Soleil"]) {
+      fireEvent.click(screen.getByRole("button", { name: `Voir l'illustration : ${name}` }));
+      const none = screen.getByRole("dialog", { name: `Illustration de ${name}` });
+      expect(within(none).getByText("Pas encore d'illustration pour cet objet.")).toBeInTheDocument();
+      expect(within(none).queryByRole("img")).not.toBeInTheDocument();
+      fireEvent.click(none);
+    }
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("opens the menu of an object under its name: the arrows move in it, Escape, Tab or a click out of it closes it", () => {
+    const pokemon = { id: "p1", formId: "U1", nickname: "Bubu", slot: 1, sealed: false, heldItem: null } as OwnedPokemon;
+    render(<BagPanel adapter={fakeAdapter() as unknown as GameAdapter} character={character({ pokemon: [pokemon] })} own masterTable={null} contextTable="t1" tables={TABLES}
+      labelOf={(one) => one.nickname} onChanged={vi.fn()} />);
+    const name = screen.getByRole("button", { name: "Baie Oran" });
+    expect(name).toHaveAttribute("aria-haspopup", "menu");
+    expect(name).toHaveAttribute("aria-expanded", "false");
+    // Nothing is done with a Ball from the bag: its name is no button.
+    expect(screen.queryByRole("button", { name: "Poké Ball" })).not.toBeInTheDocument();
+    fireEvent.click(name);
+    expect(name).toHaveAttribute("aria-expanded", "true");
+    const menu = screen.getByRole("menu", { name: "Actions : Baie Oran" });
+    const [use, give] = within(menu).getAllByRole("menuitem");
+    // The focus on its first line; the arrows turn in it.
+    expect(use).toHaveFocus();
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(give).toHaveFocus();
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(use).toHaveFocus();
+    fireEvent.keyDown(menu, { key: "ArrowUp" });
+    expect(give).toHaveFocus();
+    fireEvent.keyDown(menu, { key: "Home" });
+    expect(use).toHaveFocus();
+    fireEvent.keyDown(menu, { key: "End" });
+    expect(give).toHaveFocus();
+    // Escape closes it, the focus back on the name.
+    fireEvent.keyDown(give, { key: "Escape" });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(name).toHaveFocus();
+    expect(name).toHaveAttribute("aria-expanded", "false");
+    // A click out of it closes it; so does Tab; the menu of another object replaces it.
+    fireEvent.click(name);
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    fireEvent.click(name);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Tab" });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    fireEvent.click(name);
+    const other = screen.getByRole("button", { name: "Objet perdu" });
+    fireEvent.mouseDown(other);
+    fireEvent.click(other);
+    expect(screen.getByRole("menu", { name: "Actions : Objet perdu" })).toBeInTheDocument();
+    expect(screen.getAllByRole("menu")).toHaveLength(1);
+    // The use chosen in the menu takes the focus, for the keyboard to go on in it.
+    fireEvent.click(screen.getByRole("menuitem", { name: "Utiliser…" }));
+    expect(screen.getByRole("group", { name: "Utiliser Objet perdu" }).parentElement).toHaveFocus();
+  });
+
+  it("makes a Pokémon of the team hold an object from the menu of its name, the one it held going back to the bag", async () => {
+    const bubu = { id: "p1", formId: "U1", nickname: "Bubu", slot: 1, sealed: false, heldItem: null } as OwnedPokemon;
+    const sala = { id: "p2", formId: "U4", nickname: "Sala", slot: 2, sealed: false, heldItem: "Restes" } as OwnedPokemon;
+    const closed = { id: "p3", formId: "U7", nickname: "Cara", slot: 3, sealed: true, heldItem: null } as OwnedPokemon;
+    const stored = { id: "p4", formId: "U10", nickname: "Chen", slot: null, sealed: false, heldItem: null } as OwnedPokemon;
+    const items = [{ item: "Baie Oran", quantity: 2 }, { item: "Restes", quantity: 1 }];
+    const adapter = {
+      ...fakeAdapter(),
+      holdItem: vi.fn(async (_table: string | null, id: string, item: string | null): Promise<OwnedPokemon> => ({ ...(id === "p1" ? bubu : sala), heldItem: item })),
+    };
+    const onChanged = vi.fn();
+    const iris = character({ items, pokemon: [bubu, sala, closed, stored] });
+    render(<BagPanel adapter={adapter as unknown as GameAdapter} character={iris} own masterTable={null} contextTable="t1" tables={TABLES} labelOf={(one) => one.nickname} onChanged={onChanged} />);
+    // Several Pokémon in the team: they are listed after « Donner à un Pokémon… », neither the one of a closed Ball nor
+    // the one of the PC. Sala holds the Restes already.
+    fireEvent.click(screen.getByRole("button", { name: "Restes" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Donner à un Pokémon…" }));
+    const lines = (item: string) => within(screen.getByRole("group", { name: `Donner ${item} à` })).getAllByRole("menuitem");
+    expect(lines("Restes").map((line) => line.textContent)).toEqual(["Bubu", "Sala (tient Restes)"]);
+    expect(lines("Restes")[1]).toBeDisabled();
+    expect(lines("Restes")[0]).toHaveFocus();
+    // « Retour » comes back to the first list.
+    fireEvent.click(screen.getByRole("menuitem", { name: "‹ Retour" }));
+    expect(screen.getByRole("menuitem", { name: "Donner à un Pokémon…" })).toHaveFocus();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Donner à un Pokémon…" }));
+    fireEvent.click(lines("Restes")[0]);
+    await waitFor(() => expect(adapter.holdItem).toHaveBeenCalledWith("t1", "p1", "Restes", "Bubu"));
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    await waitFor(() => expect(onChanged).toHaveBeenCalledWith({
+      ...iris, items: [{ item: "Baie Oran", quantity: 2 }], pokemon: [{ ...bubu, heldItem: "Restes" }, sala, closed, stored],
+    }));
+    // A berry to Sala: its Restes go back to the bag.
+    fireEvent.click(screen.getByRole("button", { name: "Baie Oran" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Donner à un Pokémon…" }));
+    expect(lines("Baie Oran")[1]).toHaveAttribute("title", "Restes, qu'il tient, retourne dans le sac.");
+    fireEvent.click(lines("Baie Oran")[1]);
+    await waitFor(() => expect(adapter.holdItem).toHaveBeenLastCalledWith("t1", "p2", "Baie Oran", "Sala"));
+    await waitFor(() => expect(onChanged).toHaveBeenLastCalledWith({
+      ...iris, items: [{ item: "Baie Oran", quantity: 1 }, { item: "Restes", quantity: 2 }], pokemon: [bubu, { ...sala, heldItem: "Baie Oran" }, closed, stored],
+    }));
+    // A refusal of the base is told.
+    adapter.holdItem.mockRejectedValueOnce(new Error("Ce Pokémon est dans une Ball fermée."));
+    fireEvent.click(screen.getByRole("button", { name: "Baie Oran" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Donner à un Pokémon…" }));
+    fireEvent.click(lines("Baie Oran")[0]);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Ce Pokémon est dans une Ball fermée.");
+
+    // A team of one Pokémon: it is named at once. A game master of the table does it too.
+    cleanup();
+    render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items, pokemon: [bubu, stored] })} own={false} masterTable="t2" contextTable="t1" tables={TABLES}
+      labelOf={(one) => one.nickname} onChanged={onChanged} />);
+    fireEvent.click(screen.getByRole("button", { name: "Restes" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Donner à Bubu" }));
+    await waitFor(() => expect(adapter.holdItem).toHaveBeenLastCalledWith("t2", "p1", "Restes", "Bubu"));
+  });
+
+  it("tells no quantity of the rare objects and of the lures, unique: a game master takes one out with a cross", async () => {
+    const adapter = { ...fakeAdapter(), updateCharacter: vi.fn(async (): Promise<Character> => character({ capstick: false })) };
+    const onChanged = vi.fn();
+    const items = [
+      { item: "Poké Ball", quantity: 5 }, { item: "Leurre Eau", quantity: 1 }, { item: "Smartphone", quantity: 1 },
+      // An object of no list in a unique pocket; an object kept in several copies before the migration 0015.
+      { item: "Clé du phare", quantity: 1, category: "Objets rares" }, { item: "Tente", quantity: 3 },
+    ];
+    const iris = character({ items, capstick: true });
+    const shown = [
+      { category: "🔴 Balls", lines: ["🔴 Poké Ball×5"] },
+      { category: "🎣 Leurres", lines: ["🎣 Leurre Eau"] },
+      { category: "🗝️ Objets rares", lines: ["🌀 Capstick", "📱 Smartphone", expect.stringMatching(/^\S+ Tente$/u), "Clé du phare"] },
+    ];
+    const { rerender } = render(<BagPanel adapter={adapter as unknown as GameAdapter} character={iris} own masterTable={null} contextTable="t1" tables={TABLES} onChanged={onChanged} />);
+    expect(groups()).toEqual(shown);
+    // Its player has no cross.
+    expect(screen.queryByRole("button", { name: /^Retirer du sac/ })).not.toBeInTheDocument();
+    // A game master: the triangles for the Balls, a cross for each unique object, the Capstick too; the lines read the same.
+    rerender(<BagPanel adapter={adapter as unknown as GameAdapter} character={iris} own={false} masterTable="t1" contextTable="t1" tables={TABLES} onChanged={onChanged} />);
+    expect(groups().slice(1)).toEqual(shown.slice(1));
+    expect(screen.getAllByRole("button", { name: /^Retirer du sac : / }).map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Retirer du sac : Leurre Eau", "Retirer du sac : Capstick", "Retirer du sac : Smartphone", "Retirer du sac : Tente", "Retirer du sac : Clé du phare",
+    ]);
+    expect(screen.getByRole("button", { name: "Ajouter un exemplaire : Poké Ball" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /exemplaire : (Leurre Eau|Capstick|Smartphone|Tente|Clé du phare)/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retirer du sac : Smartphone" }));
+    await waitFor(() => expect(adapter.addItem).toHaveBeenCalledWith("t1", "iris", "Smartphone", -1));
+    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
+    // The copies of before the migration leave together.
+    fireEvent.click(screen.getByRole("button", { name: "Retirer du sac : Tente" }));
+    await waitFor(() => expect(adapter.addItem).toHaveBeenLastCalledWith("t1", "iris", "Tente", -3));
+    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(2));
+    // The Capstick is no object of the bag: its cross unticks the box of the sheet.
+    fireEvent.click(screen.getByRole("button", { name: "Retirer du sac : Capstick" }));
+    await waitFor(() => expect(adapter.updateCharacter).toHaveBeenCalledWith("t1", "iris", { capstick: false, capstickUpgrades: 0 }));
+    await waitFor(() => expect(onChanged).toHaveBeenLastCalledWith(character({ capstick: false })));
+    // With improvements, a confirmation first.
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    rerender(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items, capstick: true, capstickUpgrades: 2 })} own={false} masterTable="t1" contextTable="t1"
+      tables={TABLES} onChanged={onChanged} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retirer du sac : Capstick" }));
+    expect(confirm).toHaveBeenCalledWith("Retirer le Capstick de Iris ? Ses améliorations seront perdues.");
+    expect(adapter.updateCharacter).toHaveBeenCalledTimes(1);
+    confirm.mockRestore();
+  });
+
+  it("asks no quantity for a unique object, to put it in the bag or to give it", async () => {
+    const adapter = fakeAdapter();
+    const onChanged = vi.fn();
+    const iris = character({ items: [{ item: "Baie Oran", quantity: 2 }, { item: "Leurre Eau", quantity: 1 }] });
+    const { unmount } = render(<BagPanel adapter={adapter as unknown as GameAdapter} character={iris} own={false} masterTable="t1" contextTable="t1" tables={TABLES} onChanged={onChanged} />);
+    const filler = within(screen.getByRole("form", { name: "Remplir le sac" }));
+    expect(filler.getByRole("spinbutton", { name: "Quantité" })).toBeInTheDocument();
+    fireEvent.change(filler.getByRole("combobox", { name: "Objet" }), { target: { value: "Smartphone" } });
+    expect(filler.queryByRole("spinbutton", { name: "Quantité" })).not.toBeInTheDocument();
+    fireEvent.click(filler.getByRole("button", { name: "Ajouter" }));
+    await waitFor(() => expect(adapter.addItem).toHaveBeenCalledWith("t1", "iris", "Smartphone", 1));
+    await waitFor(() => expect(filler.getByRole("combobox", { name: "Objet" })).toHaveValue(""));
+    // One the bag has already: no second one; it is taken out without a quantity.
+    fireEvent.change(filler.getByRole("combobox", { name: "Objet" }), { target: { value: "Leurre Eau" } });
+    expect(filler.getByRole("button", { name: "Ajouter" })).toBeDisabled();
+    expect(filler.getByRole("button", { name: "Ajouter" })).toHaveAttribute("title", "Cet objet est unique : le sac en a déjà un.");
+    fireEvent.click(filler.getByRole("button", { name: "Retirer" }));
+    await waitFor(() => expect(adapter.addItem).toHaveBeenLastCalledWith("t1", "iris", "Leurre Eau", -1));
+    await waitFor(() => expect(filler.getByRole("combobox", { name: "Objet" })).toHaveValue(""));
+    // An object of no list put in a unique pocket: one only, whatever the quantity typed before.
+    fireEvent.change(filler.getByRole("spinbutton", { name: "Quantité" }), { target: { value: "4" } });
+    fireEvent.change(filler.getByRole("combobox", { name: "Objet" }), { target: { value: "Clé du phare" } });
+    fireEvent.click(filler.getByRole("button", { name: "Ajouter" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Poche de « Clé du phare »" }));
+    fireEvent.click(dialog.getByRole("radio", { name: "🗝️ Objets rares" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Ranger et ajouter" }));
+    await waitFor(() => expect(adapter.addItem).toHaveBeenLastCalledWith("t1", "iris", "Clé du phare", 1));
+    unmount();
+
+    // Given by its player: no quantity either, in the list nor asked.
+    render(<BagPanel adapter={adapter as unknown as GameAdapter} character={iris} own masterTable={null} contextTable="t1" tables={TABLES} onChanged={onChanged} />);
+    fireEvent.click(screen.getByRole("button", { name: "🎁 Donner…" }));
+    const gift = within(screen.getByRole("form", { name: "Donner un objet" }));
+    await waitFor(() => expect(gift.getByRole("combobox", { name: "À" })).toBeEnabled());
+    expect(within(gift.getByRole("combobox", { name: "Objet à donner" })).getAllByRole("option").map((option) => option.textContent)).toEqual(["🫐 Baie Oran (×2)", "🎣 Leurre Eau"]);
+    expect(gift.getByRole("spinbutton", { name: "Quantité à donner" })).toBeInTheDocument();
+    fireEvent.change(gift.getByRole("combobox", { name: "Objet à donner" }), { target: { value: "Leurre Eau" } });
+    expect(gift.queryByRole("spinbutton", { name: "Quantité à donner" })).not.toBeInTheDocument();
+    fireEvent.click(gift.getByRole("button", { name: "Donner" }));
+    await waitFor(() => expect(adapter.giveItem).toHaveBeenCalledWith("t1", "iris", "Leurre Eau", 1, "zoe"));
+  });
+
+  it("opens the trade of the market from the top right of the bag, for a game master only", async () => {
+    const adapter = {
+      ...fakeAdapter(),
+      marketBarter: vi.fn(async (_table: string, _character: string, _trader: string, item: string): Promise<BagItem[]> => [{ item, quantity: 1 }, { item: "Baie Nanab", quantity: 1 }]),
+    };
+    const onChanged = vi.fn();
+    const iris = character({ items: [{ item: "Baie Nanab", quantity: 2 }] });
+    const { rerender } = render(<BagPanel adapter={adapter as unknown as GameAdapter} character={iris} own masterTable={null} contextTable="t1" tables={TABLES} onChanged={onChanged} />);
+    // Not for its player.
+    expect(screen.queryByRole("button", { name: "🔁 Troc" })).not.toBeInTheDocument();
+    rerender(<BagPanel adapter={adapter as unknown as GameAdapter} character={iris} own={false} masterTable="t1" contextTable="t1" tables={TABLES} onChanged={onChanged} />);
+    // In the header of the frame, after its title: at its top right.
+    const open = screen.getByRole("button", { name: "🔁 Troc" });
+    expect(open.previousElementSibling).toBe(screen.getByRole("heading", { name: "🎒 Sac" }));
+    expect(open).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(open);
+    expect(open).toHaveAttribute("aria-expanded", "true");
+    const form = within(screen.getByRole("form", { name: "Troc du marché" }));
+    const offer = () => within(form.getByRole("combobox", { name: "Objet proposé" })).getAllByRole("option").map((option) => option.textContent);
+    // Sapereau first, with what both offer; Excavarenne offers its own objects too.
+    expect(form.getByRole("combobox", { name: "Marchand" })).toHaveValue("sapereau");
+    expect(within(form.getByRole("combobox", { name: "Marchand" })).getAllByRole("option").map((option) => option.textContent)).toEqual(["Sapereau", "Excavarenne"]);
+    expect(offer()).toEqual(["🫐 Baie Oran", "🍓 Baie Fraive", "🍒 Baie Ceriz", "🍄 Petit Champignon"]);
+    fireEvent.change(form.getByRole("combobox", { name: "Marchand" }), { target: { value: "excavarenne" } });
+    expect(offer()).toHaveLength(9);
+    expect(form.getByRole("status")).toHaveTextContent("Iris a 2 Baies Nanab.");
+    fireEvent.change(form.getByRole("combobox", { name: "Objet proposé" }), { target: { value: "Baie Sitrus" } });
+    fireEvent.click(form.getByRole("button", { name: "Échanger une Baie Nanab" }));
+    await waitFor(() => expect(adapter.marketBarter).toHaveBeenCalledWith("t1", "iris", "excavarenne", "Baie Sitrus"));
+    await waitFor(() => expect(onChanged).toHaveBeenCalledWith({ ...iris, items: [{ item: "Baie Sitrus", quantity: 1 }, { item: "Baie Nanab", quantity: 1 }] }));
+    // What this Excavarenne gave is offered no more, until another one comes.
+    await waitFor(() => expect(form.getByRole("status")).toHaveTextContent("Reçu : 🍐 Baie Sitrus."));
+    expect(offer()).not.toContain("🍐 Baie Sitrus");
+    expect(offer()).toHaveLength(8);
+    expect(form.getByText(/Déjà donné par cet Excavarenne : Baie Sitrus\./)).toBeInTheDocument();
+    fireEvent.click(form.getByRole("button", { name: "Autre Excavarenne" }));
+    expect(offer()).toContain("🍐 Baie Sitrus");
+    // A refusal of the base is told in the form; a base without the migration 0015 says so.
+    adapter.marketBarter.mockRejectedValueOnce(new Error("Seul un meneur d'une table où joue ce personnage fait le troc du marché."));
+    fireEvent.click(form.getByRole("button", { name: "Échanger une Baie Nanab" }));
+    expect(await form.findByRole("alert")).toHaveTextContent("Seul un meneur d'une table où joue ce personnage fait le troc du marché.");
+    adapter.marketBarter.mockRejectedValueOnce(new RpcError("Could not find the function", "PGRST202"));
+    fireEvent.click(form.getByRole("button", { name: "Échanger une Baie Nanab" }));
+    await waitFor(() => expect(form.getByRole("alert")).toHaveTextContent("Troc impossible : la base n'est pas encore à jour (migration 0015)."));
+    // Without a Baie Nanab in the bag, no trade.
+    rerender(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items: [] })} own={false} masterTable="t1" contextTable="t1" tables={TABLES} onChanged={onChanged} />);
+    expect(form.getByRole("button", { name: "Échanger une Baie Nanab" })).toBeDisabled();
+    expect(form.getByRole("status")).toHaveTextContent("Il faut une Baie Nanab dans le sac pour ce troc.");
+    fireEvent.click(form.getByRole("button", { name: "Fermer" }));
+    expect(screen.queryByRole("form", { name: "Troc du marché" })).not.toBeInTheDocument();
+    expect(open).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("gives the bag after a Pokémon holds an object, as the base does", () => {
     const bag = [{ item: "Baie Oran", quantity: 1 }, { item: "Potion", quantity: 2 }];
     expect(bagAfterHold(bag, "Baie Oran", null)).toEqual([{ item: "Potion", quantity: 2 }]);
     expect(bagAfterHold(bag, "Potion", "Restes")).toEqual([{ item: "Baie Oran", quantity: 1 }, { item: "Potion", quantity: 1 }, { item: "Restes", quantity: 1 }]);
     expect(bagAfterHold(bag, null, "Potion")).toEqual([{ item: "Baie Oran", quantity: 1 }, { item: "Potion", quantity: 3 }]);
+    // The pocket of an object of no list stays on its line.
+    expect(bagAfterHold([{ item: "Ruban doré", quantity: 2, category: "Objets tenus" }], "Ruban doré", null)).toEqual([{ item: "Ruban doré", quantity: 1, category: "Objets tenus" }]);
   });
 });

@@ -5,12 +5,13 @@ import { EVOLUTIONS, evolutionSteps, writtenCondition } from "./data/evolution";
 import type { GameAdapter } from "./data/gameAdapter";
 import { inPokedexOrder } from "./data/pokedexOrder";
 import { parseSourceId, requestOfficials, usePokedex, workbookPokedex } from "./data/pokemonData";
-import { byRank, nameRank, type NameRank } from "./data/pokemonNames";
+import { byRank, holdsSearch, isLiteral, nameRank, nameSearch, type NameRank, type NameSearch } from "./data/pokemonNames";
 import { getTypeMatchups } from "./data/typeEffectiveness";
 import {
   artworkSource, attackPoses, baseSex, hasShinyArtwork, nextPose, otherPoses, poseAppearance, poseLabel, resolveArtwork, sexLabel, sexPoses,
   type Sex,
 } from "./components/artworkPoses";
+import { LargePokemon } from "./components/LargePokemon";
 import { PokemonArtwork, type ArtworkVariant } from "./components/PokemonArtwork";
 import { SiteControls } from "./components/SiteControls";
 import { ChoiceFilter } from "./components/ChoiceFilter";
@@ -267,15 +268,16 @@ function isSpoilerForm(pokemon: PokemonEntry): boolean {
 }
 
 /**
- * Where the search found the Pokémon: in its code, or in its name in the language of the site (0), in English (1) or
- * in another language (2); null when nowhere (decision of 27/12/2026). A search that starts with a zero, such as
- * "011", also finds the codes whose number starts with what follows: 11 and 111, but neither 211 nor U311.
+ * How the search found the Pokémon: by its code (0, as the name itself), or by one of its names in every language,
+ * the closest first (see `nameRank`: the names a few wrong keys away are found too); null when nowhere. A search that
+ * starts with a zero, such as "011", also finds the codes whose number starts with what follows: 11 and 111, but
+ * neither 211 nor U311.
  */
-function searchRank(pokemon: PokemonEntry, search: string): NameRank | null {
-  if ([pokemon.id, pokemon.sourceId].some((value) => normalize(value).includes(search))) return 0;
-  const start = /^0+(\d+)$/.exec(search)?.[1];
+function searchRank(pokemon: PokemonEntry, code: string, names: NameSearch): NameRank | null {
+  if ([pokemon.id, pokemon.sourceId].some((value) => normalize(value).includes(code))) return 0;
+  const start = /^0+(\d+)$/.exec(code)?.[1];
   if (start !== undefined && (/\d+/.exec(pokemon.sourceId)?.[0] ?? "").startsWith(start)) return 0;
-  return nameRank(pokemon, search);
+  return nameRank(pokemon, names);
 }
 
 /** Colours of the frame of a row or of the sheet: the first type at the top left, the second at the bottom right. */
@@ -609,6 +611,10 @@ const NAME_LANGUAGES: Array<{ key: keyof PokemonNames; language: string; country
 /**
  * The names of the official species in the other languages, except those written as in French or English (the
  * Italian "Pikachu"): they would tell nothing more.
+ *
+ * The Mandarin name is given as "traditional / simplified", and its traditional writing is most often the Cantonese
+ * name of the line above. What both lines would say is said once (decision of 28/12/2026): written the same, only
+ * the Mandarin line is shown; otherwise the Mandarin line leaves out the writing the Cantonese line already gives.
  */
 function otherNames(pokemon: PokemonEntry): Array<{ language: string; flag: string; name: string }> {
   const { species } = pokemon;
@@ -616,8 +622,12 @@ function otherNames(pokemon: PokemonEntry): Array<{ language: string; flag: stri
   const same = (name: string) => name.trim().toLocaleLowerCase("fr");
   const known = new Set([pokemon.nameFr, pokemon.nameEn, species.officialName, species.officialNameEn]
     .filter((name): name is string => Boolean(name)).map(same));
+  const cantonese = species.names.zhYue?.trim();
+  const mandarin = (species.names.zhCmn ?? "").split("/").map((name) => name.trim()).filter(Boolean);
+  const repeated = Boolean(cantonese) && mandarin[0] === cantonese;
   return NAME_LANGUAGES.flatMap(({ key, language, country }) => {
-    const name = species.names[key];
+    if (key === "zhYue" && repeated && mandarin.length === 1) return [];
+    const name = key === "zhCmn" && repeated && mandarin.length > 1 ? mandarin.slice(1).join(" / ") : species.names[key];
     if (!name || known.has(same(name))) return [];
     // The Japanese name in katakana, then as registered in Latin letters.
     return [{ language, flag: flagEmoji(country), name: key === "ja" && species.names.jaRomaji ? `${name} (${species.names.jaRomaji})` : name }];
@@ -1170,7 +1180,7 @@ function PokemonDetails({
       </div>
       {zoomed && (
         <div className="artwork-zoom" role="dialog" aria-modal="true" aria-label={`Illustration de ${pokemon.nameFr}`} onClick={() => setZoomed(false)}>
-          <PokemonArtwork pokemon={pokemon} variant={artwork.variant} full interactive={false} />
+          <LargePokemon pokemon={pokemon} variant={artwork.variant} />
         </div>
       )}
       <div className="artwork-toggles">
@@ -1635,12 +1645,22 @@ export default function PokedexScreen({
    */
   const listing = useMemo(() => {
     const search = normalize(query.trim());
-    // The names in the language of the site first, then in English, then in the other languages.
-    const matching = (list: PokemonEntry[]) => search ? byRank(list, (pokemon) => searchRank(pokemon, search)) : list;
+    const names = nameSearch(query);
+    const ranks = new Map<PokemonEntry, NameRank | null>();
+    const rankOf = (pokemon: PokemonEntry): NameRank | null => {
+      if (!names) return null;
+      if (!ranks.has(pokemon)) ranks.set(pokemon, searchRank(pokemon, search, names));
+      return ranks.get(pokemon) ?? null;
+    };
+    // The name itself first, then those that start with the search, those that hold it, and the near ones last.
+    const matching = (list: PokemonEntry[]) => names ? byRank(list, rankOf) : list;
     const named = matching(filteredPokemon);
     const namedInZones = zonePool === filteredPokemon ? named : matching(zonePool);
     const found = zone === ALL_ZONES ? named : namedInZones.filter((pokemon) => isFoundIn(pokemon, zone, masterView, afterGame));
-    const namedZones = search && !found.length ? zones.filter((name) => normalize(name).includes(search)) : [];
+    // A habitat of that name is listed unless a Pokémon bears it as typed: the near names do not hide a habitat.
+    const namedZones = names && !found.some((pokemon) => isLiteral(rankOf(pokemon)))
+      ? zones.filter((name) => holdsSearch(name, names))
+      : [];
     // `counted`: the Pokémon counted beside each habitat. With a search, the counts tell where its Pokémon are found.
     // `all`: those of "Tous", the whole region of the tab.
     if (!namedZones.length) return { pokemon: found, zones, zone, counted: namedInZones, all: named.length, searchesZones: false };

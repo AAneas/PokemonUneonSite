@@ -63,7 +63,8 @@ describe("migration 0013: the workshop, the objects of the forms, the Scalpion",
 
   it("makes an object of its ingredients, with the Atelier Pokéball of the bag, for its player or a game master", async () => {
     await add("Baie Oran", 3);
-    await add("Leurre Eau", 2);
+    // A lure is unique (migration 0015): a bag has one of each at most.
+    await add("Leurre Eau", 1);
     await expect(craft(player, "Potion", 1)).rejects.toThrow("Il faut l'Atelier Pokéball dans le sac pour fabriquer des objets.");
     await add("Atelier Pokéball", 1);
     await expect(craft(other, "Potion", 1)).rejects.toThrow("Seul son joueur, ou un meneur d'une table où il joue, fabrique des objets pour un personnage.");
@@ -75,15 +76,16 @@ describe("migration 0013: the workshop, the objects of the forms, the Scalpion",
     expect(bag(made)).toMatchObject({ Potion: 1, "Baie Oran": 2, "Atelier Pokéball": 1 });
     // « Leurre »: any lure of the bag.
     made = await craft(master, "Filet Ball", 2);
-    expect(bag(made)).toMatchObject({ "Filet Ball": 1, "Leurre Eau": 1 });
+    expect(bag(made)).toMatchObject({ "Filet Ball": 1 });
+    expect(bag(made)["Leurre Eau"]).toBeUndefined();
     // Several ingredients at once.
-    await add("Baie Citrus", 1);
+    await add("Baie Sitrus", 1);
     made = await craft(player, "Super Potion", 2);
     expect(bag(made)).toMatchObject({ "Super Potion": 1, "Baie Oran": 2 });
     expect(bag(made).Potion).toBeUndefined();
     const [last] = (await events("craft")).slice(-1);
     expect(last.payload).toMatchObject({ item: "Super Potion", quantity: 1, characterName: "Iris",
-      ingredients: [{ item: "Potion", quantity: 1 }, { item: "Baie Citrus", quantity: 1 }] });
+      ingredients: [{ item: "Potion", quantity: 1 }, { item: "Baie Sitrus", quantity: 1 }] });
   });
 
   it("changes the form of Motisma with the Cartouche, of Genesect with the Clé USB, each form keeping its moves", async () => {

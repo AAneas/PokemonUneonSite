@@ -258,7 +258,7 @@ describe("migration 0011: the Pokédex of each character, the bag and the simple
   it("starts an encounter by a game master: a wild Pokémon drawn by the database, seen from the level Confirmé on", async () => {
     await expect(call("start_encounter", player.token, table.id, "V1", "herbes", "jour")).rejects.toThrow("Seul un meneur de la table lance une rencontre.");
     await expect(call("start_encounter", master.token, table.id, "V1", "lave", "jour")).rejects.toThrow("Lieu de rencontre inconnu.");
-    await expect(call("start_encounter", master.token, table.id, "R1", "herbes", "jour")).rejects.toThrow("Aucun Pokémon ne se rencontre ici à ce moment.");
+    await expect(call("start_encounter", master.token, table.id, "R4", "herbes", "jour")).rejects.toThrow("Aucun Pokémon ne se rencontre ici à ce moment.");
     expect(await encounterOf(player)).toBeNull();
     // Zoé reached the level Confirmé: what she meets becomes « seen ». Iris is a beginner: nothing does.
     await call("master_update_character", master.token, table.id, zoe.id, { expertise: "confirme" });

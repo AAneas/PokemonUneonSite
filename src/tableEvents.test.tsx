@@ -44,8 +44,8 @@ describe("The text of an event", () => {
     expect(eventText(event(10, "item", { characterName: "Iris", action: "use", item: "Clé USB", pokemon: "Robo", mainType: "Feu", kept: true }), false))
       .toBe("🎒 Iris utilise Clé USB sur Robo (devient de type Feu)");
     expect(eventText(event(10, "item", { characterName: "Iris", action: "craft", item: "Super Potion", quantity: 1,
-      ingredients: [{ item: "Potion", quantity: 1 }, { item: "Baie Citrus", quantity: 1 }] }), false))
-      .toBe("🛠️ Iris fabrique Super Potion avec Potion + Baie Citrus");
+      ingredients: [{ item: "Potion", quantity: 1 }, { item: "Baie Sitrus", quantity: 1 }] }), false))
+      .toBe("🛠️ Iris fabrique Super Potion avec Potion + Baie Sitrus");
     expect(eventText(event(11, "release", { characterName: "Iris", pokemon: "Bubu" }), false)).toBe("🕊️ Iris relâche Bubu");
     expect(eventText(event(12, "pokedex", { characterName: "Iris", kind: "seen", count: 10, ptdr: 50 }), false)).toBe("📕 Pokédex de Iris : 10 Pokémon vus → +50 PtdR");
     expect(eventText(event(12, "pokedex", { characterName: "Iris", kind: "owned", count: 20, ptdr: 100 }), false)).toBe("📕 Pokédex de Iris : 20 Pokémon possédés → +100 PtdR");
@@ -65,6 +65,25 @@ describe("The text of an event", () => {
       .toBe("🎉 Iris capture Roucool (niv. 3) avec une Super Ball → équipe");
     expect(eventText(event(14, "capture", { characterName: "Iris", ball: "Poké Ball", outcome: "failed", shakes: 1, destination: null, formId: "U16", level: 3, shiny: false }), false, names))
       .toBe("💢 Roucool sort de la Poké Ball de Iris après 1 secousse");
+  });
+
+  it("says the meals of the camping, proposed, validated or refused (migration 0015)", () => {
+    expect(eventText(event(15, "camp", { action: "propose", characterName: "Iris", food: "Baie Oran", effect: "Attaque", score: 94 }), false))
+      .toBe("⛺ Iris propose un repas de camping : Baie Oran, épice Attaque, score 94 / 100");
+    expect(eventText(event(16, "camp", { action: "accept", characterName: "Iris", food: "Baie Oran", effect: "Tout", bonus: 30, score: 94, healed: 2 }), false))
+      .toBe("⛺ Repas de Iris validé : Baie Oran, épice tout +30 %, 2 Pokémon soignés");
+    expect(eventText(event(17, "camp", { action: "accept", characterName: "Iris", food: "Miel", effect: "XP", bonus: 10, score: 5, healed: 0 }), false))
+      .toBe("⛺ Repas de Iris validé : Miel, épice XP +10 %");
+    expect(eventText(event(18, "camp", { action: "refuse", characterName: "Iris", food: "Miel" }), false)).toBe("⛺ Repas de Iris refusé (Miel)");
+    // One Épice bonus by effect (demand of 28/12/2026): the list of the effects, or no spice at all.
+    expect(eventText(event(19, "camp", { action: "propose", characterName: "Iris", food: "Miel", effects: ["Attaque", "Vitesse"], effect: "Attaque, Vitesse", score: 72 }), false))
+      .toBe("⛺ Iris propose un repas de camping : Miel, épice Attaque et Vitesse, score 72 / 100");
+    expect(eventText(event(20, "camp", { action: "accept", characterName: "Iris", food: "Miel", effects: ["Attaque", "Vitesse"], effect: "Attaque, Vitesse", bonus: 30, score: 72, healed: 1 }), false))
+      .toBe("⛺ Repas de Iris validé : Miel, épice Attaque et Vitesse +30 %, 1 Pokémon soigné");
+    expect(eventText(event(21, "camp", { action: "propose", characterName: "Iris", food: "Baie Oran", effects: [], effect: "", score: 50 }), false))
+      .toBe("⛺ Iris propose un repas de camping : Baie Oran, sans épice, score 50 / 100");
+    expect(eventText(event(22, "camp", { action: "accept", characterName: "Iris", food: "Baie Oran", effects: [], effect: "", bonus: null, score: 50, healed: 3 }), false))
+      .toBe("⛺ Repas de Iris validé : Baie Oran, sans épice, 3 Pokémon soignés");
   });
 });
 

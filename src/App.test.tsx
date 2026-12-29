@@ -10,6 +10,9 @@ import { endUserSession } from "./userData";
 // As src/main.tsx does when the site starts.
 installGlobalLogging();
 
+/** What the site loads at first use (the Pokédex, the « Boîte à propositions ») takes longer on a busy computer. */
+const LAZY = { timeout: 12000 };
+
 /** Signs up or signs in, depending on whether the name is known, and waits for the tables. */
 async function connect(name: string, password = "motdepasse-123") {
   fireEvent.change(await screen.findByLabelText("Pseudonyme"), { target: { value: name } });
@@ -22,7 +25,7 @@ async function connect(name: string, password = "motdepasse-123") {
 
 async function openPokedex() {
   fireEvent.click(screen.getByRole("button", { name: "Pokédex" }));
-  await waitFor(() => expect(document.querySelector(".pokedex-header")).toBeInTheDocument(), { timeout: 4000 });
+  await waitFor(() => expect(document.querySelector(".pokedex-header")).toBeInTheDocument(), LAZY);
   return within(document.querySelector<HTMLElement>(".pokedex-header")!);
 }
 
@@ -78,7 +81,7 @@ describe("App", () => {
     render(<App />);
     await connect("Sacha");
     fireEvent.click(screen.getByRole("button", { name: "Boîte à propositions" }));
-    expect(await screen.findByRole("dialog", { name: "Boîte à propositions" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Boîte à propositions" }, LAZY)).toBeInTheDocument();
     // The page stays under it.
     expect(screen.getByRole("heading", { name: "Mes tables" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Fermer la boîte à propositions" }));
@@ -86,7 +89,7 @@ describe("App", () => {
 
     const header = await openPokedex();
     fireEvent.click(header.getByRole("button", { name: "Boîte à propositions" }));
-    expect(await screen.findByRole("dialog", { name: "Boîte à propositions" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Boîte à propositions" }, LAZY)).toBeInTheDocument();
     expect(document.querySelector(".pokedex-page")).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
