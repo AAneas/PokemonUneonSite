@@ -1,6 +1,6 @@
 # Import des capacités — à relire
 
-- 607 capacités distinctes, lues sur 7001 lignes de l'onglet 📊Stats.
+- 610 capacités distinctes, lues sur 7001 lignes de l'onglet 📊Stats.
 - 165 blocs de capacités apprises, pour 233 Pokémon du Pokédex ; 1 blocs lus ne servent à aucun Pokémon.
 
 ## Lignes écartées (type ou catégorie non compris)
@@ -32,7 +32,6 @@
 - Poing de Colère : « 50+ »
 - Presse : « 120×(PV actuels de l'adversaire / PV totaux de l'adversaire) »
 - Pression Extrême : « PVadv/PVMAXadv * 100 »
-- Puissance doublée sous Pluie, et change de type : Zénith (feu), Grêle (Glace), Pluie (Eau), Tempête de sable (Roche) : « 50/100 »
 - Tacle Feu : « dépend »
 - Tacle Lourd : « Selon masse »
 - Taillade : « 40xTaillade »
@@ -112,7 +111,7 @@
 - Aiguisage — type : « Normal » (1), « Ténèbres » (19) ; catégorie : «  » (1), « Statut » (19) ; précision : « 100 » (1), « - » (19)
 - Attraction — type : « Normal » (23), «  » (1) ; catégorie : « Statut » (22), «  » (2)
 - Bâillement — catégorie : «  » (1), « Statut » (9) ; précision : « Touche forcément » (1), « - » (9)
-- Ball'Météo — type : « varie » (12), « Normal » (2) ; force : « 50 (100 si climat) » (12), « 50/100 » (2) ; précision : « - » (12), « 100 » (2)
+- Ball'Météo — type : « varie » (12), « Normal » (3) ; force : « 50 (100 si climat) » (12), « 50/100 » (3) ; précision : « - » (12), « 100 » (3)
 - Boule Élek — force : « dépend » (15), « Dépend » (3)
 - Brouillard — catégorie : «  » (3), « Statut » (20)
 - Cavalerie Alourdie — force : « 95 » (1), « 85 » (1)

@@ -77,20 +77,55 @@ describe("migration 0016: the zones up to the Métropole Igone and the Capstick"
     await base.admin("update public.characters set capstick = true where id = $1", [iris.id]);
     const type = ((await base.admin("select unnest(public.badge_types(array['Piment'])) as type")) as Array<{ type: string }>)[0].type;
     await expect(seek("Spectre")).rejects.toThrow(refusal);
-    // A block of two Pokémon only, whose usual range never gives the second: the type sought comes from the bonus range.
+    // A block whose usual range hardly ever gives the type: with the last upgrade, a fifth of the results are in the bonus range.
     await base.admin(`insert into public.encounter_slots (zone, place, period, phase, season, sides, roll_min, roll_max, form_id, level, types, restricted, female_ratio)
-      values ('ZBONUS', 'herbes', '', '', '', 1000, 1, 1, 'U1', 5, array[$1], false, 0.5),
-      ('ZBONUS', 'herbes', '', '', '', 1000, 2, 3, 'U4', 5, array['Spectre'], false, 0.5)`, [type]);
-    let drawn = 0;
-    for (let turn = 0; turn < 10; turn += 1) {
-      if ((await call("start_encounter", master.token, table.id, "ZBONUS", "herbes", "jour", type) as Encounter).formId === "U1") drawn += 1;
-    }
-    // 997 faces of the die of 1 000 are its bonus range.
-    expect(drawn).toBeGreaterThanOrEqual(8);
-    // Without a type, the die has its usual range: the other one comes too, soon.
+      values ('ZBONUS', 'herbes', '', '', '', 10000, 1, 1, 'U1', 5, array[$1], false, 0.5),
+      ('ZBONUS', 'herbes', '', '', '', 10000, 2, 10000, 'U4', 5, array['Spectre'], false, 0.5)`, [type]);
+    const drawn = async () => {
+      let found = 0;
+      for (let turn = 0; turn < 150; turn += 1) {
+        if ((await call("start_encounter", master.token, table.id, "ZBONUS", "herbes", "jour", type) as Encounter).formId === "U1") found += 1;
+      }
+      return found;
+    };
+    // The range follows the level of the Capstick (migration 0017): 5 % of the die at first, 25 % with the last upgrade.
+    expect((await base.admin("select array_agg(public.capstick_share(level) order by level) as shares from generate_series(-1, 5) level") as Array<{ shares: number[] }>)[0].shares)
+      .toEqual([5, 5, 10, 15, 20, 25, 25]);
+    await base.admin("update public.characters set capstick_upgrades = 4 where id = $1", [iris.id]);
+    // 30 expected in 150.
+    expect(await drawn()).toBeGreaterThanOrEqual(8);
+    await base.admin("update public.characters set capstick_upgrades = 0 where id = $1", [iris.id]);
+    // 7 expected in 150.
+    expect(await drawn()).toBeLessThanOrEqual(22);
+    // Without a type, the die has its usual range.
     const met = new Set<string>();
     for (let turn = 0; turn < 60 && !met.has("U4"); turn += 1) met.add((await call("start_encounter", master.token, table.id, "ZBONUS", "herbes", "jour") as Encounter).formId);
     expect(met.has("U4")).toBe(true);
     await base.admin("delete from public.encounter_slots where zone = 'ZBONUS'");
+  });
+
+  it("can apply the migration 0017 again", async () => {
+    const count = "select count(*)::integer as slots from public.encounter_slots";
+    const before = await base.admin(count);
+    await base.reapply("0017_scenarios_et_capstick.sql");
+    expect(await base.admin(count)).toEqual(before);
+  });
+
+  it("follows the scenario of the table, and tells the zones it was in (migration 0017)", async () => {
+    const start = (zone: string, place = "herbes") => call("start_encounter", master.token, table.id, zone, place, "jour") as Promise<Encounter & { level: number }>;
+    const nobody = "Aucun Pokémon ne se rencontre ici à ce moment.";
+    expect((await start("V8")).level).toBeGreaterThanOrEqual(54);
+    await expect(start("V9")).rejects.toThrow(nobody);
+    await call("set_table_scenario", master.token, table.id, "prologue1");
+    expect((await start("V8")).level).toBe(3);
+    await call("set_table_scenario", master.token, table.id, "prologue2");
+    await expect(start("V8")).rejects.toThrow(nobody);
+    expect((await start("V9")).level).toBe(3);
+    const zones = (await call("table_zones", player.token, table.id)) as string[];
+    expect(zones).toEqual(expect.arrayContaining(["V3", "V8", "V9"]));
+    const stranger = (await call("sign_up", "Passant", "")) as Opened;
+    await expect(call("table_zones", stranger.token, table.id)).rejects.toThrow("Vous n'êtes pas dans cette table.");
+    // Petiaupe, at level 3 whatever the season.
+    expect(await base.admin("select distinct level from public.encounter_slots where zone = 'V1' and form_id = 'U529-1'")).toEqual([{ level: 3 }]);
   });
 });

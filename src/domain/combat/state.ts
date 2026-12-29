@@ -168,6 +168,8 @@ export interface SideState {
   healingWish?: true;
   /** The turn one of its Pokémon fainted last. */
   fell?: number;
+  /** « Étrennes » was used: twice as many PtdR at the end of the fight. */
+  coins?: true;
 }
 
 export interface Combatant {
@@ -291,6 +293,8 @@ export interface BattleState {
   lastUsed?: { by: string; move: Move };
   /** « Chant Canon » was used on that turn. */
   roundTurn?: number;
+  /** The players may always flee, even a Pokémon that is held: against a legendary that cannot be caught (29/12/2026). */
+  freeFlight?: true;
   /** Somebody attacked: a Rapide Ball lost its bonus. */
   attacked: boolean;
   /** The transformations each side already made with its bracelet in this fight (transform.ts). */
@@ -379,6 +383,7 @@ export function createCombatant(input: CombatantInput): Combatant {
 
 export function createBattle(options: {
   combatants: readonly CombatantInput[]; weather?: Weather; seed?: string; night?: boolean; season?: Season; rosters?: Partial<Record<Side, Roster>>;
+  freeFlight?: boolean;
 }): BattleState {
   const ids = new Set(options.combatants.map((combatant) => combatant.id));
   if (ids.size !== options.combatants.length) throw new Error("Deux Pokémon du combat ont le même identifiant.");
@@ -392,6 +397,7 @@ export function createBattle(options: {
     weather: options.weather ?? "Rien",
     ...(options.night ? { night: true } : {}),
     ...(options.season ? { season: options.season } : {}),
+    ...(options.freeFlight ? { freeFlight: true as const } : {}),
     combatants,
     ...(options.rosters ? { rosters: options.rosters } : {}),
     sides: { joueurs: { screens: {}, hazards: {} }, adversaires: { screens: {}, hazards: {} } },

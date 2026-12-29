@@ -486,3 +486,14 @@ describe("a Ball in a fight with effects", () => {
     expect(throwBall(old, "b", { ball: "Poké Ball" }, loaded()).result.outcome).toBeDefined();
   });
 });
+
+describe("the moves given by the user on 29/12/2026", () => {
+  it("doubles the PtdR of the end with « Étrennes », and hits every opponent with « Overdrive »", () => {
+    const start = fight([mon("a", ["Étrennes", "Overdrive"]), mon("c", ["Mains Jointes"]), mon("b", ["Rugissement"]), mon("d", ["Rugissement"])]);
+    const coins = playTurn(start, [act("a", "a", 0), act("c", "a", 0)]);
+    expect(coins.sides[get(coins, "a").side].coins).toBe(true);
+    const all = playTurn(start, [act("a", "b", 1)]);
+    for (const id of ["b", "d"]) expect(get(all, id).hp, id).toBeLessThan(get(start, id).hp);
+    expect(get(all, "c").hp).toBe(get(start, "c").hp);
+  });
+});

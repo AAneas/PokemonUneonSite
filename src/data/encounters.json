@@ -1,13 +1,13 @@
 {
  "V1": {
   "name": "Bourg Saint Fines-Herbes",
-  "capstickBonus": 0,
   "blocks": [
    {
     "place": "herbes",
     "period": "jour",
     "phase": null,
     "season": "printemps-ete",
+    "scenario": null,
     "label": "Hautes herbes de jour en printemps ou été",
     "slots": [
      {
@@ -325,6 +325,7 @@
     "period": "jour",
     "phase": null,
     "season": "automne-hiver",
+    "scenario": null,
     "label": "Hautes herbes de jour en hiver ou automne",
     "slots": [
      {
@@ -626,7 +627,7 @@
       "min": 176,
       "max": 185,
       "pokemonId": "U529-1",
-      "level": 13,
+      "level": 3,
       "types": [
        "Fée",
        "Sol"
@@ -642,6 +643,7 @@
     "period": "nuit",
     "phase": null,
     "season": "printemps-ete",
+    "scenario": null,
     "label": "Hautes herbes de nuit en printemps ou été",
     "slots": [
      {
@@ -948,6 +950,7 @@
     "period": "nuit",
     "phase": null,
     "season": "automne-hiver",
+    "scenario": null,
     "label": "Hautes herbes de nuit en hiver ou automne",
     "slots": [
      {
@@ -1254,6 +1257,7 @@
     "period": "jour",
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Visibles de jour",
     "slots": [
      {
@@ -1428,6 +1432,7 @@
     "period": "nuit",
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Visibles de nuit",
     "slots": [
      {
@@ -1591,6 +1596,7 @@
     "period": null,
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Dans l'eau",
     "slots": [
      {
@@ -1671,13 +1677,13 @@
  },
  "R1": {
   "name": "Plaine Conscience",
-  "capstickBonus": 20,
   "blocks": [
    {
     "place": "herbes",
     "period": "jour",
     "phase": null,
     "season": "printemps-ete",
+    "scenario": null,
     "label": "Hautes herbes de jour en printemps ou été",
     "slots": [
      {
@@ -2505,13 +2511,14 @@
       "femaleRatio": null
      }
     ],
-    "sides": 1042
+    "sides": 1022
    },
    {
     "place": "herbes",
     "period": "jour",
     "phase": null,
     "season": "automne-hiver",
+    "scenario": null,
     "label": "Hautes herbes de jour en hiver ou automne",
     "slots": [
      {
@@ -3361,13 +3368,14 @@
       "femaleRatio": null
      }
     ],
-    "sides": 1040
+    "sides": 1020
    },
    {
     "place": "herbes",
     "period": "nuit",
     "phase": null,
     "season": "printemps-ete",
+    "scenario": null,
     "label": "Hautes herbes de nuit en printemps ou été",
     "slots": [
      {
@@ -4323,13 +4331,14 @@
       "femaleRatio": 0.5
      }
     ],
-    "sides": 1071
+    "sides": 1051
    },
    {
     "place": "herbes",
     "period": "nuit",
     "phase": null,
     "season": "automne-hiver",
+    "scenario": null,
     "label": "Hautes herbes de nuit en hiver ou automne",
     "slots": [
      {
@@ -5307,13 +5316,14 @@
       "femaleRatio": 0.5
      }
     ],
-    "sides": 1087
+    "sides": 1067
    },
    {
     "place": "visible",
     "period": "jour",
     "phase": "avant",
     "season": "printemps-ete",
+    "scenario": null,
     "label": "Visibles de jour avant avoir fini le jeu en été ou printemps",
     "slots": [
      {
@@ -5691,13 +5701,14 @@
       "femaleRatio": 0.5
      }
     ],
-    "sides": 520
+    "sides": 500
    },
    {
     "place": "visible",
     "period": "jour",
     "phase": "apres",
     "season": "printemps-ete",
+    "scenario": null,
     "label": "Visibles de jour après avoir fini le jeu en été ou printemps",
     "slots": [
      {
@@ -6087,13 +6098,14 @@
       "femaleRatio": 0.5
      }
     ],
-    "sides": 525
+    "sides": 505
    },
    {
     "place": "visible",
     "period": "jour",
     "phase": "avant",
     "season": "automne-hiver",
+    "scenario": null,
     "label": "Visibles de jour avant avoir fini le jeu en hiver ou automne",
     "slots": [
      {
@@ -6470,13 +6482,14 @@
       "femaleRatio": 0.0
      }
     ],
-    "sides": 531
+    "sides": 511
    },
    {
     "place": "visible",
     "period": "jour",
     "phase": "apres",
     "season": "automne-hiver",
+    "scenario": null,
     "label": "Visibles de jour après avoir fini le jeu en hiver ou automne",
     "slots": [
      {
@@ -6865,13 +6878,14 @@
       "femaleRatio": 0.0
      }
     ],
-    "sides": 533
+    "sides": 513
    },
    {
     "place": "visible",
     "period": "nuit",
     "phase": null,
     "season": "printemps-ete",
+    "scenario": null,
     "label": "Visibles de nuit en été ou printemps",
     "slots": [
      {
@@ -7331,13 +7345,14 @@
       "femaleRatio": 0.5
      }
     ],
-    "sides": 318
+    "sides": 298
    },
    {
     "place": "visible",
     "period": "nuit",
     "phase": null,
     "season": "automne-hiver",
+    "scenario": null,
     "label": "Visibles de nuit en hiver ou automne",
     "slots": [
      {
@@ -7808,13 +7823,14 @@
       "femaleRatio": 0.5
      }
     ],
-    "sides": 321
+    "sides": 301
    },
    {
     "place": "eau",
     "period": null,
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Dans l'eau",
     "slots": [
      {
@@ -7984,19 +8000,19 @@
       "femaleRatio": 0.5
      }
     ],
-    "sides": 78
+    "sides": 58
    }
   ]
  },
  "V2": {
   "name": "Coin Plante-au-feu",
-  "capstickBonus": 0,
   "blocks": [
    {
     "place": "herbes",
     "period": "jour",
     "phase": null,
     "season": "printemps-ete",
+    "scenario": null,
     "label": "Hautes herbes de jour en printemps ou été",
     "slots": [
      {
@@ -8901,6 +8917,7 @@
     "period": "jour",
     "phase": null,
     "season": "printemps-ete",
+    "scenario": null,
     "label": "Visibles de jour en été ou printemps",
     "slots": [
      {
@@ -9629,6 +9646,7 @@
     "period": "jour",
     "phase": null,
     "season": "automne-hiver",
+    "scenario": null,
     "label": "Hautes herbes de jour en hiver ou automne",
     "slots": [
      {
@@ -10486,6 +10504,7 @@
     "period": "jour",
     "phase": null,
     "season": "automne-hiver",
+    "scenario": null,
     "label": "Visibles de jour en hiver ou automne",
     "slots": [
      {
@@ -11308,6 +11327,7 @@
     "period": "nuit",
     "phase": null,
     "season": "automne-hiver",
+    "scenario": null,
     "label": "Hautes herbes de nuit en hiver ou automne",
     "slots": [
      {
@@ -12188,6 +12208,7 @@
     "period": "nuit",
     "phase": null,
     "season": "automne-hiver",
+    "scenario": null,
     "label": "Visibles de nuit en hiver ou automne",
     "slots": [
      {
@@ -12962,6 +12983,7 @@
     "period": "nuit",
     "phase": null,
     "season": "printemps-ete",
+    "scenario": null,
     "label": "Hautes herbes de nuit en printemps ou été",
     "slots": [
      {
@@ -13831,6 +13853,7 @@
     "period": "nuit",
     "phase": null,
     "season": "printemps-ete",
+    "scenario": null,
     "label": "Visibles de nuit en été ou printemps",
     "slots": [
      {
@@ -14714,6 +14737,7 @@
     "period": null,
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Dans l'eau",
     "slots": [
      {
@@ -14997,13 +15021,13 @@
  },
  "R2": {
   "name": "Forêt Alizé",
-  "capstickBonus": 0,
   "blocks": [
    {
     "place": "herbes",
     "period": "jour",
     "phase": null,
     "season": "printemps-ete",
+    "scenario": null,
     "label": "Hautes herbes de jour en printemps ou été",
     "slots": [
      {
@@ -16267,6 +16291,7 @@
     "period": "jour",
     "phase": null,
     "season": "automne-hiver",
+    "scenario": null,
     "label": "Hautes herbes de jour en hiver ou automne",
     "slots": [
      {
@@ -17519,6 +17544,7 @@
     "period": "jour",
     "phase": null,
     "season": "printemps-ete",
+    "scenario": null,
     "label": "Visibles de jour en été ou printemps",
     "slots": [
      {
@@ -18219,6 +18245,7 @@
     "period": "jour",
     "phase": null,
     "season": "automne-hiver",
+    "scenario": null,
     "label": "Visibles de jour en hiver ou automne",
     "slots": [
      {
@@ -18919,6 +18946,7 @@
     "period": "nuit",
     "phase": null,
     "season": "printemps-ete",
+    "scenario": null,
     "label": "Hautes herbes de nuit en printemps ou été",
     "slots": [
      {
@@ -20385,6 +20413,7 @@
     "period": "nuit",
     "phase": null,
     "season": "automne-hiver",
+    "scenario": null,
     "label": "Hautes herbes de nuit en hiver ou automne",
     "slots": [
      {
@@ -21851,6 +21880,7 @@
     "period": "nuit",
     "phase": null,
     "season": "printemps-ete",
+    "scenario": null,
     "label": "Visibles de nuit en été ou printemps",
     "slots": [
      {
@@ -22598,6 +22628,7 @@
     "period": "nuit",
     "phase": null,
     "season": "automne-hiver",
+    "scenario": null,
     "label": "Visibles de nuit en hiver ou automne",
     "slots": [
      {
@@ -23345,6 +23376,7 @@
     "period": "jour",
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Dans l'eau de jour",
     "slots": [
      {
@@ -23521,6 +23553,7 @@
     "period": "nuit",
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Dans l'eau de nuit",
     "slots": [
      {
@@ -23708,13 +23741,13 @@
  },
  "V3": {
   "name": "Regroupement Chantier",
-  "capstickBonus": 0,
   "blocks": [
    {
     "place": "herbes",
     "period": "jour",
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Hautes herbes de jour",
     "slots": [
      {
@@ -24302,6 +24335,7 @@
     "period": "jour",
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Visibles de jour",
     "slots": [
      {
@@ -24832,6 +24866,7 @@
     "period": "nuit",
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Hautes herbes de nuit",
     "slots": [
      {
@@ -25431,6 +25466,7 @@
     "period": "nuit",
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Visibles de nuit",
     "slots": [
      {
@@ -26080,6 +26116,7 @@
     "period": null,
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Dans l'eau",
     "slots": [
      {
@@ -26172,13 +26209,13 @@
  },
  "R3": {
   "name": "Mine de rien",
-  "capstickBonus": 0,
   "blocks": [
    {
     "place": "herbes",
     "period": "jour",
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Hautes herbes de jour",
     "slots": [
      {
@@ -26722,6 +26759,7 @@
     "period": "jour",
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Visibles de jour",
     "slots": [
      {
@@ -27232,6 +27270,7 @@
     "period": "nuit",
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Hautes herbes de nuit",
     "slots": [
      {
@@ -27858,6 +27897,7 @@
     "period": "nuit",
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Visibles de nuit",
     "slots": [
      {
@@ -28450,13 +28490,13 @@
  },
  "V4": {
   "name": "Métropole Igone",
-  "capstickBonus": 0,
   "blocks": [
    {
     "place": "herbes",
     "period": "jour",
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Hautes herbes de jour",
     "slots": [
      {
@@ -29433,6 +29473,7 @@
     "period": "jour",
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Visibles de jour",
     "slots": [
      {
@@ -30315,6 +30356,7 @@
     "period": "nuit",
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Hautes herbes de nuit",
     "slots": [
      {
@@ -31410,6 +31452,7 @@
     "period": "nuit",
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Visibles de nuit",
     "slots": [
      {
@@ -32412,6 +32455,7 @@
     "period": null,
     "phase": null,
     "season": null,
+    "scenario": null,
     "label": "Dans l'eau",
     "slots": [
      {
@@ -32596,6 +32640,7526 @@
      }
     ],
     "sides": 44
+   }
+  ]
+ },
+ "V8": {
+  "name": "Cité Les Viseurs",
+  "blocks": [
+   {
+    "place": "herbes",
+    "period": "jour",
+    "phase": null,
+    "season": null,
+    "scenario": "campagne",
+    "label": "Hautes herbes de jour",
+    "slots": [
+     {
+      "min": 1,
+      "max": 21,
+      "pokemonId": "U472",
+      "level": 58,
+      "types": [
+       "Vol",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 22,
+      "max": 42,
+      "pokemonId": "U441+1",
+      "level": 58,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 43,
+      "max": 63,
+      "pokemonId": "U877+1J",
+      "level": 58,
+      "types": [
+       "Normal",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 64,
+      "max": 84,
+      "pokemonId": "U210",
+      "level": 58,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 85,
+      "max": 105,
+      "pokemonId": "U828P",
+      "level": 59,
+      "types": [
+       "Normal",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 106,
+      "max": 126,
+      "pokemonId": "U620",
+      "level": 59,
+      "types": [
+       "Glace",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 127,
+      "max": 147,
+      "pokemonId": "U569",
+      "level": 59,
+      "types": [
+       "Poison",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 148,
+      "max": 167,
+      "pokemonId": "U598",
+      "level": 59,
+      "types": [
+       "Acier",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 168,
+      "max": 187,
+      "pokemonId": "U178f",
+      "level": 59,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 188,
+      "max": 207,
+      "pokemonId": "U432",
+      "level": 59,
+      "types": [
+       "Fée",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 208,
+      "max": 226,
+      "pokemonId": "U65",
+      "level": 59,
+      "types": [
+       "Psy",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.25
+     },
+     {
+      "min": 227,
+      "max": 245,
+      "pokemonId": "U823",
+      "level": 59,
+      "types": [
+       "Acier",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 246,
+      "max": 264,
+      "pokemonId": "U914",
+      "level": 60,
+      "types": [
+       "Ténèbres",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 265,
+      "max": 283,
+      "pokemonId": "U727",
+      "level": 60,
+      "types": [
+       "Feu",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 284,
+      "max": 302,
+      "pokemonId": "U510+1",
+      "level": 60,
+      "types": [
+       "Ténèbres",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 303,
+      "max": 321,
+      "pokemonId": "U59m",
+      "level": 60,
+      "types": [
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 322,
+      "max": 340,
+      "pokemonId": "U652",
+      "level": 60,
+      "types": [
+       "Acier",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 341,
+      "max": 358,
+      "pokemonId": "U701",
+      "level": 60,
+      "types": [
+       "Combat",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 359,
+      "max": 376,
+      "pokemonId": "U302",
+      "level": 60,
+      "types": [
+       "Ténèbres",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 377,
+      "max": 385,
+      "pokemonId": "U962f",
+      "level": 60,
+      "types": [
+       "Vol",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 386,
+      "max": 394,
+      "pokemonId": "U962m",
+      "level": 60,
+      "types": [
+       "Vol",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 395,
+      "max": 412,
+      "pokemonId": "U870",
+      "level": 60,
+      "types": [
+       "Combat",
+       "Insecte"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 413,
+      "max": 430,
+      "pokemonId": "U777",
+      "level": 61,
+      "types": [
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 431,
+      "max": 448,
+      "pokemonId": "U359F",
+      "level": 61,
+      "types": [
+       "Psy",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 449,
+      "max": 466,
+      "pokemonId": "U127",
+      "level": 61,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 467,
+      "max": 482,
+      "pokemonId": "U364m",
+      "level": 56,
+      "types": [
+       "Combat",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 483,
+      "max": 498,
+      "pokemonId": "U575",
+      "level": 56,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 499,
+      "max": 514,
+      "pokemonId": "U726",
+      "level": 56,
+      "types": [
+       "Feu",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 515,
+      "max": 529,
+      "pokemonId": "U64",
+      "level": 56,
+      "types": [
+       "Psy",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.25
+     },
+     {
+      "min": 530,
+      "max": 544,
+      "pokemonId": "U857f",
+      "level": 56,
+      "types": [
+       "Fée",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 545,
+      "max": 559,
+      "pokemonId": "U735",
+      "level": 56,
+      "types": [
+       "Normal",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 560,
+      "max": 574,
+      "pokemonId": "U510",
+      "level": 56,
+      "types": [
+       "Ténèbres",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 575,
+      "max": 589,
+      "pokemonId": "U822",
+      "level": 56,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 590,
+      "max": 604,
+      "pokemonId": "U913",
+      "level": 56,
+      "types": [
+       "Ténèbres",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 605,
+      "max": 619,
+      "pokemonId": "U651",
+      "level": 56,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 620,
+      "max": 634,
+      "pokemonId": "U869",
+      "level": 57,
+      "types": [
+       "Glace",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 635,
+      "max": 648,
+      "pokemonId": "U999",
+      "level": 57,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 649,
+      "max": 661,
+      "pokemonId": "U439",
+      "level": 57,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 662,
+      "max": 674,
+      "pokemonId": "U574",
+      "level": 57,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 675,
+      "max": 687,
+      "pokemonId": "U856f",
+      "level": 57,
+      "types": [
+       "Fée",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 688,
+      "max": 700,
+      "pokemonId": "U441",
+      "level": 57,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 701,
+      "max": 713,
+      "pokemonId": "U207",
+      "level": 57,
+      "types": [
+       "Vol",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 714,
+      "max": 725,
+      "pokemonId": "U948",
+      "level": 57,
+      "types": [
+       "Acier",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 726,
+      "max": 737,
+      "pokemonId": "U425",
+      "level": 57,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 738,
+      "max": 749,
+      "pokemonId": "U568",
+      "level": 57,
+      "types": [
+       "Poison",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 750,
+      "max": 761,
+      "pokemonId": "U877J",
+      "level": 57,
+      "types": [
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 762,
+      "max": 773,
+      "pokemonId": "U559",
+      "level": 57,
+      "types": [
+       "Normal",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 774,
+      "max": 784,
+      "pokemonId": "U433",
+      "level": 57,
+      "types": [
+       "Psy",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 785,
+      "max": 795,
+      "pokemonId": "U63",
+      "level": 57,
+      "types": [
+       "Psy",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.25
+     },
+     {
+      "min": 796,
+      "max": 806,
+      "pokemonId": "U303",
+      "level": 57,
+      "types": [
+       "Ténèbres",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 807,
+      "max": 817,
+      "pokemonId": "U209",
+      "level": 57,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 818,
+      "max": 828,
+      "pokemonId": "U725",
+      "level": 57,
+      "types": [
+       "Feu",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 829,
+      "max": 839,
+      "pokemonId": "U363m",
+      "level": 57,
+      "types": [
+       "Combat",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 840,
+      "max": 849,
+      "pokemonId": "U58m",
+      "level": 57,
+      "types": [
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 850,
+      "max": 859,
+      "pokemonId": "U597",
+      "level": 58,
+      "types": [
+       "Acier",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 860,
+      "max": 869,
+      "pokemonId": "U177f",
+      "level": 58,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 870,
+      "max": 879,
+      "pokemonId": "U509",
+      "level": 58,
+      "types": [
+       "Ténèbres",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 880,
+      "max": 889,
+      "pokemonId": "U734",
+      "level": 58,
+      "types": [
+       "Normal",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 890,
+      "max": 899,
+      "pokemonId": "U431",
+      "level": 58,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 900,
+      "max": 909,
+      "pokemonId": "U912",
+      "level": 58,
+      "types": [
+       "Ténèbres",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 910,
+      "max": 919,
+      "pokemonId": "U821",
+      "level": 58,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 920,
+      "max": 929,
+      "pokemonId": "U868",
+      "level": 58,
+      "types": [
+       "Glace",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 930,
+      "max": 939,
+      "pokemonId": "U848",
+      "level": 58,
+      "types": [
+       "Eau",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 940,
+      "max": 949,
+      "pokemonId": "U650",
+      "level": 58,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 950,
+      "max": 959,
+      "pokemonId": "U619",
+      "level": 58,
+      "types": [
+       "Glace",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 960,
+      "max": 969,
+      "pokemonId": "U852",
+      "level": 58,
+      "types": [
+       "Fée",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     }
+    ],
+    "sides": 969
+   },
+   {
+    "place": "visible",
+    "period": "jour",
+    "phase": null,
+    "season": null,
+    "scenario": "campagne",
+    "label": "Visibles de jour",
+    "slots": [
+     {
+      "min": 1,
+      "max": 21,
+      "pokemonId": "U849",
+      "level": 62,
+      "types": [
+       "Eau",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 22,
+      "max": 42,
+      "pokemonId": "U122f",
+      "level": 58,
+      "types": [
+       "Psy",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 43,
+      "max": 63,
+      "pokemonId": "U472",
+      "level": 62,
+      "types": [
+       "Vol",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 64,
+      "max": 84,
+      "pokemonId": "U441+1",
+      "level": 62,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 85,
+      "max": 105,
+      "pokemonId": "U560",
+      "level": 63,
+      "types": [
+       "Normal",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 106,
+      "max": 126,
+      "pokemonId": "U877+1J",
+      "level": 63,
+      "types": [
+       "Normal",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 127,
+      "max": 147,
+      "pokemonId": "U853",
+      "level": 63,
+      "types": [
+       "Fée",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 148,
+      "max": 168,
+      "pokemonId": "U620",
+      "level": 63,
+      "types": [
+       "Glace",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 169,
+      "max": 189,
+      "pokemonId": "U967+1",
+      "level": 63,
+      "types": [
+       "Dragon"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 190,
+      "max": 210,
+      "pokemonId": "U713",
+      "level": 63,
+      "types": [
+       "Sol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 211,
+      "max": 231,
+      "pokemonId": "U569",
+      "level": 64,
+      "types": [
+       "Poison",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 232,
+      "max": 252,
+      "pokemonId": "U949",
+      "level": 64,
+      "types": [
+       "Acier",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 253,
+      "max": 272,
+      "pokemonId": "U426",
+      "level": 64,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 273,
+      "max": 292,
+      "pokemonId": "U178f",
+      "level": 64,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 293,
+      "max": 312,
+      "pokemonId": "U465V",
+      "level": 64,
+      "types": [
+       "Eau",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 313,
+      "max": 331,
+      "pokemonId": "U576",
+      "level": 64,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 332,
+      "max": 350,
+      "pokemonId": "U26R",
+      "level": 64,
+      "types": [
+       "Électrique",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 351,
+      "max": 369,
+      "pokemonId": "U823",
+      "level": 65,
+      "types": [
+       "Acier",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 370,
+      "max": 388,
+      "pokemonId": "U914",
+      "level": 65,
+      "types": [
+       "Ténèbres",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 389,
+      "max": 407,
+      "pokemonId": "U727",
+      "level": 65,
+      "types": [
+       "Feu",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 408,
+      "max": 426,
+      "pokemonId": "U966+1",
+      "level": 65,
+      "types": [
+       "Acier",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 427,
+      "max": 444,
+      "pokemonId": "U701",
+      "level": 65,
+      "types": [
+       "Combat",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 445,
+      "max": 462,
+      "pokemonId": "U876",
+      "level": 65,
+      "types": [
+       "Spectre",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 463,
+      "max": 480,
+      "pokemonId": "U764",
+      "level": 65,
+      "types": [
+       "Fée",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 481,
+      "max": 498,
+      "pokemonId": "U777",
+      "level": 66,
+      "types": [
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 499,
+      "max": 515,
+      "pokemonId": "U479",
+      "level": 66,
+      "types": [
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 516,
+      "max": 531,
+      "pokemonId": "U364m",
+      "level": 61,
+      "types": [
+       "Combat",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 532,
+      "max": 547,
+      "pokemonId": "U575",
+      "level": 61,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 548,
+      "max": 563,
+      "pokemonId": "U726",
+      "level": 61,
+      "types": [
+       "Feu",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 564,
+      "max": 578,
+      "pokemonId": "U857f",
+      "level": 61,
+      "types": [
+       "Fée",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 579,
+      "max": 593,
+      "pokemonId": "U358",
+      "level": 61,
+      "types": [
+       "Psy",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 594,
+      "max": 608,
+      "pokemonId": "U869",
+      "level": 61,
+      "types": [
+       "Glace",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 609,
+      "max": 622,
+      "pokemonId": "U999",
+      "level": 61,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 623,
+      "max": 635,
+      "pokemonId": "U311",
+      "level": 67,
+      "types": [
+       "Électrique",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 636,
+      "max": 648,
+      "pokemonId": "U312",
+      "level": 67,
+      "types": [
+       "Électrique",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 649,
+      "max": 661,
+      "pokemonId": "U439",
+      "level": 61,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 662,
+      "max": 674,
+      "pokemonId": "U574",
+      "level": 61,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 675,
+      "max": 687,
+      "pokemonId": "U856f",
+      "level": 61,
+      "types": [
+       "Fée",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 688,
+      "max": 700,
+      "pokemonId": "U441",
+      "level": 61,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 701,
+      "max": 713,
+      "pokemonId": "U207",
+      "level": 61,
+      "types": [
+       "Vol",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 714,
+      "max": 725,
+      "pokemonId": "U948",
+      "level": 62,
+      "types": [
+       "Acier",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 726,
+      "max": 737,
+      "pokemonId": "U425",
+      "level": 62,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 738,
+      "max": 749,
+      "pokemonId": "U568",
+      "level": 62,
+      "types": [
+       "Poison",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 750,
+      "max": 761,
+      "pokemonId": "U965",
+      "level": 62,
+      "types": [
+       "Acier",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 762,
+      "max": 773,
+      "pokemonId": "U712",
+      "level": 62,
+      "types": [
+       "Sol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 774,
+      "max": 785,
+      "pokemonId": "U854f",
+      "level": 62,
+      "types": [
+       "Fée",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 786,
+      "max": 796,
+      "pokemonId": "U114V",
+      "level": 62,
+      "types": [
+       "Eau",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 797,
+      "max": 798,
+      "pokemonId": "U648",
+      "level": 80,
+      "types": [
+       "Normal",
+       "Fée"
+      ],
+      "restricted": true,
+      "femaleRatio": null
+     },
+     {
+      "min": 799,
+      "max": 800,
+      "pokemonId": "U640",
+      "level": 80,
+      "types": [
+       "Acier"
+      ],
+      "restricted": true,
+      "femaleRatio": null
+     },
+     {
+      "min": 801,
+      "max": 801,
+      "pokemonId": "U380",
+      "level": 80,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": true,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 802,
+      "max": 802,
+      "pokemonId": "U381",
+      "level": 80,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": true,
+      "femaleRatio": 0.0
+     }
+    ],
+    "sides": 802
+   },
+   {
+    "place": "herbes",
+    "period": "nuit",
+    "phase": null,
+    "season": null,
+    "scenario": "campagne",
+    "label": "Hautes herbes de nuit",
+    "slots": [
+     {
+      "min": 1,
+      "max": 21,
+      "pokemonId": "U505",
+      "level": 58,
+      "types": [
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 22,
+      "max": 42,
+      "pokemonId": "U472",
+      "level": 58,
+      "types": [
+       "Vol",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 43,
+      "max": 63,
+      "pokemonId": "U828T",
+      "level": 58,
+      "types": [
+       "Normal",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 64,
+      "max": 84,
+      "pokemonId": "U441+1",
+      "level": 58,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 85,
+      "max": 105,
+      "pokemonId": "U877+1N",
+      "level": 58,
+      "types": [
+       "Combat",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 106,
+      "max": 126,
+      "pokemonId": "U430",
+      "level": 59,
+      "types": [
+       "Vol",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 127,
+      "max": 147,
+      "pokemonId": "U210",
+      "level": 59,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 148,
+      "max": 168,
+      "pokemonId": "U569",
+      "level": 59,
+      "types": [
+       "Poison",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 169,
+      "max": 188,
+      "pokemonId": "U598",
+      "level": 59,
+      "types": [
+       "Acier",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 189,
+      "max": 208,
+      "pokemonId": "U354",
+      "level": 59,
+      "types": [
+       "Spectre",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 209,
+      "max": 228,
+      "pokemonId": "U303+1",
+      "level": 59,
+      "types": [
+       "Ténèbres",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 229,
+      "max": 248,
+      "pokemonId": "U197",
+      "level": 59,
+      "types": [
+       "Ténèbres",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 249,
+      "max": 268,
+      "pokemonId": "U925N",
+      "level": 59,
+      "types": [
+       "Spectre",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 269,
+      "max": 288,
+      "pokemonId": "U178m",
+      "level": 59,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 289,
+      "max": 307,
+      "pokemonId": "U402+1",
+      "level": 59,
+      "types": [
+       "Insecte",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 308,
+      "max": 326,
+      "pokemonId": "U587+1",
+      "level": 59,
+      "types": [
+       "Électrique",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 327,
+      "max": 345,
+      "pokemonId": "U65",
+      "level": 60,
+      "types": [
+       "Psy",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.25
+     },
+     {
+      "min": 346,
+      "max": 364,
+      "pokemonId": "U823",
+      "level": 60,
+      "types": [
+       "Acier",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 365,
+      "max": 383,
+      "pokemonId": "U914",
+      "level": 60,
+      "types": [
+       "Ténèbres",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 384,
+      "max": 402,
+      "pokemonId": "U727",
+      "level": 60,
+      "types": [
+       "Feu",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 403,
+      "max": 421,
+      "pokemonId": "U510+1",
+      "level": 60,
+      "types": [
+       "Ténèbres",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 422,
+      "max": 440,
+      "pokemonId": "U164+1",
+      "level": 60,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 441,
+      "max": 459,
+      "pokemonId": "U59m",
+      "level": 60,
+      "types": [
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 460,
+      "max": 478,
+      "pokemonId": "U652",
+      "level": 60,
+      "types": [
+       "Acier",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 479,
+      "max": 496,
+      "pokemonId": "U701",
+      "level": 60,
+      "types": [
+       "Combat",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 497,
+      "max": 514,
+      "pokemonId": "U766",
+      "level": 60,
+      "types": [
+       "Normal",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 515,
+      "max": 532,
+      "pokemonId": "U302",
+      "level": 61,
+      "types": [
+       "Ténèbres",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 533,
+      "max": 541,
+      "pokemonId": "U962f",
+      "level": 61,
+      "types": [
+       "Vol",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 542,
+      "max": 550,
+      "pokemonId": "U962m",
+      "level": 61,
+      "types": [
+       "Vol",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 551,
+      "max": 568,
+      "pokemonId": "U870",
+      "level": 61,
+      "types": [
+       "Combat",
+       "Insecte"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 569,
+      "max": 586,
+      "pokemonId": "U777",
+      "level": 61,
+      "types": [
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 587,
+      "max": 604,
+      "pokemonId": "U359T",
+      "level": 61,
+      "types": [
+       "Psy",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 605,
+      "max": 622,
+      "pokemonId": "U127",
+      "level": 61,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 623,
+      "max": 638,
+      "pokemonId": "U364m",
+      "level": 56,
+      "types": [
+       "Combat",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 639,
+      "max": 654,
+      "pokemonId": "U575",
+      "level": 56,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 655,
+      "max": 670,
+      "pokemonId": "U726",
+      "level": 56,
+      "types": [
+       "Feu",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 671,
+      "max": 686,
+      "pokemonId": "U402",
+      "level": 56,
+      "types": [
+       "Insecte",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 687,
+      "max": 702,
+      "pokemonId": "U587",
+      "level": 56,
+      "types": [
+       "Électrique",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 703,
+      "max": 718,
+      "pokemonId": "U945",
+      "level": 56,
+      "types": [
+       "Poison",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 719,
+      "max": 733,
+      "pokemonId": "U64",
+      "level": 56,
+      "types": [
+       "Psy",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.25
+     },
+     {
+      "min": 734,
+      "max": 748,
+      "pokemonId": "U857m",
+      "level": 56,
+      "types": [
+       "Fée",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 749,
+      "max": 763,
+      "pokemonId": "U510",
+      "level": 56,
+      "types": [
+       "Ténèbres",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 764,
+      "max": 778,
+      "pokemonId": "U822",
+      "level": 56,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 779,
+      "max": 793,
+      "pokemonId": "U164",
+      "level": 57,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 794,
+      "max": 808,
+      "pokemonId": "U913",
+      "level": 57,
+      "types": [
+       "Ténèbres",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 809,
+      "max": 823,
+      "pokemonId": "U651",
+      "level": 57,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 824,
+      "max": 837,
+      "pokemonId": "U999N",
+      "level": 57,
+      "types": [
+       "Fée",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 838,
+      "max": 850,
+      "pokemonId": "U439",
+      "level": 57,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 851,
+      "max": 863,
+      "pokemonId": "U574",
+      "level": 57,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 864,
+      "max": 876,
+      "pokemonId": "U190",
+      "level": 57,
+      "types": [
+       "Spectre",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 877,
+      "max": 889,
+      "pokemonId": "U504",
+      "level": 57,
+      "types": [
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 890,
+      "max": 902,
+      "pokemonId": "U856m",
+      "level": 57,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 903,
+      "max": 915,
+      "pokemonId": "U100f",
+      "level": 57,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 916,
+      "max": 928,
+      "pokemonId": "U100m",
+      "level": 57,
+      "types": [
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 929,
+      "max": 941,
+      "pokemonId": "U198",
+      "level": 57,
+      "types": [
+       "Vol",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 942,
+      "max": 954,
+      "pokemonId": "U353",
+      "level": 57,
+      "types": [
+       "Spectre",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 955,
+      "max": 967,
+      "pokemonId": "U427",
+      "level": 57,
+      "types": [
+       "Normal",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 968,
+      "max": 980,
+      "pokemonId": "U441",
+      "level": 57,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 981,
+      "max": 993,
+      "pokemonId": "U207",
+      "level": 57,
+      "types": [
+       "Vol",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 994,
+      "max": 1005,
+      "pokemonId": "U948",
+      "level": 57,
+      "types": [
+       "Acier",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1006,
+      "max": 1017,
+      "pokemonId": "U425",
+      "level": 57,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1018,
+      "max": 1029,
+      "pokemonId": "U568",
+      "level": 57,
+      "types": [
+       "Poison",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1030,
+      "max": 1041,
+      "pokemonId": "U877N",
+      "level": 57,
+      "types": [
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1042,
+      "max": 1053,
+      "pokemonId": "U559",
+      "level": 57,
+      "types": [
+       "Normal",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1054,
+      "max": 1064,
+      "pokemonId": "U433",
+      "level": 57,
+      "types": [
+       "Psy",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1065,
+      "max": 1075,
+      "pokemonId": "U63",
+      "level": 57,
+      "types": [
+       "Psy",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.25
+     },
+     {
+      "min": 1076,
+      "max": 1086,
+      "pokemonId": "U303",
+      "level": 57,
+      "types": [
+       "Ténèbres",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1087,
+      "max": 1097,
+      "pokemonId": "U209",
+      "level": 58,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 1098,
+      "max": 1108,
+      "pokemonId": "U924N",
+      "level": 58,
+      "types": [
+       "Spectre",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 1109,
+      "max": 1119,
+      "pokemonId": "U725",
+      "level": 58,
+      "types": [
+       "Feu",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 1120,
+      "max": 1130,
+      "pokemonId": "U363m",
+      "level": 58,
+      "types": [
+       "Combat",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 1131,
+      "max": 1140,
+      "pokemonId": "U597",
+      "level": 58,
+      "types": [
+       "Acier",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1141,
+      "max": 1150,
+      "pokemonId": "U163",
+      "level": 58,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1151,
+      "max": 1160,
+      "pokemonId": "U177m",
+      "level": 58,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 1161,
+      "max": 1170,
+      "pokemonId": "U509",
+      "level": 58,
+      "types": [
+       "Ténèbres",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1171,
+      "max": 1180,
+      "pokemonId": "U912",
+      "level": 58,
+      "types": [
+       "Ténèbres",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 1181,
+      "max": 1190,
+      "pokemonId": "U821",
+      "level": 58,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1191,
+      "max": 1200,
+      "pokemonId": "U848",
+      "level": 58,
+      "types": [
+       "Eau",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1201,
+      "max": 1210,
+      "pokemonId": "U650",
+      "level": 58,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 1211,
+      "max": 1220,
+      "pokemonId": "U401",
+      "level": 58,
+      "types": [
+       "Insecte",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1221,
+      "max": 1230,
+      "pokemonId": "U852",
+      "level": 58,
+      "types": [
+       "Fée",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1231,
+      "max": 1233,
+      "pokemonId": "U294",
+      "level": 58,
+      "types": [
+       "Électrique",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     }
+    ],
+    "sides": 1233
+   },
+   {
+    "place": "visible",
+    "period": "nuit",
+    "phase": null,
+    "season": null,
+    "scenario": "campagne",
+    "label": "Visibles de nuit",
+    "slots": [
+     {
+      "min": 1,
+      "max": 21,
+      "pokemonId": "U101f",
+      "level": 62,
+      "types": [
+       "Acier",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 22,
+      "max": 42,
+      "pokemonId": "U101m",
+      "level": 62,
+      "types": [
+       "Feu",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 43,
+      "max": 63,
+      "pokemonId": "U849",
+      "level": 62,
+      "types": [
+       "Eau",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 64,
+      "max": 84,
+      "pokemonId": "U122m",
+      "level": 58,
+      "types": [
+       "Psy",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 85,
+      "max": 105,
+      "pokemonId": "U295",
+      "level": 62,
+      "types": [
+       "Électrique",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 106,
+      "max": 126,
+      "pokemonId": "U472",
+      "level": 63,
+      "types": [
+       "Vol",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 127,
+      "max": 147,
+      "pokemonId": "U441+1",
+      "level": 63,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 148,
+      "max": 168,
+      "pokemonId": "U560",
+      "level": 63,
+      "types": [
+       "Normal",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 169,
+      "max": 189,
+      "pokemonId": "U877+1N",
+      "level": 63,
+      "types": [
+       "Combat",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 190,
+      "max": 210,
+      "pokemonId": "U768",
+      "level": 63,
+      "types": [
+       "Ténèbres",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 211,
+      "max": 231,
+      "pokemonId": "U430",
+      "level": 63,
+      "types": [
+       "Vol",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 232,
+      "max": 252,
+      "pokemonId": "U853",
+      "level": 63,
+      "types": [
+       "Fée",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 253,
+      "max": 273,
+      "pokemonId": "U428",
+      "level": 63,
+      "types": [
+       "Normal",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 274,
+      "max": 294,
+      "pokemonId": "U967+1",
+      "level": 64,
+      "types": [
+       "Dragon"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 295,
+      "max": 315,
+      "pokemonId": "U713",
+      "level": 64,
+      "types": [
+       "Sol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 316,
+      "max": 336,
+      "pokemonId": "U569",
+      "level": 64,
+      "types": [
+       "Poison",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 337,
+      "max": 357,
+      "pokemonId": "U949",
+      "level": 64,
+      "types": [
+       "Acier",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 358,
+      "max": 377,
+      "pokemonId": "U426",
+      "level": 64,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 378,
+      "max": 397,
+      "pokemonId": "U465V",
+      "level": 64,
+      "types": [
+       "Eau",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 398,
+      "max": 409,
+      "pokemonId": "U866m",
+      "level": 64,
+      "types": [
+       "Psy",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 410,
+      "max": 416,
+      "pokemonId": "U866f",
+      "level": 64,
+      "types": [
+       "Spectre",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 417,
+      "max": 435,
+      "pokemonId": "U576",
+      "level": 64,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 436,
+      "max": 454,
+      "pokemonId": "U26R",
+      "level": 64,
+      "types": [
+       "Électrique",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 455,
+      "max": 473,
+      "pokemonId": "U402+1",
+      "level": 64,
+      "types": [
+       "Insecte",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 474,
+      "max": 492,
+      "pokemonId": "U587+1",
+      "level": 65,
+      "types": [
+       "Électrique",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 493,
+      "max": 511,
+      "pokemonId": "U823",
+      "level": 65,
+      "types": [
+       "Acier",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 512,
+      "max": 530,
+      "pokemonId": "U945+1",
+      "level": 65,
+      "types": [
+       "Poison",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 531,
+      "max": 549,
+      "pokemonId": "U914",
+      "level": 65,
+      "types": [
+       "Ténèbres",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 550,
+      "max": 568,
+      "pokemonId": "U727",
+      "level": 65,
+      "types": [
+       "Feu",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 569,
+      "max": 587,
+      "pokemonId": "U966+1",
+      "level": 65,
+      "types": [
+       "Acier",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 588,
+      "max": 605,
+      "pokemonId": "U701",
+      "level": 65,
+      "types": [
+       "Combat",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 606,
+      "max": 623,
+      "pokemonId": "U876",
+      "level": 65,
+      "types": [
+       "Spectre",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 624,
+      "max": 641,
+      "pokemonId": "U764",
+      "level": 65,
+      "types": [
+       "Fée",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 642,
+      "max": 659,
+      "pokemonId": "U777",
+      "level": 66,
+      "types": [
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 660,
+      "max": 676,
+      "pokemonId": "U479",
+      "level": 66,
+      "types": [
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 677,
+      "max": 693,
+      "pokemonId": "U442",
+      "level": 66,
+      "types": [
+       "Spectre",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 694,
+      "max": 709,
+      "pokemonId": "U424",
+      "level": 61,
+      "types": [
+       "Spectre",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 710,
+      "max": 725,
+      "pokemonId": "U364m",
+      "level": 61,
+      "types": [
+       "Combat",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 726,
+      "max": 741,
+      "pokemonId": "U575",
+      "level": 61,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 742,
+      "max": 757,
+      "pokemonId": "U726",
+      "level": 61,
+      "types": [
+       "Feu",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 758,
+      "max": 773,
+      "pokemonId": "U402",
+      "level": 61,
+      "types": [
+       "Insecte",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 774,
+      "max": 789,
+      "pokemonId": "U945",
+      "level": 61,
+      "types": [
+       "Poison",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 790,
+      "max": 804,
+      "pokemonId": "U857m",
+      "level": 61,
+      "types": [
+       "Fée",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 805,
+      "max": 819,
+      "pokemonId": "U358",
+      "level": 61,
+      "types": [
+       "Psy",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 820,
+      "max": 833,
+      "pokemonId": "U999N",
+      "level": 61,
+      "types": [
+       "Fée",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 834,
+      "max": 846,
+      "pokemonId": "U96N",
+      "level": 61,
+      "types": [
+       "Ténèbres",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 847,
+      "max": 859,
+      "pokemonId": "U311",
+      "level": 67,
+      "types": [
+       "Électrique",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 860,
+      "max": 872,
+      "pokemonId": "U312",
+      "level": 67,
+      "types": [
+       "Électrique",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 873,
+      "max": 885,
+      "pokemonId": "U439",
+      "level": 61,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 886,
+      "max": 898,
+      "pokemonId": "U574",
+      "level": 61,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 899,
+      "max": 911,
+      "pokemonId": "U190",
+      "level": 61,
+      "types": [
+       "Spectre",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 912,
+      "max": 924,
+      "pokemonId": "U856m",
+      "level": 61,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 925,
+      "max": 937,
+      "pokemonId": "U100f",
+      "level": 61,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 938,
+      "max": 950,
+      "pokemonId": "U100m",
+      "level": 61,
+      "types": [
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 951,
+      "max": 963,
+      "pokemonId": "U353",
+      "level": 61,
+      "types": [
+       "Spectre",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 964,
+      "max": 976,
+      "pokemonId": "U427",
+      "level": 62,
+      "types": [
+       "Normal",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 977,
+      "max": 989,
+      "pokemonId": "U441",
+      "level": 62,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 990,
+      "max": 1002,
+      "pokemonId": "U207",
+      "level": 62,
+      "types": [
+       "Vol",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1003,
+      "max": 1014,
+      "pokemonId": "U948",
+      "level": 62,
+      "types": [
+       "Acier",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1015,
+      "max": 1026,
+      "pokemonId": "U425",
+      "level": 62,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1027,
+      "max": 1038,
+      "pokemonId": "U568",
+      "level": 62,
+      "types": [
+       "Poison",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1039,
+      "max": 1050,
+      "pokemonId": "U965",
+      "level": 62,
+      "types": [
+       "Acier",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1051,
+      "max": 1062,
+      "pokemonId": "U712",
+      "level": 62,
+      "types": [
+       "Sol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1063,
+      "max": 1074,
+      "pokemonId": "U854m",
+      "level": 62,
+      "types": [
+       "Spectre",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 1075,
+      "max": 1085,
+      "pokemonId": "U114V",
+      "level": 62,
+      "types": [
+       "Eau",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1086,
+      "max": 1087,
+      "pokemonId": "U648",
+      "level": 80,
+      "types": [
+       "Normal",
+       "Fée"
+      ],
+      "restricted": true,
+      "femaleRatio": null
+     },
+     {
+      "min": 1088,
+      "max": 1089,
+      "pokemonId": "U640",
+      "level": 80,
+      "types": [
+       "Acier"
+      ],
+      "restricted": true,
+      "femaleRatio": null
+     },
+     {
+      "min": 1090,
+      "max": 1090,
+      "pokemonId": "U380",
+      "level": 80,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": true,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 1091,
+      "max": 1091,
+      "pokemonId": "U381",
+      "level": 80,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": true,
+      "femaleRatio": 0.0
+     }
+    ],
+    "sides": 1091
+   },
+   {
+    "place": "eau",
+    "period": null,
+    "phase": null,
+    "season": null,
+    "scenario": "campagne",
+    "label": "Dans l'eau",
+    "slots": [
+     {
+      "min": 1,
+      "max": 4,
+      "pokemonId": "U964",
+      "level": 58,
+      "types": [
+       "Eau",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 5,
+      "max": 8,
+      "pokemonId": "U687R",
+      "level": 59,
+      "types": [
+       "Ténèbres",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 9,
+      "max": 12,
+      "pokemonId": "U73",
+      "level": 59,
+      "types": [
+       "Acier",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 13,
+      "max": 16,
+      "pokemonId": "U457",
+      "level": 60,
+      "types": [
+       "Eau",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 17,
+      "max": 18,
+      "pokemonId": "U130Rm",
+      "level": 60,
+      "types": [
+       "Dragon",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 19,
+      "max": 20,
+      "pokemonId": "U130Rf",
+      "level": 60,
+      "types": [
+       "Fée",
+       "Dragon"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 21,
+      "max": 23,
+      "pokemonId": "U365m",
+      "level": 61,
+      "types": [
+       "Combat",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 24,
+      "max": 26,
+      "pokemonId": "U553",
+      "level": 61,
+      "types": [
+       "Eau",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 27,
+      "max": 28,
+      "pokemonId": "U364m",
+      "level": 56,
+      "types": [
+       "Combat",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 29,
+      "max": 30,
+      "pokemonId": "U552",
+      "level": 57,
+      "types": [
+       "Eau",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 31,
+      "max": 32,
+      "pokemonId": "U976",
+      "level": 57,
+      "types": [
+       "Eau",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 33,
+      "max": 34,
+      "pokemonId": "U550",
+      "level": 57,
+      "types": [
+       "Eau",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 35,
+      "max": 36,
+      "pokemonId": "U746R",
+      "level": 63,
+      "types": [
+       "Eau",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 37,
+      "max": 38,
+      "pokemonId": "U963",
+      "level": 57,
+      "types": [
+       "Eau",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 39,
+      "max": 39,
+      "pokemonId": "U72",
+      "level": 57,
+      "types": [
+       "Acier",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 40,
+      "max": 40,
+      "pokemonId": "U363m",
+      "level": 58,
+      "types": [
+       "Combat",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 41,
+      "max": 41,
+      "pokemonId": "U686R",
+      "level": 58,
+      "types": [
+       "Eau",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 42,
+      "max": 42,
+      "pokemonId": "U456",
+      "level": 58,
+      "types": [
+       "Eau",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 43,
+      "max": 43,
+      "pokemonId": "U551",
+      "level": 58,
+      "types": [
+       "Eau",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 44,
+      "max": 44,
+      "pokemonId": "U129Rm",
+      "level": 58,
+      "types": [
+       "Dragon",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 45,
+      "max": 45,
+      "pokemonId": "U129Rf",
+      "level": 58,
+      "types": [
+       "Fée",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     }
+    ],
+    "sides": 45
+   },
+   {
+    "place": "herbes",
+    "period": "jour",
+    "phase": null,
+    "season": null,
+    "scenario": "prologue1",
+    "label": "Hautes herbes de jour",
+    "slots": [
+     {
+      "min": 1,
+      "max": 21,
+      "pokemonId": "U207",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 22,
+      "max": 42,
+      "pokemonId": "U441",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 43,
+      "max": 63,
+      "pokemonId": "U877J",
+      "level": 3,
+      "types": [
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 64,
+      "max": 84,
+      "pokemonId": "U209",
+      "level": 3,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 85,
+      "max": 105,
+      "pokemonId": "U827",
+      "level": 3,
+      "types": [
+       "Normal",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 106,
+      "max": 126,
+      "pokemonId": "U619",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 127,
+      "max": 147,
+      "pokemonId": "U568",
+      "level": 3,
+      "types": [
+       "Poison",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 148,
+      "max": 167,
+      "pokemonId": "U597",
+      "level": 3,
+      "types": [
+       "Acier",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 168,
+      "max": 187,
+      "pokemonId": "U177f",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 188,
+      "max": 207,
+      "pokemonId": "U431",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 208,
+      "max": 226,
+      "pokemonId": "U63",
+      "level": 3,
+      "types": [
+       "Psy",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.25
+     },
+     {
+      "min": 227,
+      "max": 245,
+      "pokemonId": "U821",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 246,
+      "max": 264,
+      "pokemonId": "U912",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 265,
+      "max": 283,
+      "pokemonId": "U725",
+      "level": 3,
+      "types": [
+       "Feu",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 284,
+      "max": 302,
+      "pokemonId": "U509",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 303,
+      "max": 321,
+      "pokemonId": "U58m",
+      "level": 3,
+      "types": [
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 322,
+      "max": 340,
+      "pokemonId": "U650",
+      "level": 3,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 341,
+      "max": 358,
+      "pokemonId": "U701",
+      "level": 3,
+      "types": [
+       "Combat",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 359,
+      "max": 376,
+      "pokemonId": "U302",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 377,
+      "max": 385,
+      "pokemonId": "U962-1",
+      "level": 3,
+      "types": [
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 386,
+      "max": 394,
+      "pokemonId": "U962-1",
+      "level": 3,
+      "types": [
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 395,
+      "max": 412,
+      "pokemonId": "U870",
+      "level": 3,
+      "types": [
+       "Combat",
+       "Insecte"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 413,
+      "max": 430,
+      "pokemonId": "U777",
+      "level": 3,
+      "types": [
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 431,
+      "max": 448,
+      "pokemonId": "U359F",
+      "level": 3,
+      "types": [
+       "Psy",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 449,
+      "max": 466,
+      "pokemonId": "U127",
+      "level": 3,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 467,
+      "max": 482,
+      "pokemonId": "U363m",
+      "level": 3,
+      "types": [
+       "Combat",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 483,
+      "max": 498,
+      "pokemonId": "U574",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 499,
+      "max": 514,
+      "pokemonId": "U725",
+      "level": 3,
+      "types": [
+       "Feu",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 515,
+      "max": 529,
+      "pokemonId": "U63",
+      "level": 3,
+      "types": [
+       "Psy",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.25
+     },
+     {
+      "min": 530,
+      "max": 544,
+      "pokemonId": "U856f",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 545,
+      "max": 559,
+      "pokemonId": "U734",
+      "level": 3,
+      "types": [
+       "Normal",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 560,
+      "max": 574,
+      "pokemonId": "U509",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 575,
+      "max": 589,
+      "pokemonId": "U821",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 590,
+      "max": 604,
+      "pokemonId": "U912",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 605,
+      "max": 619,
+      "pokemonId": "U650",
+      "level": 3,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 620,
+      "max": 634,
+      "pokemonId": "U868",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 635,
+      "max": 648,
+      "pokemonId": "U999",
+      "level": 3,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 649,
+      "max": 661,
+      "pokemonId": "U439",
+      "level": 3,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 662,
+      "max": 674,
+      "pokemonId": "U574",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 675,
+      "max": 687,
+      "pokemonId": "U856f",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 688,
+      "max": 700,
+      "pokemonId": "U441",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 701,
+      "max": 713,
+      "pokemonId": "U207",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 714,
+      "max": 725,
+      "pokemonId": "U948",
+      "level": 3,
+      "types": [
+       "Acier",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 726,
+      "max": 737,
+      "pokemonId": "U425",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 738,
+      "max": 749,
+      "pokemonId": "U568",
+      "level": 3,
+      "types": [
+       "Poison",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 750,
+      "max": 761,
+      "pokemonId": "U877J",
+      "level": 3,
+      "types": [
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 762,
+      "max": 773,
+      "pokemonId": "U559",
+      "level": 3,
+      "types": [
+       "Normal",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 774,
+      "max": 784,
+      "pokemonId": "U433",
+      "level": 3,
+      "types": [
+       "Psy",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 785,
+      "max": 795,
+      "pokemonId": "U63",
+      "level": 3,
+      "types": [
+       "Psy",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.25
+     },
+     {
+      "min": 796,
+      "max": 806,
+      "pokemonId": "U303",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 807,
+      "max": 817,
+      "pokemonId": "U209",
+      "level": 3,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 818,
+      "max": 828,
+      "pokemonId": "U725",
+      "level": 3,
+      "types": [
+       "Feu",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 829,
+      "max": 839,
+      "pokemonId": "U363m",
+      "level": 3,
+      "types": [
+       "Combat",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 840,
+      "max": 849,
+      "pokemonId": "U58m",
+      "level": 3,
+      "types": [
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 850,
+      "max": 859,
+      "pokemonId": "U597",
+      "level": 3,
+      "types": [
+       "Acier",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 860,
+      "max": 869,
+      "pokemonId": "U177f",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 870,
+      "max": 879,
+      "pokemonId": "U509",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 880,
+      "max": 889,
+      "pokemonId": "U734",
+      "level": 3,
+      "types": [
+       "Normal",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 890,
+      "max": 899,
+      "pokemonId": "U431",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 900,
+      "max": 909,
+      "pokemonId": "U912",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 910,
+      "max": 919,
+      "pokemonId": "U821",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 920,
+      "max": 929,
+      "pokemonId": "U868",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 930,
+      "max": 939,
+      "pokemonId": "U848",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 940,
+      "max": 949,
+      "pokemonId": "U650",
+      "level": 3,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 950,
+      "max": 959,
+      "pokemonId": "U619",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 960,
+      "max": 969,
+      "pokemonId": "U852",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     }
+    ],
+    "sides": 969
+   },
+   {
+    "place": "visible",
+    "period": "jour",
+    "phase": null,
+    "season": null,
+    "scenario": "prologue1",
+    "label": "Visibles de jour",
+    "slots": [
+     {
+      "min": 1,
+      "max": 21,
+      "pokemonId": "U848",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 22,
+      "max": 42,
+      "pokemonId": "U439",
+      "level": 3,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 43,
+      "max": 63,
+      "pokemonId": "U207",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 64,
+      "max": 84,
+      "pokemonId": "U441",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 85,
+      "max": 105,
+      "pokemonId": "U559",
+      "level": 3,
+      "types": [
+       "Normal",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 106,
+      "max": 126,
+      "pokemonId": "U877J",
+      "level": 3,
+      "types": [
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 127,
+      "max": 147,
+      "pokemonId": "U852",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 148,
+      "max": 168,
+      "pokemonId": "U619",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 169,
+      "max": 189,
+      "pokemonId": "U967",
+      "level": 3,
+      "types": [
+       "Dragon"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 190,
+      "max": 210,
+      "pokemonId": "U712",
+      "level": 3,
+      "types": [
+       "Sol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 211,
+      "max": 231,
+      "pokemonId": "U568",
+      "level": 3,
+      "types": [
+       "Poison",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 232,
+      "max": 252,
+      "pokemonId": "U948",
+      "level": 3,
+      "types": [
+       "Acier",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 253,
+      "max": 272,
+      "pokemonId": "U425",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 273,
+      "max": 292,
+      "pokemonId": "U177f",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 293,
+      "max": 312,
+      "pokemonId": "U114V",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 313,
+      "max": 331,
+      "pokemonId": "U574",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 332,
+      "max": 350,
+      "pokemonId": "U172",
+      "level": 3,
+      "types": [
+       "Sol",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 351,
+      "max": 369,
+      "pokemonId": "U821",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 370,
+      "max": 388,
+      "pokemonId": "U912",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 389,
+      "max": 407,
+      "pokemonId": "U725",
+      "level": 3,
+      "types": [
+       "Feu",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 408,
+      "max": 426,
+      "pokemonId": "U965",
+      "level": 3,
+      "types": [
+       "Acier",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 427,
+      "max": 444,
+      "pokemonId": "U701",
+      "level": 3,
+      "types": [
+       "Combat",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 445,
+      "max": 462,
+      "pokemonId": "U876",
+      "level": 3,
+      "types": [
+       "Spectre",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 463,
+      "max": 480,
+      "pokemonId": "U764",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 481,
+      "max": 498,
+      "pokemonId": "U777",
+      "level": 3,
+      "types": [
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 499,
+      "max": 515,
+      "pokemonId": "U479",
+      "level": 3,
+      "types": [
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 516,
+      "max": 531,
+      "pokemonId": "U363m",
+      "level": 3,
+      "types": [
+       "Combat",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 532,
+      "max": 547,
+      "pokemonId": "U574",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 548,
+      "max": 563,
+      "pokemonId": "U725",
+      "level": 3,
+      "types": [
+       "Feu",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 564,
+      "max": 578,
+      "pokemonId": "U856f",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 579,
+      "max": 593,
+      "pokemonId": "U433",
+      "level": 3,
+      "types": [
+       "Psy",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 594,
+      "max": 608,
+      "pokemonId": "U868",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 609,
+      "max": 622,
+      "pokemonId": "U999",
+      "level": 3,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 623,
+      "max": 635,
+      "pokemonId": "U311",
+      "level": 3,
+      "types": [
+       "Électrique",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 636,
+      "max": 648,
+      "pokemonId": "U312",
+      "level": 3,
+      "types": [
+       "Électrique",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 649,
+      "max": 661,
+      "pokemonId": "U439",
+      "level": 3,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 662,
+      "max": 674,
+      "pokemonId": "U574",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 675,
+      "max": 687,
+      "pokemonId": "U856f",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 688,
+      "max": 700,
+      "pokemonId": "U441",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 701,
+      "max": 713,
+      "pokemonId": "U207",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 714,
+      "max": 725,
+      "pokemonId": "U948",
+      "level": 3,
+      "types": [
+       "Acier",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 726,
+      "max": 737,
+      "pokemonId": "U425",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 738,
+      "max": 749,
+      "pokemonId": "U568",
+      "level": 3,
+      "types": [
+       "Poison",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 750,
+      "max": 761,
+      "pokemonId": "U965",
+      "level": 3,
+      "types": [
+       "Acier",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 762,
+      "max": 773,
+      "pokemonId": "U712",
+      "level": 3,
+      "types": [
+       "Sol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 774,
+      "max": 785,
+      "pokemonId": "U854f",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 786,
+      "max": 796,
+      "pokemonId": "U114V",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 797,
+      "max": 798,
+      "pokemonId": "U648",
+      "level": 80,
+      "types": [
+       "Normal",
+       "Fée"
+      ],
+      "restricted": true,
+      "femaleRatio": null
+     },
+     {
+      "min": 799,
+      "max": 800,
+      "pokemonId": "U640",
+      "level": 80,
+      "types": [
+       "Acier"
+      ],
+      "restricted": true,
+      "femaleRatio": null
+     },
+     {
+      "min": 801,
+      "max": 801,
+      "pokemonId": "U380",
+      "level": 80,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": true,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 802,
+      "max": 802,
+      "pokemonId": "U381",
+      "level": 80,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": true,
+      "femaleRatio": 0.0
+     }
+    ],
+    "sides": 802
+   },
+   {
+    "place": "herbes",
+    "period": "nuit",
+    "phase": null,
+    "season": null,
+    "scenario": "prologue1",
+    "label": "Hautes herbes de nuit",
+    "slots": [
+     {
+      "min": 1,
+      "max": 21,
+      "pokemonId": "U504",
+      "level": 3,
+      "types": [
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 22,
+      "max": 42,
+      "pokemonId": "U207",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 43,
+      "max": 63,
+      "pokemonId": "U827",
+      "level": 3,
+      "types": [
+       "Normal",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 64,
+      "max": 84,
+      "pokemonId": "U441",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 85,
+      "max": 105,
+      "pokemonId": "U877N",
+      "level": 3,
+      "types": [
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 106,
+      "max": 126,
+      "pokemonId": "U198",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 127,
+      "max": 147,
+      "pokemonId": "U209",
+      "level": 3,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 148,
+      "max": 168,
+      "pokemonId": "U568",
+      "level": 3,
+      "types": [
+       "Poison",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 169,
+      "max": 188,
+      "pokemonId": "U597",
+      "level": 3,
+      "types": [
+       "Acier",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 189,
+      "max": 208,
+      "pokemonId": "U353",
+      "level": 3,
+      "types": [
+       "Spectre",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 209,
+      "max": 228,
+      "pokemonId": "U303",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 229,
+      "max": 248,
+      "pokemonId": "U133N",
+      "level": 3,
+      "types": [
+       "Normal",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 249,
+      "max": 268,
+      "pokemonId": "U924N",
+      "level": 3,
+      "types": [
+       "Spectre",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 269,
+      "max": 288,
+      "pokemonId": "U177m",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 289,
+      "max": 307,
+      "pokemonId": "U401",
+      "level": 3,
+      "types": [
+       "Insecte",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 308,
+      "max": 326,
+      "pokemonId": "U587-1",
+      "level": 3,
+      "types": [
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 327,
+      "max": 345,
+      "pokemonId": "U63",
+      "level": 3,
+      "types": [
+       "Psy",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.25
+     },
+     {
+      "min": 346,
+      "max": 364,
+      "pokemonId": "U821",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 365,
+      "max": 383,
+      "pokemonId": "U912",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 384,
+      "max": 402,
+      "pokemonId": "U725",
+      "level": 3,
+      "types": [
+       "Feu",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 403,
+      "max": 421,
+      "pokemonId": "U509",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 422,
+      "max": 440,
+      "pokemonId": "U163",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 441,
+      "max": 459,
+      "pokemonId": "U58m",
+      "level": 3,
+      "types": [
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 460,
+      "max": 478,
+      "pokemonId": "U650",
+      "level": 3,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 479,
+      "max": 496,
+      "pokemonId": "U701",
+      "level": 3,
+      "types": [
+       "Combat",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 497,
+      "max": 514,
+      "pokemonId": "U766",
+      "level": 3,
+      "types": [
+       "Normal",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 515,
+      "max": 532,
+      "pokemonId": "U302",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 533,
+      "max": 541,
+      "pokemonId": "U962-1",
+      "level": 3,
+      "types": [
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 542,
+      "max": 550,
+      "pokemonId": "U962-1",
+      "level": 3,
+      "types": [
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 551,
+      "max": 568,
+      "pokemonId": "U870",
+      "level": 3,
+      "types": [
+       "Combat",
+       "Insecte"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 569,
+      "max": 586,
+      "pokemonId": "U777",
+      "level": 3,
+      "types": [
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 587,
+      "max": 604,
+      "pokemonId": "U359T",
+      "level": 3,
+      "types": [
+       "Psy",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 605,
+      "max": 622,
+      "pokemonId": "U127",
+      "level": 3,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 623,
+      "max": 638,
+      "pokemonId": "U363m",
+      "level": 3,
+      "types": [
+       "Combat",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 639,
+      "max": 654,
+      "pokemonId": "U574",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 655,
+      "max": 670,
+      "pokemonId": "U725",
+      "level": 3,
+      "types": [
+       "Feu",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 671,
+      "max": 686,
+      "pokemonId": "U401",
+      "level": 3,
+      "types": [
+       "Insecte",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 687,
+      "max": 702,
+      "pokemonId": "U587-1",
+      "level": 3,
+      "types": [
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 703,
+      "max": 718,
+      "pokemonId": "U944",
+      "level": 3,
+      "types": [
+       "Poison",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 719,
+      "max": 733,
+      "pokemonId": "U63",
+      "level": 3,
+      "types": [
+       "Psy",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.25
+     },
+     {
+      "min": 734,
+      "max": 748,
+      "pokemonId": "U856m",
+      "level": 3,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 749,
+      "max": 763,
+      "pokemonId": "U509",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 764,
+      "max": 778,
+      "pokemonId": "U821",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 779,
+      "max": 793,
+      "pokemonId": "U163",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 794,
+      "max": 808,
+      "pokemonId": "U912",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 809,
+      "max": 823,
+      "pokemonId": "U650",
+      "level": 3,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 824,
+      "max": 837,
+      "pokemonId": "U999N",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 838,
+      "max": 850,
+      "pokemonId": "U439",
+      "level": 3,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 851,
+      "max": 863,
+      "pokemonId": "U574",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 864,
+      "max": 876,
+      "pokemonId": "U190",
+      "level": 3,
+      "types": [
+       "Spectre",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 877,
+      "max": 889,
+      "pokemonId": "U504",
+      "level": 3,
+      "types": [
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 890,
+      "max": 902,
+      "pokemonId": "U856m",
+      "level": 3,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 903,
+      "max": 915,
+      "pokemonId": "U100f",
+      "level": 3,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 916,
+      "max": 928,
+      "pokemonId": "U100m",
+      "level": 3,
+      "types": [
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 929,
+      "max": 941,
+      "pokemonId": "U198",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 942,
+      "max": 954,
+      "pokemonId": "U353",
+      "level": 3,
+      "types": [
+       "Spectre",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 955,
+      "max": 967,
+      "pokemonId": "U427",
+      "level": 3,
+      "types": [
+       "Normal",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 968,
+      "max": 980,
+      "pokemonId": "U441",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 981,
+      "max": 993,
+      "pokemonId": "U207",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 994,
+      "max": 1005,
+      "pokemonId": "U948",
+      "level": 3,
+      "types": [
+       "Acier",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1006,
+      "max": 1017,
+      "pokemonId": "U425",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1018,
+      "max": 1029,
+      "pokemonId": "U568",
+      "level": 3,
+      "types": [
+       "Poison",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1030,
+      "max": 1041,
+      "pokemonId": "U877N",
+      "level": 3,
+      "types": [
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1042,
+      "max": 1053,
+      "pokemonId": "U559",
+      "level": 3,
+      "types": [
+       "Normal",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1054,
+      "max": 1064,
+      "pokemonId": "U433",
+      "level": 3,
+      "types": [
+       "Psy",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1065,
+      "max": 1075,
+      "pokemonId": "U63",
+      "level": 3,
+      "types": [
+       "Psy",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.25
+     },
+     {
+      "min": 1076,
+      "max": 1086,
+      "pokemonId": "U303",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1087,
+      "max": 1097,
+      "pokemonId": "U209",
+      "level": 3,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 1098,
+      "max": 1108,
+      "pokemonId": "U924N",
+      "level": 3,
+      "types": [
+       "Spectre",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 1109,
+      "max": 1119,
+      "pokemonId": "U725",
+      "level": 3,
+      "types": [
+       "Feu",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 1120,
+      "max": 1130,
+      "pokemonId": "U363m",
+      "level": 3,
+      "types": [
+       "Combat",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 1131,
+      "max": 1140,
+      "pokemonId": "U597",
+      "level": 3,
+      "types": [
+       "Acier",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1141,
+      "max": 1150,
+      "pokemonId": "U163",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1151,
+      "max": 1160,
+      "pokemonId": "U177m",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 1161,
+      "max": 1170,
+      "pokemonId": "U509",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1171,
+      "max": 1180,
+      "pokemonId": "U912",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 1181,
+      "max": 1190,
+      "pokemonId": "U821",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1191,
+      "max": 1200,
+      "pokemonId": "U848",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1201,
+      "max": 1210,
+      "pokemonId": "U650",
+      "level": 3,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 1211,
+      "max": 1220,
+      "pokemonId": "U401",
+      "level": 3,
+      "types": [
+       "Insecte",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1221,
+      "max": 1230,
+      "pokemonId": "U852",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1231,
+      "max": 1233,
+      "pokemonId": "U293",
+      "level": 3,
+      "types": [
+       "Électrique",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     }
+    ],
+    "sides": 1233
+   },
+   {
+    "place": "visible",
+    "period": "nuit",
+    "phase": null,
+    "season": null,
+    "scenario": "prologue1",
+    "label": "Visibles de nuit",
+    "slots": [
+     {
+      "min": 1,
+      "max": 21,
+      "pokemonId": "U100f",
+      "level": 3,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 22,
+      "max": 42,
+      "pokemonId": "U100m",
+      "level": 3,
+      "types": [
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 43,
+      "max": 63,
+      "pokemonId": "U848",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 64,
+      "max": 84,
+      "pokemonId": "U439",
+      "level": 3,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 85,
+      "max": 105,
+      "pokemonId": "U293",
+      "level": 3,
+      "types": [
+       "Électrique",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 106,
+      "max": 126,
+      "pokemonId": "U207",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 127,
+      "max": 147,
+      "pokemonId": "U441",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 148,
+      "max": 168,
+      "pokemonId": "U559",
+      "level": 3,
+      "types": [
+       "Normal",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 169,
+      "max": 189,
+      "pokemonId": "U877N",
+      "level": 3,
+      "types": [
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 190,
+      "max": 210,
+      "pokemonId": "U767",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 211,
+      "max": 231,
+      "pokemonId": "U198",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 232,
+      "max": 252,
+      "pokemonId": "U852",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 253,
+      "max": 273,
+      "pokemonId": "U427",
+      "level": 3,
+      "types": [
+       "Normal",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 274,
+      "max": 294,
+      "pokemonId": "U967",
+      "level": 3,
+      "types": [
+       "Dragon"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 295,
+      "max": 315,
+      "pokemonId": "U712",
+      "level": 3,
+      "types": [
+       "Sol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 316,
+      "max": 336,
+      "pokemonId": "U568",
+      "level": 3,
+      "types": [
+       "Poison",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 337,
+      "max": 357,
+      "pokemonId": "U948",
+      "level": 3,
+      "types": [
+       "Acier",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 358,
+      "max": 377,
+      "pokemonId": "U425",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 378,
+      "max": 397,
+      "pokemonId": "U114V",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 398,
+      "max": 409,
+      "pokemonId": "U439",
+      "level": 3,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 410,
+      "max": 416,
+      "pokemonId": "U439",
+      "level": 3,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 417,
+      "max": 435,
+      "pokemonId": "U574",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 436,
+      "max": 454,
+      "pokemonId": "U172",
+      "level": 3,
+      "types": [
+       "Sol",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 455,
+      "max": 473,
+      "pokemonId": "U401",
+      "level": 3,
+      "types": [
+       "Insecte",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 474,
+      "max": 492,
+      "pokemonId": "U587-1",
+      "level": 3,
+      "types": [
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 493,
+      "max": 511,
+      "pokemonId": "U821",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 512,
+      "max": 530,
+      "pokemonId": "U944",
+      "level": 3,
+      "types": [
+       "Poison",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 531,
+      "max": 549,
+      "pokemonId": "U912",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 550,
+      "max": 568,
+      "pokemonId": "U725",
+      "level": 3,
+      "types": [
+       "Feu",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 569,
+      "max": 587,
+      "pokemonId": "U965",
+      "level": 3,
+      "types": [
+       "Acier",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 588,
+      "max": 605,
+      "pokemonId": "U701",
+      "level": 3,
+      "types": [
+       "Combat",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 606,
+      "max": 623,
+      "pokemonId": "U876",
+      "level": 3,
+      "types": [
+       "Spectre",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 624,
+      "max": 641,
+      "pokemonId": "U764",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 642,
+      "max": 659,
+      "pokemonId": "U777",
+      "level": 3,
+      "types": [
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 660,
+      "max": 676,
+      "pokemonId": "U479",
+      "level": 3,
+      "types": [
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 677,
+      "max": 693,
+      "pokemonId": "U442",
+      "level": 3,
+      "types": [
+       "Spectre",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 694,
+      "max": 709,
+      "pokemonId": "U190",
+      "level": 3,
+      "types": [
+       "Spectre",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 710,
+      "max": 725,
+      "pokemonId": "U363m",
+      "level": 3,
+      "types": [
+       "Combat",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 726,
+      "max": 741,
+      "pokemonId": "U574",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 742,
+      "max": 757,
+      "pokemonId": "U725",
+      "level": 3,
+      "types": [
+       "Feu",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 758,
+      "max": 773,
+      "pokemonId": "U401",
+      "level": 3,
+      "types": [
+       "Insecte",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 774,
+      "max": 789,
+      "pokemonId": "U944",
+      "level": 3,
+      "types": [
+       "Poison",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 790,
+      "max": 804,
+      "pokemonId": "U856m",
+      "level": 3,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 805,
+      "max": 819,
+      "pokemonId": "U433",
+      "level": 3,
+      "types": [
+       "Psy",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 820,
+      "max": 833,
+      "pokemonId": "U999N",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     },
+     {
+      "min": 834,
+      "max": 846,
+      "pokemonId": "U96N",
+      "level": 3,
+      "types": [
+       "Ténèbres",
+       "Spectre"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 847,
+      "max": 859,
+      "pokemonId": "U311",
+      "level": 3,
+      "types": [
+       "Électrique",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 860,
+      "max": 872,
+      "pokemonId": "U312",
+      "level": 3,
+      "types": [
+       "Électrique",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 873,
+      "max": 885,
+      "pokemonId": "U439",
+      "level": 3,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 886,
+      "max": 898,
+      "pokemonId": "U574",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 899,
+      "max": 911,
+      "pokemonId": "U190",
+      "level": 3,
+      "types": [
+       "Spectre",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 912,
+      "max": 924,
+      "pokemonId": "U856m",
+      "level": 3,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 925,
+      "max": 937,
+      "pokemonId": "U100f",
+      "level": 3,
+      "types": [
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 938,
+      "max": 950,
+      "pokemonId": "U100m",
+      "level": 3,
+      "types": [
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 951,
+      "max": 963,
+      "pokemonId": "U353",
+      "level": 3,
+      "types": [
+       "Spectre",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 964,
+      "max": 976,
+      "pokemonId": "U427",
+      "level": 3,
+      "types": [
+       "Normal",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 977,
+      "max": 989,
+      "pokemonId": "U441",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 990,
+      "max": 1002,
+      "pokemonId": "U207",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1003,
+      "max": 1014,
+      "pokemonId": "U948",
+      "level": 3,
+      "types": [
+       "Acier",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1015,
+      "max": 1026,
+      "pokemonId": "U425",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1027,
+      "max": 1038,
+      "pokemonId": "U568",
+      "level": 3,
+      "types": [
+       "Poison",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1039,
+      "max": 1050,
+      "pokemonId": "U965",
+      "level": 3,
+      "types": [
+       "Acier",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1051,
+      "max": 1062,
+      "pokemonId": "U712",
+      "level": 3,
+      "types": [
+       "Sol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1063,
+      "max": 1074,
+      "pokemonId": "U854m",
+      "level": 3,
+      "types": [
+       "Spectre",
+       "Psy"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 1075,
+      "max": 1085,
+      "pokemonId": "U114V",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 1086,
+      "max": 1087,
+      "pokemonId": "U648",
+      "level": 80,
+      "types": [
+       "Normal",
+       "Fée"
+      ],
+      "restricted": true,
+      "femaleRatio": null
+     },
+     {
+      "min": 1088,
+      "max": 1089,
+      "pokemonId": "U640",
+      "level": 80,
+      "types": [
+       "Acier"
+      ],
+      "restricted": true,
+      "femaleRatio": null
+     },
+     {
+      "min": 1090,
+      "max": 1090,
+      "pokemonId": "U380",
+      "level": 80,
+      "types": [
+       "Vol",
+       "Fée"
+      ],
+      "restricted": true,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 1091,
+      "max": 1091,
+      "pokemonId": "U381",
+      "level": 80,
+      "types": [
+       "Vol",
+       "Ténèbres"
+      ],
+      "restricted": true,
+      "femaleRatio": 0.0
+     }
+    ],
+    "sides": 1091
+   },
+   {
+    "place": "eau",
+    "period": null,
+    "phase": null,
+    "season": null,
+    "scenario": "prologue1",
+    "label": "Dans l'eau",
+    "slots": [
+     {
+      "min": 1,
+      "max": 4,
+      "pokemonId": "U963",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 5,
+      "max": 8,
+      "pokemonId": "U686R",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 9,
+      "max": 12,
+      "pokemonId": "U72",
+      "level": 3,
+      "types": [
+       "Acier",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 13,
+      "max": 16,
+      "pokemonId": "U456",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 17,
+      "max": 18,
+      "pokemonId": "U129Rm",
+      "level": 3,
+      "types": [
+       "Dragon",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 19,
+      "max": 20,
+      "pokemonId": "U129Rf",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 21,
+      "max": 23,
+      "pokemonId": "U363m",
+      "level": 3,
+      "types": [
+       "Combat",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 24,
+      "max": 26,
+      "pokemonId": "U551",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 27,
+      "max": 28,
+      "pokemonId": "U363m",
+      "level": 3,
+      "types": [
+       "Combat",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 29,
+      "max": 30,
+      "pokemonId": "U551",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 31,
+      "max": 32,
+      "pokemonId": "U976",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 33,
+      "max": 34,
+      "pokemonId": "U550",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 35,
+      "max": 36,
+      "pokemonId": "U746R",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 37,
+      "max": 38,
+      "pokemonId": "U963",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 39,
+      "max": 39,
+      "pokemonId": "U72",
+      "level": 3,
+      "types": [
+       "Acier",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 40,
+      "max": 40,
+      "pokemonId": "U363m",
+      "level": 3,
+      "types": [
+       "Combat",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 41,
+      "max": 41,
+      "pokemonId": "U686R",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Acier"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 42,
+      "max": 42,
+      "pokemonId": "U456",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 43,
+      "max": 43,
+      "pokemonId": "U551",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 44,
+      "max": 44,
+      "pokemonId": "U129Rm",
+      "level": 3,
+      "types": [
+       "Dragon",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 45,
+      "max": 45,
+      "pokemonId": "U129Rf",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     }
+    ],
+    "sides": 45
+   }
+  ]
+ },
+ "V9": {
+  "name": "Commune Hiver",
+  "blocks": [
+   {
+    "place": "herbes",
+    "period": "jour",
+    "phase": null,
+    "season": null,
+    "scenario": "prologue2",
+    "label": "Hautes herbes de jour",
+    "slots": [
+     {
+      "min": 1,
+      "max": 1,
+      "pokemonId": "U1",
+      "level": 3,
+      "types": [
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 2,
+      "max": 2,
+      "pokemonId": "U21",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 3,
+      "max": 3,
+      "pokemonId": "U84",
+      "level": 3,
+      "types": [
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 4,
+      "max": 4,
+      "pokemonId": "U238",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Ténèbres"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 5,
+      "max": 5,
+      "pokemonId": "U458",
+      "level": 3,
+      "types": [
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 6,
+      "max": 6,
+      "pokemonId": "U228",
+      "level": 3,
+      "types": [
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 7,
+      "max": 7,
+      "pokemonId": "U263m",
+      "level": 3,
+      "types": [
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 8,
+      "max": 8,
+      "pokemonId": "U283",
+      "level": 3,
+      "types": [
+       "Insecte",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 9,
+      "max": 9,
+      "pokemonId": "U307",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 10,
+      "max": 10,
+      "pokemonId": "U316G",
+      "level": 3,
+      "types": [
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 11,
+      "max": 11,
+      "pokemonId": "U324f",
+      "level": 3,
+      "types": [
+       "Feu",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 12,
+      "max": 12,
+      "pokemonId": "U328",
+      "level": 3,
+      "types": [
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 13,
+      "max": 13,
+      "pokemonId": "U341",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 14,
+      "max": 14,
+      "pokemonId": "U433",
+      "level": 3,
+      "types": [
+       "Psy",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 15,
+      "max": 15,
+      "pokemonId": "U361",
+      "level": 3,
+      "types": [
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 16,
+      "max": 16,
+      "pokemonId": "U387",
+      "level": 3,
+      "types": [
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 17,
+      "max": 17,
+      "pokemonId": "U393",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 18,
+      "max": 18,
+      "pokemonId": "U403",
+      "level": 3,
+      "types": [
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 19,
+      "max": 19,
+      "pokemonId": "U418",
+      "level": 3,
+      "types": [
+       "Eau",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 20,
+      "max": 20,
+      "pokemonId": "U519",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 21,
+      "max": 21,
+      "pokemonId": "U522",
+      "level": 3,
+      "types": [
+       "Eau"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 22,
+      "max": 22,
+      "pokemonId": "U531",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 23,
+      "max": 23,
+      "pokemonId": "U546",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 24,
+      "max": 24,
+      "pokemonId": "U559",
+      "level": 3,
+      "types": [
+       "Normal",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 25,
+      "max": 25,
+      "pokemonId": "U568",
+      "level": 3,
+      "types": [
+       "Poison",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 26,
+      "max": 26,
+      "pokemonId": "U572",
+      "level": 3,
+      "types": [
+       "Normal",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.75
+     },
+     {
+      "min": 27,
+      "max": 27,
+      "pokemonId": "U582",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 28,
+      "max": 28,
+      "pokemonId": "U585m",
+      "level": 3,
+      "types": [
+       "Normal",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 29,
+      "max": 29,
+      "pokemonId": "U592m",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Combat"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 30,
+      "max": 30,
+      "pokemonId": "U613",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Poison"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 31,
+      "max": 31,
+      "pokemonId": "U619",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 32,
+      "max": 32,
+      "pokemonId": "U626",
+      "level": 3,
+      "types": [
+       "Normal",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 33,
+      "max": 33,
+      "pokemonId": "U627",
+      "level": 3,
+      "types": [
+       "Vol",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 34,
+      "max": 34,
+      "pokemonId": "U669",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 35,
+      "max": 35,
+      "pokemonId": "U672m",
+      "level": 3,
+      "types": [
+       "Plante",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 36,
+      "max": 36,
+      "pokemonId": "U684",
+      "level": 3,
+      "types": [
+       "Fée",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 37,
+      "max": 37,
+      "pokemonId": "U704",
+      "level": 3,
+      "types": [
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 38,
+      "max": 38,
+      "pokemonId": "U722",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 39,
+      "max": 39,
+      "pokemonId": "U744",
+      "level": 3,
+      "types": [
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 40,
+      "max": 40,
+      "pokemonId": "U769G",
+      "level": 3,
+      "types": [
+       "Spectre",
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 41,
+      "max": 41,
+      "pokemonId": "U813",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Normal"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.125
+     },
+     {
+      "min": 42,
+      "max": 42,
+      "pokemonId": "U820",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Feu"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 43,
+      "max": 43,
+      "pokemonId": "U835f",
+      "level": 3,
+      "types": [
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 44,
+      "max": 44,
+      "pokemonId": "U868",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": 1.0
+     },
+     {
+      "min": 45,
+      "max": 45,
+      "pokemonId": "U921",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Électrique"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 46,
+      "max": 46,
+      "pokemonId": "U932m",
+      "level": 3,
+      "types": [
+       "Glace"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.0
+     },
+     {
+      "min": 47,
+      "max": 47,
+      "pokemonId": "U940",
+      "level": 3,
+      "types": [
+       "Glace",
+       "Vol"
+      ],
+      "restricted": false,
+      "femaleRatio": 0.5
+     },
+     {
+      "min": 48,
+      "max": 48,
+      "pokemonId": "U999",
+      "level": 3,
+      "types": [
+       "Fée"
+      ],
+      "restricted": false,
+      "femaleRatio": null
+     }
+    ],
+    "sides": 48
    }
   ]
  }

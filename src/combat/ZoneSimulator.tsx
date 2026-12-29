@@ -17,7 +17,9 @@ import zones from "../data/zones.json";
 import { drawSex, SEX_LABELS, SHINY_ROLL } from "../domain/character";
 import { starterVariant, usePokemonEntries } from "../characters/pokemonInfo";
 import { logError } from "../logger";
-import type { PokemonSex } from "../types";
+import { SCENARIOS } from "../domain/character";
+import { CAPSTICK_CENTERS } from "../domain/rules/capture";
+import type { PokemonSex, Scenario } from "../types";
 import { SEASONS } from "./combatData";
 import "./zoneSimulator.css";
 
@@ -100,6 +102,8 @@ function EncounterTab({ data, drops }: { data: EncounterData; drops: Record<stri
   const [season, setSeason] = useState<EncounterSeason>(() => currentSeason());
   const [ended, setEnded] = useState(false);
   const [wantedType, setType] = useState("");
+  const [capstick, setCapstick] = useState(0);
+  const [wantedScenario, setScenario] = useState<Scenario>("campagne");
   const [charm, setCharm] = useState(false);
   const [finder, setFinder] = useState(false);
   const [count, setCount] = useState(1);
@@ -108,7 +112,10 @@ function EncounterTab({ data, drops }: { data: EncounterData; drops: Record<stri
   const zone = data[zoneId];
   const places = [...new Set(zone.blocks.map((block) => block.place))];
   const place = places.includes(wantedPlace) ? wantedPlace : places[0];
-  const block = encounterBlock(zone, place, period, season, ended);
+  // Some zones are met in some scenarios only.
+  const scenarios = SCENARIOS.filter((one) => zone.blocks.some((each) => each.scenario === one.value));
+  const scenario = scenarios.length === 0 || scenarios.some((one) => one.value === wantedScenario) ? wantedScenario : scenarios[0].value;
+  const block = encounterBlock(zone, place, period, season, ended, scenario);
   const types = useMemo(() => [...new Set((block?.slots ?? []).flatMap((slot) => slot.types))].sort((a, b) => a.localeCompare(b, "fr")), [block]);
   const type = types.includes(wantedType) ? wantedType : "";
   const entries = usePokemonEntries(useMemo(() => [...(block?.slots ?? []), ...(met?.list.map((one) => one.slot) ?? [])].map((slot) => slot.pokemonId), [block, met]));
@@ -119,7 +126,7 @@ function EncounterTab({ data, drops }: { data: EncounterData; drops: Record<stri
     if (!block) return;
     const list: Met[] = [];
     for (let index = 0; index < count; index += 1) {
-      const drawn = drawEncounterSlot(block, type || null);
+      const drawn = drawEncounterSlot(block, type || null, capstick);
       if (!drawn) continue;
       const shinyRoll = Math.floor(Math.random() * CHARM_ROLL) + 1;
       list.push({
@@ -140,6 +147,13 @@ function EncounterTab({ data, drops }: { data: EncounterData; drops: Record<stri
       </p>
       <div className="combat-start zone-fields">
         <ZoneSelect ids={ids} value={zoneId} onChange={setZoneId} />
+        {scenarios.length > 0 && (
+          <label>Scénario
+            <select value={scenario} onChange={(event) => setScenario(event.target.value as Scenario)}>
+              {scenarios.map((one) => <option key={one.value} value={one.value}>{one.label}</option>)}
+            </select>
+          </label>
+        )}
         <label>Milieu
           <select value={place} onChange={(event) => setPlace(event.target.value as EncounterPlace)}>
             {places.map((one) => <option key={one} value={one}>{PLACE_EMOJIS[one]} {PLACE_LABELS[one]}</option>)}
@@ -162,6 +176,13 @@ function EncounterTab({ data, drops }: { data: EncounterData; drops: Record<stri
             {types.map((one) => <option key={one} value={one}>{one}</option>)}
           </select>
         </label>
+        {type && (
+          <label>Niveau du Capstick
+            <select value={capstick} onChange={(event) => setCapstick(Number(event.target.value))}>
+              {CAPSTICK_CENTERS.map((center, level) => <option key={level} value={level}>{center ? `Centre Ranger ${center.slice(1)}` : "Sans amélioration"}</option>)}
+            </select>
+          </label>
+        )}
         <CountSelect value={count} onChange={setCount} />
         <label className="combat-check"><input type="checkbox" checked={ended} onChange={(event) => setEnded(event.target.checked)} /> Partie terminée</label>
         <label className="combat-check" title="1000 au d1000 donne aussi un chromatique"><input type="checkbox" checked={charm} onChange={(event) => setCharm(event.target.checked)} /> Charme Chroma</label>
@@ -199,7 +220,7 @@ function EncounterTab({ data, drops }: { data: EncounterData; drops: Record<stri
         <section className="panel" aria-labelledby="zone-block-title">
           <h2 id="zone-block-title">{block.label}</h2>
           <p className="combat-note">
-            Dé à {blockDie(block)} faces{capstickRange(block, type || null) > 0 && `, ${blockDie(block) + capstickRange(block, type)} avec le Capstick : au-delà de ${blockDie(block)}, un Pokémon de type ${type}`}.
+            Dé à {blockDie(block)} faces{capstickRange(block, type || null, capstick) > 0 && `, ${blockDie(block) + capstickRange(block, type, capstick)} avec le Capstick : au-delà de ${blockDie(block)}, un Pokémon de type ${type}`}.
           </p>
           <div className="zone-table-wrap">
             <table className="zone-table">
@@ -299,7 +320,7 @@ function ShopTab({ data }: { data: Record<string, ZoneShops> }) {
         </ul>
       </section>
       {shops.length === 0 && <p className="combat-note">Aucun magasin dans le classeur pour ce lieu.</p>}
-      {estimated && <p className="combat-note">≈ : prix absent du classeur, calculé d'après la puissance de la capacité.</p>}
+      {estimated && <p className="combat-note">≈ : prix absent du classeur, proposé d'après la puissance et l'effet de la capacité.</p>}
       {shops.map((shop) => {
         const shown = shop.entries.filter((entry) => plain(entry.item).includes(wanted));
         return (
@@ -314,7 +335,7 @@ function ShopTab({ data }: { data: Record<string, ZoneShops> }) {
                       <tr key={`${entry.item}-${index}`}>
                         <td>{entry.emoji} {entry.item}</td>
                         <td className="zone-price">{entry.price === null ? "à fixer" : `${entry.estimated ? "≈ " : ""}${entry.price.toLocaleString("fr-FR")} PtdR`}</td>
-                        <td className="zone-effect">{itemEffectText(itemInfo(items, entry.item))}</td>
+                        <td className="zone-effect">{entry.pokemonId ? "Un Pokémon, sous sa forme de base" : itemEffectText(itemInfo(items, entry.item))}</td>
                       </tr>
                     ))}
                   </tbody>

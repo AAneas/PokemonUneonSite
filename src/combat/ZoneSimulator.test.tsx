@@ -19,7 +19,7 @@ describe("the zones for the game master (29/12/2026)", () => {
     const zone = await open("❗ Rencontres", "Lieu");
     expect(within(zone).getAllByRole("option").map((option) => option.textContent)).toEqual([
       "🌿 Bourg Saint Fines-Herbes", "⛺️ Plaine Conscience", "🏕️ Coin Plante-au-feu", "🌲 Forêt Alizé",
-      "👷🏼‍♂️ Regroupement Chantier", "⛏️ Mine de rien", "🏙️ Métropole Igone",
+      "👷🏼‍♂️ Regroupement Chantier", "⛏️ Mine de rien", "🏙️ Métropole Igone", "🌃 Cité Les Viseurs", "☃️ Commune Hiver",
     ]);
     pick("Lieu", "V1");
     pick("Milieu", "herbes");
@@ -60,7 +60,7 @@ describe("the zones for the game master (29/12/2026)", () => {
     expect(drawn.map((line) => line.textContent)).toEqual(["🫐 Baie Oran 1 / 329", "🫐 Baie Oran 1 / 329"]);
   }, 20000);
 
-  it("shows the places and the shops of a zone, what is estimated and what is left to set", async () => {
+  it("shows the places and the shops of a zone, the prices accepted and what is left to set", async () => {
     await open("🏪 Magasins", "Lieu");
     pick("Lieu", "V3");
     expect(screen.getByRole("region", { name: "Boutique" })).toBeInTheDocument();
@@ -70,7 +70,9 @@ describe("the zones for the game master (29/12/2026)", () => {
     expect(within(screen.getByRole("region", { name: "Musée" })).getByText("Aucun objet de ce nom.")).toBeInTheDocument();
     fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher un objet" }), { target: { value: "" } });
     pick("Lieu", "V4");
-    expect(screen.getAllByText(/^≈ .+ PtdR$/).length).toBeGreaterThan(0);
+    // The prices of the CT the workbook leaves out were accepted (29/12/2026): none is an estimate.
+    expect(screen.getByRole("row", { name: /CT Soin 3.600 PtdR/ })).toBeInTheDocument();
+    expect(screen.queryByText(/^≈/)).toBeNull();
     expect(screen.getAllByText("à fixer").length).toBeGreaterThan(0);
     pick("Lieu", "V8");
     expect(screen.getByText("Aucun magasin dans le classeur pour ce lieu.")).toBeInTheDocument();

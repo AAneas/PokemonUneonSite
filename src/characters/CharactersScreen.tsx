@@ -449,7 +449,7 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
       </ul>
     </section>
     {/* After a Ball, the bags and the teams change: those of the table, and the characters of the account. */}
-    <EncounterPanel adapter={adapter} tableId={tableId} master={master} userId={user.id} characters={list} version={journalVersion}
+    <EncounterPanel adapter={adapter} tableId={tableId} master={master} userId={user.id} characters={list} scenario={table?.scenario} version={journalVersion}
       onThrown={() => { setReloads((count) => count + 1); void onChanged(); }} />
     <TableJournal adapter={adapter} tableId={tableId} master={master} version={journalVersion} />
     </>

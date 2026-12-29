@@ -409,7 +409,7 @@ class Turn {
     for (const action of actions) {
       const actor = this.find(action.actor)!;
       if (action.kind !== "flee" || !isActive(actor)) continue;
-      if (cannotLeave(state, actor)) {
+      if (cannotLeave(state, actor) && !(state.freeFlight && actor.side === "joueurs")) {
         this.tell("fail", `${actor.name} ne peut pas quitter le combat.`, { actor: actor.id });
         continue;
       }
@@ -1927,6 +1927,10 @@ class Turn {
       case "center":
         c.center = true;
         this.tell("effect", `${actor.name} attire les capacités adverses.`, details);
+        break;
+      case "coins":
+        this.state.sides[actor.side].coins = true;
+        this.tell("field", `Les PtdR gagnés à la fin du combat seront doublés.`, details);
         break;
       case "help":
         if (effect.on === "alliés") for (const ally of this.whoOf("alliés", actor)) this.help(ally, effect.factor);

@@ -635,6 +635,22 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
   const capstick = master || character.capstick === true;
   // Where a change comes from, for the journal of the other tables of the character.
   const fromTable = masterTable ?? (contextTable && character.tableIds.includes(contextTable) ? contextTable : null);
+  // How far the table went, for the advice on the levels; nothing known: the beginning of the way.
+  const [visited, setVisited] = useState<readonly string[]>([]);
+  const progressTable = fromTable ?? character.tableIds[0];
+  useEffect(() => {
+    if (!progressTable) return undefined;
+    let live = true;
+    void (async () => {
+      try {
+        const zones = await adapter.tableZones(progressTable);
+        if (live) setVisited(zones);
+      } catch {
+        // A base before the migration 0017: the advice stays that of the beginning of the way.
+      }
+    })();
+    return () => { live = false; };
+  }, [adapter, progressTable]);
   const labelOf = (pokemon: OwnedPokemon, formId = pokemon.formId) => {
     const species = entries.get(formId)?.nameFr ?? starterOf(formId)?.name ?? formId;
     return pokemonName(pokemon.nickname, species);
@@ -872,7 +888,7 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
   const canReorder = own || master;
   const spice = character.spice ?? null;
   const advice = levelAdvice(
-    team.map((pokemon) => pokemon.level), character.badges?.length ?? 0,
+    team.map((pokemon) => pokemon.level), character.badges?.length ?? 0, visited,
     spice && spiceEffects(spice).includes("XP") ? spice.bonus : 0, character.title === BREEDER_TITLE,
   );
   /** The card of a Pokémon of the team; dragged to change the order of the team when `drag` is given. */

@@ -22,8 +22,10 @@ export interface ShopEntry {
   item: string;
   /** null: the workbook gives none, the game master sets it. */
   price: number | null;
-  /** The workbook gives none: the price comes from the power of the move of the CT (S28). */
+  /** The workbook gives none: the price of the CT is a proposal, from the power and the effect of its move. */
   estimated?: boolean;
+  /** A Pokémon sold, not an object: « Motisma », at the Métropole Igone. */
+  pokemonId?: string;
 }
 
 export interface ZoneShops {

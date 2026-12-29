@@ -94,7 +94,7 @@ describe("the table of the effects", () => {
     const manual = moves.filter((move) => moveOf(move).effect).map((move) => move.name).sort((a, b) => a.localeCompare(b, "fr"));
     expect(manual).toEqual([
       "Après Vous", "Conversion Jeu", "Danse Buisson", "Dégommage", "Échange", "Éternuement", "Explosion", "Force Nature", "Garde-à-Joues",
-      "Imitation", "Métronome", "Picore", "Piqûre", "Pluie Térastrale", "Rayon Spectral", "Soucigraine", "Téra Explosion",
+      "Imitation", "Mains Jointes", "Métronome", "Picore", "Piqûre", "Pluie Térastrale", "Rayon Spectral", "Soucigraine", "Téra Explosion",
     ].sort((a, b) => a.localeCompare(b, "fr")));
     expect(named("Explosion").effect).toContain("Moiteur");
     expect(named("Explosion").description).toContain("Rend K.O. le lanceur");

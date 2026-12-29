@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyBattleItem, battleItemRefusal, createBattle, entryChoices, isActive, markCaptured, playTurn, replacementsOf, sendIn, swapIn, swapRefusal,
-  terastallize, transformRefusal, trainerKey, withCombatant, type BattleState, type CombatantInput,
+  terastallize, transformRefusal, trainerKey, victorOf, withCombatant, type BattleState, type CombatantInput,
 } from "./battle";
 import { act, get, mon, plain } from "./fightTesting";
 
@@ -44,6 +44,26 @@ describe("several trainers on the side of the players", () => {
     expect(ids(state)).toEqual([]);
     for (const id of ["n1", "n2"]) state = withCombatant(state, id, (one) => { one.hp = 0; });
     expect(playTurn(state, [act("w", "n1")]).outcome).toBe("défaite");
+  });
+
+  it("tells whose Pokémon beat another", () => {
+    let state = sendIn(sendIn(table(), "i1"), "n1");
+    expect(victorOf(state, "w")).toBeUndefined();
+    state = withCombatant(state, "w", (one) => { one.hp = 1; });
+    state = playTurn(state, [act("n1", "w")]);
+    expect(state.outcome).toBe("victoire");
+    expect(victorOf(state, "w")).toBe("noé");
+  });
+
+  it("never holds back the players who flee a legendary that cannot be caught", () => {
+    const held = (freeFlight: boolean) => {
+      const state = sendIn(sendIn(createBattle({ ...table(), rosters: table().rosters, freeFlight, combatants: [
+        ...of("iris", ["i1"]), ...of("noé", ["n1"]), { ...mon("w", [tackle], { side: "adversaires" }), name: "Sauvage" }] }), "i1"), "n1");
+      return playTurn(withCombatant(state, "i1", (one) => { one.conditions = { ...one.conditions, bound: "w" }; }),
+        ["i1", "n1"].map((actor) => ({ kind: "flee" as const, actor, whole: true })));
+    };
+    expect(held(false).outcome).toBeNull();
+    expect(held(true).outcome).toBe("fuite");
   });
 
   it("gives each trainer its bracelet and its object of the turn", () => {

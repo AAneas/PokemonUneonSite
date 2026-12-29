@@ -93,7 +93,7 @@ describe("the encounter of a table", () => {
     show(adapter, true);
     const form = within(await screen.findByRole("form", { name: "Lancer une rencontre" }));
     expect(within(form.getByRole("combobox", { name: "Zone" })).getAllByRole("option").map((option) => option.textContent)).toEqual(["Bourg Saint Fines-Herbes", "Plaine Conscience", "Coin Plante-au-feu",
-      "Forêt Alizé", "Regroupement Chantier", "Mine de rien", "Métropole Igone"]);
+      "Forêt Alizé", "Regroupement Chantier", "Mine de rien", "Métropole Igone", "Cité Les Viseurs"]);
     fireEvent.change(form.getByRole("combobox", { name: "Lieu" }), { target: { value: "eau" } });
     fireEvent.change(form.getByRole("combobox", { name: "Moment" }), { target: { value: "nuit" } });
     fireEvent.click(form.getByRole("button", { name: "🌿 Lancer une rencontre" }));

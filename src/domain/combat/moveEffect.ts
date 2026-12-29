@@ -295,6 +295,8 @@ export type MoveEffect =
   | { kind: "center" }
   /** The moves of who gets it are `factor` times stronger this turn. */
   | { kind: "help"; on: "cible" | "alliés"; factor: number }
+  /** « Étrennes »: the side of the user earns twice as many PtdR at the end of the fight. */
+  | { kind: "coins" }
   /** The next Électrique move of the user is twice as strong. */
   | { kind: "charged" }
   /** Stages of critical hit while it stays in the fight; `dragon`: for a Dragon Pokémon instead. */

@@ -6,7 +6,9 @@
  *
  * Unless it is a try, every change of HP or status goes at once on the sheets, and on the encounter (its HP, its turns,
  * whether it was attacked) that the players follow. The Balls are those the players make ready from their bag. At the
- * end the site proposes PtdR (questionnaire 95), a level and the object of the zone (§17), for the game master to give.
+ * end the site proposes PtdR (questionnaire 95), the same for each character of the fight, a level and the object of the
+ * zone (§17), for the game master to give: the object goes to the character who met the wild Pokémon, or, when it has no
+ * Pokémon left in the fight, to the one who beat or caught it (answer of 29/12/2026).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HoldButton } from "../components/HoldButton";
@@ -14,8 +16,9 @@ import { Required } from "../components/Required";
 import { ENCOUNTER_ZONES, PLACE_LABELS } from "../data/encounterRules";
 import type { GameAdapter } from "../data/gameAdapter";
 import { requestOfficials, usePokedex } from "../data/pokemonData";
+import { TYPE_NAMES } from "../data/typeEffectiveness";
 import { FINDER_TITLE, loadDrops, rollDrop } from "../data/zoneGoods";
-import { createBattle, hpOutOfFight, isBattleItem, markCaptured, type BattleState, type CombatantInput, type Side, type TrainerKey } from "../domain/combat/battle";
+import { createBattle, hpOutOfFight, isBattleItem, markCaptured, victorOf, type BattleState, type CombatantInput, type Side, type TrainerKey } from "../domain/combat/battle";
 import { WEATHERS, type Weather } from "../domain/rules/damage";
 import { PTDR_BASES, ptdrProposal } from "../domain/rules/gym";
 import { MAJOR_STATUSES, type MajorStatus } from "../domain/rules/status";
@@ -61,6 +64,10 @@ interface TableFight {
   spices: Record<string, Character["spice"]>;
   owned: Record<string, OwnedPokemon>;
   auto: boolean;
+  /** The character who met the wild Pokémon. */
+  meeter?: string;
+  /** What the bracelet of the trainer faced does: the types it may terastallize into, and the Méga-évolution. */
+  bracelet?: { tera: readonly string[]; mega: boolean };
   start: Written;
   written: Written;
   /** The encounter as last read or written. */
@@ -97,7 +104,21 @@ function saveFight(userId: string, fight: TableFight | null): void {
 
 const SECRET: readonly Side[] = ["adversaires"];
 const WILD = "s1";
+/** The type of the bracelet of a trainer, chosen during the fight. */
+const ANY_TYPE = "tous";
 const failure = (caught: unknown, fallback: string) => (caught instanceof Error ? caught.message : fallback);
+
+/**
+ * Who gets the object a wild Pokémon leaves: the character who met it; when it has no Pokémon left in the fight, the one
+ * who caught it or beat it.
+ */
+function receiverOf(fight: TableFight): Character {
+  const { battle, characters } = fight;
+  const meeter = characters.find((character) => character.id === fight.meeter);
+  const present = meeter && battle.combatants.some((one) => one.owner === meeter.id && one.hp > 0 && !one.fled);
+  const winner = battle.outcome === "capture" ? fight.encounter?.lastThrow?.characterId : victorOf(battle, WILD);
+  return (present ? meeter : characters.find((character) => character.id === winner)) ?? meeter ?? characters[0];
+}
 
 /** What the fight changes in the encounter that the players follow; empty when nothing did. */
 function encounterChanges(fight: TableFight, battle: BattleState, encounter: Encounter): EncounterChanges {
@@ -142,7 +163,11 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
   const [weather, setWeather] = useState<Weather>("Rien");
   const [night, setNight] = useState(false);
   const [error, setError] = useState("");
-  const [amounts, setAmounts] = useState<Record<string, string>>({});
+  /** The PtdR typed in place of those proposed. */
+  const [typedPtdr, setTypedPtdr] = useState<string | null>(null);
+  const [chosenMeeter, setChosenMeeter] = useState("");
+  const [foeTera, setFoeTera] = useState("");
+  const [foeMega, setFoeMega] = useState(false);
   const [rewarding, setRewarding] = useState(false);
   const [taker, setTaker] = useState("");
   // What the fight wrote, and the encounter as it is: read by the writing that follows (the state of the page may lag).
@@ -301,6 +326,7 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
   const fitOf = (character: Character) => teamOf(character).filter((pokemon) => fighterOf(pokemon.formId) && pokemon.hp !== 0);
   const takesPart = (character: Character) => taking[character.id] ?? !character.npc;
   const team = (characters ?? []).filter(takesPart);
+  const meeter = team.find((character) => character.id === chosenMeeter) ?? team[0];
   const metEntry = met ? fighterOf(met.formId) : undefined;
   const missing = team.length === 0 ? "Choisissez au moins un personnage."
     : team.find((character) => fitOf(character).length === 0) ? `${team.find((character) => fitOf(character).length === 0)!.sheet.name} : aucun Pokémon en état de combattre.`
@@ -352,6 +378,7 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
       const battle = createBattle({
         combatants: fighters, weather, night: encounter ? encounter.period === "nuit" : night,
         season: SEASONS.find((item) => item.value === encounter?.season)?.season,
+        freeFlight: encounter?.restricted === true,
         // Each character has one Pokémon on the field, and sends its own.
         rosters: { joueurs: { field: team.length, chooses: true }, adversaires: { field: theirField, chooses: true } },
       });
@@ -360,12 +387,14 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
         tableId, kind: opponent, name: encounter ? "" : trainer.trim(), official, battle, characters: team,
         bags: Object.fromEntries(team.map((character) => [character.id, character.items ?? []])),
         entries, vitamins, spices, owned, auto: false, start: begun, written: sheetValues(owned),
-        ...(encounter ? { encounter, turnsBefore: encounter.turns } : {}), end: { ptdr: {}, levels: {} },
+        ...(encounter ? { encounter, turnsBefore: encounter.turns, meeter: meeter.id }
+          : { bracelet: { tera: foeTera === ANY_TYPE ? TYPE_NAMES : foeTera ? [foeTera] : [], mega: foeMega } }),
+        end: { ptdr: {}, levels: {} },
       };
       written.current = made.written;
       wild.current = encounter && official ? encounter : undefined;
       queue.current = Promise.resolve();
-      setAmounts({});
+      setTypedPtdr(null);
       setTaker("");
       setFight(made);
       log("info", `Combat de la table (${official ? "reporté sur les fiches" : "essai"}) : ${team.length} personnage${team.length > 1 ? "s" : ""} contre ${encounter ? "une rencontre" : "un dresseur"}`);
@@ -396,12 +425,18 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
     }
   }
 
-  const givePtdr = (of: TableFight, character: Character, change: number) => reward(async () => {
-    // The PtdR of the sheet as they are now, not as the fight began. Never under none at all.
-    const now = (await adapter.listTableCharacters(of.tableId)).find((one) => one.id === character.id);
-    const before = now?.full ? now.ptdr : character.ptdr;
-    const changed = await adapter.updateCharacter(of.tableId, character.id, { ptdr: Math.max(0, before + change) });
-    return { ptdr: { ...of.end.ptdr, [character.id]: { change: changed.ptdr - before, total: changed.ptdr } } };
+  /** The same PtdR for each character of the fight; those who already have theirs, when one could not be written, are left. */
+  const givePtdr = (of: TableFight, change: number) => reward(async () => {
+    // The PtdR of the sheets as they are now, not as the fight began. Never under none at all.
+    const now = await adapter.listTableCharacters(of.tableId);
+    for (const character of of.characters.filter((one) => !of.end.ptdr[one.id])) {
+      const sheet = now.find((one) => one.id === character.id);
+      const before = sheet?.full ? sheet.ptdr : character.ptdr;
+      const changed = await adapter.updateCharacter(of.tableId, character.id, { ptdr: Math.max(0, before + change) });
+      const given = { change: changed.ptdr - before, total: changed.ptdr };
+      updateFight((current) => ({ ...current, end: { ...current.end, ptdr: { ...current.end.ptdr, [character.id]: given } } }));
+    }
+    return {};
   }, "PtdR impossibles à enregistrer.");
 
   const raiseTeam = (of: TableFight, character: Character) => reward(async () => {
@@ -410,10 +445,10 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
     return { levels: { ...of.end.levels, [character.id]: (of.end.levels[character.id] ?? 0) + 1 } };
   }, "Montée de niveau impossible.");
 
-  const drawDrop = (of: TableFight) => reward(async () => {
+  const drawDrop = (of: TableFight, receiver: Character) => reward(async () => {
     const table = (await loadDrops())[of.encounter!.zone];
     if (!table) throw new Error("Le classeur n'a pas d'objets pour cette zone.");
-    const finder = of.characters.some((character) => character.title === FINDER_TITLE);
+    const finder = receiver.title === FINDER_TITLE;
     return { drop: { item: rollDrop(table, finder).entry?.item ?? null, finder } };
   }, "Objet impossible à tirer.");
 
@@ -431,8 +466,15 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
     const theirs = top((one) => one.side === "adversaires");
     const won = outcome === "victoire";
     const drop = of.end.drop;
-    const receiver = of.characters.find((character) => character.id === taker) ?? of.characters[0];
+    const receiver = of.characters.find((character) => character.id === taker) ?? receiverOf(of);
     const base = of.kind === "rencontre" ? PTDR_BASES.sauvage : PTDR_BASES.dresseur;
+    // The same for everybody: from the strongest Pokémon of each side. « Étrennes » doubles what is won.
+    const ours = top((one) => one.side === "joueurs");
+    const doubled = won && of.battle.sides.joueurs.coins === true;
+    const proposal = (won || outcome === "défaite") && ours > 0 && theirs > 0 ? Math.abs(ptdrProposal(base, theirs, ours, outcome)) * (doubled ? 2 : 1) : null;
+    const amount = typedPtdr === null ? proposal ?? 0 : Math.max(0, Math.floor(Number(typedPtdr) || 0));
+    const waiting = of.characters.filter((character) => !of.end.ptdr[character.id]);
+    const several = of.characters.length > 1;
     return (
       <div className="panel arena-reward" role="status" aria-label="Fin du combat">
         <p className="combat-note">{saving ? "Enregistrement des PV et des statuts…" : of.sheet === "done" ? "PV et statuts enregistrés sur les fiches." : `Non enregistré : ${of.sheet}`}</p>
@@ -441,7 +483,7 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
         {of.kind === "rencontre" && (won || outcome === "capture") && (
           <div className="arena-reward-row" role="group" aria-label="Objet laissé">
             {!drop ? (
-              <button className="secondary" type="button" disabled={rewarding || saving} onClick={() => void drawDrop(of)}>🎁 Tirer l'objet laissé</button>
+              <button className="secondary" type="button" disabled={rewarding || saving} onClick={() => void drawDrop(of, receiver)}>🎁 Tirer l'objet laissé</button>
             ) : drop.item === null ? <p>🎁 Aucun objet laissé.</p> : drop.to ? (
               <p>🎁 {drop.item} donné à {of.characters.find((character) => character.id === drop.to)?.sheet.name}.</p>
             ) : (
@@ -452,37 +494,32 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
                     {of.characters.map((character) => <option key={character.id} value={character.id}>{character.sheet.name}</option>)}
                   </select>
                 )}
-                <button className="secondary" type="button" disabled={rewarding} onClick={() => void giveDrop(of, receiver)}>Donner à {of.characters.length > 1 ? "ce personnage" : receiver.sheet.name}</button>
+                <button className="secondary" type="button" disabled={rewarding} onClick={() => void giveDrop(of, receiver)}>Donner à {receiver.sheet.name}</button>
               </>
             )}
             {drop?.finder && <small className="combat-note">Titre {FINDER_TITLE} : deux tirages, le plus rare est gardé.</small>}
           </div>
         )}
+        {proposal !== null && waiting.length > 0 && (
+          <div className="arena-reward-row" role="group" aria-label={won ? "PtdR gagnés" : "PtdR perdus"}>
+            <label>💰 {won ? "PtdR gagnés" : "PtdR perdus"}{several ? " par chacun" : ""}{" "}
+              <input type="number" min={0} step={1} value={typedPtdr ?? String(proposal)} onChange={(event) => setTypedPtdr(event.target.value)} />
+            </label>
+            <button className="secondary" type="button" disabled={rewarding || saving} onClick={() => void givePtdr(of, won ? amount : -amount)}>
+              {won ? "Donner" : "Retirer"} les PtdR{several ? " à chacun" : ` à ${of.characters[0].sheet.name}`}
+            </button>
+            {doubled && <small className="combat-note">« Étrennes » : gain doublé.</small>}
+          </div>
+        )}
         {of.characters.map((character) => {
           const name = character.sheet.name;
-          const mine = top((one) => one.owner === character.id);
-          const proposal = (won || outcome === "défaite") && mine > 0 && theirs > 0 ? ptdrProposal(base, theirs, mine, outcome) : null;
           const given = of.end.ptdr[character.id];
-          const typed = amounts[character.id];
-          const amount = proposal === null ? 0 : typed === undefined ? Math.abs(proposal) : Math.max(0, Math.floor(Number(typed) || 0));
           const levels = of.end.levels[character.id] ?? 0;
-          if (proposal === null && !won && outcome !== "capture") return null;
+          if (!given && !won && outcome !== "capture") return null;
           return (
             <div key={character.id} className="arena-reward-row" role="group" aria-label={`Récompenses de ${name}`}>
               <strong>{name}</strong>
-              {given ? (
-                <span>💰 {given.change >= 0 ? `${given.change} PtdR donnés` : `${-given.change} PtdR retirés`} ({given.total} désormais)</span>
-              ) : proposal !== null && (
-                <>
-                  <label>{won ? "PtdR gagnés" : "PtdR perdus"}{" "}
-                    <input
-                      type="number" min={0} step={1} value={typed ?? String(Math.abs(proposal))} aria-label={`${won ? "PtdR gagnés" : "PtdR perdus"} par ${name}`}
-                      onChange={(event) => setAmounts((all) => ({ ...all, [character.id]: event.target.value }))}
-                    />
-                  </label>
-                  <button className="secondary" type="button" disabled={rewarding || saving} onClick={() => void givePtdr(of, character, won ? amount : -amount)}>{won ? "Donner les PtdR" : "Retirer les PtdR"}</button>
-                </>
-              )}
+              {given && <span>💰 {given.change >= 0 ? `${given.change} PtdR donnés` : `${-given.change} PtdR retirés`} ({given.total} désormais)</span>}
               {(won || outcome === "capture") && (
                 <button
                   className="secondary" type="button" disabled={rewarding || saving} title={`Toute l'équipe de ${name} monte d'un niveau, comme avec le bouton de sa fiche`}
@@ -511,6 +548,8 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
     const transforms: Partial<Record<TrainerKey, SideTransforms>> = Object.fromEntries(
       fight.characters.map((character) => [`joueurs:${character.id}`, braceletOf(character, fight.bags[character.id] ?? [])]),
     );
+    const { bracelet } = fight;
+    if (bracelet) transforms.adversaires = { teraTypes: bracelet.tera, mega: () => bracelet.mega };
     return (
       <section aria-label="Combat de la table">
         <div className="arena-bar">
@@ -604,9 +643,18 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
       )}
       <p className="combat-note">Chaque personnage a un Pokémon sur le terrain et garde le reste de son équipe en réserve.</p>
       {met === undefined ? <p className="loading">Recherche d'une rencontre…</p> : opponent === "rencontre" && met ? (
+        <>
         <p>
           ❗ {nameOf(met.formId)}, niveau {met.level}{met.shiny ? " ✨" : ""} · {met.hp ?? met.maxHp ?? "?"} / {met.maxHp ?? "?"} PV{met.status ? ` · ${met.status}` : ""} · {ENCOUNTER_ZONES.find((zone) => zone.id === met.zone)?.name ?? met.zone}, {PLACE_LABELS[met.place]}
         </p>
+        {team.length > 1 && (
+          <label title="L'objet que laisse le Pokémon lui revient, sauf s'il n'a plus de Pokémon en combat">Personnage qui rencontre le Pokémon{" "}
+            <select value={meeter.id} onChange={(event) => setChosenMeeter(event.target.value)}>
+              {team.map((character) => <option key={character.id} value={character.id}>{character.sheet.name}</option>)}
+            </select>
+          </label>
+        )}
+        </>
       ) : (
         <>
           <div className="arena-setup-row">
@@ -618,6 +666,16 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
             </label>
             <label>Moment
               <select value={night ? "nuit" : "jour"} onChange={(event) => setNight(event.target.value === "nuit")}><option value="jour">Jour</option><option value="nuit">Nuit</option></select>
+            </label>
+            <label title="Une fois par combat, comme les joueurs">Téracristallisation
+              <select value={foeTera} onChange={(event) => setFoeTera(event.target.value)}>
+                <option value="">Non</option>
+                <option value={ANY_TYPE}>Type choisi en combat</option>
+                {TYPE_NAMES.map((type) => <option key={type} value={type}>{type}</option>)}
+              </select>
+            </label>
+            <label className="combat-check" title="Une fois par combat, pour un Pokémon qui a une Méga-évolution">
+              <input type="checkbox" checked={foeMega} onChange={(event) => setFoeMega(event.target.checked)} /> Méga-évolution
             </label>
           </div>
           <div className="combat-team table-foes">

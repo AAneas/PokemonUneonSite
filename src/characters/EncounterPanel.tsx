@@ -3,7 +3,7 @@ import captureIcon from "../assets/capture.png";
 import { PokemonArtwork } from "../components/PokemonArtwork";
 import { TypeIcon } from "../components/TypeIcon";
 import { badgeTypes } from "../data/badges";
-import { ENCOUNTER_ZONES, PLACE_LABELS } from "../data/encounterRules";
+import { ENCOUNTER_ZONES, PLACE_LABELS, zonesOfScenario } from "../data/encounterRules";
 import type { GameAdapter } from "../data/gameAdapter";
 import { itemLabel, useItems } from "../data/itemsData";
 import { isMissingFunction } from "../data/rpc";
@@ -12,7 +12,7 @@ import { BARTER_PRICE, barterOffer, barterRefusal, traderOf } from "../domain/ru
 import { MAJOR_STATUSES, VOLATILE_STATUSES } from "../domain/rules/status";
 import { STRENGTH_LABELS, strengthDegree, strengthOf } from "../domain/rules/strength";
 import { log } from "../logger";
-import type { BallThrow, Encounter, EncounterAction, EncounterChanges, EncounterPlace, OwnedPokemon, TableCharacter, ThrowRequest } from "../types";
+import type { BallThrow, Encounter, EncounterAction, EncounterChanges, EncounterPlace, OwnedPokemon, Scenario, TableCharacter, ThrowRequest } from "../types";
 import { HpControl } from "./SheetActions";
 import { starterOf, starterVariant, startingMoves, usePokemonEntries } from "./pokemonInfo";
 
@@ -56,12 +56,14 @@ function throwers(characters: TableCharacter[] | null, userId: string, master: b
     .sort((a, b) => Number(b.userId === userId) - Number(a.userId === userId) || Number(b.active) - Number(a.active));
 }
 
-export function EncounterPanel({ adapter, tableId, master, userId, characters, version = 0, onThrown }: {
+export function EncounterPanel({ adapter, tableId, master, userId, characters, scenario = "campagne", version = 0, onThrown }: {
   adapter: GameAdapter;
   tableId: string;
   /** The user leads the table. */
   master: boolean;
   userId: string;
+  /** The scenario of the table: some zones are met in one only. */
+  scenario?: Scenario;
   /** The characters of the table, as last read: the bags of those of the user give the Balls. */
   characters: TableCharacter[] | null;
   /** Grows with each new event of the journal: the encounter is read again at once. */
@@ -267,7 +269,7 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, v
           onScan={() => act("scan")}
         />
       )}
-      {master && !active && <StartForm busy={busy} types={soughtTypes(characters)} onStart={start} />}
+      {master && !active && <StartForm busy={busy} scenario={scenario} types={soughtTypes(characters)} onStart={start} />}
     </section>
   );
 }
@@ -628,23 +630,26 @@ function BarterForm({ encounter, throwers: choices, busy, master, name, onBarter
   );
 }
 
-/** A game master starts an encounter: the zone, the place, and whether it is day or night there. */
 /** The types a character of the table can seek with the Capstick: those of the badges of each one who has it (migration 0016). */
 function soughtTypes(characters: TableCharacter[] | null): string[] {
   const types = (characters ?? []).flatMap((character) => (character.full && !character.draft && character.capstick ? badgeTypes(character.badges) : []));
   return [...new Set(types)].sort((a, b) => a.localeCompare(b, "fr"));
 }
 
-function StartForm({ busy, types, onStart }: {
+/** A game master starts an encounter: the zone, the place, and whether it is day or night there. */
+function StartForm({ busy, scenario, types, onStart }: {
   busy: boolean;
+  scenario: Scenario;
   /** The types that can be sought with the Capstick; none: the choice is not shown. */
   types: readonly string[];
   onStart: (zone: string, place: EncounterPlace, period: "jour" | "nuit", type: string | null) => void;
 }) {
   const [sought, setSought] = useState("");
   const type = types.includes(sought) ? sought : null;
-  const [zoneId, setZoneId] = useState(ENCOUNTER_ZONES[0]?.id ?? "");
-  const zone = ENCOUNTER_ZONES.find((one) => one.id === zoneId) ?? ENCOUNTER_ZONES[0];
+  const zones = zonesOfScenario(scenario);
+  const [zoneId, setZoneId] = useState("");
+  // The prologues begin in their own town.
+  const zone = zones.find((one) => one.id === zoneId) ?? (scenario === "campagne" ? undefined : zones.find((one) => one.scenarios)) ?? zones[0];
   const [place, setPlace] = useState<EncounterPlace>(zone?.places[0] ?? "herbes");
   const [period, setPeriod] = useState<"jour" | "nuit">("jour");
   useEffect(() => {
@@ -655,7 +660,7 @@ function StartForm({ busy, types, onStart }: {
   return (
     <form className="encounter-start" aria-label="Lancer une rencontre" onSubmit={submit}>
       <select aria-label="Zone" value={zone.id} onChange={(event) => setZoneId(event.target.value)}>
-        {ENCOUNTER_ZONES.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
+        {zones.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
       </select>
       <select aria-label="Lieu" value={place} onChange={(event) => setPlace(event.target.value as EncounterPlace)}>
         {zone.places.map((one) => <option key={one} value={one}>{PLACE_LABELS[one]}</option>)}
@@ -667,7 +672,7 @@ function StartForm({ busy, types, onStart }: {
       {types.length > 0 && (
         <select
           aria-label="Type cherché au Capstick"
-          title="Capstick : un Pokémon de ce type est plus probable. Les types sont ceux des badges des personnages de la table qui ont le Capstick."
+          title="Capstick : un Pokémon de ce type est plus probable, davantage avec chaque amélioration. Les types sont ceux des badges des personnages de la table qui ont le Capstick."
           value={type ?? ""}
           onChange={(event) => setSought(event.target.value)}
         >

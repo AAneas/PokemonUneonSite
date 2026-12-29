@@ -1902,18 +1902,21 @@ export class LocalAdapter implements GameAdapter {
     if (this.roleIn(user.id, tableId) !== "mj") throw new Error("Seul un meneur de la table lance une rencontre.");
     if (!["herbes", "visible", "eau"].includes(place)) throw new Error("Lieu de rencontre inconnu.");
     // The type sought with the Capstick: one of the badges of a character of the table who has it (migration 0016).
-    if (type !== null && !readCharacters().some((character) => character.capstick && !character.draft && character.tables.some((item) => item.tableId === tableId)
-      && badgeTypes(character.badges).includes(type))) {
+    // The most upgraded of their Capsticks counts (migration 0017).
+    const seekers = type === null ? [] : readCharacters().filter((character) => character.capstick && !character.draft
+      && character.tables.some((item) => item.tableId === tableId) && badgeTypes(character.badges).includes(type));
+    if (type !== null && seekers.length === 0) {
       throw new Error("Le Capstick n'attire que les types des badges d'un personnage de la table qui l'a.");
     }
     const data = await loadEncounters();
     const zoneData = Object.prototype.hasOwnProperty.call(data, zone) ? data[zone] : undefined;
     // The flag « Partie terminée » of the table: the blocks of after the end of the game (migration 0015).
-    const ended = (read<Table[]>(TABLES_KEY, []).find((item) => item.id === tableId)?.discoveries ?? []).includes("apres-jeu");
-    // The block of the zone: the moment, the phase of the game and the season count only when it depends on them.
-    const block = zoneData ? encounterBlock(zoneData, place, period === "jour" || period === "nuit" ? period : null, currentSeason(), ended) : null;
+    const table = read<Table[]>(TABLES_KEY, []).find((item) => item.id === tableId);
+    const ended = (table?.discoveries ?? []).includes("apres-jeu");
+    // The block of the zone: the scenario, the moment, the phase of the game and the season count only when it depends on them.
+    const block = zoneData ? encounterBlock(zoneData, place, period === "jour" || period === "nuit" ? period : null, currentSeason(), ended, table?.scenario ?? DEFAULT_SCENARIO) : null;
     if (!block || block.slots.length === 0) throw new Error("Aucun Pokémon ne se rencontre ici à ce moment.");
-    const slot = drawEncounterSlot(block, type)?.slot;
+    const slot = drawEncounterSlot(block, type, Math.max(0, ...seekers.map((character) => character.capstickUpgrades ?? 0)))?.slot;
     if (!slot) throw new Error("Aucun Pokémon ne se rencontre ici à ce moment.");
     // Larveyette, Couverdure and Manternel are met in the form of the season, with its types, whatever the block says.
     const formId = seasonalForm(slot.pokemonId);
@@ -1945,6 +1948,11 @@ export class LocalAdapter implements GameAdapter {
     this.markPokedexSeen(user.id, tableId, encounter.formId, characters);
     writeCharacters(characters);
     return this.encounterJson(encounter, true, characters);
+  }
+
+  async tableZones(tableId: string): Promise<string[]> {
+    if (this.roleIn(this.actingUser().id, tableId) === null) throw new Error("Vous n'êtes pas dans cette table.");
+    return [...new Set(read<StoredEncounter[]>(ENCOUNTERS_KEY, []).filter((item) => item.tableId === tableId).map((item) => item.zone))];
   }
 
   async getTableEncounter(tableId: string): Promise<Encounter | null> {

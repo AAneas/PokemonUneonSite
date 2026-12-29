@@ -177,6 +177,8 @@ describe("migration 0015: the Monde Distorsion, the trade of Sapereau and Excava
     await call("give_item", player.token, table.id, iris.id, "Potion", 1, zoe.id);
     const point = ((await call("list_restore_points", master.token, table.id)) as RestorePoint[]).filter((one) => one.reason === "gift")[0];
     expect(await bag()).toMatchObject({ "Leurre Eau": 3, "Clé du phare": 3, Potion: 1 });
+    // Its key of the encounters has no scenario (migration 0017): two blocks of the Cité Les Viseurs would share one.
+    await base.admin("delete from public.encounter_slots");
     await base.reapply("0015_distorsion_et_troc.sql");
     expect(await bag()).toMatchObject({ "Leurre Eau": 1, "Clé du phare": 1, Potion: 1 });
     await call("restore_table", master.token, point.id);

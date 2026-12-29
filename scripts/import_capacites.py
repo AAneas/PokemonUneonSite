@@ -770,6 +770,26 @@ def write_report(path, pokedex, moves, learnsets, variants, lines, unknown, deta
     path.write_text("\n".join(out), encoding="utf-8")
 
 
+# Capacités absentes de l'onglet 📊Stats, données par l'utilisateur le 29/12/2026 (pages de Poképédia) : gardées à chaque
+# import, tant que le classeur ne les écrit pas lui-même.
+COMPLEMENT = [
+    {"name": "Étrennes", "type": "Normal", "category": "Statut", "power": 0, "accuracy": None, "alwaysHits": True,
+     "effect": "double l'argent gagné à la fin du combat"},
+    {"name": "Mains Jointes", "type": "Normal", "category": "Statut", "power": 0, "accuracy": None, "alwaysHits": True,
+     "effect": "vise un allié, sans autre effet"},
+    {"name": "Overdrive", "type": "Électrique", "category": "Spéciale", "power": 80, "accuracy": 100, "alwaysHits": False,
+     "effect": "attaque sonore, touche tous les adversaires"},
+    {"name": "Sacrifice", "type": "Combat", "category": "Physique", "power": 80, "accuracy": 80, "alwaysHits": False,
+     "effect": "reçoit 1/4 des dégâts infligés"},
+]
+
+
+def with_complement(moves):
+    """Les capacités du classeur, et celles du complément qu'il n'a pas, dans l'ordre alphabétique du site."""
+    known = {move["name"] for move in moves}
+    return sorted([*moves, *(move for move in COMPLEMENT if move["name"] not in known)], key=lambda move: fold(move["name"]))
+
+
 def main():
     parser = argparse.ArgumentParser(description="Importe les capacités de l'onglet 📊Stats de Unean_Pokemon.xlsx.")
     parser.add_argument("--workbook", type=Path, default=DEFAULT_WORKBOOK)
@@ -780,6 +800,7 @@ def main():
 
     pokedex = Pokedex(args.pokedex)
     moves, learnsets, variants, lines, unknown, details = import_moves(read_rows(args.workbook), pokedex)
+    moves = with_complement(moves)
     args.output.write_text(dump({"moves": moves, "learnsets": learnsets, "battleForms": details["battleForms"]}) + "\n", encoding="utf-8")
     write_report(args.report, pokedex, moves, learnsets, variants, lines, unknown, details)
     print(f"{len(moves)} capacités, {len(learnsets)} blocs pour {sum(len(block['ids']) for block in learnsets)} Pokémon, {len(unknown)} lignes écartées")

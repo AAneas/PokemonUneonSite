@@ -670,6 +670,10 @@ export class SupabaseAdapter implements GameAdapter {
     }
   }
 
+  async tableZones(tableId: string): Promise<string[]> {
+    return ((await this.call("table_zones", { p_table: tableId })) as string[] | null) ?? [];
+  }
+
   async getTableEncounter(tableId: string): Promise<Encounter | null> {
     return ((await this.call("get_table_encounter", { p_table: tableId })) as Encounter | null) ?? null;
   }

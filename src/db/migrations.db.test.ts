@@ -31,7 +31,7 @@ const SITE_FUNCTIONS = [
   "save_artwork_direction", "save_character", "save_user_settings", "send_suggestion", "set_active_character", "set_capstick_obtained", "set_character_table",
   "set_illustration_keywords", "set_item_pocket", "set_master_species_change", "set_pokedex_wanted", "set_pokemon_hp", "set_pokemon_level", "set_table_discovery",
   "set_table_scenario", "set_team_level_up", "set_temporary_password", "share_illustration", "sign_in", "sign_out", "sign_up", "start_encounter", "start_encounter",
-  "take_over_table", "throw_ball", "undo_level_up", "update_encounter", "update_pokemon", "upload_illustration", "use_item", "withdraw_my_suggestion",
+  "table_zones", "take_over_table", "throw_ball", "undo_level_up", "update_encounter", "update_pokemon", "upload_illustration", "use_item", "withdraw_my_suggestion",
 ];
 const TABLES = [
   "profiles", "tables", "table_memberships", "user_settings", "pokemon_artwork_directions", "suggestions",

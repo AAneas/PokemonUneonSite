@@ -151,6 +151,20 @@ export function throwBall(previous: BattleState, targetId: string, options: Ball
 }
 
 /**
+ * Who beat a Pokémon: the owner of the last one of the other side that hurt it, or gave it a status (a poisoned Pokémon
+ * may fall on its own); none when nobody did (HP changed by the game master).
+ */
+export function victorOf(state: BattleState, id: string): string | undefined {
+  const target = state.combatants.find((combatant) => combatant.id === id);
+  for (const event of [...state.log].reverse()) {
+    if (event.target !== id || !event.actor || (event.kind !== "damage" && event.kind !== "status")) continue;
+    const actor = state.combatants.find((combatant) => combatant.id === event.actor);
+    if (actor?.owner && actor.side !== target?.side) return actor.owner;
+  }
+  return undefined;
+}
+
+/**
  * A Pokémon caught by a Ball the fight did not throw itself: those of an encounter of the table, thrown from the bags of
  * the characters (29/12/2026). `text` tells who caught it.
  */

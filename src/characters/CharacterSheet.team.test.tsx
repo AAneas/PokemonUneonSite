@@ -230,12 +230,17 @@ describe("the team on the sheet of a character", () => {
       return text;
     };
     const badges = ["Piment"];
-    expect(advice({ pokemon: team(14), badges })).toBe("💡 Montée de niveau conseillée : l'équipe est au niveau 14 en moyenne, la prochaine arène au niveau 22.");
-    expect(advice({ pokemon: team(16), badges })).toBeNull();
-    expect(advice({ pokemon: team(16), badges, spice: { effect: "XP", bonus: 20 } as Character["spice"] })).toMatch(/ Bonus d'XP de l'épice : \+20 %\.$/);
-    expect(advice({ pokemon: team(16), badges, spice: { effect: "Attaque", bonus: 20 } as Character["spice"] })).toBeNull();
+    expect(advice({ pokemon: team(9), badges })).toBe("💡 Montée de niveau conseillée : l'équipe est au niveau 9 en moyenne, visez le niveau 11 à cette étape (prochaine arène au niveau 22).");
+    expect(advice({ pokemon: team(10), badges })).toBeNull();
+    expect(advice({ pokemon: team(10), badges, spice: { effect: "XP", bonus: 20 } as Character["spice"] })).toMatch(/ Bonus d'XP de l'épice : \+20 %\.$/);
+    expect(advice({ pokemon: team(10), badges, spice: { effect: "Attaque", bonus: 20 } as Character["spice"] })).toBeNull();
     // Only for who may raise the levels.
-    expect(advice({ pokemon: team(14), badges }, false)).toBeNull();
+    expect(advice({ pokemon: team(9), badges }, false)).toBeNull();
+    // Further on the way, a higher level: the zones the table met wild Pokémon in.
+    const zones = vi.spyOn(adapter, "tableZones").mockResolvedValue(["V2", "R2"]);
+    render(<Sheet adapter={adapter} initial={{ ...iris, pokemon: team(12), badges }} own masterTable={null} tableId={tableId} tables={tables} />);
+    expect(await screen.findByText(/visez le niveau 16 à cette étape/, undefined, SLOW)).toBeInTheDocument();
+    zones.mockRestore();
   }, 30000);
 
   it("shows the statistics as a table first, and takes the number typed away once « + » or « - » used it", async () => {

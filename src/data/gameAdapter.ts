@@ -241,6 +241,8 @@ export interface GameAdapter {
    * character of the table who has the Capstick.
    */
   startEncounter(tableId: string, zone: string, place: EncounterPlace, period: "jour" | "nuit" | null, type?: string | null): Promise<Encounter>;
+  /** The zones the table already met wild Pokémon in (migration 0017). */
+  tableZones(tableId: string): Promise<string[]>;
   /** The encounter of the table: the current one, else the last ended a few minutes ago; null: none. */
   getTableEncounter(tableId: string): Promise<Encounter | null>;
   /** A game master changes the current encounter of the table. */

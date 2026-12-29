@@ -3,7 +3,7 @@ import type { EncounterData } from "./encounterRules";
 
 /**
  * The encounters of the zones written into the migration that is not applied yet (0011 at first, then 0015 with the
- * phase of the game, 0016 now), between « -- <rencontres> » and « -- </rencontres> » (npm run rules:sql, through
+ * phase of the game, 0016, and 0017 now, with the scenario), between « -- <rencontres> » and « -- </rencontres> » (npm run rules:sql, through
  * src/data/encounterRules.test.ts). Never imported by the site.
  */
 
@@ -16,13 +16,13 @@ const textArray = (items: readonly string[]) => (items.length ? `array[${items.m
 /** The lines of SQL that fill `public.encounter_slots`. */
 export function encounterSlotsSql(data: EncounterData): string {
   const rows = Object.entries(data).flatMap(([zone, value]) => value.blocks.flatMap((block) => block.slots.map((slot) =>
-    `(${quote(zone)}, ${quote(block.place)}, ${quote(block.period ?? "")}, ${quote(block.phase ?? "")}, ${quote(block.season ?? "")}, ${block.sides}, `
+    `(${quote(zone)}, ${quote(block.scenario ?? "")}, ${quote(block.place)}, ${quote(block.period ?? "")}, ${quote(block.phase ?? "")}, ${quote(block.season ?? "")}, ${block.sides}, `
     + `${slot.min}, ${slot.max}, ${quote(slot.pokemonId)}, ${slot.level}, ${textArray(slot.types)}, ${slot.restricted}, `
     + `${slot.femaleRatio === null ? "null" : slot.femaleRatio})`)));
   return [
     `-- ${rows.length} rencontres (${Object.entries(data).map(([zone, value]) => `${value.name}, ${zone}`).join(" ; ")}).`,
     "delete from public.encounter_slots;",
-    "insert into public.encounter_slots (zone, place, period, phase, season, sides, roll_min, roll_max, form_id, level, types, restricted, female_ratio) values",
+    "insert into public.encounter_slots (zone, scenario, place, period, phase, season, sides, roll_min, roll_max, form_id, level, types, restricted, female_ratio) values",
     `${rows.join(",\n")};`,
   ].join("\n");
 }

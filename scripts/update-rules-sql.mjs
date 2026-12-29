@@ -8,7 +8,7 @@
 // the test is then pointed at. Base HP that change go into a new migration too: the test says so.
 //
 // The encounters of the zones (src/data/encounters.json) went into the migration 0011 too, between « -- <rencontres> »
-// and « -- </rencontres> », through src/data/encounterRules.test.ts, then into the 0015. Both are applied: they now go into the 0016,
+// and « -- </rencontres> », through src/data/encounterRules.test.ts, then into the 0015 and the 0016. All are applied: they now go into the 0017,
 // between the same markers, while it is not.
 //
 //   npm run rules:sql

@@ -297,6 +297,7 @@ export const MOVE_RULES: Record<string, MoveRules> = {
   Éternuement: rules(freeze(40), manual("puissance 85 si paralysé ; 50 % de chances de geler si le lanceur est gelé")),
   Étincelle: rules(paralyse(30)),
   Étonnement: rules(flinch(30)),
+  Étrennes: rules(SELF, { kind: "coins" }),
   Étreinte: rules(trap()),
   // ASSUMPTION: two turns, as in the official games; the workbook gives no length.
   "Exécu-Son": rules(restrict("silence", 2)),
@@ -402,6 +403,7 @@ export const MOVE_RULES: Record<string, MoveRules> = {
   Mâchouille: rules(lower("defense", 1, 20)),
   "Mach Punch": rules(priority(1)),
   "Magie Florale": rules(ALWAYS_CRITICAL),
+  "Mains Jointes": rules(ALLY, manual("aucun effet : une simple marque d'amitié")),
   Malédiction: rules({ kind: "curse" }),
   Mandibrûle: rules(HIGH_CRITICAL, burn(10)),
   Mania: rules(RAMPAGE),
@@ -432,6 +434,7 @@ export const MOVE_RULES: Record<string, MoveRules> = {
   "Onde Folie": rules(confuse()),
   "Ondes Étranges": rules(lower("specialAttack", 2)),
   Ouragan: rules(flinch(20), aim("adversaire", 2)),
+  Overdrive: rules(FOES, SOUND),
   Papillodanse: rules(SELF, raise(["specialAttack", "specialDefense", "speed"])),
   Parabocharge: rules(OTHERS, drain(1 / 2, 1 / 4)),
   "Para-Spore": rules(paralyse()),
@@ -531,6 +534,7 @@ export const MOVE_RULES: Record<string, MoveRules> = {
   Ruse: rules(pierces("protection")),
   "Sable Ardent": rules(burn(30)),
   Sabotage: rules(item("remove")),
+  Sacrifice: rules(recoil(1 / 4)),
   Saumure: rules(double("target-half")),
   Sécrétion: rules(lower("speed", 2), aim("adversaire", 3)),
   // The doubled damage against a Pokémon under the ground: with « Tunnel » (turn.ts, REACH).

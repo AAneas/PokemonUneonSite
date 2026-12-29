@@ -102,13 +102,17 @@ describe("the fight of a table", () => {
     expect((await adapter.getTableEncounter(tableId))?.id).toBe(encounter.id);
 
     const end = within(await screen.findByRole("status", { name: "Fin du combat" }));
-    const before = (await sheet("Noé")).ptdr;
+    const before = { Iris: (await sheet("Iris")).ptdr, Noé: (await sheet("Noé")).ptdr };
+    const won = Number((end.getByRole("spinbutton", { name: /PtdR gagnés par chacun/ }) as HTMLInputElement).value);
+    expect(won).toBeGreaterThan(0);
     fireEvent.click(await waitFor(() => {
-      const button = within(end.getByRole("group", { name: "Récompenses de Noé" })).getByRole("button", { name: "Donner les PtdR" });
+      const button = end.getByRole("button", { name: "Donner les PtdR à chacun" });
       expect(button).toBeEnabled();
       return button;
     }, SLOW));
-    await waitFor(async () => expect((await sheet("Noé")).ptdr).toBeGreaterThan(before), SLOW);
+    // The same for both, though their Pokémon have not the same level.
+    await waitFor(async () => expect((await sheet("Noé")).ptdr).toBe(before.Noé + won), SLOW);
+    expect((await sheet("Iris")).ptdr).toBe(before.Iris + won);
     const level = (await sheet("Iris")).pokemon[0].level;
     const raise = within(end.getByRole("group", { name: "Récompenses de Iris" })).getByRole("button", { name: /Monter l'équipe/ });
     await waitFor(() => expect(raise).toBeEnabled(), SLOW);
@@ -121,6 +125,8 @@ describe("the fight of a table", () => {
     await adapter.updateEncounter(encounter.id, { bonus: -100 });
     await adapter.throwBall(encounter.id, chars.Iris, "Poké Ball", []);
     await open();
+    // Noé meets the wild Pokémon: the object is for them, though Iris catches it.
+    fireEvent.change(await screen.findByRole("combobox", { name: /Personnage qui rencontre le Pokémon/ }, SLOW), { target: { value: chars.Noé } });
     await launch();
     sendIn(/Petit Iris/);
     sendIn(/Petit Noé/);
@@ -149,11 +155,11 @@ describe("the fight of a table", () => {
     const draw = end.getByRole("button", { name: "🎁 Tirer l'objet laissé" });
     await waitFor(() => expect(draw).toBeEnabled(), SLOW);
     fireEvent.click(draw);
-    const give = await end.findByRole("button", { name: "Donner à ce personnage" }, SLOW);
+    const give = await end.findByRole("button", { name: "Donner à Noé" }, SLOW);
     const item = end.getByText(/Objet laissé/).querySelector("strong")!.textContent!;
-    const had = (await sheet("Iris")).items?.find((line) => line.item === item)?.quantity ?? 0;
+    const had = (await sheet("Noé")).items?.find((line) => line.item === item)?.quantity ?? 0;
     fireEvent.click(give);
-    await waitFor(async () => expect((await sheet("Iris")).items?.find((line) => line.item === item)?.quantity).toBe(had + 1), SLOW);
+    await waitFor(async () => expect((await sheet("Noé")).items?.find((line) => line.item === item)?.quantity).toBe(had + 1), SLOW);
   }, 20_000);
 
   it("plays a trainer, as a try that touches no sheet", async () => {
@@ -163,11 +169,15 @@ describe("the fight of a table", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Reporter sur les fiches" }));
     expect(within(screen.getByRole("region", { name: "Préparer le combat de la table" })).getByRole("button", { name: "Lancer le combat" })).toBeDisabled();
     fireEvent.change(screen.getByRole("textbox", { name: "Nom du dresseur" }), { target: { value: "Gamin Léo" } });
+    // Its bracelet.
+    fireEvent.change(screen.getByRole("combobox", { name: /Téracristallisation/ }), { target: { value: "Eau" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Méga-évolution" }));
     fireEvent.click(within(screen.getByRole("region", { name: "Préparer le combat de la table" })).getByRole("button", { name: "Lancer le combat" }));
     const before = (await sheet("Iris")).pokemon.map((pokemon) => pokemon.hp);
     sendIn(/Dracaufeu/);
     // Against a trainer: no Ball.
     expect(view().queryByText("Capture")).toBeNull();
+    expect(JSON.parse(localStorage.getItem(`uneon.combat-table.v1.${master.id}`)!)).toMatchObject({ bracelet: { tera: ["Eau"], mega: true } });
     adjustHp("Dracaufeu", 5);
     adjustHp(wildName(), 0);
     fireEvent.click(view().getByRole("button", { name: "Jouer le tour" }));

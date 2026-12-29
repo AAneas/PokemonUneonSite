@@ -391,14 +391,16 @@ input.color-code { width: 100%; margin: 0; padding: 4px 6px; font-family: ui-mon
 /* The list of habitats folded away: a narrow strip keeps its arrow and its title. */
 .pokedex-layout.zones-folded { grid-template-columns: var(--pokedex-columns, 46px 18px minmax(0, 4fr) 18px minmax(280px, 3fr)); }
 /* On one line (demand of 27/12/2026): the search, narrower, then the type, the Pokédex shown, « Possession » and,
-   at its right, the size of the thumbnails, narrower too. */
+   at its right, the size of the thumbnails, narrower too. On one line as long as they can be (29/12/2026): each has
+   its smallest width to start with, and the room left goes to the lists first, then to the size of the thumbnails, then
+   to the search; so a narrower window takes from the search first. */
 .pokedex-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; }
-.pokedex-filters > :first-child { flex: 1 1 200px; max-width: 340px; }
-.pokedex-filters > .type-filter { flex: 0 1 170px; min-width: 130px; }
-.pokedex-filters > label:not(:first-child):not(.list-art-size) { flex: 0 1 180px; }
-.pokedex-filters > .list-art-size { flex: 0 0 auto; }
-.pokedex-filters > .list-art-size span { white-space: nowrap; }
-.pokedex-filters > .list-art-size input { width: 120px; }
+.pokedex-filters > * { min-width: 0; }
+.pokedex-filters > :first-child { flex: 1 1 90px; max-width: 340px; }
+.pokedex-filters > .type-filter { flex: 1000000 1 118px; max-width: 170px; }
+.pokedex-filters > label:not(:first-child):not(.list-art-size) { flex: 1000000 1 110px; max-width: 180px; }
+.pokedex-filters > .list-art-size { flex: 1000 1 60px; max-width: 130px; }
+.pokedex-filters > label > input, .pokedex-filters > label > select { width: 100%; min-width: 0; }
 .pokedex-filters label { display: grid; gap: 6px; margin: 0; }
 .pokedex-filters label span { font-size: calc(12px * var(--font-scale, 1)); }
 .pokedex-filters select { min-height: 43px; padding: 8px 12px; }
@@ -755,9 +757,7 @@ input.color-code { width: 100%; margin: 0; padding: 4px 6px; font-family: ui-mon
   /* Stacked, the list of habitats folds upwards. */
   .habitat-fold-arrow { transform: rotate(90deg); }
   .zones-folded .habitat-fold-arrow { transform: rotate(-90deg); }
-  .pokedex-filters { display: grid; grid-template-columns: 1fr; }
-  .pokedex-filters > :first-child { max-width: none; }
-  .pokedex-filters > .list-art-size input { width: 100%; }
+  .pokedex-filters { gap: 8px; }
   .type-filter { margin-top: 5px; }
   .pokemon-row { grid-template-columns: calc(var(--list-art-size, 40px) + 2px) auto minmax(0, 1fr); }
   .pokemon-row.without-art { grid-template-columns: 1.5em auto minmax(0, 1fr); }
