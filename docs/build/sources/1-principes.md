@@ -402,6 +402,7 @@ Chaque étage s'appuie sur le précédent. Une slice n'est commencée que lorsqu
 - **Pokédex** :
   - un nom écrit exactement (hors caractères spéciaux, sans faute) ne propose que les noms qui le contiennent : « Draco » donne Draco et Dracolosse, pas Drackhaus ;
   - l'utilisateur indiquera si chaque Pokémon regarde à gauche ou à droite.
+- **Illustrations** : séparer les illustrations qui contiennent plusieurs éléments distincts (dresseurs en duo, Spinda, Macronium, etc.).
 - **Scènes** : mode diaporama pour certaines scènes.
 - **Plus tard que la V1.1** : pourcentage et/ou barre de progression du Pokédex du personnage. Dans une version plus lointaine : remplacer le diaporama d'une scène par une cinématique YouTube.
 <!--/docx-->
