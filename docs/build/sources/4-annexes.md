@@ -463,6 +463,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Décisions du 29/12 au soir (rapportées par « Code ») | 0016 collée ; lot des 28 et 29/12 poussé (72b2af3) ; 0017 écrite, ni commitée ni collée. Petiaupe au Bourg : niveau 3. Le Motisma du Magasin V4 est le Pokémon U479, pas un objet. V8 : valeurs pour la campagne et le prologue 1 (niveau adapté, version non évoluée au prologue) ; V9 : valeurs du prologue 2. Plage bonus du Capstick selon le niveau du Capstick, pas la zone (proposition : 5, 10, 15, 20, 25 % du dé). Conseil de montée de niveau progressif : l'équipe a presque le niveau du prochain champion en l'affrontant. Fin de combat à plusieurs : mêmes PtdR pour chaque participant ; un objet par Pokémon sauvage vaincu, pour celui qui l'a rencontré, sinon (s'il n'est plus en combat) pour celui qui le met K.O. ou le capture. Dresseurs ordinaires : Téracristallisation et Méga-Évolution possibles. Capacités ajoutées d'après Poképédia : Sacrifice, Overdrive, Étrennes (double les PtdR), Mains Jointes (sans effet). Nouvelle annexe O : questions en suspens et rappels promis. |
 | Décisions de l'utilisateur du 29/12 (rapportées par « Code ») | Migration 0015 passée. Ordre de travail de la V0 accepté (combat relié aux fiches, boutique et drops, PC et Centre Pokémon, horloge, notes de scène, carte et Smartphone minimal, compléments de la slice 6). Capstick : la plage bonus rend plus probable un Pokémon du type choisi selon le badge. Cuisine : sans épice, aucun effet (voulu) ; touches Q/D, E/D ou flèches au choix du joueur ; XP gardée (indication de montée de niveau plus fréquente) ; seuils gardés, simulation plus tard. Rose n'a pas Marcacrin. Les Pokémon des champions évoluent selon leur niveau. Calculateur de dégâts gardé : Pokémon du Pokédex, précision décochée par défaut, talents et objets tenus quand ils seront faits. À voir plus tard : Méga-Évolution réservée ou non aux Pokémon ayant fini d'évoluer. Autres points en suspens : gardés en suspens. |
 | Travail de « Code » du 29/12 (non commité) | Import des onglets Rencontres, Drops et Magasin ; onglets Rencontres, Drops, Magasins et « Combat de la table » du simulateur ; dispositions de fiches et bandeaux dans deux sélecteurs ; sac et cuisine. Combat de la table : un Pokémon par personnage sur le terrain, contre la rencontre en cours ou un dresseur, PV et statuts reportés aussitôt sur les fiches, Balls préparées par les joueurs, objet laissé, PtdR et niveau proposés au meneur ; reste l'étape 2 (actions choisies par chaque joueur sur son écran). Migration 0016 (zones et Capstick) écrite, pas collée. Hypothèses à confirmer : plage bonus du Capstick = celle du classeur, sinon un quart du dé ; indication de niveau quand l'équipe a 8 niveaux de moins que la prochaine arène (moins avec l'épice XP et le titre Éleveur). Restes du tableur : capacités inconnues (Sacrifice, Overdrive, Étrennes, Mains Jointes), « Motisma » dans le Magasin V4, « Baie Citrus » dans Drops R2, Drops V4 et Magasin V4, V8 sans niveaux, V9 inachevée. |
 | Liste V1.1 (demande du 29/12) | Sac, cuisine, combat, fiches Pokémon et Pokédex : améliorations notées au §3 bis, sous les jalons, à ne pas coder avant la V1.1. Pourcentage ou barre de progression du Pokédex : plus tard que la V1.1. |
@@ -1481,5 +1482,38 @@ Réponses (questionnaire 153, 28/12) :
 - **Base** (précision du 28/12) : un meneur qui crée son scénario peut partir d'un scénario existant comme base.
 
 - **Partage** (28/12) : un meneur partage son scénario en l'envoyant dans la boîte à propositions.
+
+<a id="annexe-o"></a>
+# Annexe O — Questions en suspens et rappels promis
+
+À reposer à l'utilisateur seulement quand il demande de les lister. Quand une question est tranchée, la retirer d'ici et noter la réponse à sa place dans le document (et en I.7).
+
+<a id="o1-questions"></a>
+## O.1 — Questions en suspens
+
+1. Les 17 questions sur les effets des capacités (critique, immunités, météo…) : ne pas toucher à ces effets d'ici là.
+2. Rival à la première arène.
+3. Niveaux gagnés par victoire d'arène.
+4. Niveaux comparés pour les PtdR.
+5. Illustration de Lévy et Tatia.
+6. Limite des changements gratuits de Pokémon en combat.
+7. Lieu du combat final.
+8. Troc ouvert au joueur, ou au meneur seul.
+9. Recherche tolérante du Pokédex et lignes chinoises : réglages à confirmer (ordre des résultats, 6 lettres pour une faute en début de nom).
+10. Cité Les Viseurs, ligne 226 du tableur : N° 866 sans nom (Misterrible femelle ou Bouffombre mâle ?).
+11. Propositions à valider : niveaux de campagne de la Cité Les Viseurs, prix des CT, parts de la plage bonus du Capstick (proposition : 5, 10, 15, 20, 25 % du dé selon le niveau du Capstick), conseil de montée de niveau.
+12. Commune Hiver en campagne : rencontres et niveaux à définir (seul le prologue 2 est dans le tableur).
+13. Méga-Évolution réservée ou non aux Pokémon ayant fini d'évoluer.
+14. Équipes des champions proposées (questionnaire 112) : à valider.
+
+<a id="o2-rappels"></a>
+## O.2 — Rappels promis
+
+- Étiquettes d'illustrations ; propositions de mots-clés du filtre de phobies ; tour des fiches du Pokédex ; propositions d'affichage du sac ; sélecteur de dispositions.
+- « — » pour les puissances non numériques, une fois chaque capacité validée.
+- Seuils d'épice 40/70 de la cuisine, à simuler.
+- Talents et objets tenus dans le calculateur de dégâts, quand ils seront faits.
+- Après la V1 : liste des textes d'infobulles à résumer.
+- En V1.1 : « Il me manque « Lance électrique » (lien mort) et « Masques » (absent du tableur) ».
 
 <!--/docx-->
