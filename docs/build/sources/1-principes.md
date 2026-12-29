@@ -398,7 +398,7 @@ Chaque étage s'appuie sur le précédent. Une slice n'est commencée que lorsqu
   - retirer la précision « à la place de Solal » ;
   - en combat officiel, ne pas montrer le Pokémon du dresseur avant que le challenger ait confirmé le sien.
 - **Capacités** : rendre plus visible l'encadré doré d'une capacité STAB de type Électrique, que son fond soit en dégradé ou uni.
-- **Fiches Pokémon** : niveau centré dans l'étoile ; en vue « 2 Façon jeu », revoir la disposition pour gagner de la place en hauteur.
+- **Fiches Pokémon** : niveau centré dans l'étoile ; types écrits l'un au-dessus de l'autre aussi rapprochés que dans la liste du Pokédex, et un peu rapprochés du nom anglais quand il est écrit juste au-dessus ; en vue « 2 Façon jeu », revoir la disposition pour gagner de la place en hauteur.
 - **Pokédex** :
   - un nom écrit exactement (hors caractères spéciaux, sans faute) ne propose que les noms qui le contiennent : « Draco » donne Draco et Dracolosse, pas Drackhaus ;
   - l'utilisateur indiquera si chaque Pokémon regarde à gauche ou à droite.
