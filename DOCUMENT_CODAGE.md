@@ -2599,6 +2599,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Questions en suspens tranchées le 29/12 (rapportées par « Code ») | Validés : prix proposés pour les CT qui n'avaient pas de prix ; parts de la plage bonus du Capstick (5, 10, 15, 20, 25 % du dé selon les améliorations) ; conseil de montée de niveau progressif ; niveaux de campagne de la Cité Les Viseurs (54 à 68), sauf les légendaires, au niveau 80. Ligne 866 de la Cité Les Viseurs remplie dans le tableur : Bouffombre (mâle) et Misterrible (femelle), équiprobables. Prologue 1 : légendaires visibles, impossibles à capturer, niveau 80, la fuite n'est pas refusée. Retirés de l'annexe O ; ajout en O.1 du prix de Motisma (Métropole Igone). |
 | Commune Hiver (V9), précision du 29/12 | La répartition actuelle des rencontres ne vaut que pour le prologue 2 ; une répartition pour le scénario (campagne) reste à faire. Noté en O.1, question 12. |
 | Décisions du 29/12 au soir (rapportées par « Code ») | 0016 collée ; lot des 28 et 29/12 poussé (72b2af3) ; 0017 écrite, ni commitée ni collée. Petiaupe au Bourg : niveau 3. Le Motisma du Magasin V4 est le Pokémon U479, pas un objet. V8 : valeurs pour la campagne et le prologue 1 (niveau adapté, version non évoluée au prologue) ; V9 : valeurs du prologue 2. Plage bonus du Capstick selon le niveau du Capstick, pas la zone (proposition : 5, 10, 15, 20, 25 % du dé). Conseil de montée de niveau progressif : l'équipe a presque le niveau du prochain champion en l'affrontant. Fin de combat à plusieurs : mêmes PtdR pour chaque participant ; un objet par Pokémon sauvage vaincu, pour celui qui l'a rencontré, sinon (s'il n'est plus en combat) pour celui qui le met K.O. ou le capture. Dresseurs ordinaires : Téracristallisation et Méga-Évolution possibles. Capacités ajoutées d'après Poképédia : Sacrifice, Overdrive, Étrennes (double les PtdR), Mains Jointes (sans effet). Nouvelle annexe O : questions en suspens et rappels promis. |
 | Décisions de l'utilisateur du 29/12 (rapportées par « Code ») | Migration 0015 passée. Ordre de travail de la V0 accepté (combat relié aux fiches, boutique et drops, PC et Centre Pokémon, horloge, notes de scène, carte et Smartphone minimal, compléments de la slice 6). Capstick : la plage bonus rend plus probable un Pokémon du type choisi selon le badge. Cuisine : sans épice, aucun effet (voulu) ; touches Q/D, E/D ou flèches au choix du joueur ; XP gardée (indication de montée de niveau plus fréquente) ; seuils gardés, simulation plus tard. Rose n'a pas Marcacrin. Les Pokémon des champions évoluent selon leur niveau. Calculateur de dégâts gardé : Pokémon du Pokédex, précision décochée par défaut, talents et objets tenus quand ils seront faits. À voir plus tard : Méga-Évolution réservée ou non aux Pokémon ayant fini d'évoluer. Autres points en suspens : gardés en suspens. |
@@ -3637,11 +3638,10 @@ Réponses (questionnaire 153, 28/12) :
 7. Lieu du combat final.
 8. Troc ouvert au joueur, ou au meneur seul.
 9. Recherche tolérante du Pokédex et lignes chinoises : réglages à confirmer (ordre des résultats, 6 lettres pour une faute en début de nom).
-10. Cité Les Viseurs, ligne 226 du tableur : N° 866 sans nom (Misterrible femelle ou Bouffombre mâle ?).
-11. Propositions à valider : niveaux de campagne de la Cité Les Viseurs, prix des CT, parts de la plage bonus du Capstick (proposition : 5, 10, 15, 20, 25 % du dé selon le niveau du Capstick), conseil de montée de niveau.
-12. Commune Hiver (V9) en campagne : la répartition actuelle des rencontres ne vaut que pour le prologue 2 ; il faudra en faire une pour le scénario (rencontres et niveaux), précision de l'utilisateur du 29/12. D'ici là, le site ne propose la Commune Hiver qu'au prologue 2.
-13. Méga-Évolution réservée ou non aux Pokémon ayant fini d'évoluer.
-14. Équipes des champions proposées (questionnaire 112) : à valider.
+10. Commune Hiver (V9) en campagne : la répartition actuelle des rencontres ne vaut que pour le prologue 2 ; il faudra en faire une pour le scénario (rencontres et niveaux), précision de l'utilisateur du 29/12. D'ici là, le site ne propose la Commune Hiver qu'au prologue 2.
+11. Méga-Évolution réservée ou non aux Pokémon ayant fini d'évoluer.
+12. Équipes des champions proposées (questionnaire 112) : à valider.
+13. Prix de Motisma (Pokémon U479) au magasin de la Métropole Igone.
 
 <a id="o2-rappels"></a>
 ## O.2 — Rappels promis
