@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameAdapter } from "./data/gameAdapter";
 import { RpcError } from "./data/rpc";
+import { showBattleOf } from "./liveBattles";
 import { clearLogs, getLogs } from "./logger";
 import { eventText, isShinyRoll, JOURNAL_POLL_MS, restorePointDate, restoreReasonText, TableEventToasts, TOAST_MS, useTableEvents } from "./tableEvents";
 import type { Table, TableEvent } from "./types";
@@ -116,6 +117,21 @@ describe("The restore points, in words", () => {
     expect(restoreReasonText("autre", {})).toBe("");
   });
 
+  it("says the fights of the table, who fights whom and how it ended, and the point made before each (migration 0018)", () => {
+    const names = (formId: string) => ({ U16: "Roucool" } as Record<string, string>)[formId];
+    const wild = { action: "start", kind: "rencontre", names: ["Iris", "Noé"], opponent: "", formId: "U16" };
+    expect(eventText(event(20, "battle", wild), false, names)).toBe("⚔️ Combat : Iris et Noé contre Roucool");
+    expect(eventText(event(20, "battle", { ...wild, action: "end", outcome: "capture" }), false, names)).toBe("⚔️ Fin du combat (capture) : Iris et Noé contre Roucool");
+    expect(eventText(event(20, "battle", { ...wild, names: ["Iris"], formId: null }), false)).toBe("⚔️ Combat : Iris contre un Pokémon sauvage");
+    expect(eventText(event(20, "battle", { action: "end", kind: "duel", names: ["Iris"], opponent: "Marion", outcome: "défaite" }), false)).toBe("⚔️ Fin du duel (défaite) : Iris contre Marion");
+    // Nobody flees from a champion nor from a trainer: they give up.
+    expect(eventText(event(20, "battle", { action: "end", kind: "duel", names: ["Iris"], opponent: "Marion", outcome: "fuite" }), false)).toBe("⚔️ Fin du duel (abandon) : Iris contre Marion");
+    expect(eventText(event(20, "battle", { ...wild, action: "end", outcome: "fuite" }), false, names)).toBe("⚔️ Fin du combat (fuite) : Iris et Noé contre Roucool");
+    expect(restoreReasonText("battle", { kind: "rencontre", opponent: null, formId: "U16" }, names)).toBe("avant le combat contre Roucool");
+    expect(restoreReasonText("battle", { kind: "dresseur", opponent: "Pêcheur", formId: null })).toBe("avant le combat contre Pêcheur");
+    expect(restoreReasonText("battle", { kind: "duel", opponent: "Marion", formId: null })).toBe("avant le duel contre Marion");
+  });
+
   it("notes a return in the journal of the table: to which point, made before what", () => {
     expect(eventText(event(7, "restore", { pointAt: moment, reason: "character_removed", point: { characterName: "Iris" } }), false))
       .toBe("⏪ La table revient à son point de restauration du 26/12/2026 à 14:03 (avant le retrait de Iris de la table)");
@@ -164,6 +180,24 @@ describe("The journal of the tables, live", () => {
     expect(listTableEvents).toHaveBeenLastCalledWith(5, null);
     await act(async () => { await vi.advanceTimersByTimeAsync(TOAST_MS); });
     expect(toasts).toBeEmptyDOMElement();
+  });
+
+  it("does not announce the HP of a table whose fight is on the screen", async () => {
+    const answers: TableEvent[][] = [
+      [],
+      [event(1, "hp", { characterName: "Ondine", label: "Stari" }), event(2, "heal", { characterName: "Ondine" })],
+      [event(3, "hp", { characterName: "Ondine", label: "Stari" })],
+    ];
+    render(<Feed adapter={{ listTableEvents: vi.fn(async () => answers.shift() ?? []) } as unknown as GameAdapter} />);
+    const hide = showBattleOf("t1");
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(JOURNAL_POLL_MS); });
+    const toasts = screen.getByRole("status", { name: "Annonces des tables" });
+    expect(toasts).toHaveTextContent("💖 L'équipe de Ondine est soignée");
+    expect(toasts).not.toHaveTextContent("Stari");
+    hide();
+    await act(async () => { await vi.advanceTimersByTimeAsync(JOURNAL_POLL_MS); });
+    expect(toasts).toHaveTextContent("❤️ Les PV de Stari (Ondine) ont changé");
   });
 
   it("announces a shiny rolled on a sheet on a rainbow, and no other roll", async () => {

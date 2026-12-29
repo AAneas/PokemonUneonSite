@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { ArenaDuels } from "./combat/ArenaDuels";
 import { TableBattle } from "./combat/TableBattle";
-import { BattleView, type BattleItemStock, type SideTransforms } from "./combat/BattleView";
+import { BattleView, type BattleItemStock } from "./combat/BattleView";
+import type { SideTransforms } from "./combat/battlePlan";
 import { FIGHTERS, FIGHTERS_BY_ID, SEASONS, movesOf, sexOf } from "./combat/combatData";
 import "./combat/combat.css";
 import { DamageCalculator } from "./combat/DamageCalculator";
@@ -291,9 +292,9 @@ export default function CombatScreen({ onBack, adapter, user, tables = [], membe
       {tableOpened && adapter && user && (
         <div hidden={mode !== "table"}>
           <p className="combat-intro">
-            Combat des personnages d'une table contre la rencontre en cours ou contre un dresseur. Le meneur le joue ici
-            pour tous ; les Balls sont celles que les joueurs préparent depuis la rencontre. À la fin, le site propose au
-            meneur l'objet laissé, des PtdR et une montée de niveau.
+            Combat des personnages d'une table contre la rencontre en cours ou contre un dresseur. Le meneur le mène ici ;
+            chaque joueur le suit et choisit ses actions sur la page de la table, d'où il prépare aussi ses Balls. À la fin,
+            le site propose au meneur l'objet laissé, des PtdR et une montée de niveau.
           </p>
           <TableBattle
             adapter={adapter} user={user} tables={tables} memberships={memberships}

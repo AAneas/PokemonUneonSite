@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import captureIcon from "../assets/capture.png";
 import { PokemonArtwork } from "../components/PokemonArtwork";
 import { TypeIcon } from "../components/TypeIcon";
@@ -7,12 +7,14 @@ import { ENCOUNTER_ZONES, PLACE_LABELS, zonesOfScenario } from "../data/encounte
 import type { GameAdapter } from "../data/gameAdapter";
 import { itemLabel, useItems } from "../data/itemsData";
 import { isMissingFunction } from "../data/rpc";
-import { SEX_LABELS } from "../domain/character";
+import { HP_TONES, SEX_LABELS, hpText } from "../domain/character";
 import { BARTER_PRICE, barterOffer, barterRefusal, traderOf } from "../domain/rules/barter";
 import { MAJOR_STATUSES, VOLATILE_STATUSES } from "../domain/rules/status";
 import { STRENGTH_LABELS, strengthDegree, strengthOf } from "../domain/rules/strength";
 import { log } from "../logger";
-import type { BallThrow, Encounter, EncounterAction, EncounterChanges, EncounterPlace, OwnedPokemon, Scenario, TableCharacter, ThrowRequest } from "../types";
+import { FIGHT_POLL_MS, QUIET_POLL_MS, repeat, type Repeated } from "../polling";
+import "../combat/playerBattle.css";
+import type { BallThrow, Encounter, EncounterAction, EncounterChanges, EncounterPlace, Expertise, OwnedPokemon, Scenario, TableCharacter, ThrowRequest } from "../types";
 import { HpControl } from "./SheetActions";
 import { starterOf, starterVariant, startingMoves, usePokemonEntries } from "./pokemonInfo";
 
@@ -25,8 +27,8 @@ import { starterOf, starterVariant, startingMoves, usePokemonEntries } from "./p
  * master says what the Pokémon does.
  */
 
-/** How often the encounter of the table is read again, in milliseconds. */
-export const ENCOUNTER_POLL_MS = 4000;
+/** How often the encounter of the table is read again while it goes on, in milliseconds. */
+export const ENCOUNTER_POLL_MS = FIGHT_POLL_MS;
 /** How long the Ball takes to shake once, in milliseconds (as the animation of styles.css). */
 export const SHAKE_MS = 700;
 /** The Balls that serve against a wild Pokémon, as the base: the Snatch Ball does not. */
@@ -56,7 +58,7 @@ function throwers(characters: TableCharacter[] | null, userId: string, master: b
     .sort((a, b) => Number(b.userId === userId) - Number(a.userId === userId) || Number(b.active) - Number(a.active));
 }
 
-export function EncounterPanel({ adapter, tableId, master, userId, characters, scenario = "campagne", version = 0, onThrown }: {
+export function EncounterPanel({ adapter, tableId, master, userId, characters, scenario = "campagne", version = 0, onThrown, onReady }: {
   adapter: GameAdapter;
   tableId: string;
   /** The user leads the table. */
@@ -70,6 +72,8 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
   version?: number;
   /** A Ball was thrown: the bags and the teams are to be read again. */
   onThrown: () => void;
+  /** A Ball was made ready, or taken back: it stands for the turn of its thrower in the fight. */
+  onReady?: () => void;
 }) {
   // undefined until read; null: no encounter at this table.
   const [encounter, setEncounter] = useState<Encounter | null | undefined>(undefined);
@@ -81,30 +85,36 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
   const [shaking, setShaking] = useState<BallThrow | null>(null);
   const [told, setTold] = useState<{ key: string; ball: BallThrow } | null>(null);
   const shown = useRef<string | null>(null);
-  const reading = useRef(false);
+  const reader = useRef<Repeated | null>(null);
+  const versionRead = useRef(version);
   // Counts the changes sent, at their start and at their end: an encounter read meanwhile may be older than theirs.
   const writes = useRef(0);
 
-  const read = useCallback(async () => {
-    if (reading.current) return;
-    reading.current = true;
-    const before = writes.current;
-    try {
-      const found = await adapter.getTableEncounter(tableId);
-      if (writes.current === before) setEncounter(found);
-    } catch (caught) {
-      if (isMissingFunction(caught)) setMissing(true);
-    } finally {
-      reading.current = false;
-    }
-  }, [adapter, tableId]);
-
   useEffect(() => {
     if (missing) return;
-    void read();
-    const timer = window.setInterval(() => { void read(); }, ENCOUNTER_POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [read, missing, version]);
+    let current = true;
+    let going = false;
+    const repeated = repeat(async () => {
+      const before = writes.current;
+      try {
+        const found = await adapter.getTableEncounter(tableId);
+        going = found !== null;
+        if (current && writes.current === before) setEncounter(found);
+      } catch (caught) {
+        if (current && isMissingFunction(caught)) setMissing(true);
+      }
+    }, () => (going ? ENCOUNTER_POLL_MS : QUIET_POLL_MS));
+    reader.current = repeated;
+    return () => {
+      current = false;
+      repeated.stop();
+    };
+  }, [adapter, tableId, missing]);
+  useEffect(() => {
+    if (versionRead.current === version) return;
+    versionRead.current = version;
+    reader.current?.again();
+  }, [version]);
 
   // A new Ball thrown, by anyone: it shakes, then the outcome is told. One thrown before the page opened is told at once.
   // Only a new throw starts again: the encounter read every few seconds does not cut the shakes short.
@@ -200,6 +210,7 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
 
   const cancel = (characterId: string) => active && run(async () => {
     setEncounter(await adapter.cancelThrow(active.id, characterId));
+    onReady?.();
   }, "Retrait impossible.");
 
   const act = (action: EncounterAction) => encounter && run(async () => {
@@ -212,7 +223,7 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
       <header className="sheet-header">
         <h2 id="encounter-title">🌿 Rencontre</h2>
       </header>
-      {encounter && <WildPokemon encounter={encounter} master={master} shaking={shaking !== null} team={referenceTeam} />}
+      {encounter && <WildPokemon encounter={encounter} master={master} shaking={shaking !== null} team={referenceTeam} expertise={reference?.expertise ?? "debutant"} />}
       {(shaking || toldHere) && earlier.map((ball) => <ThrowShown key={ball.n} ball={ball} shaking={false} />)}
       {shaking ? <ThrowShown ball={shaking} shaking /> : toldHere && <ThrowShown ball={toldHere} shaking={false} />}
       {/* Not while the Ball shakes: the outcome would be known before it closes or opens. */}
@@ -264,6 +275,7 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
             log("action", `🎯 ${ball} prête`);
             setMessage(result.message);
             setEncounter(result.encounter);
+            onReady?.();
           }, "Lancer impossible.")}
           onRequestReroll={() => act("request_reroll")}
           onScan={() => act("scan")}
@@ -278,11 +290,13 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
  * The wild Pokémon: its artwork, name, level, types, HP as a share (in numbers too for a game master) and status; once
  * scanned, how strong it is beside the team (questionnaire 138).
  */
-function WildPokemon({ encounter, master, shaking, team }: {
+function WildPokemon({ encounter, master, shaking, team, expertise }: {
   encounter: Encounter;
   master: boolean;
   shaking: boolean;
   team?: { name: string; pokemon: OwnedPokemon[] };
+  /** Of the character of the player: how the HP are told. */
+  expertise: Expertise;
 }) {
   const entries = usePokemonEntries([encounter.formId, ...(team?.pokemon.map((pokemon) => pokemon.formId) ?? [])]);
   const entry = entries.get(encounter.formId);
@@ -295,6 +309,7 @@ function WildPokemon({ encounter, master, shaking, team }: {
     ? strengthDegree(wildStrength, team.pokemon.flatMap((pokemon) => strength(pokemon.formId, pokemon.level) ?? []))
     : null;
   const species = entry?.nameFr ?? starterOf(encounter.formId)?.name ?? `Pokémon ${encounter.formId}`;
+  const hpWord = hpText(encounter.hpPercent, 100, "debutant", false);
   const hpShown = master && encounter.maxHp != null ? ` (${encounter.hp ?? encounter.maxHp} / ${encounter.maxHp})` : "";
   return (
     <div className="encounter-pokemon">
@@ -312,11 +327,13 @@ function WildPokemon({ encounter, master, shaking, team }: {
           {encounter.typesKnown === false ? <TypeIcon type="Inconnu" /> : encounter.types.map((type) => <TypeIcon key={type} type={type} />)}
           <span>{ENCOUNTER_ZONES.find((zone) => zone.id === encounter.zone)?.name ?? encounter.zone} · {PLACE_LABELS[encounter.place]}{encounter.period ? ` · ${encounter.period}` : ""}</span>
         </p>
-        <div className="encounter-hp" role="meter" aria-label="PV du Pokémon sauvage" aria-valuemin={0} aria-valuemax={100} aria-valuenow={encounter.hpPercent} aria-valuetext={`${encounter.hpPercent} %${hpShown}`}>
+        {(master || expertise !== "debutant") && <div className="encounter-hp" role="meter" aria-label="PV du Pokémon sauvage" aria-valuemin={0} aria-valuemax={100} aria-valuenow={encounter.hpPercent} aria-valuetext={`${encounter.hpPercent} %${hpShown}`}>
           <i style={{ width: `${encounter.hpPercent}%` }} data-low={encounter.hpPercent <= 20 || undefined} />
-        </div>
+        </div>}
         <p className="team-card-line">
-          <span>PV : {encounter.hpPercent} %{hpShown}</span>
+          {/* As in a fight (S14, answer of 29/12/2026): words for a beginner, then the bar alone, then the number. */}
+          {master || expertise === "expert" ? <span>PV : {encounter.hpPercent} %{hpShown}</span>
+            : expertise === "debutant" && <span>PV : <span className={`player-hp-word is-${HP_TONES[hpWord]}`}>{hpWord}</span></span>}
           <span>Statut : {encounter.status ?? "—"}</span>
           {encounter.turns > 0 && <span>Tours : {encounter.turns}</span>}
         </p>

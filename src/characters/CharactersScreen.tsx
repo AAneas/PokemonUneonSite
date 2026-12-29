@@ -3,6 +3,7 @@ import { PokemonArtwork } from "../components/PokemonArtwork";
 import { useFitLevel } from "../components/useFitLevel";
 import { orderedBadges } from "../data/badges";
 import { itemInfo, sortedBag, useItems, type ItemsData } from "../data/itemsData";
+import { PlayerBattle } from "../combat/PlayerBattle";
 import { SiteControls } from "../components/SiteControls";
 import { PokedexLink } from "../components/Zoomable";
 import type { GameAdapter } from "../data/gameAdapter";
@@ -198,11 +199,18 @@ const EVENT_KINDS: ReadonlyArray<{ label: string; types: TableEventType[] }> = [
   { label: "⏪ Retours", types: ["restore"] },
   // The encounters, the Balls thrown and the Pokémon released, the bags, the tiers of the Pokédex (migration 0011).
   { label: "🌿 Rencontres", types: ["encounter", "capture", "release"] },
+  // The fights of the table, their start and their end (migration 0018).
+  { label: "⚔️ Combats", types: ["battle"] },
   { label: "🎒 Objets", types: ["item"] },
   { label: "📕 Pokédex", types: ["pokedex"] },
   // The meals of the camping, proposed, validated or refused (migration 0015).
   { label: "⛺ Camping", types: ["camp"] },
 ];
+
+/** The characters an event is about: one, or those of a fight. */
+const namesIn = ({ payload }: TableEvent): string[] => [
+  String(payload.characterName ?? ""), ...(payload.kind !== undefined && Array.isArray(payload.names) ? payload.names.map(String) : []),
+].filter(Boolean);
 
 /**
  * The journal of a table, the latest last: what its members did with their sheets (migration 0010). It is filtered
@@ -225,7 +233,7 @@ function TableJournal({ adapter, tableId, master, version }: { adapter: GameAdap
     return () => { current = false; };
   }, [adapter, tableId, version, reload]);
   const characterNames = useMemo(
-    () => [...new Set((events ?? []).map((event) => String(event.payload.characterName ?? "")).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")),
+    () => [...new Set((events ?? []).flatMap(namesIn))].sort((a, b) => a.localeCompare(b, "fr")),
     [events],
   );
   // The wild Pokémon are noted by their form (migration 0011).
@@ -243,7 +251,7 @@ function TableJournal({ adapter, tableId, master, version }: { adapter: GameAdap
   };
   const wanted = new Set(EVENT_KINDS.filter((kind) => kinds.has(kind.label)).flatMap((kind) => kind.types));
   const shown = (events ?? []).filter((event) => (wanted.size === 0 || wanted.has(event.type))
-    && (who.size === 0 || who.has(String(event.payload.characterName ?? ""))));
+    && (who.size === 0 || namesIn(event).some((name) => who.has(name))));
 
   async function undo(event: TableEvent) {
     if (event.id === null || !window.confirm("Annuler cette montée de niveau ? L'équipe redescend d'un niveau.")) return;
@@ -290,7 +298,7 @@ function TableJournal({ adapter, tableId, master, version }: { adapter: GameAdap
       {error && <p className="error" role="alert">{error}</p>}
       {events === null && <p>Chargement…</p>}
       {events?.length === 0 && (
-        <p className="empty">Rien pour l'instant : les dés de la fiche, les montées de niveau, les évolutions, les soins, les rencontres, les captures et les objets s'y inscrivent.</p>
+        <p className="empty">Rien pour l'instant : les dés de la fiche, les montées de niveau, les évolutions, les soins, les rencontres, les combats, les captures et les objets s'y inscrivent.</p>
       )}
       {events && events.length > 0 && shown.length === 0 && <p className="empty">Rien ne correspond à ces filtres.</p>}
       {shown.length > 0 && (
@@ -366,6 +374,8 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
   const [busy, setBusy] = useState(false);
   // Grows after a Ball thrown: the bags and the teams are read again.
   const [reloads, setReloads] = useState(0);
+  /** The Balls made ready, or taken back, on this page: each stands for a turn of the fight. */
+  const [readied, setReadied] = useState(0);
   const table = tables.find((item) => item.id === tableId);
   const master = memberships.some((item) => item.tableId === tableId && item.userId === user.id && item.role === "mj");
   const openPokedex = useContext(PokedexLink);
@@ -399,6 +409,8 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
 
   return (
     <>
+    {/* A fight going on comes first: each player chooses there what their character does. */}
+    <PlayerBattle adapter={adapter} tableId={tableId} master={master} version={journalVersion + readied} />
     <section className="panel" aria-labelledby="table-characters-title">
       <header className="sheet-header">
         <h2 id="table-characters-title">Personnages de « {table?.name ?? "la table"} »</h2>
@@ -450,7 +462,7 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
     </section>
     {/* After a Ball, the bags and the teams change: those of the table, and the characters of the account. */}
     <EncounterPanel adapter={adapter} tableId={tableId} master={master} userId={user.id} characters={list} scenario={table?.scenario} version={journalVersion}
-      onThrown={() => { setReloads((count) => count + 1); void onChanged(); }} />
+      onThrown={() => { setReloads((count) => count + 1); void onChanged(); }} onReady={() => setReadied((count) => count + 1)} />
     <TableJournal adapter={adapter} tableId={tableId} master={master} version={journalVersion} />
     </>
   );

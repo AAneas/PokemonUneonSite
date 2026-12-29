@@ -1,3 +1,5 @@
+import type { FightOrders, PlayerChoice, SeenBattle, ShownBattle } from "./domain/combat/sharedBattle";
+
 export type Role = "mj" | "joueur";
 
 export interface AppUser {
@@ -244,10 +246,10 @@ export type TableCharacter = (Character & { full: true; active: boolean }) | (Ch
  * What the journal of a table notes (migration 0010); « restore »: a return to a restore point; « item »: an object
  * added to a bag, given or held; « release »: a Pokémon released; « pokedex »: a tier of the Pokédex rewarded;
  * « encounter » and « capture »: the simple capture (migration 0011); « camp »: a meal of the camping proposed,
- * validated or refused (migration 0015).
+ * validated or refused (migration 0015); « battle »: a fight that starts or ends (migration 0018).
  */
 export type TableEventType = "dice" | "level_up" | "level" | "evolution" | "heal" | "heal_table" | "hp" | "restore"
-  | "item" | "release" | "pokedex" | "encounter" | "capture" | "camp";
+  | "item" | "release" | "pokedex" | "encounter" | "capture" | "camp" | "battle";
 
 /**
  * An event of the journal of a table: a die of a sheet, a rise of level, an evolution, a heal, HP given by a game
@@ -267,8 +269,9 @@ export interface TableEvent {
    * masters from, to; heal_table: count; restore: pointAt, reason, point (what made the point); item: action (add,
    * remove, give, hold, take), item, quantity, toName, pokemon; release: pokemon; pokedex: kind (seen, owned), count,
    * ptdr; encounter: action (start, flee, end, reroll, reroll_request, reroll_refused, conflict), formId, level, shiny,
-   * place; capture: ball, outcome, shakes, destination, formId, level, shiny. All but heal_table, restore and most
-   * of encounter: characterName, and fromTable when it comes from another table of the character.
+   * place; capture: ball, outcome, shakes, destination, formId, level, shiny; battle: action (start, end), kind, names
+   * (the characters who fight), opponent (the trainer faced), formId (the wild Pokémon), outcome. All but heal_table,
+   * restore, battle and most of encounter: characterName, and fromTable when it comes from another table of the character.
    */
   payload: Record<string, unknown>;
   createdAt: string;
@@ -305,10 +308,10 @@ export interface TableExport {
 
 /**
  * What made a restore point (migration 0011): before an evolution, a character coming, leaving or deleted, a return,
- * a Pokémon released or sent to the PC, an object given; after a Ball thrown.
+ * a Pokémon released or sent to the PC, an object given, a fight (migration 0018); after a Ball thrown.
  */
 export type RestoreReason = "evolution" | "character_added" | "character_removed" | "character_deleted" | "restore"
-  | "capture" | "release" | "gift" | "deposit";
+  | "capture" | "release" | "gift" | "deposit" | "battle";
 
 /**
  * A restore point of a table, made by the site itself around what changes it (DOCUMENT_CODAGE.md, questionnaire
@@ -321,7 +324,7 @@ export interface RestorePoint {
   reason: RestoreReason;
   /**
    * What tells it apart: characterName; from and to for an evolution; pointAt for a return; pokemon for a release;
-   * toName, item and quantity for a gift; formId and outcome for a Ball thrown.
+   * toName, item and quantity for a gift; formId and outcome for a Ball thrown; kind, opponent and formId for a fight.
    */
   payload: Record<string, unknown>;
   createdAt: string;
@@ -445,6 +448,70 @@ export interface EncounterChanges {
  * wild Pokémon does after a failed Ball (stays, attacks, flees), or ends the encounter.
  */
 export type EncounterAction = "stay" | "attack" | "flee" | "end" | "reroll" | "refuse_reroll" | "request_reroll" | "scan";
+
+/** A fight of a table: against a wild Pokémon, against a trainer, or a duel with a champion of the arena. */
+export type BattleKind = "rencontre" | "dresseur" | "duel";
+
+/**
+ * What the browser of the game master saves of a fight each time it changes (migration 0018): the base plays nothing of
+ * it, it keeps the fight and shows each member of the table what they may see (domain/combat/sharedBattle.ts).
+ */
+export interface BattleSave {
+  /** The step that the players choose for (`stepOf`). */
+  step: string;
+  /** The whole fight, which only a game master reads again. */
+  state: unknown;
+  shown: ShownBattle;
+  /** What each character may choose, by its identifier. */
+  orders: Record<string, FightOrders>;
+  /** The screen that plays it. */
+  writer: string;
+  /** The last choice of each character already played: what was chosen since stays. */
+  used?: Record<string, number>;
+}
+
+/** A fight a game master starts. */
+export interface BattleDraft {
+  kind: BattleKind;
+  /** The trainer or the champion faced; empty against a wild Pokémon. */
+  title: string;
+  encounterId: string | null;
+  characters: string[];
+  save: BattleSave;
+}
+
+/** A fight of the table as one of its members follows it. */
+export interface SharedBattle {
+  id: string;
+  tableId: string;
+  kind: BattleKind;
+  title: string;
+  encounterId: string | null;
+  /** Every character who fights, then those of the reader. */
+  characters: string[];
+  mine: string[];
+  step: string;
+  version: number;
+  /** What changes with the fight or with the reader: sent back to receive `shown` and `orders` only when they changed. */
+  seal: string;
+  ended: boolean;
+  createdAt: string;
+  /** Who chose for this step, and who has a Ball ready for the wild Pokémon, which stands for their turn. */
+  chosen: string[];
+  balls: string[];
+  /** Their own choices; every one for a game master. `rev` changes with each choice. */
+  choices: Array<{ character: string; rev: number; choice: PlayerChoice }>;
+  shown?: SeenBattle;
+  /** What their characters may choose. */
+  orders?: Record<string, FightOrders>;
+  /** For a game master: the screen that plays it; whether it is no longer shared. */
+  writer?: string;
+  closed?: boolean;
+}
+
+/** A whole fight, for the game master who goes on with it. */
+export type LoadedBattle = Pick<SharedBattle, "id" | "tableId" | "kind" | "title" | "encounterId" | "characters" | "step" | "version" | "ended">
+  & { writer: string; closed: boolean; state: unknown };
 
 /**
  * A meal cooked at the camping (slice 9): one food of the bag, the effects of the spice (one Épice bonus of the bag for

@@ -1,8 +1,9 @@
 /**
  * A fight of the table (order of the V0 accepted on 29/12/2026, step 2): the characters of a table, each with one
  * Pokémon on the field and the rest of its team in reserve, against the wild Pokémon of the current encounter or a
- * trainer the game master makes. The game master plays it here for everybody; the players choosing on their own screen
- * come next.
+ * trainer the game master makes. The game master leads it here; each player follows it and chooses on their own screen
+ * (PlayerBattle, migration 0018), and the game master may play in the place of any of them. The base keeps the fight turn
+ * after turn (sharing.ts): the game master goes on with it from another device. A try stays on this page alone.
  *
  * Unless it is a try, every change of HP or status goes at once on the sheets, and on the encounter (its HP, its turns,
  * whether it was attacked) that the players follow. The Balls are those the players make ready from their bag. At the
@@ -16,23 +17,29 @@ import { Required } from "../components/Required";
 import { ENCOUNTER_ZONES, PLACE_LABELS } from "../data/encounterRules";
 import type { GameAdapter } from "../data/gameAdapter";
 import { requestOfficials, usePokedex } from "../data/pokemonData";
+import { isMissingFunction } from "../data/rpc";
 import { TYPE_NAMES } from "../data/typeEffectiveness";
 import { FINDER_TITLE, loadDrops, rollDrop } from "../data/zoneGoods";
 import { createBattle, hpOutOfFight, isBattleItem, markCaptured, victorOf, type BattleState, type CombatantInput, type Side, type TrainerKey } from "../domain/combat/battle";
 import { WEATHERS, type Weather } from "../domain/rules/damage";
 import { PTDR_BASES, ptdrProposal } from "../domain/rules/gym";
 import { MAJOR_STATUSES, type MajorStatus } from "../domain/rules/status";
+import { showBattleOf } from "../liveBattles";
 import { log } from "../logger";
-import type { AppUser, BagItem, Character, Encounter, EncounterChanges, OwnedPokemon, Table, TableMembership } from "../types";
+import { FIGHT_POLL_MS, repeat } from "../polling";
+import type { AppUser, BagItem, Character, Encounter, EncounterChanges, LoadedBattle, OwnedPokemon, SharedBattle, Table, TableMembership } from "../types";
 import type { PokemonEntry } from "../types/pokemon";
-import { BattleView, type SideTransforms, type Vitamins } from "./BattleView";
+import { BattleView } from "./BattleView";
+import type { TrainerTools } from "./battleOrders";
+import type { SideTransforms, Vitamins } from "./battlePlan";
 import { DEFAULT_IDS, FighterForm, choiceOf, type FighterChoice } from "./FighterForm";
 import { FIGHTERS, FIGHTERS_BY_ID, SEASONS, workbookEntry } from "./combatData";
+import { NOT_SHARED_YET, OtherBattles, SharingNote } from "./SharingNotes";
+import { playersOf, saveOf, type PlayedFight } from "./sharedPlay";
+import { newLink, screenId, useSharing, type SharedFight, type SharedLink } from "./sharing";
 import { braceletOf, characterFighter, fightValues, namesApart, opposingFighter, sheetValues, teamOf, writeFighters, type Written } from "./tableFighters";
 import "./combat.css";
 
-/** How often the encounter is read again during the fight: the Balls the players make ready. */
-export const FIGHT_POLL_MS = 4000;
 /** The most Pokémon of a trainer. */
 const MAX_TEAM = 6;
 
@@ -77,7 +84,20 @@ interface TableFight {
   /** How the last writing went: « pending », « done », or what went wrong. */
   sheet?: string;
   end: FightEnd;
+  /** How the players follow it; none: they do not, for the reason `unshared` gives (none for a try). */
+  shared?: SharedLink;
+  unshared?: string;
 }
+
+/** What the base keeps of it: what the sheets hold, the encounter and the sharing are read again when it is resumed. */
+type KeptFight = Omit<TableFight, "written" | "sheet" | "encounter" | "shared" | "unshared">;
+
+function keptOf(fight: TableFight): KeptFight {
+  const { written: _written, sheet: _sheet, encounter: _encounter, shared: _shared, unshared: _unshared, ...kept } = fight;
+  return kept;
+}
+/** The characters whose Ball left in this turn, and failed. */
+const threwIn = ({ encounter }: TableFight): string[] => (encounter?.awaiting ? (encounter.turnThrows ?? []).map((ball) => ball.characterId) : []);
 
 const RELOADED = "la page a été rechargée pendant l'enregistrement : vérifiez les fiches";
 /** The fight of a game master, turn after turn, kept by their browser as the duels are. */
@@ -163,6 +183,9 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
   const [weather, setWeather] = useState<Weather>("Rien");
   const [night, setNight] = useState(false);
   const [error, setError] = useState("");
+  const [starting, setStarting] = useState(false);
+  /** The fight on the page was replaced by what another screen made of it. */
+  const [moved, setMoved] = useState(false);
   /** The PtdR typed in place of those proposed. */
   const [typedPtdr, setTypedPtdr] = useState<string | null>(null);
   const [chosenMeeter, setChosenMeeter] = useState("");
@@ -216,7 +239,8 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
 
   const keepEncounter = (encounter: Encounter) => {
     wild.current = encounter;
-    updateFight((current) => (current.encounter?.id === encounter.id ? { ...current, encounter } : current));
+    // Read every few seconds: the same encounter changes nothing of the fight.
+    updateFight((current) => (current.encounter?.id === encounter.id && JSON.stringify(current.encounter) !== JSON.stringify(encounter) ? { ...current, encounter } : current));
   };
 
   /** What the fight changed, on the sheets and on the encounter; then, once it is over, the end of the encounter. */
@@ -252,6 +276,7 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
   }
 
   function changeBattle(of: TableFight, next: BattleState) {
+    setMoved(false);
     updateFight((current) => ({ ...current, battle: next }));
     if (of.official) void writeTable(of, next);
   }
@@ -282,10 +307,74 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
         // Read again in a few seconds.
       }
     };
-    void read();
-    const timer = window.setInterval(() => { void read(); }, FIGHT_POLL_MS);
-    return () => { live = false; window.clearInterval(timer); };
+    const { stop } = repeat(read, () => FIGHT_POLL_MS);
+    return () => { live = false; stop(); };
   }, [adapter, followed, followedTable]);
+
+  // ---- The players on their own screen --------------------------------------------------------------------------------
+
+  // The HP of the fight are on the screen: the journal of the table does not announce them once more.
+  useEffect(() => (followedTable ? showBattleOf(followedTable) : undefined), [followedTable]);
+  const distortion = tables.find((table) => table.id === (fight?.tableId ?? tableId))?.discoveries?.includes("distorsion") ?? false;
+  const played = useCallback((of: TableFight): PlayedFight => ({
+    battle: of.battle, characters: of.characters, entries: of.entries, link: of.shared, leader: user.id,
+    toolsOf: (character): TrainerTools => ({
+      belongs: (one) => one.owner === character.id, rights: braceletOf(character, of.bags[character.id] ?? []), bag: of.bags[character.id] ?? [],
+      duel: of.kind === "dresseur", entries: of.entries, lookup, vitamins: of.vitamins, spices: of.spices, distortion,
+    }),
+  }), [lookup, distortion, user.id]);
+  const saved = useCallback((of: TableFight) => saveOf(played(of), { fight: keptOf(of) }, threwIn(of)), [played]);
+
+  /** A fight as the base keeps it, shown here from now on: with the sheets, the bags and the encounter as they are now. */
+  const resumeFight = useCallback(async (loaded: LoadedBattle) => {
+    const kept = (loaded.state as { fight?: KeptFight } | null)?.fight;
+    if (!kept?.battle || !Array.isArray(kept.characters) || !kept.end) throw new Error("Combat illisible.");
+    const [list, found] = await Promise.all([
+      adapter.listTableCharacters(loaded.tableId), loaded.encounterId ? adapter.getTableEncounter(loaded.tableId) : Promise.resolve(null),
+    ]);
+    const now = new Map(list.flatMap((one) => (one.full ? [[one.id, one] as const] : [])));
+    const fighting = kept.characters.map((character) => now.get(character.id) ?? character);
+    const pokemon = new Map(fighting.flatMap((character) => character.pokemon.map((one) => [one.id, one] as const)));
+    const encounter = found && found.id === loaded.encounterId ? found : undefined;
+    const held = sheetValues(Object.fromEntries(Object.entries(kept.owned).map(([id, one]) => [id, pokemon.get(one.id) ?? one])));
+    written.current = held;
+    wild.current = encounter;
+    setTypedPtdr(null);
+    setTaker("");
+    setFight({
+      ...kept, characters: fighting, bags: Object.fromEntries(fighting.map((character) => [character.id, character.items ?? []])),
+      written: held, sheet: "done", shared: newLink(loaded), ...(encounter ? { encounter } : {}),
+    });
+  }, [adapter]);
+
+  const shared = useMemo<readonly SharedFight[]>(() => (fight?.shared ? [{ link: fight.shared, save: () => saved(fight) }] : []), [fight, saved]);
+  const changeLink = (id: string, change: (fight: TableFight, link: SharedLink) => TableFight) => updateFight((current) => (current.shared?.id === id ? change(current, current.shared) : current));
+  const sharing = useSharing({
+    adapter, tableId: fight?.tableId ?? tableId, fights: shared, live: Boolean(fight?.shared && !fight.battle.outcome),
+    onSaved: (id, version) => changeLink(id, (current, link) => ({ ...current, shared: { ...link, version } })),
+    onMoved: async (loaded) => {
+      await resumeFight(loaded);
+      setMoved(true);
+    },
+    onOver: (id) => changeLink(id, ({ shared: _shared, ...current }) => ({ ...current, unshared: "ce combat a été arrêté : un autre l'a remplacé, ou la table est revenue en arrière" })),
+  });
+
+  /** A fight of the table that this page does not play: led from another device, or left as the page was closed. */
+  async function resume(battle: SharedBattle) {
+    setError("");
+    setStarting(true);
+    try {
+      await resumeFight(await adapter.loadBattle(battle.id));
+      log("info", "Combat de la table repris sur cet écran");
+    } catch (caught) {
+      setError(failure(caught, "Combat impossible à reprendre."));
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  const stopSharing = (id: string, version: number) => sharing.close(id, version)
+    .catch((caught: unknown) => setError(`Les joueurs suivent encore ce combat : ${failure(caught, "il n'a pas pu être arrêté.")}`));
 
   /** The Balls ready, thrown in the order they were made ready; what is written before counts for the throw (HP, status). */
   async function throwBalls(): Promise<"captured" | "failed" | null> {
@@ -333,9 +422,10 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
       : opponent === "rencontre" ? (metEntry ? "" : `${nameOf(met!.formId)} : statistiques de base à compléter, il ne peut pas combattre.`)
         : trainer.trim() === "" ? "Donnez un nom au dresseur." : foes.some((choice) => choice.moves.length === 0) ? "Chaque Pokémon doit avoir au moins une capacité." : "";
 
-  function start() {
-    if (missing) return;
+  async function start() {
+    if (missing || starting) return;
     setError("");
+    setMoved(false);
     const entries: Record<string, PokemonEntry> = {};
     const vitamins: TableFight["vitamins"] = {};
     const spices: TableFight["spices"] = {};
@@ -346,6 +436,7 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
       ...mine.map(({ pokemon, entry }) => pokemon.nickname.trim() || entry.nameFr),
       ...(encounter ? [metEntry!.nameFr] : foes.map((choice) => FIGHTERS_BY_ID.get(choice.pokemonId)!.nameFr)),
     ]);
+    let made: TableFight;
     try {
       const fighters: CombatantInput[] = mine.map(({ character, pokemon, entry }, index) => {
         const id = `j${index + 1}`;
@@ -383,7 +474,7 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
         rosters: { joueurs: { field: team.length, chooses: true }, adversaires: { field: theirField, chooses: true } },
       });
       const begun: Written = { ...fightValues(battle, owned), ...(encounter ? { [WILD]: { hp: encounter.hp ?? null, status: encounter.status } } : {}) };
-      const made: TableFight = {
+      made = {
         tableId, kind: opponent, name: encounter ? "" : trainer.trim(), official, battle, characters: team,
         bags: Object.fromEntries(team.map((character) => [character.id, character.items ?? []])),
         entries, vitamins, spices, owned, auto: false, start: begun, written: sheetValues(owned),
@@ -391,20 +482,43 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
           : { bracelet: { tera: foeTera === ANY_TYPE ? TYPE_NAMES : foeTera ? [foeTera] : [], mega: foeMega } }),
         end: { ptdr: {}, levels: {} },
       };
-      written.current = made.written;
-      wild.current = encounter && official ? encounter : undefined;
-      queue.current = Promise.resolve();
-      setTypedPtdr(null);
-      setTaker("");
-      setFight(made);
-      log("info", `Combat de la table (${official ? "reporté sur les fiches" : "essai"}) : ${team.length} personnage${team.length > 1 ? "s" : ""} contre ${encounter ? "une rencontre" : "un dresseur"}`);
     } catch (caught) {
       setError(failure(caught, "Combat impossible à lancer."));
+      return;
     }
+    // The players follow it from its start: the base makes a restore point first. A try stays on this page.
+    if (official) {
+      setStarting(true);
+      try {
+        const [begun] = await adapter.startBattles(tableId, [{
+          kind: opponent, title: made.name, encounterId: encounter?.id ?? null, characters: team.map((character) => character.id),
+          save: { ...saved(made), writer: screenId() },
+        }]);
+        made.shared = newLink(begun);
+      } catch (caught) {
+        if (!isMissingFunction(caught)) {
+          setError(failure(caught, "Combat impossible à lancer."));
+          return;
+        }
+        made.unshared = NOT_SHARED_YET;
+      } finally {
+        setStarting(false);
+      }
+    }
+    written.current = made.written;
+    wild.current = encounter && official ? encounter : undefined;
+    queue.current = Promise.resolve();
+    setTypedPtdr(null);
+    setTaker("");
+    setFight(made);
+    log("info", `Combat de la table (${official ? "reporté sur les fiches" : "essai"}) : ${team.length} personnage${team.length > 1 ? "s" : ""} contre ${encounter ? "une rencontre" : "un dresseur"}`);
   }
 
   function newFight() {
+    if (fight?.shared) void stopSharing(fight.shared.id, fight.shared.version);
+    if (fight) setChosenTable(fight.tableId);
     setFight(null);
+    setMoved(false);
     setError("");
     setChosenOpponent(null);
     wild.current = undefined;
@@ -541,7 +655,6 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
   }
 
   if (fight) {
-    const distortion = tables.find((table) => table.id === fight.tableId)?.discoveries?.includes("distorsion") ?? false;
     const names = Object.fromEntries(fight.characters.map((character) => [character.id, character.sheet.name]));
     const encounter = fight.encounter;
     const over = encounter && fight.official && !fight.battle.outcome && (encounter.state === "fled" || encounter.state === "ended");
@@ -562,6 +675,7 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
             <HoldButton title="Clic maintenu : quitter ce combat et en préparer un autre" onClick={() => setError("Maintenez le clic pour quitter le combat en cours.")} onHold={newFight}>Nouveau combat</HoldButton>
           )}
         </div>
+        {fight.official && <SharingNote shared={fight.shared !== undefined} reason={fight.unshared} trouble={sharing.trouble} moved={moved} />}
         {error && <p className="error" role="alert">{error}</p>}
         {fight.sheet && fight.sheet !== "done" && fight.sheet !== "pending" && !fight.battle.outcome && (
           <p className="error" role="alert">
@@ -580,8 +694,13 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
           opponent={fight.kind === "dresseur" ? fight.name : undefined}
           trainers={names}
           balls={fight.official && encounter ? {
-            ready: encounter.state === "active" ? encounter.throwRequests?.length ?? 0 : 0, awaiting: encounter.state === "active" && encounter.awaiting, onThrow: throwBalls, onAfter: afterBall,
+            ready: encounter.state === "active" ? encounter.throwRequests?.length ?? 0 : 0, awaiting: encounter.state === "active" && encounter.awaiting,
+            threw: encounter.turnThrows?.map((ball) => ball.characterId) ?? [], onThrow: throwBalls, onAfter: afterBall,
           } : undefined}
+          players={playersOf(played(fight), {
+            battles: sharing.battles, balls: encounter?.state === "active" ? encounter.throwRequests?.map((request) => request.characterId) : [],
+            onLink: (change) => updateFight((current) => (current.shared ? { ...current, shared: change(current.shared) } : current)),
+          })}
           transforms={transforms}
           distortion={distortion}
           lookup={lookup}
@@ -606,6 +725,11 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
 
   return (
     <section className="panel arena-setup" aria-label="Préparer le combat de la table">
+      <OtherBattles
+        battles={sharing.battles.filter((one) => !one.closed && one.kind !== "duel")} busy={starting}
+        nameOf={(id) => characters?.find((character) => character.id === id)?.sheet.name}
+        onResume={(battle) => void resume(battle)} onStop={(battle) => void stopSharing(battle.id, battle.version)}
+      />
       <div className="arena-setup-row">
         {mastered.length > 1 && (
           <label>Table
@@ -699,7 +823,7 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
         <label className="combat-check">Météo{" "}
           <select value={weather} onChange={(event) => setWeather(event.target.value as Weather)}>{WEATHERS.map((name) => <option key={name} value={name}>{name}</option>)}</select>
         </label>
-        <button className="primary" type="button" disabled={Boolean(missing) || characters === null || met === undefined} onClick={start}>Lancer le combat</button>
+        <button className="primary" type="button" disabled={Boolean(missing) || starting || characters === null || met === undefined} onClick={() => void start()}>Lancer le combat</button>
         {characters !== null && missing && <span className="combat-note">{missing}</span>}
       </div>
       {error && <p className="error" role="alert">{error}</p>}

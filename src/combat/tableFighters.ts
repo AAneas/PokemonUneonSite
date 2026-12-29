@@ -13,7 +13,7 @@ import { MAJOR_STATUSES, type MajorStatus } from "../domain/rules/status";
 import { statsAtLevel, withVitamins } from "../domain/rules/stats";
 import type { BagItem, Character, OwnedPokemon } from "../types";
 import type { PokemonEntry, SpeciesData } from "../types/pokemon";
-import type { SideTransforms } from "./BattleView";
+import type { SideTransforms } from "./battlePlan";
 import { BATTLE_FORMS, LEARNSETS, learnsetOf, movesOf, sexOf } from "./combatData";
 
 /** The team of a character in its order: the Pokémon in the PC and those sealed in their Ball stay out of a fight. */

@@ -65,7 +65,7 @@ describe("an official fight", () => {
     const state = official(["p1", "p2"], ["f1"], { joueurs: { most: 1, chooses: true } });
     const given = abandon(state, "joueurs", "Le challenger abandonne le duel.");
     expect(given.outcome).toBe("fuite");
-    expect(given.log.map((event) => event.text)).toEqual(["Le challenger abandonne le duel.", "Le combat s'arrête sur une fuite."]);
+    expect(given.log.map((event) => event.text)).toEqual(["Le challenger abandonne le duel.", "Le combat s'arrête sur un abandon."]);
     expect(() => abandon(given, "joueurs", "Encore")).toThrow("Ce combat est terminé.");
   });
 

@@ -47,6 +47,8 @@ describe("palette of the site", () => {
       expect(contrast(variables["--muted"], variables["--soft"])).toBeGreaterThanOrEqual(4.5);
       expect(contrast(variables["--error"], variables["--error-bg"])).toBeGreaterThanOrEqual(4.5);
       expect(contrast(variables["--success"], variables["--success-bg"])).toBeGreaterThanOrEqual(4.5);
+      // The HP of a Pokémon in words and in colour, written on the panel.
+      for (const tone of ["--success", "--warning", "--error"]) expect(contrast(variables[tone], variables["--panel"]), tone).toBeGreaterThanOrEqual(4.5);
     },
   );
 

@@ -3,12 +3,14 @@ import {
 } from "../domain/character";
 import { cleanSpeciesChanges } from "../speciesChanges";
 import type {
-  AppUser, BagItem, BallThrow, CampMeal, Character, CharacterChanges, CharacterSheet, CharacterSummary, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile,
-  IllustrationList, ItemChoice, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, RestoreReason, Scenario, SpeciesChanges,
+  AppUser, BagItem, BallThrow, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, CharacterSummary, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile,
+  IllustrationList, ItemChoice, LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, RestoreReason, Scenario, SharedBattle, SpeciesChanges,
   Suggestion, SuggestionAttachment, SuggestionCategory, SuggestionComment, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table,
   TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowRequest, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
+import { seenBattle, type PlayerChoice } from "../domain/combat/sharedBattle";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
+import { BATTLE_MOVED_ON, BATTLE_OVER, RpcError } from "./rpc";
 import { attachmentsFor, cleanAttachments, cleanCategory } from "../suggestions/attachments";
 import { cleanPseudonyme, pseudonymeKey } from "./pseudonyme";
 import { baseHpOf, evolvesByItem, evolvesByLevel } from "./localRules";
@@ -69,6 +71,22 @@ const RESTORE_POINTS_KEY = "capture-styler.restore-points";
 const RESTORE_POINTS_KEPT = 50;
 /** As `table_encounters` (0011): the encounters of the tables. */
 const ENCOUNTERS_KEY = "capture-styler.encounters";
+/** As `table_battles` and `battle_choices` (0018): the fights the players follow, and what they chose. */
+const BATTLES_KEY = "capture-styler.battles";
+interface StoredBattle extends Omit<BattleDraft, "save">, Omit<BattleSave, "used"> {
+  id: string;
+  tableId: string;
+  version: number;
+  /** The opponents already « vus ». */
+  seen: string[];
+  closed: boolean;
+  createdAt: string;
+  updatedAt: string;
+  endedAt: string | null;
+  /** The last choice of each character, and the number of the last one made. */
+  choices: Array<{ character: string; rev: number; step: string; choice: PlayerChoice }>;
+  lastRev: number;
+}
 /** As `pokemon_id_ok` (0011): an identifier of a Pokémon of the site. */
 const POKEMON_ID = /^[A-Za-z0-9+/&?-]{1,40}$/;
 /** The Balls thrown at a wild Pokémon (0011); the Snatch Ball is for the Pokémon of a trainer. */
@@ -521,6 +539,27 @@ export function localSettingsFor(pseudonyme: string): { settings: UserSettings; 
   };
 }
 
+/** As `check_battle_save` (0018): what the screen of the game master saves of a fight. */
+function checkBattleSave(save: BattleSave): void {
+  const object = (value: unknown) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+  if (!object(save) || !/^(fin|[0-9]{1,4}:(entree|action))$/.test(save.step ?? "") || !object(save.state) || !object(save.shown)
+    || !Array.isArray(save.shown.fighters) || !Array.isArray(save.shown.log) || !object(save.orders) || (save.writer ?? "").length > 80) {
+    throw new Error("Combat illisible.");
+  }
+  const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
+  if (bytes(save.state) > 2_000_000 || bytes(save.shown) > 300_000 || bytes(save.orders) > 600_000) {
+    throw new Error("Ce combat est trop long pour être enregistré.");
+  }
+}
+
+/** A fight is no longer shared: a screen that still held it is told so. */
+function closeBattle(battle: StoredBattle): void {
+  if (battle.closed) return;
+  battle.closed = true;
+  battle.version += 1;
+  battle.updatedAt = new Date().toISOString();
+}
+
 export class LocalAdapter implements GameAdapter {
   // The rules are those of the functions of the database (supabase/migrations/0005 and 0006), with their messages.
   // A password is hashed before the accounts are read: nothing is awaited between reading them and writing them.
@@ -610,8 +649,10 @@ export class LocalAdapter implements GameAdapter {
     write(MEMBERSHIPS_KEY, memberships);
     write(TABLES_KEY, tables);
     write(SUGGESTIONS_KEY, suggestions);
-    // Its characters and their Pokémon go with it.
+    // Its characters and their Pokémon go with it, and the fights of these.
+    const gone = readCharacters().filter((character) => character.userId === user.id).map((character) => character.id);
     writeCharacters(readCharacters().filter((character) => character.userId !== user.id));
+    this.keepBattles((battle) => tables.some((table) => table.id === battle.tableId) && !battle.characters.some((id) => gone.includes(id)));
     // As `forget_profile_in_restore_points` (0011, right to erasure): they leave the copies of the restore points too,
     // and the account the members those copies keep. The points of a table deleted with it go with it.
     write(RESTORE_POINTS_KEY, read<StoredRestorePoint[]>(RESTORE_POINTS_KEY, [])
@@ -895,6 +936,7 @@ export class LocalAdapter implements GameAdapter {
     write(TABLES_KEY, read<Table[]>(TABLES_KEY, []).filter((item) => item.id !== tableId));
     write(MEMBERSHIPS_KEY, read<TableMembership[]>(MEMBERSHIPS_KEY, []).filter((item) => item.tableId !== tableId));
     write(ENCOUNTERS_KEY, read<StoredEncounter[]>(ENCOUNTERS_KEY, []).filter((item) => item.tableId !== tableId));
+    this.keepBattles((battle) => battle.tableId !== tableId);
   }
 
   async regenerateInviteCode(tableId: string): Promise<string> {
@@ -1120,6 +1162,8 @@ export class LocalAdapter implements GameAdapter {
     if (!character) throw new Error("Personnage introuvable.");
     for (const tableId of this.tablesOf(character)) this.addRestorePoint(tableId, "character_deleted", { characterName: character.sheet.name }, characters);
     writeCharacters(characters.filter((item) => item.id !== id));
+    // As the trigger `characters_forget_battles` (0018).
+    this.keepBattles((battle) => !battle.characters.includes(id));
   }
 
   async setCharacterTable(characterId: string, tableId: string, inTable: boolean): Promise<void> {
@@ -2296,6 +2340,193 @@ export class LocalAdapter implements GameAdapter {
     return { throws: done, pokemon: caught ? { ...caught } : null, encounter: this.encounterJson(encounter, true, characters) };
   }
 
+  // ---------------------------------------------------------------------------------------------------------
+  // The fights followed by the players: as supabase/migrations/0018_combats_sur_chaque_ecran.sql, with its messages.
+
+  private keepBattles(kept: (battle: StoredBattle) => boolean): void {
+    const battles = read<StoredBattle[]>(BATTLES_KEY, []);
+    if (!battles.every(kept)) write(BATTLES_KEY, battles.filter(kept));
+  }
+
+  /** As `note_battle_foes`: the opponents that entered since are « vus ». The caller saves the characters. */
+  private noteBattleFoes(authorId: string, battle: StoredBattle, characters: StoredCharacter[]): void {
+    const entered = battle.shown.fighters.filter((one) => one.side === "adversaires" && one.entered).map((one) => one.species);
+    for (const species of [...new Set(entered)].sort()) {
+      if (!POKEMON_ID.test(species) || battle.seen.includes(species)) continue;
+      this.markPokedexSeen(authorId, battle.tableId, species, characters);
+      battle.seen.push(species);
+    }
+  }
+
+  /** As `battle_event`: what the journal of the table says of a fight. */
+  private noteBattle(authorId: string, battle: StoredBattle, action: "start" | "end", characters: StoredCharacter[]): void {
+    this.addEvents([{
+      tableId: battle.tableId, authorId, characterId: null, type: "battle", secret: false,
+      payload: {
+        action, kind: battle.kind, opponent: battle.title,
+        names: battle.characters.flatMap((id) => characters.find((character) => character.id === id)?.sheet.name ?? []),
+        formId: read<StoredEncounter[]>(ENCOUNTERS_KEY, []).find((item) => item.id === battle.encounterId)?.formId ?? null,
+        ...(action === "end" ? { outcome: battle.shown.outcome } : {}),
+      },
+    }]);
+  }
+
+  async startBattles(tableId: string, battles: BattleDraft[]): Promise<Array<{ id: string; version: number }>> {
+    const user = this.actingUser();
+    if (this.roleIn(user.id, tableId) !== "mj") throw new Error("Seul un meneur de la table peut lancer un combat.");
+    if (battles.length < 1 || battles.length > 12) throw new Error("De 1 à 12 combats se lancent à la fois.");
+    const characters = readCharacters();
+    const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
+    const fighting: string[] = [];
+    for (const battle of battles) {
+      checkBattleSave(battle.save);
+      if (!["rencontre", "dresseur", "duel"].includes(battle.kind) || battle.title.length > 80) throw new Error("Combat illisible.");
+      if (battle.characters.length < 1 || battle.characters.length > 12) throw new Error("De 1 à 12 personnages mènent un combat.");
+      if (!battle.characters.every((id) => characters.some((character) => character.id === id && this.tablesOf(character).includes(tableId)))) {
+        throw new Error("Ce personnage ne joue pas à cette table.");
+      }
+      if (battle.characters.some((id) => fighting.includes(id))) throw new Error("Un personnage ne mène qu'un combat à la fois.");
+      fighting.push(...battle.characters);
+      if (battle.encounterId !== null && !encounters.some((item) => item.id === battle.encounterId && item.tableId === tableId && item.state === "active")) {
+        throw new Error("Cette rencontre est terminée.");
+      }
+    }
+    const met = battles.flatMap((battle) => battle.encounterId ?? []);
+    this.addRestorePoint(tableId, "battle", {
+      kind: battles[0].kind,
+      opponent: [...new Set(battles.map((battle) => battle.title).filter(Boolean))].sort().join(", ").slice(0, 200) || null,
+      formId: encounters.find((item) => item.id === met[0])?.formId ?? null,
+    }, characters);
+    // Those these characters still had are over; those they ended, and one over for a day, are forgotten.
+    const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+    const before = read<StoredBattle[]>(BATTLES_KEY, []);
+    for (const battle of before) {
+      if (battle.tableId === tableId && (battle.characters.some((id) => fighting.includes(id)) || (battle.encounterId !== null && met.includes(battle.encounterId)))) closeBattle(battle);
+    }
+    const now = new Date().toISOString();
+    const started = battles.map(({ save: { used: _used, ...save }, ...battle }): StoredBattle => ({
+      ...battle, ...save, id: crypto.randomUUID(), tableId, version: 1, seen: [], closed: false,
+      createdAt: now, updatedAt: now, endedAt: save.step === "fin" ? now : null, choices: [], lastRev: 0,
+    }));
+    for (const battle of started) {
+      this.noteBattle(user.id, battle, "start", characters);
+      this.noteBattleFoes(user.id, battle, characters);
+    }
+    writeCharacters(characters);
+    write(BATTLES_KEY, [
+      ...before.filter((battle) => battle.tableId !== tableId || !((battle.endedAt !== null && battle.characters.some((id) => fighting.includes(id)))
+        || ((battle.closed || battle.endedAt !== null) && Date.parse(battle.updatedAt) < dayAgo))),
+      ...started,
+    ]);
+    return started.map(({ id, version }) => ({ id, version }));
+  }
+
+  /** A fight that a game master of its table still shares, at the version this screen knows. */
+  private heldBattle(battles: StoredBattle[], battleId: string, version: number): StoredBattle {
+    const user = this.actingUser();
+    const battle = battles.find((item) => item.id === battleId);
+    if (!battle) throw new RpcError("Ce combat n'existe plus.", BATTLE_OVER);
+    if (this.roleIn(user.id, battle.tableId) !== "mj") throw new Error("Seul un meneur de la table peut mener ce combat.");
+    if (battle.closed) throw new RpcError("Ce combat est terminé.", BATTLE_OVER);
+    if (battle.version !== version) throw new RpcError("Ce combat a continué sur un autre écran.", BATTLE_MOVED_ON);
+    return battle;
+  }
+
+  async saveBattle(battleId: string, version: number, save: BattleSave): Promise<number> {
+    const battles = read<StoredBattle[]>(BATTLES_KEY, []);
+    const battle = this.heldBattle(battles, battleId, version);
+    const { id: userId } = this.actingUser();
+    checkBattleSave(save);
+    const { used = {}, ...changed } = save;
+    const now = new Date().toISOString();
+    const ends = save.step === "fin" && battle.endedAt === null;
+    Object.assign(battle, {
+      ...changed, version: version + 1, updatedAt: now, endedAt: save.step === "fin" ? battle.endedAt ?? now : null,
+      // What was chosen for another step, or is already played, goes; what was chosen since stays.
+      choices: battle.choices.filter((one) => one.step === save.step && !(one.rev <= (used[one.character] ?? -1))),
+    });
+    const characters = readCharacters();
+    this.noteBattleFoes(userId, battle, characters);
+    writeCharacters(characters);
+    if (ends) this.noteBattle(userId, battle, "end", characters);
+    write(BATTLES_KEY, battles);
+    return battle.version;
+  }
+
+  async closeBattle(battleId: string, version: number): Promise<void> {
+    const battles = read<StoredBattle[]>(BATTLES_KEY, []);
+    const battle = this.heldBattle(battles, battleId, version);
+    closeBattle(battle);
+    battle.choices = [];
+    write(BATTLES_KEY, battles);
+  }
+
+  async loadBattle(battleId: string): Promise<LoadedBattle> {
+    const user = this.actingUser();
+    const battle = read<StoredBattle[]>(BATTLES_KEY, []).find((item) => item.id === battleId);
+    if (!battle) throw new RpcError("Ce combat n'existe plus.", BATTLE_OVER);
+    if (this.roleIn(user.id, battle.tableId) !== "mj") throw new Error("Seul un meneur de la table peut mener ce combat.");
+    const { id, tableId, kind, title, encounterId, characters, step, version, writer, closed, endedAt, state } = battle;
+    return { id, tableId, kind, title, encounterId, characters, step, version, writer, closed, ended: endedAt !== null, state };
+  }
+
+  async listBattles(tableId: string, known: Record<string, string>): Promise<SharedBattle[]> {
+    const user = this.actingUser();
+    const role = this.roleIn(user.id, tableId);
+    if (role === null) throw new Error("Vous n'êtes pas dans cette table.");
+    const master = role === "mj";
+    const characters = readCharacters();
+    const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
+    const since = Date.now() - 5 * 60 * 1000;
+    return read<StoredBattle[]>(BATTLES_KEY, [])
+      .filter((battle) => battle.tableId === tableId
+        && ((!battle.closed && (master || battle.endedAt === null)) || (battle.endedAt !== null && Date.parse(battle.endedAt) > since)))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .map((battle): SharedBattle => {
+        // Their characters who fight; else, the one they play at the table watches.
+        const mine = battle.characters.filter((id) => characters.some((character) => character.id === id && character.userId === user.id));
+        const reader = characters.find((character) => character.id === (mine[0] ?? this.activeCharacterOf(tableId, user.id, characters)));
+        const expertise = reader?.expertise ?? "debutant";
+        const seal = `${battle.version}.${master ? "mj" : expertise}`;
+        const chosen = battle.choices.filter((one) => one.step === battle.step).sort((a, b) => a.rev - b.rev);
+        const knows = (species: string) => reader?.pokedex?.some((mark) => mark.pokemonId === species && (mark.seen || mark.owned)) === true;
+        return {
+          id: battle.id, tableId, kind: battle.kind, title: battle.title, encounterId: battle.encounterId, characters: battle.characters, mine,
+          step: battle.step, version: battle.version, seal, ended: battle.endedAt !== null, createdAt: battle.createdAt,
+          chosen: chosen.map((one) => one.character),
+          balls: encounters.find((item) => item.id === battle.encounterId && item.state === "active")?.throwRequests?.map((request) => request.characterId) ?? [],
+          choices: chosen.filter((one) => master || mine.includes(one.character)).map(({ character, rev, choice }) => ({ character, rev, choice })),
+          ...(master ? { writer: battle.writer, closed: battle.closed } : {}),
+          ...(known[battle.id] === seal ? {} : {
+            shown: seenBattle(battle.shown, { master, mine, expertise, knows }),
+            orders: Object.fromEntries(mine.flatMap((id) => (battle.orders[id] ? [[id, battle.orders[id]]] : []))),
+          }),
+        };
+      });
+  }
+
+  async chooseInBattle(battleId: string, characterId: string, step: string, choice: PlayerChoice | null): Promise<number | null> {
+    const user = this.actingUser();
+    const battles = read<StoredBattle[]>(BATTLES_KEY, []);
+    const battle = battles.find((item) => item.id === battleId);
+    if (!battle) throw new RpcError("Ce combat n'existe plus.", BATTLE_OVER);
+    const own = readCharacters().some((character) => character.id === characterId && character.userId === user.id && this.tablesOf(character).includes(battle.tableId));
+    if (!own && this.roleIn(user.id, battle.tableId) !== "mj") throw new Error("Seul son joueur, ou un meneur de la table, choisit pour un personnage.");
+    if (!battle.characters.includes(characterId)) throw new Error("Ce personnage ne participe pas à ce combat.");
+    if (battle.closed || battle.endedAt !== null) throw new RpcError("Ce combat est terminé.", BATTLE_OVER);
+    if (battle.step !== step) throw new RpcError("Le combat a continué : choisissez à nouveau.", BATTLE_MOVED_ON);
+    battle.choices = battle.choices.filter((one) => one.character !== characterId);
+    if (choice === null) {
+      write(BATTLES_KEY, battles);
+      return null;
+    }
+    if (typeof choice !== "object" || Array.isArray(choice) || new TextEncoder().encode(JSON.stringify(choice)).length > 2000) throw new Error("Choix illisible.");
+    battle.lastRev += 1;
+    battle.choices.push({ character: characterId, rev: battle.lastRev, step, choice });
+    write(BATTLES_KEY, battles);
+    return battle.lastRev;
+  }
+
   /** As `throw_one_ball` (0012): one Ball thrown; null when it cannot be (no Ball left, character gone…). */
   private throwOneBall(userId: string, encounter: StoredEncounter, characters: StoredCharacter[], request: StoredThrowRequest): { ball: BallThrow; pokemon: OwnedPokemon | null } | null {
     const character = characters.find((item) => item.id === request.characterId && !item.draft);
@@ -2979,6 +3210,10 @@ export class LocalAdapter implements GameAdapter {
       tableId, authorId: user.id, characterId: null, type: "restore", secret: false,
       payload: { pointAt: point.createdAt, reason: point.reason, point: point.payload },
     }]);
+    // As the trigger `table_events_close_battles` (0018).
+    const battles = read<StoredBattle[]>(BATTLES_KEY, []);
+    for (const battle of battles) if (battle.tableId === tableId) closeBattle(battle);
+    write(BATTLES_KEY, battles);
     return toTable(table);
   }
 

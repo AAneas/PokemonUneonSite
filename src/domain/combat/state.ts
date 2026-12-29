@@ -314,8 +314,8 @@ export type BattleAction =
    */
   | { kind: "move"; actor: string; move: number; target: string; targets?: string[]; hits?: number; bet?: "pair" | "impair" }
   /**
-   * The game master accepted that this Pokémon leaves the fight; `whole`: its whole side leaves with it, the Pokémon in
-   * reserve too (else the next one enters, demand of 27/12/2026).
+   * The game master accepted that this Pokémon leaves the fight; `whole`: its whole team leaves with it, the Pokémon in
+   * reserve too (else the next one enters, demand of 27/12/2026): its side, or its trainer where several share one.
    */
   | { kind: "flee"; actor: string; whole?: boolean };
 

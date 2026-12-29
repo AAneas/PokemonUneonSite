@@ -1,0 +1,52 @@
+/* A fight on the screen of a player (migration 0018): both sides stay face to face, even on a phone of 320 px. */
+.player-battle { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.player-battle > * { min-width: 0; margin: 0; }
+.player-battle h2, .player-battle h3 { margin: 0; overflow-wrap: anywhere; }
+.player-field { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; }
+.player-field .combat-versus { align-self: start; margin-top: 48px; }
+.player-fighter { min-width: 0; }
+.player-fighter .combat-art-wrap { grid-template: minmax(0, 1fr) / minmax(0, 1fr); width: min(128px, 100%); height: auto; min-height: 0; aspect-ratio: 1; }
+/* A tall artwork keeps to the frame of its card. */
+.player-fighter .combat-facing { grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; }
+.player-fighter .combat-art { width: 100%; height: 100%; }
+.player-fighter h3 { font-size: calc(16px * var(--font-scale, 1)); }
+.player-fighter h3 small { color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); font-weight: 600; }
+.player-fighter .combat-types { flex-wrap: wrap; margin: 6px 0; }
+.player-fighter .combat-note { margin: 6px 0; }
+
+/* The HP in words, for a « Débutant » (S14): in words and in colour. */
+.player-hp-word { font-weight: 700; }
+.player-hp-word.is-good { color: var(--success); }
+.player-hp-word.is-tired { color: var(--warning); }
+.player-hp-word.is-weak { color: var(--error); }
+.player-hp-word.is-out { color: var(--muted); }
+
+.player-bench { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: calc(13px * var(--font-scale, 1)); overflow-wrap: anywhere; }
+.combat-side-adversaires .player-bench { text-align: right; }
+.player-bench small { color: var(--muted); }
+.player-bench .is-out { opacity: .7; }
+
+/* What the player chooses. */
+.player-choice { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px; border: 1px solid var(--accent); border-radius: 12px; }
+.player-choice > * { min-width: 0; margin: 0; }
+.player-choice fieldset { min-width: 0; min-inline-size: 0; margin: 0; }
+.player-choice select { width: auto; max-width: 100%; margin: 0; }
+.player-choice label { margin: 8px 0 0; }
+.player-choice .combat-move-buttons { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
+.player-choice .combat-items { margin: 0; }
+.player-choice .combat-buttons { align-items: center; margin: 0; }
+.player-choice .combat-buttons .combat-note { margin: 0; }
+.player-choice .combat-check { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.player-choice .combat-check input { width: auto; margin: 0; }
+.player-swap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 0 0 10px; }
+.combat-move-buttons .player-effect { color: var(--heading); font-weight: 700; opacity: 1; }
+.player-chosen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.player-chosen p { flex: 1 1 200px; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.player-chosen button { width: auto; margin: 0; }
+.player-entries { display: grid; gap: 6px; }
+.player-entry { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.player-entry.is-on { border-color: var(--accent); background: var(--soft-strong); }
+.player-entry input { flex: none; width: auto; margin: 0; }
+.player-entry small { color: var(--muted); }
+.player-waits { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0; list-style: none; color: var(--muted); font-size: calc(14px * var(--font-scale, 1)); }
+.player-battle .combat-log { margin: 0; }

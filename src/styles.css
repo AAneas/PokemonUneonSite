@@ -33,6 +33,7 @@
   --error-bg: #fff1ef;
   --success: #28783a;
   --success-bg: #eff8f0;
+  --warning: #8a5a00;
   --shadow: rgba(40, 20, 25, .16);
   color: var(--text);
   background: var(--page-bg) fixed;

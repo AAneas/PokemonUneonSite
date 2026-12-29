@@ -192,11 +192,11 @@ function readable(color: Oklch, backgrounds: string[], minimum: number, lighter:
 }
 
 const FIXED_LIGHT = {
-  "--error": "#9b3d35", "--error-bg": "#fff1ef", "--success": "#28783a", "--success-bg": "#eff8f0",
+  "--error": "#9b3d35", "--error-bg": "#fff1ef", "--success": "#28783a", "--success-bg": "#eff8f0", "--warning": "#8a5a00",
   "--shadow": "rgba(40, 20, 25, .16)",
 };
 const FIXED_DARK = {
-  "--error": "#ffb4ad", "--error-bg": "#3b2020", "--success": "#9fdcaa", "--success-bg": "#1f3324",
+  "--error": "#ffb4ad", "--error-bg": "#3b2020", "--success": "#9fdcaa", "--success-bg": "#1f3324", "--warning": "#f0c070",
   "--shadow": "rgba(0, 0, 0, .45)",
 };
 

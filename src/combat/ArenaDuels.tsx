@@ -16,25 +16,34 @@
  * arena; in an official fight the Pokémon of the champion stay out of sight until they enter; each trainer may change
  * Pokémon while a turn is prepared, without its cost; a pair of champions is one team, the pair only shows. After an
  * official duel the site proposes PtdR (questionnaire 95) and the rise of the team, for the game master to give.
+ *
+ * The game master leads the duels here; in an official one, the player of the challenger follows it and chooses on their
+ * own screen (PlayerBattle, migration 0018), as the fights of a table do. A simulation stays on this page.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { HoldButton } from "../components/HoldButton";
 import { orderedBadges } from "../data/badges";
 import { stagesFinder } from "../data/evolution";
 import type { GameAdapter } from "../data/gameAdapter";
 import { requestOfficials, usePokedex, workbookPokedex } from "../data/pokemonData";
+import { isMissingFunction } from "../data/rpc";
 import { TYPE_NAMES } from "../data/typeEffectiveness";
 import { createBattle, isBattleItem, type BattleState, type CombatantInput, type Side } from "../domain/combat/battle";
 import {
   BADGE_LEVELS, CHAMPIONS, PTDR_BASES, TRUE_TEAM_LEVEL, championLevel, championMost, championTeam, championTrueTeam, duelReward, isPair, ptdrProposal,
   type Champion, type EvolveAt,
 } from "../domain/rules/gym";
+import { showBattleOf } from "../liveBattles";
 import { log } from "../logger";
-import type { AppUser, BagItem, Character, OwnedPokemon, Table, TableMembership } from "../types";
+import type { AppUser, BagItem, Character, LoadedBattle, OwnedPokemon, SharedBattle, Table, TableMembership } from "../types";
 import type { PokemonEntry } from "../types/pokemon";
-import { BattleView, type SideTransforms, type Vitamins } from "./BattleView";
+import { BattleView } from "./BattleView";
+import type { SideTransforms, Vitamins } from "./battlePlan";
 import { ChampionPicker, hostOf } from "./ChampionPicker";
 import { FIGHTERS_BY_ID, workbookEntry } from "./combatData";
+import { NOT_SHARED_YET, OtherBattles, SharingNote } from "./SharingNotes";
+import { playersOf, saveOf, type PlayedFight } from "./sharedPlay";
+import { newLink, screenId, useSharing, type SharedFight, type SharedLink } from "./sharing";
 import { braceletOf, characterFighter, fightValues, namesApart, opposingFighter, sheetValues, teamOf, writeFighters, type Written } from "./tableFighters";
 import "./combat.css";
 
@@ -116,6 +125,16 @@ interface Duel {
   start?: Written;
   /** How the last writing on the sheet went: « pending », « done », or what went wrong. */
   sheet?: string;
+  /** How its player follows it; none: they do not, for the reason `unshared` gives (none for a simulation). */
+  shared?: SharedLink;
+  unshared?: string;
+}
+
+/** What the base keeps of it: what the sheet holds and the sharing are read again when it is resumed. */
+type KeptDuel = Omit<Duel, "written" | "sheet" | "shared" | "unshared">;
+function keptOf(duel: Duel): KeptDuel {
+  const { written: _written, sheet: _sheet, shared: _shared, unshared: _unshared, ...kept } = duel;
+  return kept;
 }
 
 const OUTCOME_MARKS: Record<string, string> = { victoire: "🏅", défaite: "❌", fuite: "🏳️", capture: "🏳️" };
@@ -125,16 +144,16 @@ const OUTCOME_MARKS: Record<string, string> = { victoire: "🏅", défaite: "❌
  * the page loses none of them, until « Nouveaux duels ». A duel whose end was being written is told to be checked.
  */
 const SAVED_DUELS = "uneon.duels.v1";
+const RELOADED = "la page a été rechargée pendant l'enregistrement : vérifiez la fiche";
+const readAgain = (duel: Duel): Duel => ({
+  ...duel, ...(duel.end?.saved === "pending" ? { end: { ...duel.end, saved: RELOADED } } : {}), ...(duel.sheet === "pending" ? { sheet: RELOADED } : {}),
+});
 
 function savedDuels(userId: string): Duel[] {
   try {
     const saved = JSON.parse(localStorage.getItem(`${SAVED_DUELS}.${userId}`) ?? "[]") as unknown;
     if (!Array.isArray(saved)) return [];
-    return (saved as Duel[]).filter((duel) => duel && typeof duel.key === "string" && duel.battle && duel.character && duel.champion)
-      .map((duel) => (duel.end?.saved === "pending"
-        ? { ...duel, end: { ...duel.end, saved: "la page a été rechargée pendant l'enregistrement : vérifiez la fiche" } }
-        : duel))
-      .map((duel) => (duel.sheet === "pending" ? { ...duel, sheet: "la page a été rechargée pendant l'enregistrement : vérifiez la fiche" } : duel));
+    return (saved as Duel[]).filter((duel) => duel && typeof duel.key === "string" && duel.battle && duel.character && duel.champion).map(readAgain);
   } catch {
     return [];
   }
@@ -148,6 +167,8 @@ function saveDuels(userId: string, duels: readonly Duel[]): void {
     // A full storage: the duels stay on the page only.
   }
 }
+
+const failure = (caught: unknown, fallback: string) => (caught instanceof Error ? caught.message : fallback);
 
 /** In an official fight, the Pokémon of the champion stay out of sight until they enter (demand of 28/12/2026). */
 const SECRET: readonly Side[] = ["adversaires"];
@@ -176,9 +197,6 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
   const mastered = tables.filter((table) => memberships.some((item) => item.tableId === table.id && item.userId === user.id && item.role === "mj"));
   const [chosenTable, setChosenTable] = useState("");
   const tableId = mastered.some((table) => table.id === chosenTable) ? chosenTable : mastered[0]?.id ?? "";
-  const table = mastered.find((item) => item.id === tableId);
-  // The Monde Distorsion, ticked by the game masters of the table: one transformation of each kind a fight.
-  const distortion = table?.discoveries?.includes("distorsion") ?? false;
   const [characters, setCharacters] = useState<Character[] | null>(null);
   const [reload, setReload] = useState(0);
   // A simulation first: nothing is written on a sheet unless the game master asks.
@@ -191,7 +209,14 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
     return (saved.find((duel) => duel.end === null) ?? saved[0])?.key ?? "";
   });
   useEffect(() => saveDuels(user.id, duels), [user.id, duels]);
+  /** The table of the duels on the page, else the one they are prepared for. */
+  const played = duels[0]?.tableId;
+  // The Monde Distorsion, ticked by the game masters of the table: one transformation of each kind a fight.
+  const distortion = mastered.find((item) => item.id === (duels[0]?.tableId ?? tableId))?.discoveries?.includes("distorsion") ?? false;
   const [error, setError] = useState("");
+  const [starting, setStarting] = useState(false);
+  /** The duels that what another screen made of them replaced on this page. */
+  const [moved, setMoved] = useState<Record<string, boolean>>({});
   // The PtdR the game master types after each duel, and the duel whose reward is being written.
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [rewarding, setRewarding] = useState("");
@@ -211,11 +236,12 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
     return entry?.baseStats?.length === 6 ? entry : undefined;
   };
 
+  const readTable = played ?? tableId;
   useEffect(() => {
-    if (!tableId) return undefined;
+    if (!readTable) return undefined;
     let live = true;
     setCharacters(null);
-    adapter.listTableCharacters(tableId)
+    adapter.listTableCharacters(readTable)
       .then((list) => {
         if (live) setCharacters(list.flatMap((item) => (item.full && !item.draft ? [item] : [])));
       })
@@ -223,7 +249,7 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
         if (live) setError(caught instanceof Error ? caught.message : "Personnages illisibles.");
       });
     return () => { live = false; };
-  }, [adapter, tableId, reload]);
+  }, [adapter, readTable, reload]);
 
   /**
    * What a challenger chose, completed by what the site proposes: the first champion whose badge it lacks, its arena
@@ -302,28 +328,52 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
     };
   }
 
-  function start() {
-    if (unready.length > 0 || challengers.length === 0) return;
+  async function start() {
+    if (unready.length > 0 || challengers.length === 0 || starting) return;
     setError("");
+    let made: Duel[];
     try {
-      const made = challengers.map((character) => {
+      made = challengers.map((character) => {
         const setup = setupOf(character);
         return duelOf(character, setup, CHAMPIONS.find((one) => one.id === setup.champion) ?? CHAMPIONS[0]);
       });
-      written.current = {};
-      setDuels(made);
-      setShown(made[0].key);
-      log("info", `Duels d'arène (${official ? "combat officiel" : "simulation"}) : ${made.length} challenger${made.length > 1 ? "s" : ""}`);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Duels impossibles à lancer.");
+      setError(failure(caught, "Duels impossibles à lancer."));
+      return;
     }
+    // Their players follow them from their start: the base makes a restore point first. A simulation stays on this page.
+    if (official) {
+      setStarting(true);
+      try {
+        const begun = await adapter.startBattles(tableId, made.map((duel) => ({
+          kind: "duel", title: duel.champion.name, encounterId: null, characters: [duel.character.id], save: { ...savedOf(duel), writer: screenId() },
+        })));
+        made = made.map((duel, index) => ({ ...duel, shared: newLink(begun[index]) }));
+      } catch (caught) {
+        if (!isMissingFunction(caught)) {
+          setError(failure(caught, "Duels impossibles à lancer."));
+          return;
+        }
+        made = made.map((duel) => ({ ...duel, unshared: NOT_SHARED_YET }));
+      } finally {
+        setStarting(false);
+      }
+    }
+    written.current = {};
+    setMoved({});
+    setDuels(made);
+    setShown(made[0].key);
+    log("info", `Duels d'arène (${official ? "combat officiel" : "simulation"}) : ${made.length} challenger${made.length > 1 ? "s" : ""}`);
   }
 
   /** Back to the choice of the duels, proposed again from what the duels changed (badges won, Pokémon K.O.). */
   function newDuels() {
+    for (const { shared } of duels) if (shared) void stopSharing(shared.id, shared.version);
+    if (played) setChosenTable(played);
     setDuels([]);
     setShown("");
     setError("");
+    setMoved({});
     setSetups({});
     setAmounts({});
     written.current = {};
@@ -331,6 +381,77 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
   }
 
   const updateDuel = (key: string, change: (duel: Duel) => Duel) => setDuels((all) => all.map((duel) => (duel.key === key ? change(duel) : duel)));
+
+  // ---- The players on their own screen --------------------------------------------------------------------------------
+
+  // The HP of the duels are on the screen: the journal of the table does not announce them once more.
+  useEffect(() => (played ? showBattleOf(played) : undefined), [played]);
+  const playedOf = useCallback((duel: Duel): PlayedFight => ({
+    battle: duel.battle, characters: [duel.character], entries: duel.entries, link: duel.shared, leader: user.id,
+    toolsOf: (character) => ({
+      belongs: (one) => one.side === "joueurs", rights: braceletOf(character, duel.bag), bag: duel.bag, duel: true,
+      entries: duel.entries, lookup, vitamins: duel.vitamins, spices: duel.spices, distortion,
+    }),
+  }), [lookup, distortion, user.id]);
+  const savedOf = useCallback((duel: Duel) => saveOf(playedOf(duel), { duel: keptOf(duel) }), [playedOf]);
+
+  /** A duel as the base keeps it, shown here from now on: with the bag and the HP of the sheet as they are now. */
+  const resumeDuel = useCallback(async (loaded: LoadedBattle): Promise<string> => {
+    const kept = (loaded.state as { duel?: KeptDuel } | null)?.duel;
+    if (!kept?.battle || !kept.character || !kept.champion) throw new Error("Duel illisible.");
+    const now = (await adapter.listTableCharacters(loaded.tableId)).find((one) => one.id === kept.character.id);
+    const pokemon = new Map((now?.full ? now.pokemon : []).map((one) => [one.id, one]));
+    const held = sheetValues(Object.fromEntries(Object.entries(kept.owned).map(([id, one]) => [id, pokemon.get(one.id) ?? one])));
+    written.current[kept.key] = held;
+    // The character stays the one who began the duel: what the duel gives depends on the badges it had then.
+    const duel = readAgain({ ...kept, bag: now?.full ? now.items ?? [] : kept.bag, written: held, sheet: "done", shared: newLink(loaded) });
+    setDuels((all) => (all.some((one) => one.key === duel.key) ? all.map((one) => (one.key === duel.key ? duel : one)) : [...all, duel]));
+    return duel.key;
+  }, [adapter]);
+
+  // Several duels at once: what one of them changes makes nothing again of the others.
+  const made = useMemo(() => ({ savedOf, fights: new WeakMap<Duel, SharedFight>() }), [savedOf]);
+  const shared = useMemo<readonly SharedFight[]>(() => duels.flatMap((duel) => {
+    if (!duel.shared) return [];
+    const fight = made.fights.get(duel) ?? { link: duel.shared, save: () => made.savedOf(duel) };
+    made.fights.set(duel, fight);
+    return [fight];
+  }), [duels, made]);
+  const changeLink = (id: string, change: (duel: Duel, link: SharedLink) => Duel) => setDuels((all) => all.map((duel) => (duel.shared?.id === id ? change(duel, duel.shared) : duel)));
+  const sharing = useSharing({
+    adapter, tableId: readTable, fights: shared, live: duels.some((duel) => duel.shared && !duel.battle.outcome),
+    onSaved: (id, version) => changeLink(id, (duel, link) => ({ ...duel, shared: { ...link, version } })),
+    onMoved: async (loaded) => {
+      const key = await resumeDuel(loaded);
+      setMoved((all) => ({ ...all, [key]: true }));
+    },
+    onOver: (id) => changeLink(id, ({ shared: _shared, ...duel }) => ({ ...duel, unshared: "ce duel a été arrêté : un autre l'a remplacé, ou la table est revenue en arrière" })),
+  });
+
+  /** A duel of the table that this page does not play: led from another device, or left as the page was closed. */
+  async function resume(battle: SharedBattle) {
+    setError("");
+    setStarting(true);
+    try {
+      setShown(await resumeDuel(await adapter.loadBattle(battle.id)));
+      log("info", "Duel d'arène repris sur cet écran");
+    } catch (caught) {
+      setError(failure(caught, "Duel impossible à reprendre."));
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  const stopSharing = (id: string, version: number) => sharing.close(id, version)
+    .catch((caught: unknown) => setError(`Les joueurs suivent encore ce duel : ${failure(caught, "il n'a pas pu être arrêté.")}`));
+
+  const elsewhere = (
+    <OtherBattles
+      battles={sharing.battles.filter((one) => !one.closed && one.kind === "duel" && !duels.some((duel) => duel.shared?.id === one.id))} busy={starting}
+      nameOf={(id) => characters?.find((character) => character.id === id)?.sheet.name}
+      onResume={(battle) => void resume(battle)} onStop={(battle) => void stopSharing(battle.id, battle.version)}
+    />
+  );
 
   /** Runs a writing of a duel once the ones before it are done. */
   function queued(key: string, task: () => Promise<void>): Promise<void> {
@@ -391,6 +512,7 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
   }
 
   function changeBattle(duel: Duel, next: BattleState) {
+    setMoved((all) => ({ ...all, [duel.key]: false }));
     updateDuel(duel.key, (current) => ({ ...current, battle: next }));
     if (next.outcome && !duel.battle.outcome) void finish(duel, next);
     // An official fight: every change of HP or status goes on the sheet at once (demand of 28/12/2026).
@@ -607,10 +729,12 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
             <button className="secondary" type="button" onClick={newDuels}>Nouveaux duels</button>
           )}
         </div>
+        {elsewhere}
         {error && <p className="error" role="alert">{error}</p>}
         {duels.map((duel) => (
           <div key={duel.key} role="tabpanel" aria-label={`${duel.character.sheet.name} contre ${duel.champion.name}`} hidden={duel.key !== shown}>
             {sheetBar(duel)}
+            {duel.official !== false && <SharingNote shared={duel.shared !== undefined} reason={duel.unshared} trouble={sharing.trouble} moved={moved[duel.key] ?? false} />}
             <BattleView
               battle={duel.battle}
               onChange={(next) => changeBattle(duel, next)}
@@ -633,6 +757,9 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
                   updateDuel(duel.key, (current) => ({ ...current, bag }));
                 },
               }}
+              players={playersOf(playedOf(duel), {
+                battles: sharing.battles, onLink: (change) => updateDuel(duel.key, (current) => (current.shared ? { ...current, shared: change(current.shared) } : current)),
+              })}
               auto={{ on: duel.auto, onChange: (on) => updateDuel(duel.key, (current) => ({ ...current, auto: on })) }}
               reward={rewardOf(duel)}
             />
@@ -644,6 +771,7 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
 
   return (
     <section className="panel arena-setup" aria-label="Préparer les duels d'arène">
+      {elsewhere}
       <div className="arena-setup-row">
         {mastered.length > 1 && (
           <label>Table
@@ -755,7 +883,7 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
         </ul>
       )}
       <div className="arena-start">
-        <button className="primary" type="button" disabled={challengers.length === 0 || unready.length > 0} onClick={start}>
+        <button className="primary" type="button" disabled={challengers.length === 0 || unready.length > 0 || starting} onClick={() => void start()}>
           Lancer {challengers.length > 1 ? `les ${challengers.length} duels` : "le duel"}
         </button>
         {unready.map((line) => <span key={line} className="combat-note">{line}</span>)}

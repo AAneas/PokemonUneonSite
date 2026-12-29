@@ -1,8 +1,9 @@
 import type {
-  AppUser, BagItem, CampMeal, Character, CharacterChanges, CharacterSheet, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
-  MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, Scenario, SpeciesChanges, Suggestion,
+  AppUser, BagItem, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
+  LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, Scenario, SharedBattle, SpeciesChanges, Suggestion,
   SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
+import type { PlayerChoice } from "../domain/combat/sharedBattle";
 import type { Trader } from "../domain/rules/barter";
 
 /** The longest proposal, and the longest answer of a game master, in characters. */
@@ -283,6 +284,31 @@ export interface GameAdapter {
    * until the Pokémon is caught. The database rolls each d100, which nobody sees.
    */
   resolveThrows(encounterId: string, order: string[]): Promise<ThrowsResolved>;
+  // The fights followed by the players on their own screen (migration 0018).
+  /**
+   * A game master of the table starts a fight, or several duels at once: a restore point is made first, and the fights
+   * these characters still had are no longer shared. Gives the identifier and the version of each, in order.
+   */
+  startBattles(tableId: string, battles: BattleDraft[]): Promise<Array<{ id: string; version: number }>>;
+  /**
+   * Saves a fight as the screen of the game master just played it; gives its new version. Refused when another screen went
+   * on with it since `version` (BATTLE_MOVED_ON), and once it is no longer shared (BATTLE_OVER).
+   */
+  saveBattle(battleId: string, version: number, save: BattleSave): Promise<number>;
+  /** The game master no longer shares it. */
+  closeBattle(battleId: string, version: number): Promise<void>;
+  /**
+   * The fights of the table going on, and those that ended a few minutes ago: what the reader may see of them. `known`:
+   * the seal of those already read, by identifier; one that did not change comes without `shown` nor `orders`.
+   */
+  listBattles(tableId: string, known: Record<string, string>): Promise<SharedBattle[]>;
+  /** A whole fight, for a game master of the table who goes on with it. */
+  loadBattle(battleId: string): Promise<LoadedBattle>;
+  /**
+   * What the player of a character chose for the step of the fight; null: they take it back. A game master of the table
+   * may choose for them. Gives the number of the choice.
+   */
+  chooseInBattle(battleId: string, characterId: string, step: string, choice: PlayerChoice | null): Promise<number | null>;
   /** The settings and captured Pokémon of a user; null when nothing was saved yet. */
   loadUserSettings(userId: string): Promise<UserSettings | null>;
   saveUserSettings(userId: string, settings: UserSettings): Promise<void>;

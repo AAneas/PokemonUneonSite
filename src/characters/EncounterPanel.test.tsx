@@ -70,8 +70,8 @@ function fakeAdapter(initial: Encounter | null) {
   };
 }
 
-function show(adapter: ReturnType<typeof fakeAdapter>, master = false, onThrown = vi.fn()) {
-  return render(<EncounterPanel adapter={adapter as unknown as GameAdapter} tableId="t1" master={master} userId="me" characters={CHARACTERS} onThrown={onThrown} />);
+function show(adapter: ReturnType<typeof fakeAdapter>, master = false, onThrown = vi.fn(), onReady = vi.fn()) {
+  return render(<EncounterPanel adapter={adapter as unknown as GameAdapter} tableId="t1" master={master} userId="me" characters={CHARACTERS} onThrown={onThrown} onReady={onReady} />);
 }
 
 /** A browser that asks for less motion: the outcome of a Ball is told at once. */
@@ -124,12 +124,13 @@ describe("the encounter of a table", () => {
     lessMotion();
     const adapter = fakeAdapter(encounter());
     const onThrown = vi.fn();
-    show(adapter, false, onThrown);
+    const onReady = vi.fn();
+    show(adapter, false, onThrown, onReady);
     const form = within(await screen.findByRole("form", { name: "Lancer une Ball" }));
     // Only their character throws, and only the Balls that serve against a wild Pokémon.
     expect(form.queryByRole("combobox", { name: "Personnage qui lance" })).not.toBeInTheDocument();
     expect(within(form.getByRole("combobox", { name: "Ball" })).getAllByRole("option").map((option) => option.textContent)).toEqual(["🔴 Poké Ball (×3)"]);
-    // The HP as a share, never in numbers for a player.
+    // A bar from « Confirmé » on, never the HP in numbers.
     expect(screen.getByRole("meter", { name: "PV du Pokémon sauvage" })).toHaveAttribute("aria-valuetext", "100 %");
 
     fireEvent.click(form.getByRole("button", { name: "Lancer" }));
@@ -137,11 +138,14 @@ describe("the encounter of a table", () => {
     expect(await screen.findByText(/Votre Ball est prête/)).toBeInTheDocument();
     const queue = within(screen.getByRole("group", { name: "Balls prêtes" }));
     expect(queue.getByText("Iris : Poké Ball")).toBeInTheDocument();
+    // The fight above says so at once: the Ball stands for her turn.
+    expect(onReady).toHaveBeenCalledTimes(1);
     // Another Ball may be made ready meanwhile: it takes the place of the first.
     expect(form.getByRole("button", { name: "Lancer" })).toBeEnabled();
     fireEvent.click(queue.getByRole("button", { name: "Retirer ma Ball" }));
     await waitFor(() => expect(adapter.cancelThrow).toHaveBeenCalledWith("e1", "iris"));
     await waitFor(() => expect(screen.queryByRole("group", { name: "Balls prêtes" })).not.toBeInTheDocument());
+    expect(onReady).toHaveBeenCalledTimes(2);
 
     // The game master throws it: the encounter read again shows the Ball that closes, then the nickname is asked.
     const prompt = vi.spyOn(window, "prompt").mockReturnValue("Bubu");
@@ -176,6 +180,22 @@ describe("the encounter of a table", () => {
     await waitFor(() => expect(prompt).toHaveBeenCalled());
     expect(adapter.updatePokemon).not.toHaveBeenCalled();
   }, 20_000);
+
+  it("tells the HP as the expertise of the character allows: words, then a bar, then the number", async () => {
+    for (const [expertise, percent, bar, line] of [
+      ["debutant", 60, false, "PV : En pleine forme"], ["debutant", 40, false, "PV : Fatigué"], ["debutant", 15, false, "PV : À bout de forces"],
+      ["confirme", 60, true, null], ["avance", 60, true, null], ["expert", 60, true, "PV : 60 %"],
+    ] as const) {
+      const characters = CHARACTERS.map((one) => (one.id === "iris" ? { ...one, expertise } : one)) as TableCharacter[];
+      const { container } = render(<EncounterPanel adapter={fakeAdapter(encounter({ hpPercent: percent })) as unknown as GameAdapter} tableId="t1" master={false} userId="me" characters={characters} onThrown={vi.fn()} />);
+      await screen.findByText(/^Statut/);
+      expect(screen.queryByRole("meter") !== null).toBe(bar);
+      if (line) expect(container).toHaveTextContent(line);
+      else expect(container).not.toHaveTextContent("PV :");
+      if (expertise !== "expert") expect(container).not.toHaveTextContent(`${percent} %`);
+      cleanup();
+    }
+  });
 
   it("lets a game master change the wild Pokémon and say what it does after a Ball that failed", async () => {
     const adapter = fakeAdapter(encounter({ awaiting: true, hp: 12, maxHp: 20, hpPercent: 60, bonus: 0, wantsToJoin: false, throws: 1, lastThrow: thrown() }));

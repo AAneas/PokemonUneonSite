@@ -1,35 +1,34 @@
 /**
  * A fight played on the page (DOCUMENT_CODAGE.md, « Slice verticale 2 — Combat minimal »): the Pokémon of both sides,
  * what each one does this turn, the Ball, the objects of the bag and the bracelet, and the journal of the fight. The
- * fight to try the rules and the duels of the arenas both play their fights with it.
+ * fight to try the rules, the fights of a table and the duels of the arenas all play their fights with it.
+ *
+ * Where the players choose on their own screen (`players`, migration 0018), it shows what each one chose, sends in the
+ * Pokémon they send, and plays the turn with their choices; the game master may still play in the place of any of them:
+ * what they touch here counts, and not what the player chose.
  */
-import { useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { FacingArtwork } from "../components/FacingArtwork";
 import { HoldButton } from "../components/HoldButton";
-import { PokemonArtwork } from "../components/PokemonArtwork";
 import { getTypeColor, TypeIcon } from "../components/TypeIcon";
 import {
   HELD_ITEMS, SIDES, STAGE_NAMES, abandon, STRUGGLE, STRUGGLE_MOVE, applyBattleItem, battleItemRefusal, conditionLabels, enteredCount, entryChoices, fieldLabels,
-  forcedAction, isActive, isBenched, mayEnter, megaEvolve, moveAt, playTurn, refusalOf, replacementsOf, rosterOf, sendIn, sideLabels, stageLabels, statusesOf,
-  suggestAction, swapIn, swapRefusal, targetChoices, terastallize, throwBall, transformRefusal, weatherLabel, withCombatant, trainerKey,
-  type BattleAction, type BattleState, type Combatant, type CombatantSex, type HeldItem, type Move, type Side, type Stages, type TrainerKey,
+  isActive, isBenched, mayEnter, playTurn, refusalOf, replacementsOf, rosterOf, sendIn, sideLabels, stageLabels, statusesOf,
+  swapIn, swapRefusal, terastallize, throwBall, transformRefusal, weatherLabel, withCombatant, trainerKey,
+  type BattleAction, type BattleState, type Combatant, type CombatantSex, type HeldItem, type Side, type Stages, type TrainerKey,
 } from "../domain/combat/battle";
+import { choiceText, type ActorPick, type PlayerChoice } from "../domain/combat/sharedBattle";
+import { stepOf } from "../domain/combat/shownBattle";
 import { BALLS, CAPSTICK_BONUSES, CAPSTICK_CENTERS, capstickRefusal, type Ball } from "../domain/rules/capture";
 import { MAJOR_STATUSES, VOLATILE_STATUSES, type MajorStatus, type Parity } from "../domain/rules/status";
-import { clampStage, type StatName } from "../domain/rules/stats";
+import { clampStage } from "../domain/rules/stats";
 import { log } from "../logger";
 import type { PokemonEntry, SpeciesData } from "../types/pokemon";
-import { SEX_LABELS, SEX_SIGNS, gigamaxOf, megaFormsOf, moveLine, seasonLabel, tipOf, workbookEntry, type EntryLookup, type MegaChoice } from "./combatData";
+import { NO_CHOICE, actionOf, megaChoicesOf, megaEvolved, planOf, type ActorChoice, type SideTransforms, type Vitamins } from "./battlePlan";
+import { SEX_LABELS, SEX_SIGNS, moveLine, seasonLabel, tipOf, workbookEntry, type EntryLookup, type MegaChoice } from "./combatData";
+import { choiceStands, enterChosen, prepareTurn, type Chosen } from "./playerChoices";
+import { PlayerSeats, type BattlePlayers, type PlayerSeat, type SeatLine } from "./PlayerSeats";
 import "./combat.css";
-
-export type Vitamins = Partial<Record<StatName, number>>;
-
-/** What a side may do with its bracelet (questionnaires 99 and 131): none of it when the side is left out. */
-export interface SideTransforms {
-  /** The types it may terastallize a Pokémon into, the one it would choose first; none: no Téracristallisation. */
-  teraTypes: readonly string[];
-  /** Whether it may mega-evolve this Pokémon. */
-  mega: (combatant: Combatant) => boolean;
-}
 
 /** An object the players may use in the fight; `quantity` null: as many as wanted (the fight to try the rules). */
 export interface BattleItemStock {
@@ -79,7 +78,7 @@ function FighterCard({ battle, combatant, pokemon, trainer, onChange, sends = []
       {/* Terastallized: a see-through crystal of the colour of its new type behind it (demand of 28/12/2026). */}
       <div className={`combat-art-wrap${combatant.tera ? " is-tera" : ""}`} style={combatant.tera ? { "--tera-color": getTypeColor(combatant.tera) } as CSSProperties : undefined}>
         {combatant.tera && <span className="combat-tera-crystal" aria-hidden="true" />}
-        <PokemonArtwork pokemon={pokemon} className="combat-art" thumbnail={128} />
+        <FacingArtwork pokemon={pokemon} side={combatant.side} className="combat-art" size={128} />
       </div>
       <h2>
         {combatant.name}{" "}
@@ -183,40 +182,6 @@ function FighterCard({ battle, combatant, pokemon, trainer, onChange, sends = []
   );
 }
 
-/**
- * What one Pokémon of the fight does this turn: the move (null: the proposal of the site, for one of the other side), at
- * whom; the type it would terastallize into and the Méga form it would take.
- */
-interface ActorChoice {
-  move: number | null;
-  /** The Pokémon aimed at, the first one first; none: the first one the move may be aimed at. */
-  targets: string[];
-  hits: string;
-  bet: Parity;
-  tera?: string;
-  mega?: string;
-  /** The Pokémon of its reserve its trainer would send in its place. */
-  swap?: string;
-}
-const NO_CHOICE: ActorChoice = { move: null, targets: [], hits: "", bet: "impair" };
-
-/** What a Pokémon is about to do, once the fight had its say: the move, at whom, and what is left to choose. */
-interface Plan {
-  /** Its place among the moves of the Pokémon; STRUGGLE for « Lutte ». */
-  move: number;
-  used: Move | undefined;
-  /** It loses this turn to rest. */
-  rests: boolean;
-  /** It goes on with a move it prepared or cannot stop: nothing is chosen. */
-  held: boolean;
-  /** « Encore » holds it to this move; it still chooses at whom. */
-  again: boolean;
-  /** Whom the move may be aimed at, and how many of them. */
-  among: Combatant[];
-  upTo: number;
-  targets: string[];
-}
-
 export interface BattleViewProps {
   battle: BattleState;
   onChange: (battle: BattleState) => void;
@@ -242,6 +207,8 @@ export interface BattleViewProps {
     ready: number;
     /** A Ball failed before the page was loaded again: what the wild Pokémon does is still to say. */
     awaiting?: boolean;
+    /** Who threw a Ball in this turn (the `owner` of their Pokémon): the others play once it failed. */
+    threw?: readonly string[];
     onThrow: () => Promise<"captured" | "failed" | null>;
     /** What the game master said the wild Pokémon does after a failed Ball. */
     onAfter?: (action: "attack" | "flee") => void;
@@ -263,9 +230,15 @@ export interface BattleViewProps {
    * only those that entered are shown; the others are proposed when their trainer changes Pokémon.
    */
   secret?: readonly Side[];
+  /** The characters whose players choose on their own screen, and what they chose. */
+  players?: BattlePlayers;
 }
 
-export function BattleView({ battle: current, onChange, entries, speciesById, vitamins, spices, duel: championDuel = false, opponent, trainers, balls, transforms, distortion = false, items, auto, reward, secret, lookup = workbookEntry }: BattleViewProps) {
+/** « Iris », « Iris et Noé », « Iris, Noé et Zoé ». */
+const listed = (names: readonly string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}` : names[0] ?? "");
+const without = <T,>(record: Readonly<Record<string, T>>, key: string): Record<string, T> => Object.fromEntries(Object.entries(record).filter(([one]) => one !== key));
+
+export function BattleView({ battle: current, onChange, entries, speciesById, vitamins, spices, duel: championDuel = false, opponent, trainers, balls, transforms, distortion = false, items, auto, reward, secret, players, lookup = workbookEntry }: BattleViewProps) {
   /** Against a champion or another trainer: no Ball, nobody of the other side flees. */
   const duel = championDuel || opponent !== undefined;
   const [choices, setChoices] = useState<Record<string, ActorChoice>>({});
@@ -279,13 +252,59 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
   const [itemTarget, setItemTarget] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // What of the choices of the players could not be played as it was.
+  const [notes, setNotes] = useState<readonly string[]>([]);
+  // The characters the game master plays in the place of their players, and those whose flight they accepted; each with
+  // the step of the fight it is for.
+  const [taken, setTaken] = useState<Record<string, string>>({});
+  const [leaving, setLeaving] = useState<Record<string, string>>({});
+  const latest = useRef(current);
+  latest.current = current;
 
   const active = current.combatants.filter(isActive);
   const autoOn = auto?.on === true;
   /** Played by the site: the game master chooses nothing for it. */
   const bySite = (combatant: Combatant) => autoOn && combatant.side === "adversaires";
-  const choiceOfActor = (id: string) => choices[id] ?? NO_CHOICE;
-  const setChoice = (id: string, change: Partial<ActorChoice>) => setChoices((all) => ({ ...all, [id]: { ...(all[id] ?? NO_CHOICE), ...change } }));
+
+  // ——— The players who choose on their own screen (migration 0018) ———
+
+  const step = stepOf(current);
+  const seats = current.outcome ? [] : players?.seats ?? [];
+  const seatOf = (combatant: Combatant) => (combatant.side === "joueurs" ? seats.find((seat) => seat.tools.belongs(combatant)) : undefined);
+  /** The game master plays in the place of its player this turn: what the player chose waits aside. */
+  const takenOver = (seat: PlayerSeat) => taken[seat.character] === step;
+  const leaves = (seat: PlayerSeat) => leaving[seat.character] === step;
+  const stands = (seat: PlayerSeat): seat is PlayerSeat & { choice: PlayerChoice } => seat.choice !== undefined && choiceStands(current, { choice: seat.choice, tools: seat.tools });
+  /** A Ball ready stands for a turn, not for the choice of the Pokémon that enters. */
+  const holdsBall = (seat: PlayerSeat) => Boolean(seat.ball) && !step.endsWith(":entree") && !takenOver(seat) && !leaves(seat);
+  /** What its player chose is what it does this turn. */
+  const followed = (seat: PlayerSeat | undefined): seat is PlayerSeat & { choice: PlayerChoice } => seat !== undefined
+    && !takenOver(seat) && !leaves(seat) && !holdsBall(seat) && !seat.choice?.leave && stands(seat);
+  const chosenOf = ({ character, name, choice, tools }: PlayerSeat & { choice: PlayerChoice }): Chosen => ({ character, name, choice, tools });
+  const pickOf = (combatant: Combatant): ActorPick | undefined => {
+    const seat = seatOf(combatant);
+    return followed(seat) ? seat.choice.actors?.find((pick) => pick.id === combatant.id) : undefined;
+  };
+  const choiceOfActor = (combatant: Combatant): ActorChoice => {
+    const pick = pickOf(combatant);
+    if (!pick) return choices[combatant.id] ?? NO_CHOICE;
+    return { ...NO_CHOICE, move: pick.move ?? null, targets: pick.targets ?? [], bet: pick.bet ?? NO_CHOICE.bet };
+  };
+  const setChoice = (combatant: Combatant, change: Partial<ActorChoice>) => {
+    const before = choiceOfActor(combatant);
+    setChoices((all) => ({ ...all, [combatant.id]: { ...before, ...change } }));
+    // What the game master touches counts: from now on they play this character for this turn.
+    const seat = seatOf(combatant);
+    if (seat) setTaken((all) => ({ ...all, [seat.character]: step }));
+  };
+  const textOf = (choice: PlayerChoice) => {
+    const find = (id: string) => current.combatants.find((one) => one.id === id);
+    return choiceText(choice, {
+      nameOf: (id) => find(id)?.name ?? "?", moveOf: (id, index) => (index === STRUGGLE ? STRUGGLE_MOVE.name : find(id)?.moves[index]?.name),
+      leave: duel ? "abandonner" : "fuir",
+    });
+  };
+  const planFor = (combatant: Combatant) => planOf(current, combatant, bySite(combatant) ? NO_CHOICE : choiceOfActor(combatant));
 
   /**
    * With « Auto », the site also sends the Pokémon the other side has to choose: the first of its reserve, as long as a
@@ -304,6 +323,7 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
   /** Runs a change of the fight; what the rules refuse is shown instead of breaking the page. */
   function attempt(change: (state: BattleState) => BattleState): boolean {
     setError("");
+    setNotes([]);
     try {
       const next = withAutoEntries(change(current));
       onChange(next);
@@ -315,43 +335,6 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
     }
   }
 
-  /**
-   * What a Pokémon plays: what the fight holds it to first (a rest, a move it prepares or cannot stop, « Encore »),
-   * then the move chosen if it may use it, or the proposal of the site for one of the other side (the first move it may
-   * use for the others, « Lutte » when it may use none); aimed at those chosen among the Pokémon the move may be aimed at.
-   */
-  const planOf = (combatant: Combatant): Plan => {
-    const chosen = bySite(combatant) ? NO_CHOICE : choiceOfActor(combatant.id);
-    const forced = forcedAction(current, combatant.id);
-    if (forced?.kind === "rest") return { move: STRUGGLE, used: undefined, rests: true, held: true, again: false, among: [], upTo: 0, targets: [] };
-    if (forced?.kind === "move" && forced.target !== undefined) {
-      return { move: forced.move, used: moveAt(combatant, forced.move), rests: false, held: true, again: false, among: [], upTo: 0, targets: [forced.target] };
-    }
-    const allowed = combatant.moves.map((_, index) => index).filter((index) => !refusalOf(current, combatant, index));
-    const proposed = combatant.side === "adversaires" ? suggestAction(current, combatant.id) : null;
-    const wanted = chosen.move !== null && allowed.includes(chosen.move) ? chosen.move : null;
-    const move = forced?.kind === "move" ? forced.move : wanted ?? (proposed?.kind === "move" ? proposed.move : allowed[0] ?? STRUGGLE);
-    const { among, upTo } = targetChoices(current, combatant.id, move);
-    const picked = chosen.targets.filter((id) => among.some((other) => other.id === id)).slice(0, upTo);
-    const suggested = proposed?.kind === "move" && wanted === null ? among.find((other) => other.id === proposed.target)?.id : undefined;
-    const targets = picked.length > 0 ? picked : among.length > 0 ? [suggested ?? among[0].id] : [];
-    return { move, used: moveAt(combatant, move), rests: false, held: false, again: forced?.kind === "move", among, upTo, targets };
-  };
-  /** null: the Pokémon rests, the fight plays it by itself. */
-  const actionOf = (combatant: Combatant): BattleAction | null => {
-    const plan = planOf(combatant);
-    if (plan.rests) return null;
-    const chosen = bySite(combatant) ? NO_CHOICE : choiceOfActor(combatant.id);
-    const asked = Math.floor(Number(chosen.hits));
-    const asksHits = Boolean(plan.used?.hits && typeof plan.used.hits !== "number");
-    // A move aimed at nobody still names a Pokémon of the fight: the fight does not read it.
-    const [target = active.find((other) => other.side !== combatant.side)?.id ?? combatant.id, ...others] = plan.targets;
-    return {
-      kind: "move", actor: combatant.id, move: plan.move, target, ...(others.length > 0 ? { targets: others } : {}),
-      bet: chosen.bet, ...(asksHits && asked > 0 ? { hits: asked } : {}),
-    };
-  };
-  const actionsOf = (combatants: readonly Combatant[]) => combatants.flatMap((combatant) => actionOf(combatant) ?? []);
   const opponents = active.filter((combatant) => combatant.side === "adversaires");
   const field = fieldLabels(current);
   const anyLaid = sideLabels(current, "joueurs").length + sideLabels(current, "adversaires").length > 0;
@@ -366,10 +349,82 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
     turns.at(-1)!.events.push(event);
   }
 
-  function play() {
-    attempt((state) => playTurn(state, actionsOf(active)));
-    setChoices((all) => Object.fromEntries(Object.entries(all).map(([id, choice]) => [id, { ...choice, hits: "" }])));
+  /**
+   * Plays the turn: what the players chose on their own screen first (they change Pokémon, use an object, then their
+   * bracelet), then the moves, theirs and those the game master chose for the others. The turn is tried before anything
+   * leaves a bag; `before` is called once it is played. Nothing is played yet when a Pokémon has to be sent in first.
+   */
+  async function round(acts: (combatant: Combatant) => boolean, before?: () => void) {
+    setError("");
+    setNotes([]);
+    // Those whose turn is a Ball do nothing else; one with nobody on the field may still use an object (a Rappel).
+    const chosen = seats.filter(followed).filter((seat) => {
+      const on = fielded.filter(seat.tools.belongs);
+      return on.length === 0 || on.some(acts);
+    }).map(chosenOf);
+    const tried = (kept: ReadonlySet<string>) => {
+      const ready = prepareTurn(current, chosen, kept);
+      if (ready.stopped) return { ...ready, next: ready.state };
+      const actions = ready.state.combatants.filter((one) => isActive(one) && acts(one)).flatMap((one): BattleAction[] => {
+        const seat = seatOf(one);
+        if (seat && leaves(seat)) return [{ kind: "flee", actor: one.id, whole: true }];
+        return [actionOf(ready.state, one, bySite(one) ? NO_CHOICE : ready.moves[one.id] ?? choices[one.id] ?? NO_CHOICE)].flatMap((action) => action ?? []);
+      });
+      return { ...ready, next: playTurn(ready.state, actions) };
+    };
+    try {
+      let turn = tried(new Set());
+      const kept = new Set<string>();
+      const lost: string[] = [];
+      if (turn.spent.length > 0 && items?.onUse) {
+        setBusy(true);
+        for (const { character, item } of turn.spent) {
+          try {
+            await items.onUse(item, character);
+          } catch (caught) {
+            kept.add(character);
+            lost.push(`${seats.find((seat) => seat.character === character)?.name} — ${item} : ${caught instanceof Error ? caught.message : "objet impossible à utiliser."}`);
+          }
+        }
+        if (kept.size > 0) turn = tried(kept);
+        // Caught meanwhile, from the page of the table: the fight is over.
+        if (latest.current.outcome) return;
+      }
+      if (!turn.stopped) before?.();
+      onChange(withAutoEntries(turn.next));
+      players?.onTaken(seats.map((seat) => seat.character));
+      setNotes([...lost, ...turn.notes]);
+      setChoices((all) => Object.fromEntries(Object.entries(all).map(([id, choice]) => [id, { ...choice, hits: "" }])));
+      if (turn.next.outcome) log("info", `Combat terminé : ${turn.next.outcome}`);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Action impossible.");
+    } finally {
+      setBusy(false);
+    }
   }
+
+  /** A Ball ready, or thrown in this turn, stands for the turn of its trainer. */
+  const throws = (combatant: Combatant) => {
+    const seat = seatOf(combatant);
+    return seat !== undefined && holdsBall(seat);
+  };
+  const threw = (combatant: Combatant) => !balls?.threw || (combatant.owner !== undefined && balls.threw.includes(combatant.owner));
+  const play = () => round((combatant) => !throws(combatant));
+  /** After a failed Ball: the wild Pokémon plays, with those of the trainers who threw none. */
+  const playAfterBall = (wild: Combatant) => round(
+    (combatant) => combatant.id === wild.id || (combatant.side === "joueurs" && !threw(combatant) && !throws(combatant)),
+    () => { balls?.onAfter?.("attack"); setAfterBall(null); },
+  );
+
+  // The Pokémon the players send in on their own screen enter by themselves.
+  useEffect(() => {
+    const entering = busy ? [] : seats.filter((seat) => seat.choice?.enter !== undefined && followed(seat)) as Array<PlayerSeat & { choice: PlayerChoice }>;
+    if (entering.length === 0) return;
+    const { state, sent } = enterChosen(current, entering.map(chosenOf));
+    if (sent.length === 0) return;
+    onChange(withAutoEntries(state));
+    players?.onTaken(sent);
+  });
 
   function throwAt(target: Combatant) {
     setError("");
@@ -437,38 +492,22 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
     }
   }
 
-  /**
-   * It becomes its Méga form, the one chosen when it has several (X, Y, Z): statistics (its maximum HP too, its HP
-   * following in proportion), types, talent, illustration.
-   * Without a Méga form but with a Gigamax one, it takes the illustration of the Gigamax (demand of 28/12/2026).
-   */
-  function megaOf(combatant: Combatant, choice: MegaChoice | undefined) {
-    const baseStats = entries[combatant.id]?.baseStats;
-    if (!baseStats || baseStats.length !== 6) {
-      setError(`${combatant.name} n'a pas de statistiques de base : il ne peut pas méga-évoluer.`);
-      return;
-    }
-    const gigamax = choice ? null : gigamaxOf(entries[combatant.id]?.id ?? "", lookup);
-    attempt((state) => {
-      const next = megaEvolve(state, combatant.id, baseStats, choice?.form ?? null, distortion, vitamins?.[combatant.id], spices?.[combatant.id]);
-      const changed = next.combatants.find((one) => one.id === combatant.id);
-      if (gigamax && changed) changed.form = gigamax;
-      return next;
-    });
-  }
+  const megaOf = (combatant: Combatant, choice: MegaChoice | undefined) => attempt(
+    (state) => megaEvolved(state, combatant, choice?.id, { entries, lookup, vitamins, spices, distortion }),
+  );
 
   /** The bracelet of its side: Téracristallisation in one of the types it allows, Méga-evolution. */
   function transformRow(combatant: Combatant) {
     const trainer = trainerKey(combatant);
     const rights = transforms?.[trainer];
     if (!rights) return null;
-    const chosen = choiceOfActor(combatant.id);
+    const chosen = choices[combatant.id] ?? NO_CHOICE;
     const teraTypes = rights.teraTypes;
     const mayMega = rights.mega(combatant);
     if (teraTypes.length === 0 && !mayMega) return null;
     const teraType = chosen.tera && teraTypes.includes(chosen.tera) ? chosen.tera : teraTypes[0];
     const teraRefusal = combatant.tera ? `${combatant.name} est déjà téracristallisé.` : transformRefusal(current, trainer, "tera", distortion);
-    const forms = mayMega ? megaFormsOf(entries[combatant.id]?.id ?? "", combatant.sex, lookup) : [];
+    const forms = mayMega ? megaChoicesOf(combatant, { entries, lookup }) : [];
     const form = forms.find((one) => one.id === chosen.mega) ?? forms[0];
     const megaRefusal = combatant.mega ? `${combatant.name} a déjà méga-évolué.` : transformRefusal(current, trainer, "mega", distortion);
     // The bracelet must recharge: said once under the buttons, a pointer shows nothing on a phone.
@@ -478,7 +517,7 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
         {teraTypes.length > 0 && (
           <span className="combat-transform-part">
             {teraTypes.length > 1 && !combatant.tera && (
-              <select aria-label={`Type Téra de ${combatant.name}`} value={teraType} disabled={Boolean(teraRefusal)} onChange={(event) => setChoice(combatant.id, { tera: event.target.value })}>
+              <select aria-label={`Type Téra de ${combatant.name}`} value={teraType} disabled={Boolean(teraRefusal)} onChange={(event) => setChoice(combatant, { tera: event.target.value })}>
                 {teraTypes.map((type) => <option key={type} value={type}>{type}</option>)}
               </select>
             )}
@@ -494,7 +533,7 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
         {mayMega && (
           <span className="combat-transform-part">
             {forms.length > 1 && !combatant.mega && (
-              <select aria-label={`Forme Méga de ${combatant.name}`} value={form?.id} disabled={Boolean(megaRefusal)} onChange={(event) => setChoice(combatant.id, { mega: event.target.value })}>
+              <select aria-label={`Forme Méga de ${combatant.name}`} value={form?.id} disabled={Boolean(megaRefusal)} onChange={(event) => setChoice(combatant, { mega: event.target.value })}>
                 {forms.map((one) => <option key={one.id} value={one.id}>{one.form.name}</option>)}
               </select>
             )}
@@ -522,11 +561,11 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
     const reserve = replacementsOf(current, combatant);
     if (reserve.length === 0) return null;
     const refusal = swapRefusal(current, combatant.id);
-    const next = reserve.find((one) => one.id === choiceOfActor(combatant.id).swap) ?? reserve[0];
+    const next = reserve.find((one) => one.id === choices[combatant.id]?.swap) ?? reserve[0];
     return (
       <div className="combat-swap" role="group" aria-label={`Changer ${combatant.name}`}>
         <label>Changer de Pokémon
-          <select aria-label={`Remplaçant de ${combatant.name}`} value={next.id} disabled={Boolean(refusal)} onChange={(event) => setChoice(combatant.id, { swap: event.target.value })}>
+          <select aria-label={`Remplaçant de ${combatant.name}`} value={next.id} disabled={Boolean(refusal)} onChange={(event) => setChoice(combatant, { swap: event.target.value })}>
             {reserve.map((one) => (
               <option key={one.id} value={one.id}>{one.name} · Nv {one.level} · PV {one.hp} / {one.stats.hp}{one.status ? ` · ${one.status.name}` : ""}</option>
             ))}
@@ -544,9 +583,19 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
     );
   }
 
+  /** Why nothing is to choose here for a Pokémon of a player: it leaves, a Ball is its turn, or another one takes its place. */
+  function setAside(combatant: Combatant): string | null {
+    const seat = seatOf(combatant);
+    if (!seat) return null;
+    if (leaves(seat)) return "🏳️ Quitte le combat quand le tour se joue.";
+    if (throws(combatant)) return "🎯 Une Ball est prête : elle tient lieu de tour.";
+    const pick = pickOf(combatant);
+    return pick?.swap === undefined ? null : `📱 ${textOf({ actors: [pick] })}`;
+  }
+
   function actorPanel(combatant: Combatant) {
-    const chosen = choiceOfActor(combatant.id);
-    const plan = planOf(combatant);
+    const chosen = choiceOfActor(combatant);
+    const plan = planFor(combatant);
     const { move, used, among, targets } = plan;
     const other = combatant.side === "adversaires";
     if (bySite(combatant)) {
@@ -561,13 +610,24 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
         </fieldset>
       );
     }
+    const aside = setAside(combatant);
+    const trainer = combatant.owner !== undefined && trainers?.[combatant.owner] ? ` (${trainers[combatant.owner]})` : "";
+    if (aside) {
+      return (
+        <fieldset key={combatant.id}>
+          <legend>Capacité de {combatant.name}{trainer}</legend>
+          <p className="combat-note">{aside}</p>
+          {combatant.id === firstAlly?.id && itemBox}
+        </fieldset>
+      );
+    }
     const range = used?.hits && typeof used.hits !== "number" ? used.hits : null;
     const sideOf = (one: Combatant) => (one.side === combatant.side ? " (allié)" : "");
     const aimedAt = plan.held ? active.find((one) => one.id === targets[0]) : undefined;
     const most = Math.min(plan.upTo, among.length);
     return (
       <fieldset key={combatant.id}>
-        <legend>Capacité de {combatant.name}{combatant.owner !== undefined && trainers?.[combatant.owner] ? ` (${trainers[combatant.owner]})` : ""}{other ? " (jouée par le meneur)" : ""}</legend>
+        <legend>Capacité de {combatant.name}{trainer}{other ? " (jouée par le meneur)" : ""}</legend>
         {plan.rests ? (
           <p className="combat-note">{combatant.name} doit se reposer ce tour.</p>
         ) : plan.held ? (
@@ -584,7 +644,7 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
                   <button
                     key={index} type="button" className="secondary" aria-pressed={move === index} disabled={Boolean(refusal)}
                     title={refusal ? `${refusal} empêche ${combatant.name} de l'utiliser ce tour.` : tipOf(item)}
-                    onClick={() => setChoice(combatant.id, { move: index })}
+                    onClick={() => setChoice(combatant, { move: index })}
                   >
                     {item.name} <small>{moveLine(item)}</small>
                     {refusal && <small className="combat-move-refused">Bloquée par {refusal}</small>}
@@ -602,7 +662,7 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
             {used?.effect && <p className="combat-note combat-move-text">À appliquer par le meneur : {used.effect}</p>}
             {most === 1 && among.length > 1 && (
               <label>Cible
-                <select aria-label={`Cible de ${combatant.name}`} value={targets[0]} onChange={(event) => setChoice(combatant.id, { targets: [event.target.value], move })}>
+                <select aria-label={`Cible de ${combatant.name}`} value={targets[0]} onChange={(event) => setChoice(combatant, { targets: [event.target.value], move })}>
                   {among.map((one) => <option key={one.id} value={one.id}>{one.name}{sideOf(one)}</option>)}
                 </select>
               </label>
@@ -618,7 +678,7 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
                         type="checkbox" checked={aimed}
                         // One target at least; no more than the move may hit.
                         disabled={aimed ? targets.length === 1 : targets.length >= most}
-                        onChange={() => setChoice(combatant.id, { targets: aimed ? targets.filter((id) => id !== one.id) : [...targets, one.id], move })}
+                        onChange={() => setChoice(combatant, { targets: aimed ? targets.filter((id) => id !== one.id) : [...targets, one.id], move })}
                       />
                       {one.name}{sideOf(one)}
                     </label>
@@ -628,14 +688,14 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
             )}
             {range && (
               <label>Nombre de coups (vide : tiré de {range.min} à {range.max})
-                <input type="number" min={1} max={10} value={chosen.hits} onChange={(event) => setChoice(combatant.id, { hits: event.target.value })} />
+                <input type="number" min={1} max={10} value={chosen.hits} onChange={(event) => setChoice(combatant, { hits: event.target.value })} />
               </label>
             )}
           </>
         )}
         {combatant.volatile.Confusion !== undefined && (
           <label>Pari {other ? "du meneur" : "du joueur"} (confusion)
-            <select value={chosen.bet} onChange={(event) => setChoice(combatant.id, { bet: event.target.value as Parity })}>
+            <select value={chosen.bet} onChange={(event) => setChoice(combatant, { bet: event.target.value as Parity })}>
               <option value="impair">Impair</option>
               <option value="pair">Pair</option>
             </select>
@@ -674,8 +734,8 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
     const among = entryChoices(current, side);
     return among.length > 0 ? [{ side, among }] : [];
   });
-  const players = active.filter((combatant) => combatant.side === "joueurs");
-  const firstAlly = players[0];
+  const fielded = active.filter((combatant) => combatant.side === "joueurs");
+  const firstAlly = fielded[0];
   /** Out of sight: a Pokémon of a side that keeps its reserve secret, as long as it never entered the fight. */
   const unseen = (combatant: Combatant) => Boolean(secret?.includes(combatant.side) && combatant.waiting && !combatant.entered && !combatant.fled && !combatant.captured);
   /**
@@ -700,6 +760,63 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
   // The challenger gives up the duel, a Pokémon on the field or not.
   const giveUpText = opponent === undefined ? "Le challenger abandonne le duel" : "Les joueurs abandonnent le combat";
   const giveUp = () => attempt((state) => abandon(state, "joueurs", `${giveUpText}.`));
+  const allFlee = () => attempt((state) => playTurn(state, fielded.map((combatant) => ({ kind: "flee", actor: combatant.id, whole: true }))));
+
+  /**
+   * The game master lets a character leave: at once when it has nobody on the field, against a trainer, or when nobody
+   * stays; else with the turn, before any move, and the others fight on.
+   */
+  function letLeave(seat: PlayerSeat) {
+    const own = current.combatants.filter((combatant) => combatant.side === "joueurs" && seat.tools.belongs(combatant));
+    if (duel || !own.some(isActive)) {
+      const text = championDuel ? giveUpText : duel ? `${seat.name} abandonne le combat` : `${seat.name} prend la fuite`;
+      if (attempt((state) => abandon(state, "joueurs", `${text}.`, { owner: own[0]?.owner, flees: !duel }))) players?.onTaken([seat.character]);
+      return;
+    }
+    const accepted = { ...leaving, [seat.character]: step };
+    const everybody = fielded.every((combatant) => accepted[seatOf(combatant)?.character ?? ""] === step);
+    if (!everybody) setLeaving(accepted);
+    else if (allFlee()) players?.onTaken(seats.map((one) => one.character));
+  }
+
+  /** What is said of a character whose player chooses on their own screen; null: nothing to say of it now. */
+  function lineOf(seat: PlayerSeat): SeatLine | null {
+    const { character, name, choice } = seat;
+    const line = (state: SeatLine["state"], text: string, actions: SeatLine["actions"] = []): SeatLine => ({ character, name, state, text, actions });
+    if (leaves(seat)) return line("ready", "🏳️ quitte le combat quand le tour se joue", [{ label: "Annuler", run: () => setLeaving((all) => without(all, character)) }]);
+    const standing = stands(seat);
+    if (choice?.leave && standing) {
+      return line("asks", textOf(choice), [
+        { label: "Accepter", run: () => letLeave(seat) },
+        { label: "Refuser", title: "Son joueur choisit autre chose pour ce tour", run: () => players?.onTaken([character], true) },
+      ]);
+    }
+    const sends = choosing.some(({ side, among }) => side === "joueurs" && among.some(seat.tools.belongs));
+    const on = fielded.filter(seat.tools.belongs);
+    if (choosing.length > 0 ? !sends : on.length === 0 && !standing) return null;
+    // It threw its Ball in this turn: it is played.
+    if (waiting && on.length > 0 && on.every(threw)) return null;
+    const instead = { label: "Jouer à sa place", title: "Ce que vous choisissez ici compte à la place du choix du joueur, pour ce tour", run: () => setTaken((all) => ({ ...all, [character]: step })) };
+    if (takenOver(seat)) {
+      if (!seat.awaited && !standing) return null;
+      return line("ready", `🎲 vous jouez à la place du joueur${standing ? ` (son choix : ${textOf(choice!)})` : ""}`, [
+        { label: standing ? "Suivre son choix" : "Attendre son choix", run: () => setTaken((all) => without(all, character)) },
+      ]);
+    }
+    if (holdsBall(seat)) return line("ready", "🎯 Ball prête : elle tient lieu de tour", [instead]);
+    if (standing) return line("ready", `📱 ${textOf(choice!)}`, [instead]);
+    if (!seat.awaited) return null;
+    return line("waits", sends ? "⏳ choisit le Pokémon à envoyer…" : choice ? "⏳ son choix ne tient plus : à refaire sur son écran…" : "⏳ choisit sur son écran…");
+  }
+  const lines = seats.flatMap((seat) => lineOf(seat) ?? []);
+  const seatList = <PlayerSeats lines={lines} />;
+  const asking = lines.filter((line) => line.state === "asks").map((line) => line.name);
+  const awaited = lines.filter((line) => line.state === "waits").map((line) => line.name);
+  const holding = waiting || !balls ? [] : seats.filter((seat) => fielded.some((combatant) => seat.tools.belongs(combatant) && throws(combatant))).map((seat) => seat.name);
+  /** What keeps the turn from being played; then what is to be known before it is. */
+  const blocked = asking.length > 0 ? `🏳️ Répondez d'abord à la demande de ${listed(asking)}.`
+    : holding.length > 0 ? `🎯 ${holding.length > 1 ? "Balls prêtes" : "Ball prête"} (${listed(holding)}) : à lancer d'abord, ou jouez à ${holding.length > 1 ? "leur" : "sa"} place.` : "";
+  const unanswered = awaited.length > 0 ? `⏳ Sans attendre ${listed(awaited)} : ce qui est affiché ici sera joué.` : "";
 
   const itemBox = items && (
     <div className="combat-capture combat-items" role="group" aria-label="Objet du sac">
@@ -780,12 +897,15 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
           <p className="combat-outcome" role="status">{current.log.at(-1)?.text}</p>
           {reward}
         </>
-      ) : waiting ? (
+      ) : waiting && choosing.length === 0 ? (
         <section className="panel combat-actions combat-after-ball" aria-label="Après la Ball ratée">
           <p className="combat-after-ball-title">{waiting.name} est sorti de la Ball : le meneur choisit s'il attaque ou s'enfuit.</p>
+          {seatList}
+          {/* The trainers who threw no Ball play in the same turn. */}
+          {fielded.filter((combatant) => !threw(combatant)).map(actorPanel)}
           {actorPanel(waiting)}
           <div className="combat-buttons">
-            <button className="primary" type="button" onClick={() => { balls?.onAfter?.("attack"); attempt((state) => playTurn(state, actionsOf([waiting]))); setAfterBall(null); }}>Il attaque</button>
+            <button className="primary" type="button" disabled={busy || asking.length > 0} onClick={() => void playAfterBall(waiting)}>Il attaque</button>
             {/* A click: this Pokémon flees, the next one enters; a long click: its whole team flees (demand of 27/12/2026). */}
             <HoldButton
               title="Clic : il s'enfuit, le suivant entre ; clic maintenu : toute l'équipe sauvage s'enfuit"
@@ -794,10 +914,12 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
             >
               Il s'enfuit
             </HoldButton>
+            {(asking.length > 0 ? blocked : unanswered) && <p className="combat-note combat-turn-note">{asking.length > 0 ? blocked : unanswered}</p>}
           </div>
         </section>
       ) : choosing.length > 0 ? (
         <section className="panel combat-actions combat-entries" aria-label="Pokémon qui entrent en combat">
+          {seatList}
           {choosing.map(({ side, among }) => {
             const roster = rosterOf(current, side);
             const field = roster.field ?? 1;
@@ -830,19 +952,20 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
         </section>
       ) : (
         <section className="panel combat-actions" aria-label="Actions du tour">
+          {seatList}
           {/* The players first, then « Auto » over the choice of the moves of the other side (demand of 28/12/2026). */}
-          {players.map(actorPanel)}
+          {fielded.map(actorPanel)}
           {opponents.length > 0 && autoBox}
           {opponents.map(actorPanel)}
           <div className="combat-buttons">
-            <button className="primary" type="button" onClick={play}>Jouer le tour</button>
+            <button className="primary" type="button" disabled={busy || blocked !== ""} onClick={() => void play()}>Jouer le tour</button>
             {duel ? (
               <button className="secondary" type="button" title={giveUpText} onClick={giveUp}>
                 Abandonner
               </button>
             ) : (
               <>
-                <button className="secondary" type="button" title="Le meneur accepte la fuite du joueur" onClick={() => attempt((state) => playTurn(state, active.filter((combatant) => combatant.side === "joueurs").map((combatant) => ({ kind: "flee", actor: combatant.id, whole: true }))))}>Fuir</button>
+                <button className="secondary" type="button" title={fielded.length > 1 ? "Le meneur accepte la fuite de tous les joueurs" : "Le meneur accepte la fuite du joueur"} onClick={allFlee}>Fuir</button>
                 {/* A click: the wild Pokémon flees, the next one enters; a long click: the whole wild team (demand of 27/12/2026). */}
                 <HoldButton
                   title="Clic : le Pokémon sauvage fuit, le suivant entre ; clic maintenu : toute l'équipe sauvage fuit"
@@ -853,6 +976,7 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
                 </HoldButton>
               </>
             )}
+            {(blocked || unanswered) && <p className="combat-note combat-turn-note">{blocked || unanswered}</p>}
           </div>
           {/* No Pokémon of the players on the field (all wait for a choice): the object goes under the buttons. */}
           {!firstAlly && itemBox}
@@ -904,6 +1028,11 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
         </section>
       )}
       {error && <p className="error" role="alert">{error}</p>}
+      {notes.length > 0 && (
+        <ul className="combat-notes" role="status" aria-label="Choix qui n'ont pas pu être joués">
+          {notes.map((note) => <li key={note}>{note}</li>)}
+        </ul>
+      )}
 
       <section className="panel combat-log" aria-label="Journal du combat">
         <h2>Journal du combat</h2>

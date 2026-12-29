@@ -11,6 +11,10 @@ export type Rpc = (name: string, parameters: Record<string, unknown>) => Promise
 export const SESSION_REQUIRED = "UN001";
 /** A game master wrote a temporary password: nothing else is allowed until it is changed. */
 export const TEMPORARY_PASSWORD = "UN002";
+/** Another screen went on with the fight since this one read it (migration 0018). */
+export const BATTLE_MOVED_ON = "UN003";
+/** The fight is over, or no longer shared (migration 0018). */
+export const BATTLE_OVER = "UN004";
 /** The server could not be reached at all. */
 export const UNREACHABLE = "unreachable";
 /**

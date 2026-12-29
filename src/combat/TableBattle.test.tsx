@@ -68,6 +68,8 @@ describe("the fight of a table", () => {
     const button = screen.getByRole("button", { name: "Lancer le combat" });
     await waitFor(() => expect(button).toBeEnabled(), SLOW);
     fireEvent.click(button);
+    // The base keeps an official fight before it starts.
+    await screen.findByRole("region", { name: "Combat de la table" }, SLOW);
   };
   const view = () => within(screen.getByRole("region", { name: "Combat de la table" }));
   const sendIn = (name: RegExp) => fireEvent.click(within(view().getByRole("region", { name: "Pokémon qui entrent en combat" })).getByRole("button", { name }));

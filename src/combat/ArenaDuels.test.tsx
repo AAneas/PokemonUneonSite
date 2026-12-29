@@ -77,6 +77,11 @@ describe("the duels of an arena", () => {
     return within(await screen.findByRole("list", { name: "Challengers" }, SLOW));
   };
   const official = () => fireEvent.click(screen.getByRole("radio", { name: "⚔️ Combat officiel" }));
+  /** The base keeps an official duel before it starts. */
+  const launch = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Lancer le duel" }));
+    await screen.findByRole("tabpanel", {}, SLOW);
+  };
   const adjustHp = (name: string, hp: number) => fireEvent.change(within(screen.getByRole("article", { name })).getByLabelText("PV"), { target: { value: String(hp) } });
   const sendIn = (name: RegExp) => fireEvent.click(within(screen.getByRole("region", { name: "Pokémon qui entrent en combat" })).getByRole("button", { name }));
   /** The frame of a champion in the list of Iris. */
@@ -137,7 +142,7 @@ describe("the duels of an arena", () => {
     const challengers = await open();
     official();
     fireEvent.change(challengers.getByRole("spinbutton", { name: "Nombre de Pokémon de Iris" }), { target: { value: "1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Lancer le duel" }));
+    await launch();
 
     expect(screen.getByRole("tab", { name: "⚔️ Iris contre Solal" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText("⚔️ Combat officiel : chaque changement de PV ou de statut est reporté aussitôt sur la fiche de Iris.")).toBeInTheDocument();
@@ -234,7 +239,7 @@ describe("the duels of an arena", () => {
     official();
     choose(/^Solal,/);
     fireEvent.change(challengers.getByRole("spinbutton", { name: "Nombre de Pokémon de Iris" }), { target: { value: "1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Lancer le duel" }));
+    await launch();
     sendIn(/^Bulbizarre/);
     // Iris already has the badge of Solal: no badge to win again.
     adjustHp("Bulbizarre", 0);
@@ -255,7 +260,7 @@ describe("the duels of an arena", () => {
     const again = within(await screen.findByRole("list", { name: "Challengers" }, SLOW));
     // Bulbizarre is K.O.: it may not fight before being healed; Dracaufeu goes.
     await waitFor(() => expect(again.getByText(/Bulbizarre · niv\. 6 \(K\.O\. : à soigner avant le combat\)/)).toBeInTheDocument());
-    fireEvent.click(screen.getByRole("button", { name: "Lancer le duel" }));
+    await launch();
     expect(within(screen.getByRole("region", { name: "Pokémon qui entrent en combat" })).queryByRole("button", { name: /^Bulbizarre/ })).not.toBeInTheDocument();
     sendIn(/^Dracaufeu/);
     adjustHp("Dracaufeu", 0);
@@ -274,7 +279,7 @@ describe("the duels of an arena", () => {
     fireEvent.change(challengers.getByRole("combobox", { name: "PV de départ de Iris" }), { target: { value: "max" } });
     choose(/^Solal,/);
     fireEvent.change(challengers.getByRole("spinbutton", { name: "Nombre de Pokémon de Iris" }), { target: { value: "1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Lancer le duel" }));
+    await launch();
     expect(screen.getByText(/^🧪 Simulation \(1 badge\) : la fiche de Iris ne change pas\.$/)).toBeInTheDocument();
     sendIn(/^Bulbizarre/);
     expect(hpOf("Bulbizarre")).toBe(maxOf("Bulbizarre"));
@@ -301,7 +306,7 @@ describe("the duels of an arena", () => {
     fireEvent.change(challengers.getByRole("combobox", { name: "PV de départ de Iris" }), { target: { value: "max" } });
     choose(/^Adèle et Arthéon,/);
     expect(challengers.getByRole("spinbutton", { name: "Nombre de Pokémon de Iris" })).toHaveValue(2);
-    fireEvent.click(screen.getByRole("button", { name: "Lancer le duel" }));
+    await launch();
     expect(screen.getByRole("group", { name: "Le challenger choisit les 2 Pokémon qui entrent en combat" })).toBeInTheDocument();
     sendIn(/^Dracaufeu/);
     expect(screen.getByRole("group", { name: "Le challenger choisit le Pokémon qui entre en combat" })).toBeInTheDocument();
@@ -324,7 +329,7 @@ describe("the duels of an arena", () => {
     official();
     choose(/^Solal,/);
     expect(challengers.getByRole("spinbutton", { name: "Nombre de Pokémon de Iris" })).toHaveValue(2);
-    fireEvent.click(screen.getByRole("button", { name: "Lancer le duel" }));
+    await launch();
 
     // Only the Pokémon of the champion that is in the fight is shown: the other waits out of sight.
     expect(foes()).toHaveLength(1);
@@ -369,7 +374,7 @@ describe("the duels of an arena", () => {
     cleanup();
     await open();
     choose(/^Solal,/);
-    fireEvent.click(screen.getByRole("button", { name: "Lancer le duel" }));
+    await launch();
     expect(foes()).toEqual([first, hidden]);
     expect(screen.queryByText(/en réserve : montré/)).not.toBeInTheDocument();
     sendIn(/^Dracaufeu/);

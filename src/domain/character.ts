@@ -230,6 +230,9 @@ export function hpText(hp: number | null, maxHp: number, expertise: Expertise, m
   return share > 0.5 ? "En pleine forme" : share > 0.2 ? "Fatigué" : "À bout de forces";
 }
 
+/** How the words that tell the HP of a Pokémon are coloured (S14): `.player-hp-word.is-…`. */
+export const HP_TONES: Readonly<Record<string, string>> = { "En pleine forme": "good", Fatigué: "tired", "À bout de forces": "weak", "K.O.": "out" };
+
 /** The statistics of their Pokémon are shown to an expert trainer only (S14); a game master always sees them. */
 export function showsStats(expertise: Expertise, master: boolean): boolean {
   return master || expertise === "expert";

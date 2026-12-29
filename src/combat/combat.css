@@ -165,3 +165,21 @@
 .combat-trainer { margin: 0; color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); }
 .table-foes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 12px; }
 .table-foes > button { justify-self: start; align-self: start; width: auto; margin: 0; }
+
+/* Both sides face each other: the artwork is turned when it was drawn looking the other way. */
+.combat-facing { display: grid; place-items: center; width: 100%; height: 100%; }
+.combat-facing.is-turned { transform: scaleX(-1); }
+
+/* What the players chose on their own screen, over the actions of the turn (migration 0018). */
+.combat-seats { display: grid; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.combat-seat { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px; border: 1px solid var(--line); border-left-width: 4px; border-radius: 10px; background: var(--soft); }
+.combat-seat.is-ready { border-left-color: var(--success); }
+.combat-seat.is-asks { border-color: var(--accent); }
+.combat-seat-text { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.combat-seat button { width: auto; margin: 0; }
+.combat-turn-note { flex-basis: 100%; margin: 0; }
+.combat-notes { margin: 0 0 12px; padding: 8px 10px 8px 26px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
+.combat-elsewhere { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.combat-elsewhere li:not(.combat-note) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 12px; }
+.combat-elsewhere span { flex: 1 1 220px; min-width: 0; }
+.combat-elsewhere button { width: auto; margin: 0; }

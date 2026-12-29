@@ -156,7 +156,7 @@ export function refusalOf(state: BattleState, actor: Combatant, index: number): 
 }
 
 /** What a Pokémon held on the others ends when it leaves the fight or faints. */
-function release(state: BattleState, gone: Combatant) {
+export function release(state: BattleState, gone: Combatant) {
   for (const other of state.combatants) {
     const c = other.conditions;
     if (c.trapped?.by === gone.id) delete c.trapped;
@@ -416,9 +416,14 @@ class Turn {
       actor.fled = true;
       this.tell("flee", `${actor.name} prend la fuite.`, { actor: actor.id });
       release(state, actor);
-      // With `whole`, its side leaves with it: the Pokémon in reserve do not enter. Else the next one enters at the end of
-      // the turn (demand of 27/12/2026: a click makes one wild Pokémon flee, a long click its whole team).
-      if (action.whole) for (const other of state.combatants) if (other.side === actor.side && other.waiting && remains(other)) other.fled = true;
+      // With `whole`, its team leaves with it (its side, or its trainer where several share one: the others fight on): the
+      // Pokémon in reserve do not enter. Else the next one enters at the end of the turn (demand of 27/12/2026: a click
+      // makes one wild Pokémon flee, a long click its whole team).
+      if (action.whole) {
+        for (const other of state.combatants) {
+          if (other.side === actor.side && other.owner === actor.owner && other.waiting && remains(other)) other.fled = true;
+        }
+      }
     }
     if (outcomeOf(state)) return this.finish();
 

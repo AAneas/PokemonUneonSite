@@ -83,6 +83,11 @@ const adapter: GameAdapter = withLogging<GameAdapter>(
     shareIllustration: "Ajout d'une illustration aux illustrations proposées",
     reportIllustration: "Signalement d'une illustration",
     hideIllustration: "Masquage d'une illustration",
+    startBattles: "Début d'un combat",
+    saveBattle: "Enregistrement d'un combat",
+    closeBattle: "Arrêt du partage d'un combat",
+    loadBattle: "Reprise d'un combat",
+    chooseInBattle: "Choix dans un combat",
   },
 );
 

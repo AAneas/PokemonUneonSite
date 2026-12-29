@@ -6,6 +6,7 @@ import { isMissingFunction } from "./data/rpc";
 import { loadSpeciesNames, type NameOf } from "./data/speciesNames";
 import { diceOutcome } from "./domain/character";
 import { effectsText, spiceEffects } from "./domain/rules/camping";
+import { isBattleShown } from "./liveBattles";
 import { log } from "./logger";
 import type { Table, TableEvent } from "./types";
 
@@ -29,6 +30,11 @@ const species = (formId: unknown, nameOf?: NameOf) => (typeof formId === "string
 const upper = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 /** Objects of a bag: « Potion », « Poké Ball ×5 ». */
 const amount = (item: unknown, quantity: unknown) => `${text(item) || "un objet"}${typeof quantity === "number" && quantity > 1 ? ` ×${quantity}` : ""}`;
+/** « Iris », « Iris et Noé », « Iris, Noé et Zoé »; « certains personnages » when there is none. */
+const list = (names: unknown) => {
+  const all = Array.isArray(names) ? names.map(text).filter(Boolean) : [];
+  return all.length > 1 ? `${all.slice(0, -1).join(", ")} et ${all[all.length - 1]}` : all[0] ?? "certains personnages";
+};
 /** Where a Pokémon caught went (migration 0011). */
 const DESTINATIONS: Record<string, string> = { team: "équipe", pc: "PC", "closed-ball": "Ball fermée (équipe complète)" };
 
@@ -71,6 +77,9 @@ export function restoreReasonText(reason: unknown, payload: unknown, nameOf?: Na
       return `avant le don de ${amount(details.item, details.quantity)} de ${who} à ${text(details.toName) || "un personnage"}`;
     case "deposit":
       return `avant que ${who} envoie ${text(details.nickname) || species(details.formId, nameOf)} au PC`;
+    // Migration 0018: before each fight.
+    case "battle":
+      return `avant le ${details.kind === "duel" ? "duel" : "combat"} contre ${text(details.opponent) || species(details.formId, nameOf)}`;
     default:
       return "";
   }
@@ -149,11 +158,10 @@ function encounterText(payload: Record<string, unknown>, who: string, nameOf?: N
     case "throw_request":
       return `🎯 ${who} prépare une ${text(payload.ball) || "Ball"} pour ${name}`;
     case "throws_left": {
-      const names = Array.isArray(payload.names) ? payload.names.map(text).filter(Boolean) : [];
-      const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}` : names[0] ?? "certains personnages";
-      const plural = names.length > 1;
-      const balls = plural ? `les Balls de ${list} ne sont pas parties` : `la Ball de ${list} n'est pas partie`;
-      return `🎯 ${payload.captured === true ? `${upper(name)} est capturé : ${balls}` : upper(balls)} : ${list} ${plural ? "choisissent" : "choisit"} à nouveau quoi faire`;
+      const names = list(payload.names);
+      const plural = Array.isArray(payload.names) && payload.names.filter((name) => text(name)).length > 1;
+      const balls = plural ? `les Balls de ${names} ne sont pas parties` : `la Ball de ${names} n'est pas partie`;
+      return `🎯 ${payload.captured === true ? `${upper(name)} est capturé : ${balls}` : upper(balls)} : ${names} ${plural ? "choisissent" : "choisit"} à nouveau quoi faire`;
     }
     case "scan":
       return `📱 ${who} scanne ${name}`;
@@ -197,6 +205,16 @@ function campText(payload: Record<string, unknown>, who: string): string {
     default:
       return `⛺ Camping de ${who}`;
   }
+}
+
+/** What the journal says of a fight (migration 0018): who fights whom, then how it ended. */
+function battleText(payload: Record<string, unknown>, nameOf?: NameOf): string {
+  const sides = `${list(payload.names)} contre ${text(payload.opponent) || (typeof payload.formId === "string" ? species(payload.formId, nameOf) : "un Pokémon sauvage")}`;
+  const kind = payload.kind === "duel" ? "duel" : "combat";
+  if (payload.action !== "end") return `⚔️ ${upper(kind)} : ${sides}`;
+  // Nobody flees from a trainer: the players gave up.
+  const outcome = text(payload.outcome) === "fuite" && payload.kind !== "rencontre" ? "abandon" : text(payload.outcome);
+  return `⚔️ Fin du ${kind}${outcome ? ` (${outcome})` : ""} : ${sides}`;
 }
 
 /**
@@ -251,6 +269,8 @@ export function eventText(event: TableEvent, master: boolean, nameOf?: NameOf): 
       return captureText(payload, who, from, nameOf);
     case "camp":
       return campText(payload, who);
+    case "battle":
+      return battleText(payload, nameOf);
     default:
       return "Événement inconnu";
   }
@@ -306,7 +326,9 @@ export function useTableEvents(adapter: GameAdapter, userId: string, tables: Tab
             rainbow: isShinyRoll(event),
           }));
           shown.forEach((toast) => log("info", `${toast.tableName} — ${toast.text}`));
-          if (shown.length) setToasts((current) => [...current, ...shown].slice(-5));
+          // The HP of a fight that is on the screen are already seen there.
+          const told = shown.filter((_, index) => fromOthers[index].type !== "hp" || !isBattleShown(fromOthers[index].tableId));
+          if (told.length) setToasts((current) => [...current, ...told].slice(-5));
           setVersion((count) => count + 1);
         }
         after = last;

@@ -1,6 +1,6 @@
 import type {
-  AppUser, BagItem, CampMeal, Character, CharacterChanges, CharacterSheet, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
-  MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, Scenario, SpeciesChanges, Suggestion,
+  AppUser, BagItem, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
+  LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, Scenario, SharedBattle, SpeciesChanges, Suggestion,
   SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
@@ -10,6 +10,7 @@ import {
 } from "./localAdapter";
 import { isMissingFunction, RpcError, SESSION_REQUIRED, TEMPORARY_PASSWORD, type Rpc } from "./rpc";
 import { cleanAttachments, cleanCategory } from "../suggestions/attachments";
+import type { PlayerChoice } from "../domain/combat/sharedBattle";
 import type { Trader } from "../domain/rules/barter";
 
 /**
@@ -730,6 +731,30 @@ export class SupabaseAdapter implements GameAdapter {
   async resolveThrows(encounterId: string, order: string[]): Promise<ThrowsResolved> {
     const result = (await this.call("resolve_throws", { p_encounter: encounterId, p_order: order })) as ThrowsResolved;
     return { ...result, throws: result.throws ?? [], pokemon: result.pokemon ? toPokemon(result.pokemon) : null };
+  }
+
+  async startBattles(tableId: string, battles: BattleDraft[]): Promise<Array<{ id: string; version: number }>> {
+    return (await this.call("start_battles", { p_table: tableId, p_battles: battles })) as Array<{ id: string; version: number }>;
+  }
+
+  async saveBattle(battleId: string, version: number, save: BattleSave): Promise<number> {
+    return (await this.call("save_battle", { p_battle: battleId, p_version: version, p_save: save })) as number;
+  }
+
+  async closeBattle(battleId: string, version: number): Promise<void> {
+    await this.call("save_battle", { p_battle: battleId, p_version: version, p_save: { closed: true } });
+  }
+
+  async listBattles(tableId: string, known: Record<string, string>): Promise<SharedBattle[]> {
+    return ((await this.call("list_battles", { p_table: tableId, p_known: known })) as SharedBattle[] | null) ?? [];
+  }
+
+  async loadBattle(battleId: string): Promise<LoadedBattle> {
+    return (await this.call("load_battle", { p_battle: battleId })) as LoadedBattle;
+  }
+
+  async chooseInBattle(battleId: string, characterId: string, step: string, choice: PlayerChoice | null): Promise<number | null> {
+    return ((await this.call("choose_in_battle", { p_battle: battleId, p_character: characterId, p_step: step, p_choice: choice })) as number | null) ?? null;
   }
 
   // ---------------------------------------------------------------------------------------------------------

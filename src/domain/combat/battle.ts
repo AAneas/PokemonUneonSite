@@ -15,7 +15,7 @@ import {
   OUTCOME_TEXTS, copyOf, isActive, isDamaging, outcomeOf, remains, statusesOf,
   type BattleAction, type BattleState, type Combatant, type Side, type Stages,
 } from "./state";
-import { STRUGGLE, enterReserves, moveAt, prepared, refusalOf, type Tell } from "./turn";
+import { STRUGGLE, enterReserves, moveAt, prepared, refusalOf, release, type Tell } from "./turn";
 
 export * from "./state";
 export { conditionLabels, fieldLabels, sideLabels, stageLabels, weatherLabel } from "./summary";
@@ -183,18 +183,27 @@ export function markCaptured(previous: BattleState, id: string, text: string): B
   return state;
 }
 
+/** How a fight against a trainer ends once it is given up: nobody fled. */
+const GIVEN_UP = "Le combat s'arrête sur un abandon.";
+
 /**
  * A side gives up the fight (a duel: the challenger abandons it), between two turns, with or without a Pokémon on the
- * field: all its Pokémon still able to fight leave it, whatever holds them.
+ * field: all its Pokémon still able to fight leave it, whatever holds them. `owner`: only those of that trainer, where
+ * several share the side; the others fight on. `flees`: from a wild Pokémon, a flight.
  */
-export function abandon(previous: BattleState, side: Side, text: string): BattleState {
+export function abandon(previous: BattleState, side: Side, text: string, { owner, flees = false }: { owner?: string; flees?: boolean } = {}): BattleState {
   if (previous.outcome) throw new Error("Ce combat est terminé.");
-  const state = copyOf(previous);
+  const state = prepared(previous);
   const turn = state.turn + 1;
-  for (const combatant of state.combatants) if (combatant.side === side && remains(combatant)) combatant.fled = true;
+  for (const combatant of state.combatants) {
+    if (combatant.side !== side || !remains(combatant) || (owner !== undefined && combatant.owner !== owner)) continue;
+    combatant.fled = true;
+    // Those who fight on are no longer held by the one that left.
+    release(state, combatant);
+  }
   state.log.push({ turn, kind: "flee", text, rolls: [] });
   state.outcome = outcomeOf(state);
-  if (state.outcome) state.log.push({ turn, kind: "outcome", text: OUTCOME_TEXTS[state.outcome], rolls: [] });
+  if (state.outcome) state.log.push({ turn, kind: "outcome", text: state.outcome === "fuite" && !flees ? GIVEN_UP : OUTCOME_TEXTS[state.outcome], rolls: [] });
   return state;
 }
 

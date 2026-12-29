@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  applyBattleItem, battleItemRefusal, createBattle, entryChoices, isActive, markCaptured, playTurn, replacementsOf, sendIn, swapIn, swapRefusal,
+  abandon, applyBattleItem, battleItemRefusal, createBattle, entryChoices, isActive, markCaptured, playTurn, replacementsOf, sendIn, swapIn, swapRefusal,
   terastallize, transformRefusal, trainerKey, victorOf, withCombatant, type BattleState, type CombatantInput,
 } from "./battle";
 import { act, get, mon, plain } from "./fightTesting";
@@ -75,6 +75,36 @@ describe("several trainers on the side of the players", () => {
     state = applyBattleItem(state, "Potion", "i1");
     expect(battleItemRefusal(state, "Potion", "i1")).not.toBeNull();
     expect(battleItemRefusal(state, "Potion", "n1")).toBeNull();
+  });
+
+  it("lets one trainer flee with all its Pokémon while the others fight on", () => {
+    let state = sendIn(sendIn(table(), "i1"), "n1");
+    // The wild Pokémon was held by the one that leaves.
+    state = withCombatant(state, "w", (one) => { one.conditions = { ...one.conditions, trapped: { by: "i1", left: 4, fraction: 8 } }; });
+    state = playTurn(state, [{ kind: "flee", actor: "i1", whole: true }, act("n1", "w"), act("w", "n1")]);
+    expect(state.outcome).toBeNull();
+    expect(["i1", "i2", "n1", "n2"].map((id) => get(state, id).fled ?? false)).toEqual([true, true, false, false]);
+    expect(get(state, "w").conditions.trapped).toBeUndefined();
+    // Nobody takes the place left; the other trainer still changes Pokémon.
+    expect(ids(state)).toEqual([]);
+    expect(replacementsOf(state, get(state, "n1")).map((one) => one.id)).toEqual(["n2"]);
+    expect(playTurn(state, [{ kind: "flee", actor: "n1", whole: true }]).outcome).toBe("fuite");
+  });
+
+  it("lets one trainer give up between two turns, with nobody on the field or not", () => {
+    let state = sendIn(sendIn(table(), "i1"), "n1");
+    state = withCombatant(state, "i1", (one) => { one.hp = 0; });
+    expect(ids(state)).toEqual(["i2"]);
+    state = abandon(state, "joueurs", "Iris prend la fuite.", { owner: "iris", flees: true });
+    expect(state.outcome).toBeNull();
+    expect(ids(state)).toEqual([]);
+    expect(["i1", "i2", "n1", "n2"].map((id) => get(state, id).fled ?? false)).toEqual([false, true, false, false]);
+    expect(state.log.at(-1)).toMatchObject({ kind: "flee", text: "Iris prend la fuite." });
+    const given = abandon(state, "joueurs", "Noé abandonne le combat.", { owner: "noé" });
+    expect([given.outcome, given.log.at(-1)?.text]).toEqual(["fuite", "Le combat s'arrête sur un abandon."]);
+    state = abandon(state, "joueurs", "Noé prend la fuite.", { owner: "noé", flees: true });
+    expect([state.outcome, state.log.at(-1)?.text]).toEqual(["fuite", "Le combat s'arrête sur une fuite."]);
+    expect(() => abandon(state, "joueurs", "", { owner: "noé" })).toThrow("Ce combat est terminé.");
   });
 
   it("ends on a capture made by a Ball of the encounter", () => {
