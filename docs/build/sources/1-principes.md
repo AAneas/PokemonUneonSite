@@ -380,6 +380,28 @@ Chaque étage s'appuie sur le précédent. Une slice n'est commencée que lorsqu
 | V0.5 | Un peu tout, sauf ce qui relève vraiment de la personnalisation | Smartphone complet (contacts, appareil photo et barème, internet, mémo, lampe, horloge, réseau social), emploi du temps, musique et sons, illustrations et chromatiques, phobies, accessibilité, langues prévues en V1, recherche tolérante, export et sauvegarde, boîte à propositions, aide par écran et visite guidée, calculateur de dégâts du meneur, prologues (Cité Les Viseurs ; Commune Hiver et Mont Struosité). |
 | V1 | Tout ce qui est demandé pour la V1 | La personnalisation : fenêtres déplaçables et disposition, couleurs, taille de police, thème, apparences du Smartphone, modes d'affichage (emoji ou libellés), raccourcis personnalisables, costumes et accessoires des dresseurs et des Pokémon, préférences par compte ; et tout point V1 restant de ce document. |
 | V1.1 | Améliorer l'interface | Interface, graphismes et ergonomie : finitions visuelles, animations, confort d'utilisation, retours des joueurs, adaptation à la tablette puis au téléphone. |
+
+**À faire en V1.1** (demandes de l'utilisateur, 29/12/2026 ; ne pas coder avant la V1.1)
+
+- **Sac** : quand un objet n'a qu'une action (« Utiliser » ou « Donner »), cliquer dessus ouvre directement cette action, sans étape de choix ; retirer les points de suspension des entrées de ce menu. « Utiliser » prend le même menu que « Donner », sans l'objet tenu, mais avec les PV (selon le niveau d'expertise) et le statut en petite icône ; dans les deux menus, l'emoji du Pokémon à gauche de son nom.
+- **Rappel à faire à l'utilisateur en V1.1** : « Il me manque « Lance électrique » (lien mort) et « Masques » (absent du tableur) ».
+- **Cuisine** :
+  - emojis de la soupe un peu plus petits, déplacés sans être inclinés quand la soupe tourne ;
+  - emojis Feu et Flocon aux extrémités du thermomètre ;
+  - barre de temps qui ne ressemble pas à un curseur de réglage, à commencer par ne pas afficher son repère tant que le mini-jeu n'est pas lancé ;
+  - les Pokémon attaquent le feu sous la marmite, pas l'intérieur de la marmite ;
+  - trouver comment indiquer dans la soupe qu'il faut tourner plus ou moins vite ;
+  - puissance et fréquence des bourrasques et des flambées selon la zone où l'on cuisine (plus tard, peut-être selon le lieu dans la zone) ;
+  - ne pas proposer de donner un objet unique que le personnage possède déjà (on le retire par la croix).
+- **Combat** :
+  - choix du champion en lignes de 8 colonnes ; si la fenêtre est trop étroite, nombre de colonnes réduit à un nombre pair, puis 1 en dessous de 2 ;
+  - retirer la précision « à la place de Solal » ;
+  - en combat officiel, ne pas montrer le Pokémon du dresseur avant que le challenger ait confirmé le sien.
+- **Fiches Pokémon** : niveau centré dans l'étoile ; en vue « 2 Façon jeu », revoir la disposition pour gagner de la place en hauteur.
+- **Pokédex** :
+  - un nom écrit exactement (hors caractères spéciaux, sans faute) ne propose que les noms qui le contiennent : « Draco » donne Draco et Dracolosse, pas Drackhaus ;
+  - l'utilisateur indiquera si chaque Pokémon regarde à gauche ou à droite.
+- **Plus tard que la V1.1** : pourcentage et/ou barre de progression du Pokédex du personnage.
 <!--/docx-->
 
 ---

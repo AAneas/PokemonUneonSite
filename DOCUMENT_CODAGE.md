@@ -359,6 +359,28 @@ Chaque étage s'appuie sur le précédent. Une slice n'est commencée que lorsqu
 | V1 | Tout ce qui est demandé pour la V1 | La personnalisation : fenêtres déplaçables et disposition, couleurs, taille de police, thème, apparences du Smartphone, modes d'affichage (emoji ou libellés), raccourcis personnalisables, costumes et accessoires des dresseurs et des Pokémon, préférences par compte ; et tout point V1 restant de ce document. |
 | V1.1 | Améliorer l'interface | Interface, graphismes et ergonomie : finitions visuelles, animations, confort d'utilisation, retours des joueurs, adaptation à la tablette puis au téléphone. |
 
+**À faire en V1.1** (demandes de l'utilisateur, 29/12/2026 ; ne pas coder avant la V1.1)
+
+- **Sac** : quand un objet n'a qu'une action (« Utiliser » ou « Donner »), cliquer dessus ouvre directement cette action, sans étape de choix ; retirer les points de suspension des entrées de ce menu. « Utiliser » prend le même menu que « Donner », sans l'objet tenu, mais avec les PV (selon le niveau d'expertise) et le statut en petite icône ; dans les deux menus, l'emoji du Pokémon à gauche de son nom.
+- **Rappel à faire à l'utilisateur en V1.1** : « Il me manque « Lance électrique » (lien mort) et « Masques » (absent du tableur) ».
+- **Cuisine** :
+  - emojis de la soupe un peu plus petits, déplacés sans être inclinés quand la soupe tourne ;
+  - emojis Feu et Flocon aux extrémités du thermomètre ;
+  - barre de temps qui ne ressemble pas à un curseur de réglage, à commencer par ne pas afficher son repère tant que le mini-jeu n'est pas lancé ;
+  - les Pokémon attaquent le feu sous la marmite, pas l'intérieur de la marmite ;
+  - trouver comment indiquer dans la soupe qu'il faut tourner plus ou moins vite ;
+  - puissance et fréquence des bourrasques et des flambées selon la zone où l'on cuisine (plus tard, peut-être selon le lieu dans la zone) ;
+  - ne pas proposer de donner un objet unique que le personnage possède déjà (on le retire par la croix).
+- **Combat** :
+  - choix du champion en lignes de 8 colonnes ; si la fenêtre est trop étroite, nombre de colonnes réduit à un nombre pair, puis 1 en dessous de 2 ;
+  - retirer la précision « à la place de Solal » ;
+  - en combat officiel, ne pas montrer le Pokémon du dresseur avant que le challenger ait confirmé le sien.
+- **Fiches Pokémon** : niveau centré dans l'étoile ; en vue « 2 Façon jeu », revoir la disposition pour gagner de la place en hauteur.
+- **Pokédex** :
+  - un nom écrit exactement (hors caractères spéciaux, sans faute) ne propose que les noms qui le contiennent : « Draco » donne Draco et Dracolosse, pas Drackhaus ;
+  - l'utilisateur indiquera si chaque Pokémon regarde à gauche ou à droite.
+- **Plus tard que la V1.1** : pourcentage et/ou barre de progression du Pokédex du personnage.
+
 ---
 # Sections précises
 
@@ -2574,6 +2596,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Liste V1.1 (demande du 29/12) | Sac, cuisine, combat, fiches Pokémon et Pokédex : améliorations notées au §3 bis, sous les jalons, à ne pas coder avant la V1.1. Pourcentage ou barre de progression du Pokédex : plus tard que la V1.1. |
 | État du code par rapport au jalon V0 (relevé de « Code », 29/12, lecture du code sans essai complet ; une partie dépend du lot du 28/12 non commité et de la 0015 non collée) | **En place** : comptes, tables, rôles, export, restauration ; journal et dés ; Pokédex et référentiels, Pokédex par personnage, scanner en rencontre ; création et fiche, équipe, sac ; niveaux et évolution ; PtdR et titres ; soins ; rencontres simples (V1 et R1), capture, fuite, troc ; moteur de combat (écran du meneur) ; arènes V2 et V3 (équipes des champions à valider, questionnaire 112) ; Capstick de base ; saisons. **Partiel** : PC (pas d'échange avec l'équipe ni de fiche complète) ; Centre Pokémon (boutons, pas de lieu) ; combat relié aux fiches seulement en arène, pas de tours contre les sauvages, combat libre sans écriture sur les fiches, pas d'actions choisies par les joueurs ; slice 6 (une rencontre par table, ni objets au sol, Miel, Doux Parfum, Repousse ni Pokéfan) ; rencontres de V2, R2, V3 et R3 non importées (anomalies des onglets à trancher par l'utilisateur) ; drops en données sans tirage ; effets chiffrés des titres ; formes de jour et de nuit. **Absent** : boutique, drops après combat, horloge de jeu, notes de scène, carte de zone, Smartphone. **Ordre proposé par Code** (à valider) : rencontres V2 à R3, combat relié aux fiches et aux rencontres, boutique et drops, PC et Centre Pokémon, horloge, notes de scène, carte de zone et Smartphone minimal, compléments de la slice 6. |
 | Jalons de livraison de la V1 (demande du 29/12) | V0 : une séance du Bourg Saint Fines-Herbes à la Métropole Igone exclue ; V0.1 : toute la campagne sans les mini-jeux ; V0.2 : toute la campagne ; V0.5 : un peu tout sauf la personnalisation ; V1 : tout ce qui est demandé pour la V1 ; V1.1 : interface, graphismes, ergonomie. Répartition détaillée au §3 bis. |
 | Calculateur de dégâts et vérifications (rapport de « Code », 28/12 au soir) | Calculateur codé, ni commité ni publié : 3e onglet « 🧮 Calculateur de dégâts » de « ⚔️ Combat (essai) » (meneurs seuls). Attaquant et cible pris dans le Pokédex (niveau, PV restants, statut, crans), une capacité, « Bonus (×) » pour talent et objet, météo, jour/nuit, saison. Affiche la fourchette en PV et en %, le coup critique, le nombre de coups, l'efficacité, un verdict de K.O., la raison d'une absence de dégâts, les faces du dé propre à une capacité et l'effet à appliquer. Il rejoue « à blanc » le vrai tour du moteur de combat, donc mêmes formules. Limites : touche supposée, une utilisation, ni Téracristal ni écrans, pas de choix dans les fiches de personnages. 1 017 tests passés. Pokédex : progression déjà présente (« N Pokémon, dont X possédés et Y vus », filtre Possession, paliers de PtdR) ; pas de pourcentage ni de barre. Questionnaire 164 : rien dans le code ne le contredit. |
