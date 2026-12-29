@@ -397,6 +397,7 @@ Chaque étage s'appuie sur le précédent. Une slice n'est commencée que lorsqu
   - choix du champion en lignes de 8 colonnes ; si la fenêtre est trop étroite, nombre de colonnes réduit à un nombre pair, puis 1 en dessous de 2 ;
   - retirer la précision « à la place de Solal » ;
   - en combat officiel, ne pas montrer le Pokémon du dresseur avant que le challenger ait confirmé le sien.
+- **Capacités** : rendre plus visible l'encadré doré d'une capacité STAB de type Électrique, que son fond soit en dégradé ou uni.
 - **Fiches Pokémon** : niveau centré dans l'étoile ; en vue « 2 Façon jeu », revoir la disposition pour gagner de la place en hauteur.
 - **Pokédex** :
   - un nom écrit exactement (hors caractères spéciaux, sans faute) ne propose que les noms qui le contiennent : « Draco » donne Draco et Dracolosse, pas Drackhaus ;
