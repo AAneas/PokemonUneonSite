@@ -463,6 +463,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Slice 5 codée par Code (30/12, testée, non commitée ; 0021 écrite, pas collée) | Panneau « 🏪 Magasins » sur la page de la table (en attendant le terrain) ; paniers d'achat et de vente, journal avec annulation, Oui/Non en quittant. Zone de la table (table.zone) choisie par le meneur, point de restauration à chaque changement. Journal des PtdR (🧾 près du solde), le meneur donne ou retire avec motif ; solde négatif possible. Drops tirés par la base et mis au sac à la fin du combat gagné ou de la capture ; K.O. hors combat : le meneur choisit le receveur. Atelier du Regroupement Chantier (V3), atelier portable seulement pour le Miel ; recettes consultables partout. Hypothèses et 2 questions : annexe O.1, 15 à 17. Pour plus tard : leurre au badge, vol, objets au sol, magasins depuis le terrain. |
 | Lot du 30/12 (soir), suite | 0020 collée, prochaine 0021 ; lot commité par Code. Le meneur lance le combat depuis l'écran de rencontre (« ⚔️ Lancer le combat », participants à cocher) ; pas de bouton « Affronter » côté joueur pour l'instant (décision de l'utilisateur, qui met en attente le menu d'un Pokémon visible du §10). Un meneur supprime un point de restauration après confirmation. |
 | Lot du 30/12 (soir), Code, non commité | 0019 collée ; 0020 écrite, pas collée (start_chosen_encounter, met_by). Restauration : « Avant / après » en deux cadres, emoji de thème par changement, bouton ⇄. Rencontre choisie par le meneur (personnage + Pokémon, niveau, sexe, lieu, chromatique), objet laissé à ce personnage par défaut. « Combat de la table » relit la rencontre en continu. Ball : moitié haute à la couleur de l'objet. |
 | Boutique et drops, questionnaire (30/12) | Ouverture par clic sur le magasin du terrain ; panier (quantités réglables ou saisies, validation globale, Oui/Non en quittant avec un panier non vide) ; revente de tout sauf objets uniques ; drop ajouté directement au sac, correction par le meneur sur la fiche. |
@@ -1519,6 +1520,9 @@ Réponses (questionnaire 153, 28/12) :
 12. Équipes des champions proposées (questionnaire 112) : à valider.
 13. Prix de Motisma (Pokémon U479) au magasin de la Métropole Igone.
 14. Combat sur chaque écran (étape 2 de la V0, 29/12) : 7 hypothèses de « Code » à valider (voir I.7) ; et relecture du journal de la table toutes les 4 s dans le code, contre 10 s écrites dans la doc : laquelle garder ?
+15. Slice 5 (30/12) : une CT reste dans le sac après usage ; peut-on la revendre à son prix ?
+16. Slice 5 (30/12) : fabriquer puis revendre rapporte sans limite (Engrais à 200 → Filet Ball à 1 000) ; le laisser, revendre moins cher les objets fabriqués, ou une autre règle ?
+17. Slice 5 (30/12) : hypothèses de « Code » à valider (voir I.7) : zones de départ V1 / V8 / V9 ; musée ×1,5 pour fossiles, Pépite et Maxi Pépite, rien pour le trésor végétal faute de jardin ; Arlequin sans effet sur les ventes ; objet sans prix invendable, Motisma affiché mais pas en vente ; « CT (diverses) » = une CT ; objet unique déjà possédé jamais tiré ; pas de drop hors V1 à V4 ; annulation d'achat par le joueur tant qu'il est dans le magasin, ensuite par un meneur.
 
 <a id="o2-rappels"></a>
 ## O.2 — Rappels promis
