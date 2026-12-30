@@ -3,7 +3,7 @@ import {
 } from "../domain/character";
 import { cleanSpeciesChanges } from "../speciesChanges";
 import type {
-  AppUser, BagItem, BallThrow, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, CharacterSummary, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile,
+  AppUser, BagItem, BallThrow, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, CharacterSummary, ChosenEncounter, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile,
   IllustrationList, ItemChoice, LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, RestorePointView, RestoreReason, Scenario, SharedBattle, SpeciesChanges,
   Suggestion, SuggestionAttachment, SuggestionCategory, SuggestionComment, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table,
   TableCharacter, TableEvent, TableExport, TableItem, TableMembership, TableState, ThrowRequest, ThrowResult, ThrowsResolved, UserSettings,
@@ -447,7 +447,7 @@ function bagAdd(character: StoredCharacter, item: string, delta: number): void {
 type StoredThrowRequest = ThrowRequest & { moves: string[] };
 
 /** As `table_encounters` (0011, 0012): an encounter, with what only the game masters see. */
-interface StoredEncounter extends Omit<Encounter, "capturedByName" | "hpPercent" | "hp" | "maxHp" | "bonus" | "wantsToJoin" | "throwRequests" | "capturedPokemonId" | "typesKnown"> {
+interface StoredEncounter extends Omit<Encounter, "capturedByName" | "hpPercent" | "hp" | "maxHp" | "bonus" | "wantsToJoin" | "throwRequests" | "capturedPokemonId" | "typesKnown" | "metByName"> {
   throwRequests?: StoredThrowRequest[];
   hp: number | null;
   maxHp: number | null;
@@ -1960,6 +1960,8 @@ export class LocalAdapter implements GameAdapter {
       bartered: [...(encounter.bartered ?? [])],
       lastThrow: seen.lastThrow ? { ...seen.lastThrow } : null,
       capturedByName: characters.find((character) => character.id === encounter.capturedBy)?.sheet.name ?? null,
+      metBy: encounter.metBy ?? null,
+      metByName: characters.find((character) => character.id === encounter.metBy)?.sheet.name ?? null,
       ...(master || expertise !== "debutant"
         ? { hpPercent: maxHp === null || current === null ? 100 : Math.round((100 * current) / maxHp) }
         : { hpWord: hpText(current ?? 1, maxHp ?? 1, "debutant", false) }),
@@ -1999,6 +2001,34 @@ export class LocalAdapter implements GameAdapter {
     const formId = seasonalForm(slot.pokemonId);
     const base = await formBaseHp(formId);
     beforeWrite();
+    return this.beginEncounter(user, {
+      tableId, zone, place, period: block.period ?? "", season: block.season ?? "", formId, level: slot.level,
+      sex: slot.femaleRatio === null ? null : Math.random() < slot.femaleRatio ? "f" : "m",
+      shiny: rollD1000() === SHINY_ROLL, types: seasonalTypes(slot.pokemonId, slot.types), restricted: slot.restricted, metBy: null,
+    }, base);
+  }
+
+  /** As `start_chosen_encounter` (0020): the Pokémon and the character who meets it, as the game master chose them. */
+  async startChosenEncounter(tableId: string, chosen: ChosenEncounter): Promise<Encounter> {
+    const user = this.actingUser();
+    if (this.roleIn(user.id, tableId) !== "mj") throw new Error("Seul un meneur de la table lance une rencontre.");
+    if (!["herbes", "visible", "eau"].includes(chosen.place)) throw new Error("Lieu de rencontre inconnu.");
+    if (!Object.hasOwn(await loadEncounters(), chosen.zone)) throw new Error("Zone inconnue.");
+    const character = readCharacters().find((one) => one.id === chosen.characterId && !one.draft && one.tables.some((item) => item.tableId === tableId));
+    if (!character) throw new Error("Ce personnage ne joue pas à cette table.");
+    if (!/^[A-Za-z0-9-]{1,20}$/.test(chosen.formId) || !["m", "f"].includes(chosen.sex) || chosen.types.length < 1 || chosen.types.length > 2) throw new Error("Pokémon illisible.");
+    if (!Number.isInteger(chosen.level) || chosen.level < 1 || chosen.level > 100) throw new Error("Le niveau doit être un nombre entier de 1 à 100.");
+    const formId = seasonalForm(chosen.formId);
+    return this.beginEncounter(user, {
+      tableId, zone: chosen.zone, place: chosen.place, period: chosen.period, season: currentSeason(), formId, level: chosen.level, sex: chosen.sex,
+      shiny: chosen.shiny, types: seasonalTypes(chosen.formId, chosen.types), restricted: chosen.restricted, metBy: character.id,
+    }, await formBaseHp(formId), character.sheet.name ?? "");
+  }
+
+  /** The encounter of the table from now on; `characterName`: who the game master made meet it. */
+  private beginEncounter(user: { id: string }, met: Pick<StoredEncounter, "tableId" | "zone" | "place" | "period" | "season" | "formId" | "level" | "sex" | "shiny" | "types" | "restricted" | "metBy">,
+    base: number | undefined, characterName?: string): Encounter {
+    const { tableId } = met;
     const now = new Date().toISOString();
     const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
     // One encounter at a time in a table: the one before ends.
@@ -2006,11 +2036,8 @@ export class LocalAdapter implements GameAdapter {
       if (item.tableId === tableId && item.state === "active") Object.assign(item, { state: "ended", endedAt: now });
     }
     const encounter: StoredEncounter = {
-      id: crypto.randomUUID(), tableId, zone, place, period: block.period ?? "", season: block.season ?? "",
-      formId, level: slot.level,
-      sex: slot.femaleRatio === null ? null : Math.random() < slot.femaleRatio ? "f" : "m",
-      shiny: rollD1000() === SHINY_ROLL, types: seasonalTypes(slot.pokemonId, slot.types), restricted: slot.restricted,
-      maxHp: base !== undefined ? Math.max(1, hpAtLevel(base, slot.level)) : null, hp: null, status: null,
+      id: crypto.randomUUID(), ...met,
+      maxHp: base !== undefined ? Math.max(1, hpAtLevel(base, met.level)) : null, hp: null, status: null,
       turns: 0, attacked: false, bonus: 0, wantsToJoin: false, awaiting: false, rerollRequest: null, throws: 0, lastThrow: null,
       throwRequests: [], turnThrows: [], state: "active", startedBy: user.id, capturedBy: null, pokemonId: null, createdAt: now, endedAt: null,
     };
@@ -2019,7 +2046,7 @@ export class LocalAdapter implements GameAdapter {
     write(ENCOUNTERS_KEY, [...encounters.filter((item) => item.tableId !== tableId), ...ofTable, encounter]);
     this.addEvents([{
       tableId, authorId: user.id, characterId: null, type: "encounter", secret: false,
-      payload: { action: "start", formId: encounter.formId, level: encounter.level, shiny: encounter.shiny, place: encounter.place },
+      payload: { action: "start", formId: encounter.formId, level: encounter.level, shiny: encounter.shiny, place: encounter.place, ...(characterName === undefined ? {} : { characterName }) },
     }]);
     const characters = readCharacters();
     this.markPokedexSeen(user.id, tableId, encounter.formId, characters);
@@ -3170,6 +3197,15 @@ export class LocalAdapter implements GameAdapter {
     const table = read<Table[]>(TABLES_KEY, []).find((item) => item.id === point.tableId);
     if (!table) throw new Error("Table introuvable.");
     return { before: snapshotState(point.tableId, point.snapshot), now: snapshotState(point.tableId, this.tableSnapshot(table, readCharacters())) };
+  }
+
+  async deleteRestorePoint(pointId: number): Promise<void> {
+    this.actingUser();
+    const points = read<StoredRestorePoint[]>(RESTORE_POINTS_KEY, []);
+    const point = points.find((item) => item.id === pointId);
+    if (!point) throw new Error("Point de restauration introuvable.");
+    this.requireMaster(point.tableId, "Seul un meneur de la table peut supprimer un point de restauration.");
+    write(RESTORE_POINTS_KEY, points.filter((item) => item.id !== pointId));
   }
 
   async restoreTable(pointId: number): Promise<Table> {

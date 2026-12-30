@@ -143,7 +143,8 @@ function encounterText(payload: Record<string, unknown>, who: string, nameOf?: N
   switch (payload.action) {
     case "start": {
       const place = PLACE_LABELS[text(payload.place) as keyof typeof PLACE_LABELS];
-      return `🌿 Rencontre : ${name} sauvage${payload.shiny === true ? " chromatique ✨" : ""}, niv. ${String(payload.level ?? "?")}${place ? ` (${place})` : ""}`;
+      const met = text(payload.characterName);
+      return `🌿 Rencontre${met ? ` de ${met}` : ""} : ${name} sauvage${payload.shiny === true ? " chromatique ✨" : ""}, niv. ${String(payload.level ?? "?")}${place ? ` (${place})` : ""}`;
     }
     case "reroll_request":
       return `🔁 ${who} demande une autre rencontre que ${name}`;

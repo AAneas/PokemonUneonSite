@@ -417,6 +417,9 @@ export interface Encounter {
   state: "active" | "captured" | "fled" | "ended";
   capturedBy: string | null;
   capturedByName: string | null;
+  /** The character the game master made meet it (migration 0020); none: drawn for the whole table. */
+  metBy?: string | null;
+  metByName?: string | null;
   /** Its HP as the reader may know them (S14, migration 0019): a share, or a word for a beginner. */
   hpPercent?: number;
   hpWord?: string;
@@ -427,6 +430,26 @@ export interface Encounter {
   maxHp?: number | null;
   bonus?: number;
   wantsToJoin?: boolean;
+}
+
+/** An encounter chosen by a game master instead of the dice (migration 0020): who meets which Pokémon, and where. */
+export interface ChosenEncounter {
+  characterId: string;
+  zone: string;
+  place: EncounterPlace;
+  period: "jour" | "nuit";
+  formId: string;
+  level: number;
+  sex: PokemonSex;
+  shiny: boolean;
+  types: string[];
+  restricted: boolean;
+}
+
+/** The fight a game master starts from the encounter of a table: the characters who take part. */
+export interface FightLaunch {
+  tableId: string;
+  characters: string[];
 }
 
 /** A Ball made ready by a character in this turn: it leaves the bag only when the game master throws it. */

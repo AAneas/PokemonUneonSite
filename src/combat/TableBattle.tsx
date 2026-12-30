@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HoldButton } from "../components/HoldButton";
 import { Required } from "../components/Required";
 import { ENCOUNTER_ZONES, PLACE_LABELS } from "../data/encounterRules";
+import ChosenEncounterForm from "../characters/ChosenEncounterForm";
 import type { GameAdapter } from "../data/gameAdapter";
 import { requestOfficials, usePokedex } from "../data/pokemonData";
 import { isMissingFunction } from "../data/rpc";
@@ -26,8 +27,8 @@ import { PTDR_BASES, ptdrProposal } from "../domain/rules/gym";
 import { MAJOR_STATUSES, type MajorStatus } from "../domain/rules/status";
 import { showBattleOf } from "../liveBattles";
 import { log } from "../logger";
-import { FIGHT_POLL_MS, repeat } from "../polling";
-import type { AppUser, BagItem, Character, Encounter, EncounterChanges, LoadedBattle, OwnedPokemon, SharedBattle, Table, TableMembership } from "../types";
+import { FIGHT_POLL_MS, QUIET_POLL_MS, repeat } from "../polling";
+import type { AppUser, BagItem, Character, ChosenEncounter, Encounter, EncounterChanges, FightLaunch, LoadedBattle, OwnedPokemon, SharedBattle, Table, TableMembership } from "../types";
 import type { PokemonEntry } from "../types/pokemon";
 import { BattleView } from "./BattleView";
 import type { TrainerTools } from "./battleOrders";
@@ -157,24 +158,31 @@ function encounterChanges(fight: TableFight, battle: BattleState, encounter: Enc
   return changes;
 }
 
-export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
+export function TableBattle({ adapter, user, tables, memberships, onPokedex, launch }: {
   adapter: GameAdapter;
   user: AppUser;
   tables: readonly Table[];
   memberships: readonly TableMembership[];
   /** Opens the Pokédex to choose a Pokémon of the trainer there. */
-  onPokedex: (pokemonId: string, onPick: (pokemonId: string) => void) => void;
+  onPokedex: (pokemonId: string, onPick: (pokemonId: string) => void, officials?: boolean) => void;
+  /** Started from the encounter of a table: the fight begins as soon as the characters are read. */
+  launch?: FightLaunch;
 }) {
   const mastered = tables.filter((table) => memberships.some((item) => item.tableId === table.id && item.userId === user.id && item.role === "mj"));
-  const [chosenTable, setChosenTable] = useState("");
+  const [chosenTable, setChosenTable] = useState(launch?.tableId ?? "");
   const tableId = mastered.some((table) => table.id === chosenTable) ? chosenTable : mastered[0]?.id ?? "";
   const [characters, setCharacters] = useState<Character[] | null>(null);
   /** The encounter of the table before the fight; undefined: not read yet. */
   const [met, setMet] = useState<Encounter | null | undefined>(undefined);
   const [reload, setReload] = useState(0);
-  const [fight, setFight] = useState<TableFight | null>(() => savedFight(user.id));
+  const [fight, setFight] = useState<TableFight | null>(() => {
+    const saved = savedFight(user.id);
+    // The last fight is over: the new one takes its place.
+    return launch && saved?.battle.outcome ? null : saved;
+  });
+  const [toLaunch, setToLaunch] = useState(launch);
   useEffect(() => saveFight(user.id, fight), [user.id, fight]);
-  const [chosenOpponent, setChosenOpponent] = useState<Opponent | null>(null);
+  const [chosenOpponent, setChosenOpponent] = useState<Opponent | null>(launch ? "rencontre" : null);
   const [official, setOfficial] = useState(true);
   const [taking, setTaking] = useState<Record<string, boolean>>({});
   const [trainer, setTrainer] = useState("");
@@ -189,6 +197,8 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
   /** The PtdR typed in place of those proposed. */
   const [typedPtdr, setTypedPtdr] = useState<string | null>(null);
   const [chosenMeeter, setChosenMeeter] = useState("");
+  /** Another Pokémon is being chosen in place of the current encounter. */
+  const [choosing, setChoosing] = useState(false);
   const [foeTera, setFoeTera] = useState("");
   const [foeMega, setFoeMega] = useState(false);
   const [rewarding, setRewarding] = useState(false);
@@ -218,15 +228,29 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
     if (!tableId) return undefined;
     let live = true;
     setCharacters(null);
-    setMet(undefined);
     adapter.listTableCharacters(tableId)
       .then((list) => { if (live) setCharacters(list.flatMap((item) => (item.full && !item.draft ? [item] : []))); })
       .catch((caught: unknown) => { if (live) setError(failure(caught, "Personnages illisibles.")); });
-    adapter.getTableEncounter(tableId)
-      .then((found) => { if (live) setMet(found?.state === "active" ? found : null); })
-      .catch(() => { if (live) setMet(null); });
     return () => { live = false; };
   }, [adapter, tableId, reload]);
+
+  // The encounter of the table, before the fight: read again and again, it may start on the page of the table meanwhile.
+  const preparing = fight === null;
+  useEffect(() => {
+    if (!tableId || !preparing) return undefined;
+    let live = true;
+    let going = false;
+    setMet(undefined);
+    const { stop } = repeat(async () => {
+      const before = writes.current;
+      const found = await adapter.getTableEncounter(tableId).catch(() => null);
+      if (!live || writes.current !== before) return;
+      going = found?.state === "active";
+      const next = found?.state === "active" ? found : null;
+      setMet((current) => (current !== undefined && JSON.stringify(current) === JSON.stringify(next) ? current : next));
+    }, () => (going ? FIGHT_POLL_MS : QUIET_POLL_MS));
+    return () => { live = false; stop(); };
+  }, [adapter, tableId, reload, preparing]);
 
   const updateFight = useCallback((change: (fight: TableFight) => TableFight) => setFight((current) => (current ? change(current) : current)), []);
 
@@ -410,16 +434,34 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
 
   // ---- The preparation ------------------------------------------------------------------------------------------------
 
-  const opponent: Opponent = met && chosenOpponent !== "dresseur" ? "rencontre" : "dresseur";
+  // One that starts while a trainer is being written does not take their place.
+  const opponent: Opponent = chosenOpponent ?? (met && trainer.trim() === "" ? "rencontre" : "dresseur");
+  /** The game master chooses who meets which Pokémon: it becomes the encounter of the table. */
+  const meetChosen = async (chosen: ChosenEncounter) => {
+    setError("");
+    setStarting(true);
+    writes.current += 1;
+    try {
+      setMet(await adapter.startChosenEncounter(tableId, chosen));
+      setChosenOpponent("rencontre");
+      setChosenMeeter("");
+      setChoosing(false);
+    } catch (caught) {
+      setError(failure(caught, "Impossible de lancer cette rencontre."));
+    } finally {
+      writes.current += 1;
+      setStarting(false);
+    }
+  };
   /** A Pokémon K.O. stays out of the fight. */
   const fitOf = (character: Character) => teamOf(character).filter((pokemon) => fighterOf(pokemon.formId) && pokemon.hp !== 0);
-  const takesPart = (character: Character) => taking[character.id] ?? !character.npc;
+  const takesPart = (character: Character) => taking[character.id] ?? (launch?.tableId === tableId ? launch.characters.includes(character.id) : !character.npc || (opponent === "rencontre" && character.id === met?.metBy));
   const team = (characters ?? []).filter(takesPart);
-  const meeter = team.find((character) => character.id === chosenMeeter) ?? team[0];
+  const meeter = team.find((character) => character.id === chosenMeeter) ?? team.find((character) => character.id === met?.metBy) ?? team[0];
   const metEntry = met ? fighterOf(met.formId) : undefined;
   const missing = team.length === 0 ? "Choisissez au moins un personnage."
     : team.find((character) => fitOf(character).length === 0) ? `${team.find((character) => fitOf(character).length === 0)!.sheet.name} : aucun Pokémon en état de combattre.`
-      : opponent === "rencontre" ? (metEntry ? "" : `${nameOf(met!.formId)} : statistiques de base à compléter, il ne peut pas combattre.`)
+      : opponent === "rencontre" ? (!met ? "Choisissez le Pokémon rencontré." : metEntry ? "" : `${nameOf(met.formId)} : statistiques de base à compléter, il ne peut pas combattre.`)
         : trainer.trim() === "" ? "Donnez un nom au dresseur." : foes.some((choice) => choice.moves.length === 0) ? "Chaque Pokémon doit avoir au moins une capacité." : "";
 
   async function start() {
@@ -513,6 +555,21 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
     setFight(made);
     log("info", `Combat de la table (${official ? "reporté sur les fiches" : "essai"}) : ${team.length} personnage${team.length > 1 ? "s" : ""} contre ${encounter ? "une rencontre" : "un dresseur"}`);
   }
+
+  // Started from the page of the table: at once, unless something is missing or a fight goes on already.
+  useEffect(() => {
+    if (!toLaunch || (!fight && (characters === null || met === undefined))) return;
+    setToLaunch(undefined);
+    if (fight) {
+      if (fight.tableId !== toLaunch.tableId || !fight.encounter || fight.encounter.state !== "active") setError("Un autre combat est en cours sur cet écran : terminez-le ou quittez-le d'abord.");
+      return;
+    }
+    if (!met || missing) return;
+    void adapter.listBattles(tableId, {}).catch(() => []).then((battles) => {
+      if (battles.some((one) => !one.ended && one.encounterId === met.id)) setError("Le combat contre ce Pokémon est déjà lancé : reprenez-le ci-dessus.");
+      else void start();
+    });
+  });
 
   function newFight() {
     if (fight?.shared) void stopSharing(fight.shared.id, fight.shared.version);
@@ -733,15 +790,15 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
       <div className="arena-setup-row">
         {mastered.length > 1 && (
           <label>Table
-            <select value={tableId} onChange={(event) => { setChosenTable(event.target.value); setTaking({}); setChosenOpponent(null); }}>
+            <select value={tableId} onChange={(event) => { setChosenTable(event.target.value); setTaking({}); setChosenOpponent(null); setChoosing(false); }}>
               {mastered.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
           </label>
         )}
         <fieldset className="arena-mode">
           <legend>Adversaire</legend>
-          <label title={met ? undefined : "Aucune rencontre en cours : lancez-la depuis la page de la table"}>
-            <input type="radio" name="table-opponent" disabled={!met} checked={opponent === "rencontre"} onChange={() => setChosenOpponent("rencontre")} /> ❗ Rencontre en cours
+          <label>
+            <input type="radio" name="table-opponent" checked={opponent === "rencontre"} onChange={() => setChosenOpponent("rencontre")} /> ❗ {met ? "Rencontre en cours" : "Rencontre"}
           </label>
           <label><input type="radio" name="table-opponent" checked={opponent === "dresseur"} onChange={() => setChosenOpponent("dresseur")} /> 🧑 Dresseur</label>
         </fieldset>
@@ -766,17 +823,24 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex }: {
         </ul>
       )}
       <p className="combat-note">Chaque personnage a un Pokémon sur le terrain et garde le reste de son équipe en réserve.</p>
-      {met === undefined ? <p className="loading">Recherche d'une rencontre…</p> : opponent === "rencontre" && met ? (
+      {met === undefined ? <p className="loading">Recherche d'une rencontre…</p> : opponent === "rencontre" ? (
         <>
-        <p>
-          ❗ {nameOf(met.formId)}, niveau {met.level}{met.shiny ? " ✨" : ""} · {met.hp ?? met.maxHp ?? "?"} / {met.maxHp ?? "?"} PV{met.status ? ` · ${met.status}` : ""} · {ENCOUNTER_ZONES.find((zone) => zone.id === met.zone)?.name ?? met.zone}, {PLACE_LABELS[met.place]}
-        </p>
-        {team.length > 1 && (
+        {met ? <p>
+          ❗ {nameOf(met.formId)}, niveau {met.level}{met.shiny ? " ✨" : ""} · {met.hp ?? met.maxHp ?? "?"} / {met.maxHp ?? "?"} PV{met.status ? ` · ${met.status}` : ""} · {ENCOUNTER_ZONES.find((zone) => zone.id === met.zone)?.name ?? met.zone}, {PLACE_LABELS[met.place]}{met.metByName ? ` · rencontré par ${met.metByName}` : ""}
+        </p> : <p className="combat-note">Aucune rencontre en cours : choisissez-la ici, ou tirez-la au dé depuis la page de la table.</p>}
+        {met && team.length > 1 && (
           <label title="L'objet que laisse le Pokémon lui revient, sauf s'il n'a plus de Pokémon en combat">Personnage qui rencontre le Pokémon{" "}
             <select value={meeter.id} onChange={(event) => setChosenMeeter(event.target.value)}>
               {team.map((character) => <option key={character.id} value={character.id}>{character.sheet.name}</option>)}
             </select>
           </label>
+        )}
+        {met && !choosing ? <button type="button" className="secondary encounter-other" onClick={() => setChoosing(true)}>❗ Choisir un autre Pokémon</button> : characters && characters.length > 0 && (
+          <ChosenEncounterForm
+            characters={characters.map((character) => ({ id: character.id, name: `${character.sheet.name || "Personnage sans nom"}${character.npc ? " (PNJ)" : ""}` }))}
+            scenario={tables.find((table) => table.id === tableId)?.scenario} busy={starting} onStart={(chosen) => void meetChosen(chosen)}
+            onPokedex={(pokemonId, onPick) => onPokedex(pokemonId, onPick, true)}
+          />
         )}
         </>
       ) : (

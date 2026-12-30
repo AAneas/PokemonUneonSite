@@ -1,11 +1,12 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { BALL_COLORS } from "../components/BallIcon";
 import type { GameAdapter } from "../data/gameAdapter";
 import { loadItems } from "../data/itemsData";
 import { RpcError } from "../data/rpc";
 import { emptySheet } from "../domain/character";
 import type { BallThrow, Encounter, EncounterAction, EncounterChanges, TableCharacter, ThrowResult, ThrowsResolved } from "../types";
-import { ENCOUNTER_POLL_MS, EncounterPanel, SHAKE_MS, STARS_MS } from "./EncounterPanel";
+import { ENCOUNTER_POLL_MS, EncounterPanel, SHAKE_MS, STARS_MS, WILD_BALLS } from "./EncounterPanel";
 
 // The encounter of a table (migration 0011, slice 1): a game master starts it and says what follows, the players throw
 // the Balls of their bag, the Ball shakes, then closes or opens.
@@ -208,6 +209,28 @@ describe("the encounter of a table", () => {
     expect(await screen.findByText("PV : 60 % (12 / 20)")).toBeInTheDocument();
   });
 
+  it("lets the game master start the fight from here, with the characters ticked", async () => {
+    const onFight = vi.fn();
+    const iris = CHARACTERS[0] as TableCharacter & { full: true };
+    const both = [iris, { ...iris, id: "leo", sheet: { ...iris.sheet, name: "Léo" } }, { ...iris, id: "pnj", npc: true, sheet: { ...iris.sheet, name: "Prof" } }] as TableCharacter[];
+    render(<EncounterPanel adapter={fakeAdapter(encounter()) as unknown as GameAdapter} tableId="t1" master userId="me" characters={both} onThrown={() => undefined} onFight={onFight} />);
+    const form = within(await screen.findByRole("form", { name: "Combat contre ce Pokémon" }));
+    expect(form.getByRole("checkbox", { name: "Prof (PNJ)" })).not.toBeChecked();
+    fireEvent.click(form.getByRole("checkbox", { name: "Léo" }));
+    fireEvent.click(form.getByRole("button", { name: "⚔️ Lancer le combat" }));
+    expect(onFight).toHaveBeenCalledWith(["iris"]);
+  });
+
+  it("draws each Ball in its own colour, and tells a player how the fight starts", async () => {
+    const fills = new Set(WILD_BALLS.map((ball) => BALL_COLORS[ball]));
+    expect(fills.size).toBe(WILD_BALLS.length);
+    expect(fills.has(undefined as unknown as string)).toBe(false);
+    const adapter = fakeAdapter(encounter({ throws: 1, lastThrow: thrown({ ball: "Soin Ball" }) }));
+    render(<EncounterPanel adapter={adapter as unknown as GameAdapter} tableId="t1" master={false} userId="me" characters={CHARACTERS} onThrown={() => undefined} />);
+    expect(await screen.findByText(/le meneur lance le combat/)).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector(".encounter-ball path")).toHaveAttribute("fill", BALL_COLORS["Soin Ball"]));
+  });
+
   it("lets little stars spring from the Ball that closes, then asks the nickname with the name of the species alone", async () => {
     vi.useFakeTimers();
     const prompt = vi.spyOn(window, "prompt").mockReturnValue("Larveyette");
@@ -221,6 +244,7 @@ describe("the encounter of a table", () => {
     expect(document.querySelector(".encounter-throw.is-shaking")).not.toBeNull();
     expect(document.querySelector(".encounter-stars")).toBeNull();
     await act(async () => { vi.advanceTimersByTime(4 * SHAKE_MS); });
+    expect(document.querySelector(".encounter-ball .ball-button")).toHaveAttribute("fill", "#8c8c8c");
     // Its button is grey (data-outcome) and three stars spring from it, before the question stops the page.
     expect(document.querySelector('.encounter-throw[data-outcome="captured"]')).not.toBeNull();
     expect(document.querySelectorAll(".encounter-stars i")).toHaveLength(3);

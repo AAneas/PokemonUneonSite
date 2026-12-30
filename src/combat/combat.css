@@ -183,3 +183,4 @@
 .combat-elsewhere li:not(.combat-note) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 12px; }
 .combat-elsewhere span { flex: 1 1 220px; min-width: 0; }
 .combat-elsewhere button { width: auto; margin: 0; }
+.encounter-other { width: auto; margin: 0; }

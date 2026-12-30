@@ -23,6 +23,8 @@ export interface PointChange {
   character: string | null;
   page: PointPage | null;
   text: string;
+  /** What it is about, at a glance: ⬆️ for a level, 🎒 for the bag. */
+  emoji: string;
 }
 
 /** The full name of a form in the Pokédex: « Larveyette hiver ». */
@@ -42,6 +44,15 @@ export interface Fact {
 export function characterLabel(character: Pick<PointCharacter, "sheet" | "npc">): string {
   return `${character.sheet.name || "Personnage sans nom"}${character.npc ? " (PNJ)" : ""}`;
 }
+
+/** The theme of each line of the sheet, then of a Pokémon, by its key. */
+const FACT_EMOJIS: Readonly<Record<string, string>> = {
+  nom: "🪪", genre: "⚧️", age: "🎂", taille: "📏", titre: "🎖️", expertise: "🎓", ptdr: "⭐", capstick: "🌀", ameliorations: "🔧", badges: "🏅", tera: "💎",
+  nuzlocke: "💀", actif: "🎮", montee: "🔒", illustration: "🖼️", histoire: "📖",
+};
+const POKEMON_EMOJIS: Readonly<Record<string, string>> = {
+  espece: "✨", surnom: "🏷️", sexe: "⚧️", chromatique: "🌟", place: "📦", niveau: "⬆️", pv: "❤️", statut: "🤒", objet: "🎁", capacites: "💥", vitamines: "💊", type: "🎨",
+};
 
 /** The lines of the sheet of a character; what the point is too old to know is left out. */
 export function characterFacts(character: PointCharacter): Fact[] {
@@ -138,7 +149,7 @@ function pokemonChanges(character: string, before: OwnedPokemon, now: OwnedPokem
     // Larveyette and its line take the form of the season by themselves: nothing happened to them.
     if (fact.key === "espece" && isSeasonalForm(before.formId) && isSeasonalForm(now.formId) && before.formId.slice(0, 4) === now.formId.slice(0, 4)) return [];
     const what = fact.key === "capacites" ? movesText(before.moves, now.moves) : `${fact.value} → ${after.value}`;
-    return [{ spot: spots.pokemonFact(character, before.id, fact.key), character, page, text: `${label(before, nameOf)} : ${fact.label} ${what}` }];
+    return [{ spot: spots.pokemonFact(character, before.id, fact.key), character, page, emoji: POKEMON_EMOJIS[fact.key], text: `${label(before, nameOf)} : ${fact.label} ${what}` }];
   });
 }
 
@@ -149,7 +160,7 @@ function characterChanges(before: PointCharacter, now: PointCharacter, view: { b
   for (const fact of characterFacts(before)) {
     const after = facts.get(fact.key);
     if (!after || after.value === fact.value) continue;
-    changes.push({ spot: spots.fact(id, fact.key), character: id, page: "fiche", text: fact.long ? `${fact.label} : changée` : `${fact.label} : ${fact.value} → ${after.value}` });
+    changes.push({ spot: spots.fact(id, fact.key), character: id, page: "fiche", emoji: FACT_EMOJIS[fact.key], text: fact.long ? `${fact.label} : changée` : `${fact.label} : ${fact.value} → ${after.value}` });
   }
 
   const holder = (state: TableState, pokemonId: string) => state.characters.find((one) => one.id !== id && one.pokemon.some((pokemon) => pokemon.id === pokemonId));
@@ -160,12 +171,12 @@ function characterChanges(before: PointCharacter, now: PointCharacter, view: { b
       continue;
     }
     const taker = holder(view.now, pokemon.id);
-    changes.push({ spot: spots.pokemon(id, pokemon.id), character: id, page: pokemonPage(pokemon), text: `${label(pokemon, nameOf)} : ${taker ? `passé à ${characterLabel(taker)}` : "parti"}` });
+    changes.push({ spot: spots.pokemon(id, pokemon.id), character: id, page: pokemonPage(pokemon), emoji: taker ? "🤝" : "👋", text: `${label(pokemon, nameOf)} : ${taker ? `passé à ${characterLabel(taker)}` : "parti"}` });
   }
   for (const pokemon of now.pokemon) {
     if (before.pokemon.some((one) => one.id === pokemon.id)) continue;
     const giver = holder(view.before, pokemon.id);
-    changes.push({ spot: spots.pokemon(id, pokemon.id), character: id, page: pokemonPage(pokemon), text: `${label(pokemon, nameOf)} : ${giver ? `reçu de ${characterLabel(giver)}` : "arrivé"} (${placeOf(pokemon)})` });
+    changes.push({ spot: spots.pokemon(id, pokemon.id), character: id, page: pokemonPage(pokemon), emoji: giver ? "🤝" : "🎉", text: `${label(pokemon, nameOf)} : ${giver ? `reçu de ${characterLabel(giver)}` : "arrivé"} (${placeOf(pokemon)})` });
   }
 
   if (before.items && now.items) {
@@ -173,7 +184,7 @@ function characterChanges(before: PointCharacter, now: PointCharacter, view: { b
     const names = [...new Set([...before.items, ...now.items].map((line) => line.item))].sort((a, b) => a.localeCompare(b, "fr"));
     for (const item of names) {
       const [was, is] = [count(before.items, item), count(now.items, item)];
-      if (was !== is) changes.push({ spot: spots.item(id, item), character: id, page: "sac", text: `${item} : ${was} → ${is}` });
+      if (was !== is) changes.push({ spot: spots.item(id, item), character: id, page: "sac", emoji: "🎒", text: `${item} : ${was} → ${is}` });
     }
   }
   if (before.pokedex && now.pokedex) {
@@ -181,7 +192,7 @@ function characterChanges(before: PointCharacter, now: PointCharacter, view: { b
     const is = new Map(now.pokedex.map((mark) => [mark.pokemonId, mark]));
     for (const pokemonId of new Set([...was.keys(), ...is.keys()])) {
       const [then, after] = [markText(was.get(pokemonId)), markText(is.get(pokemonId))];
-      if (then !== after) changes.push({ spot: spots.mark(id, pokemonId), character: id, page: "pokedex", text: `Pokédex, ${nameOf(pokemonId)} : ${then} → ${after}` });
+      if (then !== after) changes.push({ spot: spots.mark(id, pokemonId), character: id, page: "pokedex", emoji: "📕", text: `Pokédex, ${nameOf(pokemonId)} : ${then} → ${after}` });
     }
   }
   return changes;
@@ -192,22 +203,27 @@ const PAGE_ORDER: ReadonlyArray<PointPage | null> = [null, "fiche", "equipe", "p
 /** Every change since the point: those of the table, then those of each character, in the order of its pages. */
 export function pointChanges(view: { before: TableState; now: TableState }, nameOf: FormName): PointChange[] {
   const { before, now } = view;
-  const table = (spot: string, text: string): PointChange => ({ spot, character: null, page: null, text });
+  const table = (spot: string, emoji: string, text: string): PointChange => ({ spot, character: null, page: null, emoji, text });
   const changes: PointChange[] = [];
-  if (before.scenario !== now.scenario) changes.push(table(spots.scenario, `Scénario : ${scenarioLabel(before.scenario)} → ${scenarioLabel(now.scenario)}`));
+  if (before.scenario !== now.scenario) changes.push(table(spots.scenario, "📜", `Scénario : ${scenarioLabel(before.scenario)} → ${scenarioLabel(now.scenario)}`));
   for (const { key, label: discovery } of DISCOVERIES) {
     const [was, is] = [before.discoveries.includes(key), now.discoveries.includes(key)];
-    if (was !== is) changes.push(table(spots.discovery(key), `${discovery} : ${is ? "coché" : "décoché"}`));
+    if (was !== is) changes.push(table(spots.discovery(key), "🧭", `${discovery} : ${is ? "coché" : "décoché"}`));
   }
   for (const character of before.characters) {
-    if (!now.characters.some((one) => one.id === character.id)) changes.push(table(spots.character(character.id), `${characterLabel(character)} : ne joue plus à la table`));
+    if (!now.characters.some((one) => one.id === character.id)) changes.push(table(spots.character(character.id), "👤", `${characterLabel(character)} : ne joue plus à la table`));
   }
   for (const character of now.characters) {
-    if (!before.characters.some((one) => one.id === character.id)) changes.push(table(spots.character(character.id), `${characterLabel(character)} : joue à la table depuis`));
+    if (!before.characters.some((one) => one.id === character.id)) changes.push(table(spots.character(character.id), "👤", `${characterLabel(character)} : joue à la table depuis`));
   }
   for (const character of before.characters) {
     const after = now.characters.find((one) => one.id === character.id);
     if (after) changes.push(...characterChanges(character, after, view, nameOf).sort((a, b) => PAGE_ORDER.indexOf(a.page) - PAGE_ORDER.indexOf(b.page)));
   }
   return changes;
+}
+
+/** The same changes read from now to the point, as going back to it would make them: their text by their place. */
+export function reversedTexts(view: { before: TableState; now: TableState }, nameOf: FormName): Map<string, string> {
+  return new Map(pointChanges({ before: view.now, now: view.before }, nameOf).map((change) => [change.spot, change.text]));
 }

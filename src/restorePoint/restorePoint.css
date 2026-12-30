@@ -47,10 +47,23 @@
 .point-changes h3 { margin: 0 0 8px; color: var(--heading); font-size: calc(16px * var(--font-scale, 1)); }
 .point-changes h4 { margin: 12px 0 4px; color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); }
 .point-changes ul { display: grid; gap: 4px; }
-.point-change { display: block; width: 100%; margin: 0; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: calc(13px * var(--font-scale, 1)); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.point-change { display: flex; gap: 8px; width: 100%; margin: 0; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: calc(13px * var(--font-scale, 1)); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .point-change:hover, .point-change:focus-visible { border-color: var(--accent); background: var(--soft); }
 .point-change[aria-pressed="true"] { border-color: var(--accent); background: var(--soft-strong); }
+.point-change-emoji { flex: none; width: 1.4em; text-align: center; }
 .point-change-all { font-weight: 700; }
+.point-changes .point-direction { width: 100%; margin: 0 0 6px; padding: 6px 8px; font-size: calc(13px * var(--font-scale, 1)); }
+
+/* « Avant / après »: the same page twice, in two frames. */
+.point-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0 12px; }
+.point-top .point-compare { width: auto; margin: 0 0 8px; padding: 6px 10px; }
+.point-top .point-compare[aria-pressed="true"] { background: var(--soft-strong); border-color: var(--accent); color: var(--heading); }
+.point-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 10px; }
+.point-side { min-width: 0; padding: 10px; border: 1px solid var(--line-strong); border-radius: 12px; }
+.point-side h2 { margin: 0 0 8px; font-size: calc(15px * var(--font-scale, 1)); }
+.point-side .point-sheet { grid-template-columns: minmax(0, 1fr); }
+.point-side .point-pokemon { grid-template-columns: 56px minmax(0, 1fr); padding: 8px; }
+.point-side .point-pokemon-art .pokemon-artwork, .point-side .point-pokemon-art .pokemon-art-placeholder { width: 56px; height: 56px; }
 
 /* Too narrow for both side by side: the changes come under the pages, and everything scrolls with the window. */
 @media (max-width: 760px) {
@@ -58,4 +71,8 @@
   .point-pages, .point-changes { max-height: none; }
   .point-sheet { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 520px) { .point-sides { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .point-spot { transition: none; } }
+/* Too narrow in a frame for what a move does: its name, type and power stay. */
+.point-side .team-view-move-effect { display: none; }
+.point-illustration { max-width: 100%; }

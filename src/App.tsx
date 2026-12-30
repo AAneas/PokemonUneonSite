@@ -21,7 +21,7 @@ import { startSpeciesChanges } from "./speciesChanges";
 import { setSpeciesEditor, setSpeciesProposer, setSuggestionProposer } from "./suggestionsDialog";
 // The "Boîte à propositions" opens over whatever page is shown.
 import SuggestionsLayer from "./suggestions/SuggestionsLayer";
-import type { AppUser, Character, MasterlessTable, PasswordResetRequest, PseudonymeLookup, Scenario, Table, TableMembership } from "./types";
+import type { AppUser, Character, FightLaunch, MasterlessTable, PasswordResetRequest, PseudonymeLookup, Scenario, Table, TableMembership } from "./types";
 import { TableEventToasts, useTableEvents } from "./tableEvents";
 import { endUserSession, startUserSession } from "./userData";
 
@@ -346,6 +346,8 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
     };
   }, [phobiasOf]);
   // The page shown instead of the tables, if any.
+  // The fight a game master started from the encounter of a table.
+  const [launch, setLaunch] = useState<FightLaunch | undefined>(undefined);
   const [page, setPage] = useState<"tables" | "pokedex" | "combat" | "characters">("tables");
   // The Pokédex opened from a character sheet (on the sheet of a Pokémon, questionnaire 111) or from the page of a table,
   // on the Pokédex of a character (migration 0011), and back to the characters.
@@ -692,6 +694,7 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
           onChanged={readCharacters}
           onTablesChanged={refresh}
           journalVersion={journal.version}
+          onFight={(fight) => { setLaunch(fight); setPage("combat"); }}
           onBack={back ? () => setPage("tables") : undefined}
           onSignOut={() => { void signOut(); }}
         />
@@ -734,7 +737,7 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
     return (
       <>
         <Suspense fallback={<main className="loading">Chargement du combat…</main>}>
-          <CombatScreen onBack={() => setPage("tables")} adapter={adapter} user={user} tables={tables} memberships={memberships} />
+          <CombatScreen onBack={() => setPage(launch ? "characters" : "tables")} adapter={adapter} user={user} tables={tables} memberships={memberships} launch={launch} />
         </Suspense>
         {suggestionsWindow}
       {eventToasts}
@@ -760,7 +763,7 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
           <SiteControls journal={false} />
           <button type="button" aria-label="Pokédex" title="Pokédex" onClick={() => setPage("pokedex")}>📕</button>
           {!charactersMissing && <button type="button" aria-label="Mes personnages" title="Mes personnages" onClick={() => openCharacters({ kind: "list" })}>{charactersEmoji(characters)}</button>}
-          {isMaster && <button type="button" aria-label="Combat (essai)" title="Combat (essai des règles, meneurs)" onClick={() => setPage("combat")}>⚔️</button>}
+          {isMaster && <button type="button" aria-label="Combat (essai)" title="Combat (essai des règles, meneurs)" onClick={() => { setLaunch(undefined); setPage("combat"); }}>⚔️</button>}
           <a className="profile-link" aria-label="Pêche" title="Pêche" href={`${import.meta.env.BASE_URL}peche-minijeu.html`}>🎣</a>
           {capstickOpen && <a className="profile-link" aria-label="Capstick" title="Capstick" href={`${import.meta.env.BASE_URL}capture-styler-autonome.html`}>🌀</a>}
           {/* The journal on the right of the « Boîte à propositions » (decision of the author, 25/12/2026). */}

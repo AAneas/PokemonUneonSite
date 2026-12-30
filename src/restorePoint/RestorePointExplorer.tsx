@@ -12,14 +12,15 @@ import { genderOf, SCENARIOS } from "../domain/character";
 import type { OwnedPokemon, PointCharacter, RestorePoint, RestorePointView, TableState } from "../types";
 import type { PokemonEntry } from "../types/pokemon";
 import {
-  characterFacts, characterLabel, markText, NONE, pointChanges, pokemonFacts, pokemonPage, spots, type FormName, type PointChange, type PointPage,
+  characterFacts, characterLabel, markText, NONE, pointChanges, pokemonFacts, pokemonPage, reversedTexts, spots, type FormName, type PointChange, type PointPage,
 } from "./changes";
 import "./restorePoint.css";
 
 /**
  * A restore point explored without going back to it (demand of 30/12/2026, migration 0019): the table as it was, in
  * tabs, and at the right what changed since. Pointing at a change makes it stand out on the page, with the tabs that
- * lead to it; a click opens its page there. « Tous » does so for all of them at once.
+ * lead to it; a click opens its page there. « Tous » does so for all of them at once. « Avant / après » shows the page
+ * twice, side by side: at the point, and now; the changes may be read from now to the point too.
  */
 
 /** Every change at once. */
@@ -47,8 +48,9 @@ function Spot({ id, block = false, children }: { id: string; block?: boolean; ch
   );
 }
 
-function TablePage({ before, now }: { before: TableState; now: TableState }) {
-  const arrived = now.characters.filter((character) => !before.characters.some((one) => one.id === character.id));
+/** `now`: what came since is shown apart; none: the page is one of the two frames of the comparison. */
+function TablePage({ before, now }: { before: TableState; now?: TableState }) {
+  const arrived = (now?.characters ?? []).filter((character) => !before.characters.some((one) => one.id === character.id));
   return (
     <>
       <dl className="point-facts">
@@ -60,7 +62,7 @@ function TablePage({ before, now }: { before: TableState; now: TableState }) {
         {DISCOVERIES.map(({ key, label }) => <li key={key}><Spot id={spots.discovery(key)}>{before.discoveries.includes(key) ? "☑" : "☐"} {label}</Spot></li>)}
       </ul>
       <h3>Personnages</h3>
-      {before.characters.length === 0 && <p className="empty">Aucun personnage ne jouait encore à cette table.</p>}
+      {before.characters.length === 0 && <p className="empty">Aucun personnage à cette table.</p>}
       <ul className="point-lines">
         {before.characters.map((character) => (
           <li key={character.id}>
@@ -158,20 +160,35 @@ function PokemonCard({ character, pokemon, entry, items, nameOf }: {
   );
 }
 
-function PokemonPage({ page, before, now, entries, items, nameOf }: {
+function PokemonPage({ page, before, now, other, entries, items, nameOf }: {
   page: "equipe" | "pc";
   before: PointCharacter;
-  now: PointCharacter | undefined;
+  now?: PointCharacter;
+  /** Side by side: the character in the other frame, whose Pokémon of this page may be on another one here. */
+  other?: PointCharacter;
   entries: Map<string, PokemonEntry>;
   items: ItemsData | null;
   nameOf: FormName;
 }) {
   const shown = before.pokemon.filter((pokemon) => pokemonPage(pokemon) === page);
   const arrived = (now?.pokemon ?? []).filter((pokemon) => pokemonPage(pokemon) === page && !before.pokemon.some((one) => one.id === pokemon.id));
+  const elsewhere = before.pokemon.filter((pokemon) => pokemonPage(pokemon) !== page && other?.pokemon.some((one) => one.id === pokemon.id && pokemonPage(one) === page));
   return (
     <>
       {shown.length === 0 && <p className="empty">{page === "equipe" ? "Aucun Pokémon dans l'équipe." : "Aucun Pokémon au PC, ni dans une Ball fermée."}</p>}
       {shown.map((pokemon) => <PokemonCard key={pokemon.id} character={before} pokemon={pokemon} entry={entries.get(pokemon.formId)} items={items} nameOf={nameOf} />)}
+      {elsewhere.length > 0 && (
+        <section className="point-since">
+          <h3>{page === "equipe" ? "Hors de l'équipe" : "Dans l'équipe"}</h3>
+          <ul className="point-lines">
+            {elsewhere.map((pokemon) => (
+              <li key={pokemon.id}><Spot id={spots.pokemonFact(before.id, pokemon.id, "place")}>
+                {entries.get(pokemon.formId)?.emoji ?? ""} {pokemon.nickname.trim() || nameOf(pokemon.formId)}, niv. {pokemon.level} : {pokemonFacts(pokemon, nameOf).find((fact) => fact.key === "place")!.value}
+              </Spot></li>
+            ))}
+          </ul>
+        </section>
+      )}
       <Since show={arrived.length > 0}>
         {arrived.map((pokemon) => (
           <li key={pokemon.id}>
@@ -185,12 +202,12 @@ function PokemonPage({ page, before, now, entries, items, nameOf }: {
   );
 }
 
-function BagPage({ before, now, items }: { before: PointCharacter; now: PointCharacter | undefined; items: ItemsData | null }) {
+function BagPage({ before, now, items }: { before: PointCharacter; now?: PointCharacter; items: ItemsData | null }) {
   if (!before.items) return <p className="empty">Ce point est trop ancien : il n'a pas gardé le sac.</p>;
   const arrived = (now?.items ?? []).filter((line) => !before.items!.some((one) => one.item === line.item));
   return (
     <>
-      {before.items.length === 0 && <p className="empty">Le sac était vide.</p>}
+      {before.items.length === 0 && <p className="empty">Le sac est vide.</p>}
       <ul className="point-chips" aria-label="Sac">
         {sortedBag(before.items, items).map((line) => (
           <li key={line.item}><Spot id={spots.item(before.id, line.item)}>{itemLabel(items, line.item)} ×{line.quantity.toLocaleString("fr-FR")}</Spot></li>
@@ -205,7 +222,7 @@ function BagPage({ before, now, items }: { before: PointCharacter; now: PointCha
   );
 }
 
-function PokedexPage({ before, now, entries, nameOf }: { before: PointCharacter; now: PointCharacter | undefined; entries: Map<string, PokemonEntry>; nameOf: FormName }) {
+function PokedexPage({ before, now, entries, nameOf }: { before: PointCharacter; now?: PointCharacter; entries: Map<string, PokemonEntry>; nameOf: FormName }) {
   if (!before.pokedex) return <p className="empty">Ce point est trop ancien : il n'a pas gardé le Pokédex.</p>;
   const arrived = (now?.pokedex ?? []).filter((mark) => !before.pokedex!.some((one) => one.pokemonId === mark.pokemonId));
   const chip = (mark: NonNullable<PointCharacter["pokedex"]>[number]) => (
@@ -224,24 +241,38 @@ function PokedexPage({ before, now, entries, nameOf }: { before: PointCharacter;
 }
 
 /** The page open: drawn again when another one opens, not each time the list points at something. */
-const OpenPage = memo(function OpenPage({ adapter, view, tab, page, entries, items, nameOf }: {
+const OpenPage = memo(function OpenPage({ adapter, view, tab, page, compare, entries, items, nameOf }: {
   adapter: GameAdapter;
   view: RestorePointView;
   tab: string | null;
   page: PointPage;
+  /** The page at the point and now, side by side. */
+  compare: boolean;
   entries: Map<string, PokemonEntry>;
   items: ItemsData | null;
   nameOf: FormName;
 }) {
-  const before = view.before.characters.find((character) => character.id === tab);
-  if (!before) return <TablePage before={view.before} now={view.now} />;
-  const now = view.now.characters.find((character) => character.id === tab);
-  switch (page) {
-    case "fiche": return <SheetPage adapter={adapter} character={before} />;
-    case "sac": return <BagPage before={before} now={now} items={items} />;
-    case "pokedex": return <PokedexPage before={before} now={now} entries={entries} nameOf={nameOf} />;
-    default: return <PokemonPage page={page} before={before} now={now} entries={entries} items={items} nameOf={nameOf} />;
-  }
+  const of = (state: TableState) => state.characters.find((character) => character.id === tab);
+  /** `since`: what the page adds of what came after it; `other`: the state in the other frame. */
+  const draw = (state: TableState, since?: TableState, other?: TableState) => {
+    if (tab === null) return <TablePage before={state} now={since} />;
+    const character = of(state);
+    if (!character) return <p className="empty">Ce personnage ne joue plus à la table.</p>;
+    const now = since && of(since);
+    switch (page) {
+      case "fiche": return <SheetPage adapter={adapter} character={character} />;
+      case "sac": return <BagPage before={character} now={now} items={items} />;
+      case "pokedex": return <PokedexPage before={character} now={now} entries={entries} nameOf={nameOf} />;
+      default: return <PokemonPage page={page} before={character} now={now} other={other && of(other)} entries={entries} items={items} nameOf={nameOf} />;
+    }
+  };
+  if (!compare) return draw(view.before, view.now);
+  return (
+    <div className="point-sides">
+      <section className="point-side" aria-label="Avant"><h2>⏪ Avant</h2>{draw(view.before, undefined, view.now)}</section>
+      <section className="point-side" aria-label="Après"><h2>📍 Après (maintenant)</h2>{draw(view.now, undefined, view.before)}</section>
+    </div>
+  );
 });
 
 export default function RestorePointExplorer({ adapter, point }: { adapter: GameAdapter; point: RestorePoint }) {
@@ -254,6 +285,9 @@ export default function RestorePointExplorer({ adapter, point }: { adapter: Game
   const [pointed, setPointed] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [goTo, setGoTo] = useState<string | null>(null);
+  const [compare, setCompare] = useState(false);
+  // The changes read from now to the point, instead of from the point to now.
+  const [reversed, setReversed] = useState(false);
   const body = useRef<HTMLDivElement>(null);
   const items = useItems();
 
@@ -277,6 +311,7 @@ export default function RestorePointExplorer({ adapter, point }: { adapter: Game
   const entries = usePokemonEntries(ids);
   const nameOf = useMemo<FormName>(() => (formId) => entries.get(formId)?.nameFr ?? starterOf(formId)?.name ?? `Pokémon ${formId}`, [entries]);
   const changes = useMemo(() => (view ? pointChanges(view, nameOf) : []), [view, nameOf]);
+  const texts = useMemo(() => (view && reversed ? reversedTexts(view, nameOf) : null), [view, reversed, nameOf]);
   const lit = pointed ?? picked;
   const context = useMemo(() => ({ changed: new Set(changes.map((change) => change.spot)), lit }), [changes, lit]);
 
@@ -313,6 +348,7 @@ export default function RestorePointExplorer({ adapter, point }: { adapter: Game
   return (
     <div className="point-explorer">
       <section className="panel point-pages" aria-label="Contenu du point">
+        <div className="point-top">
         <div className="point-tabs" role="tablist" aria-label="Table et personnages">
           <button {...tabProps(at(null), tab === null)} onClick={() => setTab(null)}>🎲 La table{count(at(null))}</button>
           {view.before.characters.map((character) => (
@@ -320,6 +356,8 @@ export default function RestorePointExplorer({ adapter, point }: { adapter: Game
               {genderOf(character.sheet.gender).emoji} {characterLabel(character)}{count(at(character.id))}
             </button>
           ))}
+        </div>
+          <button type="button" className="secondary point-compare" aria-pressed={compare} title="Montrer la page à ce point et maintenant, côte à côte" onClick={() => setCompare((on) => !on)}>◫ Avant / après</button>
         </div>
         {tab !== null && (
           <div className="point-tabs" role="tablist" aria-label="Pages du personnage">
@@ -330,7 +368,7 @@ export default function RestorePointExplorer({ adapter, point }: { adapter: Game
         )}
         <Lit.Provider value={context}>
           <div className="point-body" role="tabpanel" ref={body}>
-            <OpenPage adapter={adapter} view={view} tab={tab} page={page} entries={entries} items={items} nameOf={nameOf} />
+            <OpenPage adapter={adapter} view={view} tab={tab} page={page} compare={compare} entries={entries} items={items} nameOf={nameOf} />
           </div>
         </Lit.Provider>
       </section>
@@ -338,6 +376,9 @@ export default function RestorePointExplorer({ adapter, point }: { adapter: Game
         <h3 id="point-changes-title">Changements depuis ce point</h3>
         {changes.length === 0 ? <p className="empty">Rien n'a changé depuis.</p> : (
           <>
+            <button type="button" className="secondary point-direction" aria-pressed={reversed} title="Inverser le sens des changements" onClick={() => setReversed((on) => !on)}>
+              ⇄ {reversed ? "Maintenant → sauvegarde" : "Sauvegarde → maintenant"}
+            </button>
             <button type="button" className="point-change point-change-all" aria-pressed={picked === ALL} title="Survoler pour tout faire ressortir, cliquer pour que cela reste" {...pointing(ALL)} onClick={() => setPicked((current) => current === ALL ? null : ALL)}>
               Tous ({changes.length})
             </button>
@@ -347,7 +388,7 @@ export default function RestorePointExplorer({ adapter, point }: { adapter: Game
                 <ul>
                   {group.found.map((change) => (
                     <li key={change.spot}>
-                      <button type="button" className="point-change" aria-pressed={picked === change.spot} {...pointing(change.spot)} onClick={() => open(change)}>{change.text}</button>
+                      <button type="button" className="point-change" aria-pressed={picked === change.spot} {...pointing(change.spot)} onClick={() => open(change)}><span className="point-change-emoji" aria-hidden="true">{change.emoji}</span><span>{texts?.get(change.spot) ?? change.text}</span></button>
                     </li>
                   ))}
                 </ul>

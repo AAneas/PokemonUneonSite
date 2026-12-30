@@ -4,7 +4,7 @@ import type { GameAdapter } from "../data/gameAdapter";
 import { loadItems } from "../data/itemsData";
 import { emptySheet } from "../domain/character";
 import type { OwnedPokemon, PointCharacter, RestorePoint, RestorePointView } from "../types";
-import { pointChanges } from "./changes";
+import { pointChanges, reversedTexts } from "./changes";
 import RestorePointExplorer from "./RestorePointExplorer";
 
 const POINT: RestorePoint = { id: 7, tableId: "t1", reason: "battle", payload: {}, createdAt: "2026-12-29T18:00:00Z" };
@@ -106,7 +106,7 @@ describe("a restore point explored", () => {
     expect(await screen.findByRole("tab", { name: /La table/ })).toHaveAttribute("aria-selected", "true");
     expect(adapter.viewRestorePoint).toHaveBeenCalledWith(7);
     const changes = pointChanges(view, (formId) => formId);
-    const lines = () => list().getAllByRole("button").slice(1);
+    const lines = () => list().getAllByRole("button").slice(2);
     expect(lines()).toHaveLength(changes.length);
     // Each one has its own place, on the page a click opens; it alone stands out there.
     expect(new Set(changes.map((change) => change.spot)).size).toBe(changes.length);
@@ -156,6 +156,41 @@ describe("a restore point explored", () => {
     fireEvent.click(tab(/Zoé/));
     expect(screen.getByText("Aucun Pokémon dans l'équipe.")).toBeInTheDocument();
     delete (Element.prototype as Partial<Element>).scrollIntoView;
+  }, 30000);
+
+  it("shows the page before and after side by side, each with its own values, the change lit in both", async () => {
+    open(everything());
+    fireEvent.click(await screen.findByRole("tab", { name: /Iris/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Sac/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Avant \/ après/ }));
+    const side = (name: string) => within(screen.getByRole("region", { name }));
+    expect(side("Avant").getByText(/Potion ×3/)).toBeInTheDocument();
+    expect(side("Après").getByText(/Potion ×1/)).toBeInTheDocument();
+    expect(side("Avant").queryByText(/Super Bonbon/)).toBeNull();
+    fireEvent.click(list().getByRole("button", { name: "Potion : 3 → 1" }));
+    expect(lit()).toEqual(["iris/sac/Potion", "iris/sac/Potion"]);
+    // A Pokémon that went from the PC to the team is told on both sides.
+    fireEvent.click(screen.getByRole("tab", { name: /PC/ }));
+    expect(side("Après").getByRole("heading", { name: "Dans l'équipe" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Avant \/ après/ }));
+    expect(screen.queryByRole("region", { name: "Après" })).toBeNull();
+  }, 30000);
+
+  it("has the theme of each change before it, and reads them the other way round", async () => {
+    const view = everything();
+    open(view);
+    const level = await screen.findByRole("button", { name: /: niveau 5 → 16$/ });
+    expect(level).toHaveTextContent(/^⬆️/);
+    expect(list().getByRole("button", { name: "Potion : 3 → 1" })).toHaveTextContent(/^🎒/);
+    const changes = pointChanges(view, (formId) => formId);
+    expect(changes.filter((change) => !change.emoji)).toEqual([]);
+    const back = reversedTexts(view, (formId) => formId);
+    expect(changes.filter((change) => !back.has(change.spot))).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: /Sauvegarde → maintenant/ }));
+    expect(level).toHaveTextContent(/niveau 16 → 5$/);
+    expect(list().getByRole("button", { name: "Potion : 1 → 3" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Maintenant → sauvegarde/ }));
+    expect(list().getByRole("button", { name: "Potion : 3 → 1" })).toBeInTheDocument();
   }, 30000);
 
   it("says so when nothing changed, or when the point cannot be read", async () => {

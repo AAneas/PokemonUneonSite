@@ -1,5 +1,5 @@
 import type {
-  AppUser, BagItem, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
+  AppUser, BagItem, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, ChosenEncounter, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
   LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, RestorePointView, Scenario, SharedBattle, SpeciesChanges, Suggestion,
   SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
@@ -100,6 +100,8 @@ export interface GameAdapter {
   listRestorePoints(tableId: string): Promise<RestorePoint[]>;
   /** A game master of the table explores one of them (migration 0019): the table then and now. Nothing changes. */
   viewRestorePoint(pointId: number): Promise<RestorePointView>;
+  /** A game master of the table deletes one of them, which the page confirms first (migration 0020). */
+  deleteRestorePoint(pointId: number): Promise<void>;
   /**
    * A game master of the table goes back to one of its restore points, which the page confirms first: the table and
    * the characters playing there become those of the point (sheet, team and PC, PtdR, bag, Pokédex but its « voulu »);
@@ -244,6 +246,8 @@ export interface GameAdapter {
    * character of the table who has the Capstick.
    */
   startEncounter(tableId: string, zone: string, place: EncounterPlace, period: "jour" | "nuit" | null, type?: string | null): Promise<Encounter>;
+  /** A game master chooses the Pokémon met and the character who meets it (migration 0020): the encounter of the table from then on. */
+  startChosenEncounter(tableId: string, chosen: ChosenEncounter): Promise<Encounter>;
   /** The zones the table already met wild Pokémon in (migration 0017). */
   tableZones(tableId: string): Promise<string[]>;
   /** The encounter of the table: the current one, else the last ended a few minutes ago; null: none. */

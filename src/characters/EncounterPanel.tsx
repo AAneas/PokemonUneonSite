@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import captureIcon from "../assets/capture.png";
+import { BallIcon } from "../components/BallIcon";
 import { PokemonArtwork } from "../components/PokemonArtwork";
 import { TypeIcon } from "../components/TypeIcon";
 import { badgeTypes } from "../data/badges";
@@ -14,9 +15,11 @@ import { STRENGTH_LABELS, strengthDegree, strengthOf } from "../domain/rules/str
 import { log } from "../logger";
 import { FIGHT_POLL_MS, QUIET_POLL_MS, repeat, type Repeated } from "../polling";
 import "../combat/playerBattle.css";
-import type { BallThrow, Encounter, EncounterAction, EncounterChanges, EncounterPlace, Expertise, OwnedPokemon, Scenario, TableCharacter, ThrowRequest } from "../types";
+import type { BallThrow, ChosenEncounter, Encounter, EncounterAction, EncounterChanges, EncounterPlace, Expertise, OwnedPokemon, Scenario, TableCharacter, ThrowRequest } from "../types";
 import { HpControl } from "./SheetActions";
 import { starterOf, starterVariant, startingMoves, usePokemonEntries } from "./pokemonInfo";
+
+const ChosenEncounterForm = lazy(() => import("./ChosenEncounterForm"));
 
 /*
  * The simple capture (migration 0011, slice 1): a game master of the table starts an encounter, a wild Pokémon that
@@ -60,7 +63,7 @@ function throwers(characters: TableCharacter[] | null, userId: string, master: b
     .sort((a, b) => Number(b.userId === userId) - Number(a.userId === userId) || Number(b.active) - Number(a.active));
 }
 
-export function EncounterPanel({ adapter, tableId, master, userId, characters, scenario = "campagne", version = 0, onThrown, onReady }: {
+export function EncounterPanel({ adapter, tableId, master, userId, characters, scenario = "campagne", version = 0, onThrown, onReady, onFight }: {
   adapter: GameAdapter;
   tableId: string;
   /** The user leads the table. */
@@ -76,6 +79,8 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
   onThrown: () => void;
   /** A Ball was made ready, or taken back: it stands for the turn of its thrower in the fight. */
   onReady?: () => void;
+  /** The game master starts the fight against it, with these characters. */
+  onFight?: (characters: string[]) => void;
 }) {
   // undefined until read; null: no encounter at this table.
   const [encounter, setEncounter] = useState<Encounter | null | undefined>(undefined);
@@ -83,6 +88,7 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   // The Ball shaking now, then its outcome told; each with « <encounter>:<number of the throw> ».
   const [shaking, setShaking] = useState<BallThrow | null>(null);
   const [told, setTold] = useState<{ key: string; ball: BallThrow; stars?: boolean } | null>(null);
@@ -211,6 +217,13 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
     setEncounter(started);
   }, "Impossible de lancer une rencontre.");
 
+  const startChosen = (chosen: ChosenEncounter) => run(async () => {
+    const started = await adapter.startChosenEncounter(tableId, chosen);
+    log("action", `❗ Rencontre choisie (${PLACE_LABELS[chosen.place]})`);
+    setEncounter(started);
+    setChoosing(false);
+  }, "Impossible de lancer cette rencontre.");
+
   const change = (changes: EncounterChanges) => active && run(async () => {
     setEncounter(await adapter.updateEncounter(active.id, changes));
   }, "Changement impossible.");
@@ -288,7 +301,22 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
           onScan={() => act("scan")}
         />
       )}
+      {active && master && onFight && <FightForm characters={choices} metBy={active.metBy} disabled={busy || shaking !== null} onFight={onFight} />}
+      {active && !master && (
+        <p className="hint">⚔️ Pour l'affronter : le meneur lance le combat, qui s'affiche alors sur cette page ; vous y choisissez vos actions.</p>
+      )}
       {master && !active && <StartForm busy={busy} scenario={scenario} types={soughtTypes(characters)} onStart={start} />}
+      {master && (
+        <details className="encounter-choice" open={choosing} onToggle={(event) => setChoosing(event.currentTarget.open)}>
+          <summary>❗ {active ? "Remplacer par un Pokémon choisi" : "Choisir le Pokémon rencontré"}</summary>
+          {choosing && (
+            <Suspense fallback={<p>Chargement…</p>}>
+              <ChosenEncounterForm characters={choices.map((one) => ({ id: one.id, name: `${one.sheet.name || "Personnage sans nom"}${one.npc ? " (PNJ)" : ""}` }))}
+                scenario={scenario} busy={busy} onStart={(chosen) => void startChosen(chosen)} />
+            </Suspense>
+          )}
+        </details>
+      )}
     </section>
   );
 }
@@ -346,6 +374,7 @@ function WildPokemon({ encounter, master, shaking, team, expertise }: {
           <span>Statut : {encounter.status ?? "—"}</span>
           {encounter.turns > 0 && <span>Tours : {encounter.turns}</span>}
         </p>
+        {encounter.metByName && <p className="hint">Rencontré par {encounter.metByName}.</p>}
         {degree && team && (
           <p className="encounter-strength" data-degree={degree}>
             📱 {STRENGTH_LABELS[degree]} par rapport à l'équipe {/^[aeiouyhâàäéèêëîïôöûüœ]/i.test(team.name) ? `d'${team.name}` : `de ${team.name}`}.
@@ -374,7 +403,7 @@ function ThrowShown({ ball, shaking, stars = false }: { ball: BallThrow; shaking
     <div className={`encounter-throw${shaking ? " is-shaking" : ""}`} data-outcome={shaking ? undefined : ball.outcome}>
       <span className="encounter-ball-place" aria-hidden="true">
         <span className="encounter-ball" style={shaking ? { animationIterationCount: ball.shakes, animationDuration: `${SHAKE_MS}ms` } : undefined}>
-          <img src={captureIcon} alt="" />
+          <BallIcon ball={ball.ball} caught={!shaking && ball.outcome === "captured"} />
         </span>
         {stars && <span className="encounter-stars">{["left", "middle", "right"].map((side) => <i key={side} data-side={side}>★</i>)}</span>}
       </span>
@@ -655,6 +684,30 @@ function BarterForm({ encounter, throwers: choices, busy, master, name, onBarter
           Déjà échangé : {bartered.join(", ")}. {name} reste tant qu'un joueur est dans la zone : on peut encore échanger, l'affronter ou le capturer.
         </p>
       )}
+    </form>
+  );
+}
+
+/** The game master starts the fight: the characters who take part, all the players' at first; one alone needs no choice. */
+function FightForm({ characters, metBy, disabled, onFight }: {
+  characters: ReturnType<typeof throwers>;
+  metBy?: string | null;
+  disabled: boolean;
+  onFight: (characters: string[]) => void;
+}) {
+  const [taking, setTaking] = useState<Record<string, boolean>>({});
+  if (characters.length === 0) return null;
+  const takesPart = (one: (typeof characters)[number]) => characters.length === 1 || (taking[one.id] ?? (!one.npc || one.id === metBy));
+  const team = characters.filter(takesPart).map((one) => one.id);
+  return (
+    <form className="encounter-start" aria-label="Combat contre ce Pokémon" onSubmit={(event) => { event.preventDefault(); if (team.length > 0) onFight(team); }}>
+      {characters.length > 1 && characters.map((one) => (
+        <label key={one.id} className="checkbox">
+          <input type="checkbox" checked={takesPart(one)} onChange={(event) => setTaking((all) => ({ ...all, [one.id]: event.target.checked }))} />
+          {one.sheet.name || "Personnage sans nom"}{one.npc ? " (PNJ)" : ""}
+        </label>
+      ))}
+      <button type="submit" className="primary encounter-fight" disabled={disabled || team.length === 0}>⚔️ Lancer le combat</button>
     </form>
   );
 }

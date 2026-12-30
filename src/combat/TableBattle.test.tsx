@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import CombatScreen from "../CombatScreen";
 import { loadItems } from "../data/itemsData";
 import { CHARACTERS_KEY, LocalAdapter } from "../data/localAdapter";
-import { resetOfficials } from "../data/pokemonData";
+import { resetOfficials, workbookPokedex } from "../data/pokemonData";
 import { emptySheet } from "../domain/character";
 import type { AppUser, Character, OwnedPokemon, Table, TableMembership } from "../types";
 
@@ -164,9 +164,46 @@ describe("the fight of a table", () => {
     await waitFor(async () => expect((await sheet("Noé")).items?.find((line) => line.item === item)?.quantity).toBe(had + 1), SLOW);
   }, 20_000);
 
+  it("lets the game master choose who meets which Pokémon, and sees an encounter started elsewhere", async () => {
+    await open();
+    fireEvent.click(await screen.findByRole("radio", { name: "❗ Rencontre" }));
+    const form = within(await screen.findByRole("form", { name: "Choisir le Pokémon rencontré" }, SLOW));
+    expect(form.getByRole("button", { name: "❗ Faire la rencontre" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Lancer le combat" })).toBeDisabled();
+    fireEvent.change(form.getByLabelText("Dresseur"), { target: { value: chars.Noé } });
+    fireEvent.change(form.getByRole("combobox", { name: "Pokémon rencontré" }), { target: { value: workbookPokedex.find((one) => one.id === "U6") && `${workbookPokedex.find((one) => one.id === "U6")!.nameFr} [U6]` } });
+    fireEvent.change(form.getByLabelText("Niveau"), { target: { value: "12" } });
+    fireEvent.change(form.getByLabelText("Sexe"), { target: { value: "f" } });
+    fireEvent.click(form.getByRole("button", { name: "❗ Faire la rencontre" }));
+    expect(await screen.findByRole("radio", { name: "❗ Rencontre en cours" }, SLOW)).toBeChecked();
+    expect(screen.getByText(/niveau 12 .*rencontré par Noé/)).toBeInTheDocument();
+    // It is the encounter of the table, and Noé gets the object it leaves.
+    expect(await adapter.getTableEncounter(tableId)).toMatchObject({ formId: "U6", level: 12, sex: "f", state: "active", metBy: chars.Noé, metByName: "Noé" });
+    expect(screen.getByRole("combobox", { name: /Personnage qui rencontre/ })).toHaveValue(chars.Noé);
+    expect(screen.getByRole("button", { name: "Lancer le combat" })).toBeEnabled();
+    // Another one drawn on the page of the table takes its place here by itself.
+    const drawn = await adapter.startEncounter(tableId, "V1", "herbes", "jour");
+    document.dispatchEvent(new Event("visibilitychange"));
+    await waitFor(() => expect(screen.getByText(new RegExp(`niveau ${drawn.level} `))).not.toHaveTextContent("rencontré par"), SLOW);
+  }, 20_000);
+
+  it("starts at once the fight asked for from the page of the table, with its characters; a second time, it says it goes on", async () => {
+    const met = await adapter.startEncounter(tableId, "V1", "herbes", "jour");
+    const launch = { tableId, characters: [chars.Noé] };
+    const { unmount } = render(<CombatScreen onBack={() => undefined} adapter={adapter} user={master} tables={tables} memberships={memberships} launch={launch} />);
+    await screen.findByRole("region", { name: "Combat de la table" }, SLOW);
+    const [battle] = (await adapter.listBattles(tableId, {})).filter((one) => one.encounterId === met.id);
+    expect(battle.characters).toEqual([chars.Noé]);
+    unmount();
+    localStorage.removeItem(`uneon.combat-table.v1.${master.id}`);
+    render(<CombatScreen onBack={() => undefined} adapter={adapter} user={master} tables={tables} memberships={memberships} launch={launch} />);
+    expect(await screen.findByText(/est déjà lancé/, {}, SLOW)).toBeInTheDocument();
+    expect((await adapter.listBattles(tableId, {})).filter((one) => one.encounterId === met.id)).toHaveLength(1);
+  }, 20_000);
+
   it("plays a trainer, as a try that touches no sheet", async () => {
     await open();
-    expect(screen.getByRole("radio", { name: "❗ Rencontre en cours" })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: "🧑 Dresseur" })).toBeChecked();
     fireEvent.click(within(screen.getByRole("list", { name: "Personnages qui combattent" })).getByRole("checkbox", { name: /Noé/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Reporter sur les fiches" }));
     expect(within(screen.getByRole("region", { name: "Préparer le combat de la table" })).getByRole("button", { name: "Lancer le combat" })).toBeDisabled();

@@ -90,6 +90,24 @@ export default function RestorePointsDialog({ adapter, table, onClose, onRestore
     }
   }
 
+  async function remove(point: RestorePoint) {
+    if (!window.confirm(`Supprimer le point du ${restorePointLabel(point, nameOf)} ?\n\nIl ne sera plus possible d'y revenir. La table et ses personnages ne changent pas.`)) return;
+    setError("");
+    setNotice("");
+    setBusy(true);
+    try {
+      await adapter.deleteRestorePoint(point.id);
+      setNotice(`Le point du ${restorePointDate(point.createdAt)} est supprimé.`);
+      setExplored(null);
+      await read();
+    } catch (caught) {
+      setError(isMissingFunction(caught) ? "Mise à jour de la base à faire : supprimer un point attend la migration 0020."
+        : caught instanceof Error ? caught.message : "Suppression impossible.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (explored) {
     return (
       <div className="account-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
@@ -99,6 +117,7 @@ export default function RestorePointsDialog({ adapter, table, onClose, onRestore
             <span className="point-header-actions">
               <button type="button" className="secondary" onClick={() => setExplored(null)}>↩️ Tous les points</button>
               <button type="button" className="secondary" disabled={busy} onClick={() => { void restore(explored); }}>⏪ Revenir à ce point</button>
+              <button type="button" className="secondary" disabled={busy} aria-label="Supprimer ce point" title="Supprimer ce point" onClick={() => { void remove(explored); }}>🗑️</button>
               <button type="button" className="secondary" aria-label="Fermer" title="Fermer" onClick={onClose}>✕</button>
             </span>
           </header>
@@ -137,6 +156,7 @@ export default function RestorePointsDialog({ adapter, table, onClose, onRestore
                   <span className="restore-point-actions">
                     <button type="button" className="secondary" title="Voir la table telle qu'elle était, et ce qui a changé depuis" onClick={() => { setError(""); setNotice(""); setExplored(point); }}>Explorer</button>
                     <button type="button" className="secondary" disabled={busy} onClick={() => { void restore(point); }}>Revenir</button>
+                    <button type="button" className="secondary" disabled={busy} aria-label="Supprimer" title="Supprimer ce point" onClick={() => { void remove(point); }}>🗑️</button>
                   </span>
                 </li>
               ))}

@@ -41,8 +41,8 @@ describe("The restore points of a table", () => {
     await waitFor(() => expect(rows()).toHaveLength(2));
     expect(adapter.listRestorePoints).toHaveBeenCalledWith("t1");
     expect(rows().map((row) => row.textContent)).toEqual([
-      "26/12/2026 à 15:30 — avant le retrait de Iris de la tableExplorerRevenir",
-      "26/12/2026 à 14:03 — avant l'évolution de Bulbizarre en Herbizarre (Iris)ExplorerRevenir",
+      "26/12/2026 à 15:30 — avant le retrait de Iris de la tableExplorerRevenir🗑️",
+      "26/12/2026 à 14:03 — avant l'évolution de Bulbizarre en Herbizarre (Iris)ExplorerRevenir🗑️",
     ]);
     // The cross, the Escape key or a click beside the window closes it.
     fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
@@ -82,6 +82,28 @@ describe("The restore points of a table", () => {
     await waitFor(() => expect(rows()).toHaveLength(3));
     expect(rows()[0]).toHaveTextContent("26/12/2026 à 16:00 — avant le retour au point du 26/12/2026 à 14:03");
     expect(within(rows()[0]).getByRole("button", { name: "Revenir" })).toBeEnabled();
+  });
+
+  it("deletes a point once confirmed, and says when the base cannot yet", async () => {
+    const lists = [POINTS, POINTS.slice(1)];
+    const { adapter, onRestored } = open(async () => lists.shift() ?? POINTS.slice(1));
+    const remove = vi.fn().mockRejectedValueOnce(new RpcError("absente", "PGRST202")).mockResolvedValue(undefined);
+    Object.assign(adapter, { deleteRestorePoint: remove });
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const click = () => fireEvent.click(within(rows()[0]).getByRole("button", { name: "Supprimer" }));
+    click();
+    expect(confirm.mock.calls[0][0]).toMatch(/^Supprimer le point du .*Il ne sera plus possible d'y revenir/s);
+    expect(remove).not.toHaveBeenCalled();
+    confirm.mockReturnValue(true);
+    click();
+    expect(await screen.findByRole("alert")).toHaveTextContent("attend la migration 0020");
+    await waitFor(() => expect(within(rows()[0]).getByRole("button", { name: "Supprimer" })).toBeEnabled());
+    click();
+    expect(await screen.findByRole("status")).toHaveTextContent(/est supprimé\.$/);
+    expect(remove).toHaveBeenLastCalledWith(POINTS[0].id);
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(onRestored).not.toHaveBeenCalled();
   });
 
   it("opens a point to explore it, says when the base cannot yet, and comes back to the list", async () => {

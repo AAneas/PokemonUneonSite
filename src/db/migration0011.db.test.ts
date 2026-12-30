@@ -255,6 +255,15 @@ describe("migration 0011", () => {
     await expect(call("view_restore_point", player.token, point.id)).rejects.toThrow(refusal);
     await expect(call("view_restore_point", stranger.token, point.id)).rejects.toThrow(refusal);
     await expect(call("view_restore_point", master.token, 999999)).rejects.toThrow("Point de restauration introuvable.");
+    // Deleting one (migration 0020): by a game master of the table too, and it alone goes.
+    const refused = "Seul un meneur de la table peut supprimer un point de restauration.";
+    await expect(call("delete_restore_point", player.token, point.id)).rejects.toThrow(refused);
+    await expect(call("delete_restore_point", stranger.token, point.id)).rejects.toThrow(refused);
+    await expect(call("delete_restore_point", master.token, 999999)).rejects.toThrow("Point de restauration introuvable.");
+    const all = await points();
+    const gone = all.find((one) => one.id !== point.id)!;
+    await call("delete_restore_point", master.token, gone.id);
+    expect((await points()).map((one) => one.id)).toEqual(all.filter((one) => one.id !== gone.id).map((one) => one.id));
     const saved = JSON.stringify(await points());
     const view = (await call("view_restore_point", master.token, point.id)) as RestorePointView;
     expect(JSON.stringify(await points())).toBe(saved);

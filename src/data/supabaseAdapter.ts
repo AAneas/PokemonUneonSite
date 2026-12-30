@@ -1,5 +1,5 @@
 import type {
-  AppUser, BagItem, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
+  AppUser, BagItem, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, ChosenEncounter, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
   LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, RestorePointView, Scenario, SharedBattle, SpeciesChanges, Suggestion,
   SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
@@ -489,6 +489,10 @@ export class SupabaseAdapter implements GameAdapter {
     return (await this.call("view_restore_point", { p_point: pointId })) as RestorePointView;
   }
 
+  async deleteRestorePoint(pointId: number): Promise<void> {
+    await this.call("delete_restore_point", { p_point: pointId });
+  }
+
   async restoreTable(pointId: number): Promise<Table> {
     return toTable((await this.call("restore_table", { p_point: pointId })) as TableRow);
   }
@@ -671,6 +675,17 @@ export class SupabaseAdapter implements GameAdapter {
       return (await this.call("start_encounter", { p_table: tableId, p_zone: zone, p_place: place, p_period: period, ...(type ? { p_type: type } : {}) })) as Encounter;
     } catch (caught) {
       if (type && isMissingFunction(caught)) throw new Error("La base n'est pas encore à jour (migration 0016) : la recherche d'un type au Capstick l'attend.");
+      throw caught;
+    }
+  }
+
+  async startChosenEncounter(tableId: string, { characterId, zone, place, period, ...pokemon }: ChosenEncounter): Promise<Encounter> {
+    try {
+      return (await this.call("start_chosen_encounter", {
+        p_table: tableId, p_character: characterId, p_zone: zone, p_place: place, p_period: period, p_pokemon: pokemon,
+      })) as Encounter;
+    } catch (caught) {
+      if (isMissingFunction(caught)) throw new Error("La base n'est pas encore à jour : choisir le Pokémon rencontré attend la migration 0020.");
       throw caught;
     }
   }

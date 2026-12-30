@@ -21,7 +21,7 @@ type Listed = { tables: TableRow[]; memberships: Array<{ tableId: string; userId
 const SITE_FUNCTIONS = [
   "add_item", "add_suggestion", "add_suggestion_comment", "add_trainer_title", "answer_camp", "answer_suggestion", "apply_season", "apply_species_change", "barter", "cancel_password_reset", "cancel_throw",
   "change_password", "change_pokemon_form", "change_pseudonyme", "choose_in_battle", "complete_character", "craft_item", "create_character", "create_table", "current_account",
-  "delete_account", "delete_character", "delete_suggestion", "delete_table", "demote_to_player", "digitize_pokemon", "edit_my_suggestion", "encounter_action",
+  "delete_account", "delete_character", "delete_restore_point", "delete_suggestion", "delete_table", "demote_to_player", "digitize_pokemon", "edit_my_suggestion", "encounter_action",
   "evolve_pokemon", "export_table", "find_pseudonymes", "get_table_encounter", "give_item", "heal_table", "heal_team", "hide_illustration", "hide_suggestion_image",
   "hold_item", "join_table", "leave_table", "level_up_pokemon", "level_up_team", "list_battles", "list_characters", "list_illustrations", "list_masterless_tables", "list_password_reset_requests", "list_restore_points",
   "list_suggestions", "list_table_characters", "list_table_events", "list_table_items", "list_tables", "list_trainer_titles",
@@ -30,7 +30,7 @@ const SITE_FUNCTIONS = [
   "release_pokemon", "remove_member", "rename_member", "rename_table", "reorder_team", "report_illustration", "report_suggestion_image", "request_password_reset", "resolve_throws", "restore_table", "roll_dice",
   "save_artwork_direction", "save_battle", "save_character", "save_user_settings", "send_suggestion", "set_active_character", "set_capstick_obtained", "set_character_table",
   "set_illustration_keywords", "set_item_pocket", "set_master_species_change", "set_pokedex_wanted", "set_pokemon_hp", "set_pokemon_level", "set_table_discovery",
-  "set_table_scenario", "set_team_level_up", "set_temporary_password", "share_illustration", "sign_in", "sign_out", "sign_up", "start_battles", "start_encounter", "start_encounter",
+  "set_table_scenario", "set_team_level_up", "set_temporary_password", "share_illustration", "sign_in", "sign_out", "sign_up", "start_battles", "start_chosen_encounter", "start_encounter", "start_encounter",
   "table_zones", "take_over_table", "throw_ball", "undo_level_up", "update_encounter", "update_pokemon", "upload_illustration", "use_item", "view_restore_point", "withdraw_my_suggestion",
 ];
 const TABLES = [

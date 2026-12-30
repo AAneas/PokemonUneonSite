@@ -69,6 +69,11 @@ export const ENCOUNTER_ZONES: readonly ZoneOfEncounters[] = [
   { id: "V9", name: "Commune Hiver", places: ["herbes"], scenarios: ["prologue2"] },
 ];
 
+/** The Paradox Pokémon, by their national number (as scripts/import_rencontres.py). */
+const isParadox = (national: number) => (national >= 984 && national <= 995) || [1005, 1006, 1009, 1010, 1020, 1021, 1022, 1023].includes(national);
+/** Impossible to catch before the last upgrade of the Capstick. */
+export const isRestricted = (legendary: boolean, national: number | undefined): boolean => legendary || (national !== undefined && isParadox(national));
+
 /** What the site calls the places of a zone. */
 export const PLACE_LABELS: Record<EncounterPlace, string> = { herbes: "Hautes herbes", visible: "Pokémon visibles", eau: "Dans l'eau" };
 

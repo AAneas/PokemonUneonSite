@@ -50,6 +50,7 @@ describe("The text of an event", () => {
     expect(eventText(event(11, "release", { characterName: "Iris", pokemon: "Bubu" }), false)).toBe("🕊️ Iris relâche Bubu");
     expect(eventText(event(12, "pokedex", { characterName: "Iris", kind: "seen", count: 10, ptdr: 50 }), false)).toBe("📕 Pokédex de Iris : 10 Pokémon vus → +50 PtdR");
     expect(eventText(event(12, "pokedex", { characterName: "Iris", kind: "owned", count: 20, ptdr: 100 }), false)).toBe("📕 Pokédex de Iris : 20 Pokémon possédés → +100 PtdR");
+    expect(eventText(event(13, "encounter", { action: "start", formId: "U16", level: 3, place: "herbes", characterName: "Iris" }), false, names)).toMatch(/^🌿 Rencontre de Iris : /);
     expect(eventText(event(13, "encounter", { action: "start", formId: "U16", level: 3, shiny: true, place: "herbes" }), false, names))
       .toBe("🌿 Rencontre : Roucool sauvage chromatique ✨, niv. 3 (Hautes herbes)");
     // Without the names (no network): « un Pokémon ».

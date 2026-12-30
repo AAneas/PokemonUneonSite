@@ -180,6 +180,7 @@ describe("migration 0011: the Pokédex of each character, the bag and the simple
     await base.reapply(base.migrations.find((file) => file.startsWith("0012_"))!);
     // It wrote again a function that 0019 changed since: the HP a player receives.
     await base.reapply(base.migrations.find((file) => file.startsWith("0019_"))!);
+    await base.reapply(base.migrations.find((file) => file.startsWith("0020_"))!);
     expect(await call("list_table_items", other.token, table.id)).toEqual([
       { item: "Carte au trésor", category: "Cartes" }, { item: "Plume dorée", category: "Trésors" },
     ]);
@@ -525,5 +526,23 @@ describe("migration 0011: the Pokédex of each character, the bag and the simple
     const marks = (await pokedex(player))[iris.id];
     expect(marks.filter((mark) => mark.owned).map((mark) => mark.pokemonId)).toEqual(["U1", "U2"]);
     expect(marks.filter((mark) => mark.wanted).map((mark) => mark.pokemonId)).toEqual(["U10", "U25", "U7"]);
+  });
+
+  it("starts the encounter a game master chose: who meets which Pokémon (migration 0020)", async () => {
+    const start = (token: string, character: string, pokemon: object, zone = "V1") => call("start_chosen_encounter", token, table.id, character, zone, "herbes", "nuit", pokemon);
+    const pokemon = { formId: "U1", level: 12, sex: "f", shiny: true, types: ["Plante"], restricted: false };
+    await expect(start(player.token, iris.id, pokemon)).rejects.toThrow("Seul un meneur de la table lance une rencontre.");
+    await expect(start(master.token, leo.id, pokemon)).rejects.toThrow("Ce personnage ne joue pas à cette table.");
+    await expect(start(master.token, iris.id, pokemon, "Z9")).rejects.toThrow("Zone inconnue.");
+    await expect(start(master.token, iris.id, { ...pokemon, level: 101 })).rejects.toThrow("Le niveau doit être un nombre entier de 1 à 100.");
+    await expect(start(master.token, iris.id, { ...pokemon, sex: null })).rejects.toThrow("Pokémon illisible.");
+    await expect(start(master.token, iris.id, { ...pokemon, types: [] })).rejects.toThrow("Pokémon illisible.");
+    const met = (await start(master.token, iris.id, pokemon)) as Encounter;
+    expect(met).toMatchObject({ formId: "U1", level: 12, sex: "f", shiny: true, types: ["Plante"], period: "nuit", state: "active", metBy: iris.id, metByName: "Iris" });
+    expect(met.maxHp).toBeGreaterThan(0);
+    expect(await encounterOf(player)).toMatchObject({ id: met.id, metByName: "Iris" });
+    expect((await events(player)).filter((event) => event.type === "encounter").at(-1)).toMatchObject({ payload: { action: "start", formId: "U1", characterName: "Iris" } });
+    // Drawn again: a random one, for the whole table.
+    expect(await call("encounter_action", master.token, met.id, "reroll")).toMatchObject({ state: "active", metBy: null });
   });
 });

@@ -17,7 +17,7 @@ import { TYPE_NAMES } from "./data/typeEffectiveness";
 import { BATTLE_ITEM_NAMES, createBattle, withCombatant, type BattleState, type Side } from "./domain/combat/battle";
 import { WEATHERS, type Weather } from "./domain/rules/damage";
 import { log } from "./logger";
-import type { AppUser, Table, TableMembership } from "./types";
+import type { AppUser, FightLaunch, Table, TableMembership } from "./types";
 import type { PokemonEntry } from "./types/pokemon";
 
 // The Pokédex, to choose a Pokémon with 📕: downloaded at the first click only.
@@ -58,17 +58,19 @@ const ZONE_TOOLS: ReadonlyArray<{ tool: ZoneTool; label: string }> = [
  * proposes the game master to end the game of their tables (demand of 28/12/2026). The damage calculator too
  * (questionnaire 162): the page is opened by game masters alone (App.tsx).
  */
-export default function CombatScreen({ onBack, adapter, user, tables = [], memberships = [] }: {
+export default function CombatScreen({ onBack, adapter, user, tables = [], memberships = [], launch }: {
   onBack: () => void;
   adapter?: GameAdapter;
   user?: AppUser;
   tables?: readonly Table[];
   memberships?: readonly TableMembership[];
+  /** The fight started from the encounter of a table: the page opens on it. */
+  launch?: FightLaunch;
 }) {
-  const [mode, setMode] = useState<Mode>("libre");
+  const [mode, setMode] = useState<Mode>(launch ? "table" : "libre");
   // Once opened, the duels stay on the page while the free fight is shown: nothing of them is lost.
   const [arenaOpened, setArenaOpened] = useState(false);
-  const [tableOpened, setTableOpened] = useState(false);
+  const [tableOpened, setTableOpened] = useState(launch !== undefined);
   const [calculatorOpened, setCalculatorOpened] = useState(false);
   const [zonesOpened, setZonesOpened] = useState<readonly ZoneTool[]>([]);
   const [teams, setTeams] = useState<Record<TeamName, FighterChoice[]>>(() => ({
@@ -86,7 +88,7 @@ export default function CombatScreen({ onBack, adapter, user, tables = [], membe
   const [battle, setBattle] = useState<BattleState | null>(null);
   const [entries, setEntries] = useState<Record<string, PokemonEntry>>({});
   // The Pokédex opened to choose a Pokémon: the one it shows first, where it goes back to, what is done with the one chosen.
-  const [picking, setPicking] = useState<{ pokemonId: string; backLabel: string; onPick: (pokemonId: string) => void } | null>(null);
+  const [picking, setPicking] = useState<{ pokemonId: string; backLabel: string; onPick: (pokemonId: string) => void; officials?: boolean } | null>(null);
   // For each team: all its Pokémon in the fight at once, or one after the other (demand of 27/12/2026).
   const [oneByOne, setOneByOne] = useState<Record<TeamName, boolean>>({ left: false, right: false });
 
@@ -168,7 +170,7 @@ export default function CombatScreen({ onBack, adapter, user, tables = [], membe
           onBack={() => setPicking(null)}
           initialPokemonId={picking.pokemonId}
           pick={{
-            allows: (pokemon) => FIGHTERS_BY_ID.has(pokemon.id),
+            allows: (pokemon) => (picking.officials ? pokemon.baseStats?.length === 6 : FIGHTERS_BY_ID.has(pokemon.id)),
             refused: "Ses statistiques de base sont à compléter : il ne peut pas encore combattre.",
             onPick: (pokemon) => {
               picking.onPick(pokemon.id);
@@ -297,8 +299,8 @@ export default function CombatScreen({ onBack, adapter, user, tables = [], membe
             le site propose au meneur l'objet laissé, des PtdR et une montée de niveau.
           </p>
           <TableBattle
-            adapter={adapter} user={user} tables={tables} memberships={memberships}
-            onPokedex={(pokemonId, onPick) => setPicking({ pokemonId, backLabel: "Retour au combat de la table", onPick })}
+            adapter={adapter} user={user} tables={tables} memberships={memberships} launch={launch}
+            onPokedex={(pokemonId, onPick, officials) => setPicking({ pokemonId, backLabel: "Retour au combat de la table", onPick, officials })}
           />
         </div>
       )}

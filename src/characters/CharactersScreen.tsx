@@ -11,7 +11,7 @@ import { charactersEmoji, genderOf, pokemonName } from "../domain/character";
 import { isMissingFunction } from "../data/rpc";
 import { log } from "../logger";
 import { eventText, isShinyRoll } from "../tableEvents";
-import type { AppUser, Character, Table, TableCharacter, TableEvent, TableEventType, TableMembership } from "../types";
+import type { AppUser, Character, FightLaunch, Table, TableCharacter, TableEvent, TableEventType, TableMembership } from "../types";
 import { CharacterLabel, characterName, type CharacterView } from "./CharacterPrompts";
 import { BadgePicture, CharacterSheetView } from "./CharacterSheet";
 import { CharacterWizard } from "./CharacterWizard";
@@ -46,6 +46,8 @@ interface Props {
   onSignOut: () => void;
   /** Grows with each new event of the journal of the tables: what is shown is read again. */
   journalVersion?: number;
+  /** A game master starts the fight against the encounter of a table, on the page of the fights. */
+  onFight?: (launch: FightLaunch) => void;
 }
 
 function FirstPokemon({ character }: { character: Character }) {
@@ -359,7 +361,7 @@ function TableDiscoveries({ adapter, table }: { adapter: GameAdapter; table: Tab
   );
 }
 
-function TableCharacters({ adapter, user, memberships, tables, tableId, onView, onChanged, journalVersion = 0 }: Pick<Props, "adapter" | "user" | "memberships" | "tables" | "onView" | "onChanged" | "journalVersion"> & { tableId: string }) {
+function TableCharacters({ adapter, user, memberships, tables, tableId, onView, onChanged, journalVersion = 0, onFight }: Pick<Props, "adapter" | "user" | "memberships" | "tables" | "onView" | "onChanged" | "journalVersion" | "onFight"> & { tableId: string }) {
   const [list, setList] = useState<TableCharacter[] | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -454,7 +456,8 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
     </section>
     {/* After a Ball, the bags and the teams change: those of the table, and the characters of the account. */}
     <EncounterPanel adapter={adapter} tableId={tableId} master={master} userId={user.id} characters={list} scenario={table?.scenario} version={journalVersion}
-      onThrown={() => { setReloads((count) => count + 1); void onChanged(); }} onReady={() => setReadied((count) => count + 1)} />
+      onThrown={() => { setReloads((count) => count + 1); void onChanged(); }} onReady={() => setReadied((count) => count + 1)}
+      onFight={onFight && ((fighters) => onFight({ tableId, characters: fighters }))} />
     <TableJournal adapter={adapter} tableId={tableId} master={master} version={journalVersion} />
     </>
   );
@@ -557,7 +560,7 @@ export default function CharactersScreen(props: Props) {
       {view.kind === "wizard" && (!draft || closing) && <p className="loading-line">Chargement…</p>}
       {view.kind === "list" && <CharacterList {...props} />}
       {view.kind === "table" && (
-        <TableCharacters adapter={adapter} user={user} memberships={memberships} tables={tables} tableId={view.tableId} onView={onView} onChanged={onChanged} journalVersion={props.journalVersion} />
+        <TableCharacters adapter={adapter} user={user} memberships={memberships} tables={tables} tableId={view.tableId} onView={onView} onChanged={onChanged} journalVersion={props.journalVersion} onFight={props.onFight} />
       )}
       {view.kind === "sheet" && <SheetPage {...props} characterId={view.characterId} tableId={view.tableId} />}
     </main>
