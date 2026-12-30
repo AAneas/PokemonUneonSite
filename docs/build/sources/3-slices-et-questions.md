@@ -29,6 +29,7 @@ Afficher magasins, prix PtdR, synthèse des recettes, achats et ventes.
 - Magasin de la zone (onglet « Magasin [IDZone] », sous le M blanc), journal des achats avec annulation, prix des CT (S28), revente des trésors (S29), journal des PtdR (S30).
 - Atelier : recettes de l'onglet 🎁Objets et de `a_coder.pdf` (tableau du §17), au Regroupement Chantier ou avec l'atelier portable.
 - Drops : objet tiré dans « Drops [IDZone] » après un combat gagné ; le titre Dénicheur lance deux fois le dé et garde l'objet le plus rare.
+- Précisions (30/12) : la boutique s'ouvre d'un clic sur le magasin du terrain. Achat par panier : quantités réglables ou saisies, puis validation de l'ensemble ; quitter le magasin avec un panier non vide ouvre une fenêtre Oui/Non qui propose d'acheter ou d'annuler. Revente : tout sauf les objets uniques. Drop : ajouté directement au sac, sans bouton d'annulation ; au besoin, le meneur corrige sur la fiche du personnage.
 
 **Tests supplémentaires**
 
