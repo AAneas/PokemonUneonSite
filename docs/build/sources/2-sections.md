@@ -189,7 +189,7 @@ Règle de partage : les arbres à baies sont communs à tous les groupes, car il
 <!--docx before="7. Rencontre"-->
 **Compléments demandés par `a_coder.pdf`**
 
-- Sections : les Pokémon visibles forment une section, chaque groupement de hautes herbes une autre, chaque point d'eau (surf) une autre ; un Pokémon pêché ou un dresseur se combat seul (ou à deux pour un combat double paramétré). Chaque dresseur envoie un Pokémon dans la section où il a fait la rencontre ; il n'est pas obligé d'engager le combat contre un Pokémon visible.
+- Sections : les Pokémon visibles forment une section, chaque groupement de hautes herbes une autre, chaque point d'eau (surf) une autre ; un Pokémon pêché ou un dresseur se combat seul (ou à deux pour un combat double paramétré). Pokémon pêché (30/12) : en V1, le combat se lance aussitôt, seul avec le pêcheur, qui attaque forcément en premier au premier tour (attaque préemptive) ; en V2, le Pokémon est d'abord remonté, puis les joueurs agissent avec lui comme avec un Pokémon visible, et ceux qui l'attaquent ont l'attaque préemptive. Chaque dresseur envoie un Pokémon dans la section où il a fait la rencontre ; il n'est pas obligé d'engager le combat contre un Pokémon visible.
 - Attaque préemptive : si l'adversaire attaque en premier, il vise le Pokémon avec lequel le dresseur se balade (pour commencer : le dernier utilisé s'il est encore dans l'équipe, sinon le premier). Sur le terrain, en vol ou en plongée, une attaque dans le dos d'un Pokémon (sens inverse de son regard) déclenche aussi un combat.
 - Ciblage : tout Pokémon d'une section peut viser chaque Pokémon de sa section, sauf ceux en Vol, Plongée ou Tunnel. Cliquer sur une cible trace une flèche depuis l'attaquant ; quand plusieurs cibles sont possibles, les flèches en trop s'effacent et un bouton confirme ; avec une seule cible, le clic lance l'attaque.
 - Ordre des tours : vitesse des Pokémon en jeu ; si plusieurs joueurs d'un même camp se suivent, l'action leur est proposée en même temps.
@@ -435,6 +435,20 @@ Les éléments peuvent être déplacés et redimensionnés par l'utilisateur. Le
 - Le style mêle les jeux vidéo Pokémon (cadres, polices, sprites, sons) et un site web lisible.
 - Personnalisation par utilisateur, sur toutes les pages : déplacer les éléments, agrandir la police, changer les couleurs ; un bouton remet l'état initial.
 - Une barre jour/nuit est affichée au-dessus du ciel du terrain.
+
+**Zone de jeu sur ordinateur (4 croquis de l'utilisateur, 30/12)**
+
+- **Barre de l'heure** (en haut, sur toute la largeur de la zone de jeu) : à gauche le début du jour, à droite la fin de la nuit ; dégradé de couleur (bleu ciel ou jaune le jour, bleu nuit la nuit) ; emojis au passage jour/nuit, à midi et à minuit.
+- **Terrain** (dessous) : déplacement des personnages, décor, PNJ, hautes herbes, points d'eau, Pokémon visibles. Par défaut il suit le personnage du joueur (le groupe pour le meneur) ; on peut le faire défiler, puis un bouton fait de nouveau suivre le personnage. Les placements des croquis sont indicatifs.
+- **Tiroir du Smartphone** (bande grise à droite) : repliable et dépliable ; replié, il cache le Smartphone et agrandit le terrain.
+- **Smartphone** (dans le tiroir) : on peut le sortir et le poser n'importe où sur l'écran ; posé assez près du tiroir, il s'y range (aimantation). Hors du tiroir, replier le tiroir ne le cache pas.
+- **Fenêtre de scan** (rectangle transparent en haut du Smartphone) : montre ce qui est derrière ; posée sur un Pokémon (au moins 80 % du Pokémon dans la fenêtre, ou 80 % de la fenêtre couverte par le Pokémon), elle ouvre sa fiche.
+- **Zone de combat** (noire) : en combat elle monte depuis le bas, ce qui réduit le terrain et le zoome sur la rencontre. Le partage de hauteur entre terrain et zone de combat est réglable par chaque utilisateur. Un joueur qui ne combat pas voit aussi la zone, avec les sections des autres. Elle est divisée en sections séparées par un trait orange ; chaque ligne montre un Pokémon de dresseur face à son adversaire. La section du joueur est en premier, les autres dessous.
+- **Ciblage** : un Pokémon ne vise que les Pokémon de sa section (certaines capacités en touchent plusieurs, d'autres ne visent pas le lanceur). Exemple des croquis : deux joueurs et deux sauvages des mêmes hautes herbes forment une section ; un joueur contre un Pokémon visible en forme une autre.
+- **Côtés** : dans la zone de combat, la règle reste « joueurs à gauche, sauvages à droite ». Sur le terrain, les Pokémon sont placés indépendamment des personnages, sauf une rencontre dans les hautes herbes, affichée près du personnage.
+- **Menu d'un Pokémon visible** : cliquer dessus ouvre un petit menu, même s'il n'a qu'une entrée, selon ce que le joueur possède : l'affronter, lui donner une Baie Nanab, le capsticker, et en V2 lancer directement une Ball. En cas d'échec, le meneur choisit si le Pokémon attaque ou fuit (le site propose un choix).
+- **Rejoindre** : « Affronter » sur un Pokémon visible fait entrer dans sa section ; un joueur qui a fini son combat peut ainsi rejoindre celle d'un autre (croquis 4, avec un Pokémon pêché remonté, donc en V2) et viser alors tous ses Pokémon. Le Pokémon sauvage reste lié au joueur qui l'a rencontré : s'il est battu alors que ce joueur est encore en combat à la fin, c'est ce joueur qui reçoit son objet.
+- Sur le terrain, en combat, les personnages et les sauvages d'une même section sont rassemblés à l'endroit de la rencontre (dans les hautes herbes, au bord de l'eau).
 
 **Tests supplémentaires**
 
