@@ -252,11 +252,11 @@ describe("the Pokédex of each character, the bag and the simple capture of the 
     expect(slot.femaleRatio === null ? met.sex === null : ["m", "f"].includes(met.sex ?? "")).toBe(true);
     expect((await events()).at(-1)).toMatchObject({ type: "encounter", payload: { action: "start", formId: met.formId, level: met.level, place: "herbes" } });
 
-    // The players see its HP as a share only.
+    // The players receive its HP as the expertise of their character allows: a word for a beginner.
     await as("Joueur");
     const seen = await adapter.getTableEncounter(tableId);
-    expect(seen).toMatchObject({ id: met.id, formId: met.formId, hpPercent: 100 });
-    for (const hidden of ["hp", "maxHp", "bonus", "wantsToJoin", "startedBy", "pokemonId"]) expect(seen).not.toHaveProperty(hidden);
+    expect(seen).toMatchObject({ id: met.id, formId: met.formId, hpWord: "En pleine forme" });
+    for (const hidden of ["hpPercent", "hp", "maxHp", "bonus", "wantsToJoin", "startedBy", "pokemonId"]) expect(seen).not.toHaveProperty(hidden);
     expect((await markOf(iris.id, met.formId))?.seen ?? false).toBe(false);
     await as("Autre");
     expect(await markOf(zoe.id, met.formId)).toMatchObject({ seen: true });

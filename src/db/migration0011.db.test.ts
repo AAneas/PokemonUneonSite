@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { hpAtLevel } from "../domain/rules/stats";
+import { pointChanges } from "../restorePoint/changes";
+import type { RestorePointView } from "../types";
 import { openTestDatabase, type TestDatabase } from "./testDatabase";
 
 /**
@@ -247,6 +249,35 @@ describe("migration 0011", () => {
     await call("update_pokemon", player.token, table.id, herbizarre, { nickname: "Bulbi" });
     await call("set_pokemon_level", master.token, table.id, herbizarre, 30, "Herbizarre");
     await call("set_active_character", player.token, table.id, null);
+
+    // Explored first (migration 0019), by a game master of the table only: the table then, and now; nothing changes.
+    const refusal = "Seul un meneur de la table peut explorer un point de restauration.";
+    await expect(call("view_restore_point", player.token, point.id)).rejects.toThrow(refusal);
+    await expect(call("view_restore_point", stranger.token, point.id)).rejects.toThrow(refusal);
+    await expect(call("view_restore_point", master.token, 999999)).rejects.toThrow("Point de restauration introuvable.");
+    const saved = JSON.stringify(await points());
+    const view = (await call("view_restore_point", master.token, point.id)) as RestorePointView;
+    expect(JSON.stringify(await points())).toBe(saved);
+    expect(view.before).toMatchObject({ scenario: "campagne", discoveries: [] });
+    expect(view.now).toMatchObject({ scenario: "prologue1", discoveries: ["sinnoh"] });
+    // A character as the site reads one everywhere else, with its bag and its Pokédex.
+    const irisNow = view.now.characters.find((character) => character.id === hero.id)!;
+    const { campRequest: _camp, spice: _spice, updatedAt: _updated, ...read } = (await charactersOf(player))[0] as unknown as Record<string, unknown>;
+    expect(irisNow).toMatchObject(read);
+    expect(irisNow.pokedex).toContainEqual({ pokemonId: "U2", seen: false, owned: true, shiny: false });
+    expect(pointChanges(view, (formId) => formId).map((change) => change.text)).toEqual([
+      "Scénario : Campagne (niveau 5) → Prologue 1 (niveau 2)",
+      "La table est allée à Sinnoh (formes de Sinnoh) : coché",
+      "Zoé : ne joue plus à la table",
+      "Tardif : joue à la table depuis",
+      "Nom : Iris → Iris la Grande",
+      "Points de réputation : 2\u202f000 → 1\u202f234",
+      "Personnage actif de son joueur : oui → non",
+      "Montée de l'équipe permise au joueur : oui → non",
+      "U2 : surnom — → Bulbi",
+      `U2 : niveau ${hero.pokemon[0].level + 1} → 30`,
+      expect.stringMatching(/^U2 : PV \d+ → \d+$/),
+    ]);
 
     await expect(call("restore_table", player.token, point.id)).rejects.toThrow("Seul un meneur de la table peut revenir à un point de restauration.");
     await expect(call("restore_table", stranger.token, point.id)).rejects.toThrow("Seul un meneur de la table peut revenir à un point de restauration.");

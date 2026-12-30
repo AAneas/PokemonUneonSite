@@ -86,6 +86,33 @@ describe("The characters", () => {
     await waitFor(() => expect(screen.queryByRole("region", { name: "Votre premier personnage" })).not.toBeInTheDocument());
   }, 20000);
 
+  it("joins a table by its code, typed or pasted, at the first step of the creation", async () => {
+    const { table } = await tableOfChen();
+    render(<App />);
+    await connect("Iris");
+    fireEvent.click(await screen.findByRole("button", { name: "Créer mon personnage" }));
+    const field = await screen.findByLabelText("Rejoindre une autre table : code d'invitation", {}, SLOW);
+    expect(screen.getByRole("button", { name: "Rejoindre" })).toBeDisabled();
+    fireEvent.change(field, { target: { value: "zzzz" } });
+    fireEvent.click(screen.getByRole("button", { name: "Rejoindre" }));
+    expect(await screen.findByText("Code d'invitation introuvable.")).toBeInTheDocument();
+
+    // Pasted with spaces around it, in small letters: joined at once, and chosen for the character.
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { readText: async () => ` ${table.inviteCode.toLowerCase()} \n` } });
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Coller et rejoindre" }));
+      expect(await screen.findByRole("radio", { name: /^Table de Chen/ }, SLOW)).toBeChecked();
+    } finally {
+      if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
+      else Reflect.deleteProperty(navigator, "clipboard");
+    }
+    expect(screen.queryByText("Code d'invitation introuvable.")).not.toBeInTheDocument();
+    expect(screen.getByText("Vous avez rejoint « Table de Chen » : votre personnage y jouera.")).toBeInTheDocument();
+    expect(field).toHaveValue("");
+    await waitFor(async () => expect((await new LocalAdapter().listCharacters())[0].sheet.tableId).toBe(table.id), SLOW);
+  }, 20000);
+
   it("makes a character on joining a table, without blocking the site, at the level of the scenario", async () => {
     const { table } = await tableOfChen();
     render(<App />);

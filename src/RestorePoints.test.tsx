@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import RestorePointsDialog, { restorePointLabel } from "./RestorePoints";
 import { RpcError } from "./data/rpc";
+import type { GameAdapter } from "./data/gameAdapter";
 import type { RestorePoint, Table } from "./types";
 
 const TABLE: Table = { id: "t1", name: "Table de Chen", inviteCode: "ABC", ownerId: "chen", updatedAt: "", capstickObtained: false, scenario: "campagne" };
@@ -13,10 +14,11 @@ const POINTS: RestorePoint[] = [
 ];
 
 function open(listRestorePoints: () => Promise<RestorePoint[]>, restoreTable: (id: number) => Promise<Table> = async () => TABLE) {
-  const adapter = { listRestorePoints: vi.fn(listRestorePoints), restoreTable: vi.fn(restoreTable) };
+  const viewRestorePoint = vi.fn(async (_id: number): Promise<never> => { throw new RpcError("La base de données n'est pas à jour.", "PGRST202"); });
+  const adapter = { listRestorePoints: vi.fn(listRestorePoints), restoreTable: vi.fn(restoreTable), viewRestorePoint };
   const onClose = vi.fn();
   const onRestored = vi.fn();
-  render(<RestorePointsDialog adapter={adapter} table={TABLE} onClose={onClose} onRestored={onRestored} />);
+  render(<RestorePointsDialog adapter={adapter as unknown as GameAdapter} table={TABLE} onClose={onClose} onRestored={onRestored} />);
   return { adapter, onClose, onRestored };
 }
 
@@ -39,8 +41,8 @@ describe("The restore points of a table", () => {
     await waitFor(() => expect(rows()).toHaveLength(2));
     expect(adapter.listRestorePoints).toHaveBeenCalledWith("t1");
     expect(rows().map((row) => row.textContent)).toEqual([
-      "26/12/2026 à 15:30 — avant le retrait de Iris de la tableRevenir",
-      "26/12/2026 à 14:03 — avant l'évolution de Bulbizarre en Herbizarre (Iris)Revenir",
+      "26/12/2026 à 15:30 — avant le retrait de Iris de la tableExplorerRevenir",
+      "26/12/2026 à 14:03 — avant l'évolution de Bulbizarre en Herbizarre (Iris)ExplorerRevenir",
     ]);
     // The cross, the Escape key or a click beside the window closes it.
     fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
@@ -81,6 +83,28 @@ describe("The restore points of a table", () => {
     expect(rows()[0]).toHaveTextContent("26/12/2026 à 16:00 — avant le retour au point du 26/12/2026 à 14:03");
     expect(within(rows()[0]).getByRole("button", { name: "Revenir" })).toBeEnabled();
   });
+
+  it("opens a point to explore it, says when the base cannot yet, and comes back to the list", async () => {
+    const { adapter, onClose } = open(async () => POINTS);
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    fireEvent.click(within(rows()[1]).getByRole("button", { name: "Explorer" }));
+    expect(screen.getByRole("dialog", { name: "Point du 26/12/2026 à 14:03 — avant l'évolution de Bulbizarre en Herbizarre (Iris)" })).toBeInTheDocument();
+    expect(await screen.findByRole("alert", {}, { timeout: 8000 })).toHaveTextContent("Mise à jour de la base à faire : explorer un point attend la migration 0019.");
+    expect(adapter.viewRestorePoint).toHaveBeenCalledWith(2);
+    // Escape goes back to the list first; so does its button, and the return itself.
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(rows()).toHaveLength(2);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(within(rows()[1]).getByRole("button", { name: "Explorer" }));
+    fireEvent.click(screen.getByRole("button", { name: "↩️ Tous les points" }));
+    expect(rows()).toHaveLength(2);
+    fireEvent.click(within(rows()[1]).getByRole("button", { name: "Explorer" }));
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    fireEvent.click(screen.getByRole("button", { name: "⏪ Revenir à ce point" }));
+    expect(await screen.findByText("La table est revenue au point du 26/12/2026 à 14:03.")).toBeInTheDocument();
+    expect(adapter.restoreTable).toHaveBeenCalledWith(2);
+    expect(rows()).toHaveLength(2);
+  }, 20000);
 
   it("shows why a return failed, and leaves the list as it is", async () => {
     const { onRestored } = open(async () => POINTS, async () => { throw new Error("Seul un meneur de la table peut revenir à un point de restauration."); });

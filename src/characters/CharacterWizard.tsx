@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ChevronIcon } from "../components/Icons";
 import { LargePokemon } from "../components/LargePokemon";
 import { PokemonArtwork } from "../components/PokemonArtwork";
@@ -517,7 +517,63 @@ function HabitatHint({ entry, name }: { entry: PokemonEntry | undefined; name: s
   );
 }
 
-export function CharacterWizard({ adapter, draft, tables, memberships, userId, characters = [], onFinished, onAbandoned }: {
+/** Joins a table by its invitation code, typed or pasted, without leaving the creation (30/12/2026). */
+function JoinTable({ adapter, userId, onJoined }: {
+  adapter: GameAdapter;
+  userId: string;
+  onJoined: (table: Table) => Promise<void> | void;
+}) {
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [joinedName, setJoinedName] = useState("");
+  // No `maxLength` on the field: it would cut a pasted code that starts with a space.
+  const clean = (text: string) => text.trim().toUpperCase().slice(0, 8);
+
+  async function join(value: string) {
+    if (!value || busy) return;
+    setError("");
+    setJoinedName("");
+    setBusy(true);
+    try {
+      const joined = await adapter.joinTable(userId, value);
+      setCode("");
+      setJoinedName(joined.name);
+      await onJoined(joined);
+    } catch (caught) {
+      setError(reason(caught, "Impossible de rejoindre la table."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function paste() {
+    let text: string;
+    try {
+      text = clean(await navigator.clipboard.readText());
+    } catch {
+      setError("Impossible de lire le presse-papiers.");
+      return;
+    }
+    setCode(text);
+    await join(text);
+  }
+
+  return (
+    <form className="wizard-join" onSubmit={(event: FormEvent) => { event.preventDefault(); void join(code); }}>
+      <label htmlFor="wizard-invite-code">Rejoindre une autre table : code d'invitation</label>
+      <div className="invite-input-wrapper">
+        <input id="wizard-invite-code" value={code} autoComplete="off" onChange={(event) => setCode(clean(event.target.value))} />
+        <button type="button" className="paste-btn" title="Coller et rejoindre" aria-label="Coller et rejoindre" disabled={busy} onClick={() => { void paste(); }}>📝</button>
+        <button type="submit" className="secondary" disabled={busy || !code}>Rejoindre</button>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      {joinedName && !error && <p role="status">Vous avez rejoint « {joinedName} » : votre personnage y jouera.</p>}
+    </form>
+  );
+}
+
+export function CharacterWizard({ adapter, draft, tables, memberships, userId, characters = [], onFinished, onAbandoned, onTablesChanged }: {
   adapter: GameAdapter;
   draft: Character;
   tables: Table[];
@@ -527,6 +583,8 @@ export function CharacterWizard({ adapter, draft, tables, memberships, userId, c
   characters?: Character[];
   onFinished: (character: Character) => void;
   onAbandoned: () => void;
+  /** A table was joined during the creation: the tables are to be read again. */
+  onTablesChanged?: () => Promise<void> | void;
 }) {
   const [start] = useState(() => SAVED_DRAFTS.get(draft.id) ?? draft.sheet);
   // A draft never saved yet: the age offered is kept, unless the player empties it (decision of 26/12/2026).
@@ -740,6 +798,17 @@ export function CharacterWizard({ adapter, draft, tables, memberships, userId, c
               {draft.npc ? "Aucune table pour l'instant" : "En recherche de partie (aucune table pour l'instant)"}
             </label>
           </fieldset>
+          {/* An NPC plays only at a table the user leads: nothing to join for it. */}
+          {!draft.npc && (
+            <JoinTable
+              adapter={adapter}
+              userId={userId}
+              onJoined={async (joined) => {
+                field("tableId")(joined.id);
+                await onTablesChanged?.();
+              }}
+            />
+          )}
         </div>
       )}
 

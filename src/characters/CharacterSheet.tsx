@@ -193,7 +193,7 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
       {entry?.emoji}{entry?.emoji ? " " : ""}
       {/* The nickname is changed where it is written. */}
       {editing
-        ? <input className="nickname-input" aria-label="Surnom" value={nickname} maxLength={SHEET_LIMITS.nickname} placeholder={species} onChange={(event) => setNickname(event.target.value)} />
+        ? <input className="nickname-input" aria-label="Surnom" value={nickname} maxLength={SHEET_LIMITS.nickname} placeholder={pokemonName("", species)} onChange={(event) => setNickname(event.target.value)} />
         : pokemon.nickname ? shown : speciesName}
       {pokemon.nickname || editing ? <small> ({pokemon.nickname && !editing ? speciesName : species}{sexEmoji})</small> : sexEmoji}
       {changing

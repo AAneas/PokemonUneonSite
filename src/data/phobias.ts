@@ -26,3 +26,22 @@ export const PHOBIA_CATEGORIES: ReadonlyArray<{ key: string; label: string }> = 
   { key: "oiseaux", label: "Oiseaux" },
   { key: "chiens", label: "Chiens et loups" },
 ];
+
+/** What the database puts before a fear a member wrote down themselves. */
+const WRITTEN_DOWN = /^Autre : /;
+
+/**
+ * The phobias of a table as its game masters read them: those of the list by their name and those written down by the
+ * members among them, all in alphabetical order (demand of 30/12/2026), each one once.
+ */
+export function tablePhobiaLabels(phobias: readonly string[]): string[] {
+  const labels = new Map<string, string>();
+  for (const phobia of phobias) {
+    const label = PHOBIA_CATEGORIES.find((category) => category.key === phobia)?.label ?? phobia.replace(WRITTEN_DOWN, "").trim();
+    // As a line of the list, which starts with a capital letter.
+    const shown = label.charAt(0).toLocaleUpperCase("fr") + label.slice(1);
+    const key = shown.toLocaleLowerCase("fr");
+    if (shown && !labels.has(key)) labels.set(key, shown);
+  }
+  return [...labels.values()].sort((a, b) => a.localeCompare(b, "fr", { sensitivity: "base" }));
+}

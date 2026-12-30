@@ -1,12 +1,12 @@
 import {
-  cleanMoves, cleanSheet, cleanText, DEFAULT_SCENARIO, EXPERTISES, rollD1000, SCENARIOS, SHEET_LIMITS, SHINY_ROLL, startingLevel,
+  cleanMoves, cleanSheet, cleanText, DEFAULT_SCENARIO, EXPERTISES, hpText, rollD1000, SCENARIOS, SHEET_LIMITS, SHINY_ROLL, startingLevel,
 } from "../domain/character";
 import { cleanSpeciesChanges } from "../speciesChanges";
 import type {
   AppUser, BagItem, BallThrow, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, CharacterSummary, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile,
-  IllustrationList, ItemChoice, LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, RestoreReason, Scenario, SharedBattle, SpeciesChanges,
+  IllustrationList, ItemChoice, LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, RestorePointView, RestoreReason, Scenario, SharedBattle, SpeciesChanges,
   Suggestion, SuggestionAttachment, SuggestionCategory, SuggestionComment, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table,
-  TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowRequest, ThrowResult, ThrowsResolved, UserSettings,
+  TableCharacter, TableEvent, TableExport, TableItem, TableMembership, TableState, ThrowRequest, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
 import { seenBattle, type PlayerChoice } from "../domain/combat/sharedBattle";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
@@ -102,6 +102,33 @@ interface TableSnapshot {
   discoveries: string[];
   characters: Array<{ id: string; addedAt: string; row?: Omit<StoredCharacter, "tables"> }>;
   members: Array<{ userId: string; activeCharacterId: string | null; teamLevelUp: boolean }>;
+}
+
+/** As `snapshot_json` (0019): a snapshot written as the site reads a table and its characters. */
+function snapshotState(tableId: string, snapshot: TableSnapshot): TableState {
+  const users = read<AppUser[]>(USERS_KEY, []);
+  const members = Array.isArray(snapshot.members) ? snapshot.members : [];
+  return {
+    scenario: snapshot.scenario,
+    discoveries: Array.isArray(snapshot.discoveries) ? snapshot.discoveries : [],
+    characters: (Array.isArray(snapshot.characters) ? snapshot.characters : []).flatMap(({ row }) => {
+      if (!row) return [];
+      const { titleBonuses: _bonuses, pokedexSeenReward: _seen, pokedexOwnedReward: _owned, campRequest: _camp, spice: _spice, ...character } = structuredClone(row);
+      const member = members.find((item) => item.userId === row.userId);
+      return [{
+        ...character,
+        draft: false,
+        ownerName: users.find((user) => user.id === row.userId)?.displayName ?? "",
+        tableIds: [tableId],
+        activeIn: member?.activeCharacterId === row.id ? [tableId] : [],
+        levelUpLockedIn: member?.teamLevelUp === false ? [tableId] : [],
+        pokemon: (Array.isArray(character.pokemon) ? character.pokemon : []).sort((a, b) => (a.slot ?? Infinity) - (b.slot ?? Infinity) || 0),
+        items: character.items ?? null,
+        pokedex: character.pokedex?.filter((mark) => mark.seen || mark.owned || mark.shiny)
+          .map(({ pokemonId, seen, owned, shiny }) => ({ pokemonId, seen, owned, shiny })) ?? null,
+      }];
+    }),
+  };
 }
 
 interface StoredRestorePoint extends RestorePoint {
@@ -1911,14 +1938,17 @@ export class LocalAdapter implements GameAdapter {
   }
 
   /**
-   * As `encounter_json` (0012): the HP as a share for everyone; in numbers, with the bonus and « wants to join », for
-   * game masters. The types for game masters, else for a player whose active character saw or owns the species.
+   * As `encounter_json` (0019): the HP as the expertise of the active character allows, a word for a beginner, then the
+   * share, then the numbers too for an expert; all, with the bonus and « wants to join », for game masters. The types for game masters, else for a player whose active character saw or owns the species.
    */
   private encounterJson(encounter: StoredEncounter, master: boolean, characters = readCharacters()): Encounter {
     const { hp, maxHp, bonus, wantsToJoin, startedBy: _startedBy, pokemonId, throwRequests = [], turnThrows = [], ...seen } = encounter;
     const viewer = this.sessionUser();
     const activeId = viewer ? this.activeCharacterOf(encounter.tableId, viewer.id, characters) : null;
-    const mark = characters.find((item) => item.id === activeId)?.pokedex?.find((one) => one.pokemonId === encounter.formId);
+    const active = characters.find((item) => item.id === activeId);
+    const mark = active?.pokedex?.find((one) => one.pokemonId === encounter.formId);
+    const expertise = active?.expertise ?? "debutant";
+    const current = maxHp === null ? null : Math.min(hp ?? maxHp, maxHp);
     const typesKnown = master || mark?.seen === true || mark?.owned === true;
     return {
       ...seen,
@@ -1930,8 +1960,11 @@ export class LocalAdapter implements GameAdapter {
       bartered: [...(encounter.bartered ?? [])],
       lastThrow: seen.lastThrow ? { ...seen.lastThrow } : null,
       capturedByName: characters.find((character) => character.id === encounter.capturedBy)?.sheet.name ?? null,
-      hpPercent: maxHp === null ? 100 : Math.round((100 * Math.min(hp ?? maxHp, maxHp)) / maxHp),
-      ...(master ? { hp, maxHp, bonus, wantsToJoin } : {}),
+      ...(master || expertise !== "debutant"
+        ? { hpPercent: maxHp === null || current === null ? 100 : Math.round((100 * current) / maxHp) }
+        : { hpWord: hpText(current ?? 1, maxHp ?? 1, "debutant", false) }),
+      ...(master || expertise === "expert" ? { hp, maxHp } : {}),
+      ...(master ? { bonus, wantsToJoin } : {}),
     };
   }
 
@@ -3127,6 +3160,16 @@ export class LocalAdapter implements GameAdapter {
     return read<StoredRestorePoint[]>(RESTORE_POINTS_KEY, []).filter((point) => point.tableId === tableId)
       .sort((a, b) => b.id - a.id)
       .map(({ id, reason, payload, createdAt }) => ({ id, tableId, reason, payload, createdAt }));
+  }
+
+  async viewRestorePoint(pointId: number): Promise<RestorePointView> {
+    this.actingUser();
+    const point = read<StoredRestorePoint[]>(RESTORE_POINTS_KEY, []).find((item) => item.id === pointId);
+    if (!point) throw new Error("Point de restauration introuvable.");
+    this.requireMaster(point.tableId, "Seul un meneur de la table peut explorer un point de restauration.");
+    const table = read<Table[]>(TABLES_KEY, []).find((item) => item.id === point.tableId);
+    if (!table) throw new Error("Table introuvable.");
+    return { before: snapshotState(point.tableId, point.snapshot), now: snapshotState(point.tableId, this.tableSnapshot(table, readCharacters())) };
   }
 
   async restoreTable(pointId: number): Promise<Table> {

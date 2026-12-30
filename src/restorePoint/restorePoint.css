@@ -1,0 +1,61 @@
+/* A restore point explored (30/12/2026): its pages at the left, what changed since at the right. */
+.restore-dialog.exploring { width: min(1320px, 100%); }
+.restore-dialog.exploring .account-dialog-header { flex-wrap: wrap; }
+.point-header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.point-explorer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 320px); align-items: start; gap: 12px; }
+.point-pages, .point-changes { min-width: 0; max-height: calc(100vh - 130px); overflow-y: auto; }
+.point-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.point-tabs button { width: auto; margin: 0; padding: 6px 10px; }
+.point-tabs [role="tab"][aria-selected="true"] { background: var(--soft-strong); border-color: var(--accent); color: var(--heading); }
+.point-tabs [data-lit] { box-shadow: 0 0 0 3px var(--accent); }
+.point-count { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: var(--on-accent); text-align: center; }
+.point-body h3 { margin: 12px 0 6px; color: var(--heading); font-size: calc(15px * var(--font-scale, 1)); }
+.point-body { overflow-wrap: anywhere; }
+
+/* What changed: a dotted line under it, then a frame and a tint while the list points at it. */
+.point-spot { border-radius: 6px; transition: background .15s, box-shadow .15s; }
+.point-spot[data-changed] { box-shadow: 0 2px 0 -1px var(--accent); }
+.point-spot[data-lit] { background: color-mix(in srgb, var(--accent) 28%, transparent); box-shadow: 0 0 0 3px var(--accent); }
+
+.point-facts { display: grid; gap: 6px; margin: 0; }
+.point-facts > div { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.point-facts dt { color: var(--muted); font-weight: 600; }
+.point-facts dd { margin: 0; }
+.point-lines, .point-chips, .point-changes ul { margin: 0; padding: 0; list-style: none; }
+.point-lines { display: grid; gap: 6px; }
+.point-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.point-chips .point-spot { display: inline-block; padding: 4px 8px; border: 1px solid var(--line); background: var(--field); }
+.point-chips .point-spot[data-lit] { background: color-mix(in srgb, var(--accent) 28%, var(--field)); }
+.point-chips small { color: var(--muted); }
+.point-since { margin-top: 14px; padding: 8px 12px 12px; border: 1px dashed var(--line-strong); border-radius: 10px; }
+.point-since h3 { margin-top: 0; }
+
+.point-sheet { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 18px; }
+.point-illustration { width: 160px; }
+.point-illustration img { display: block; width: 100%; height: auto; }
+.point-story { grid-column: 1 / -1; }
+.point-story p { margin: 0; white-space: pre-wrap; }
+
+.point-pokemon { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px 12px; margin-bottom: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
+.point-spot[data-lit] > .point-pokemon { background: transparent; }
+.point-pokemon-art .pokemon-artwork, .point-pokemon-art .pokemon-art-placeholder { width: 96px; height: 96px; }
+.point-pokemon-facts { min-width: 0; }
+.point-pokemon-facts h3 { margin: 0 0 6px; }
+.point-pokemon-facts p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 6px; }
+.point-pokemon-moves { grid-column: 1 / -1; min-width: 0; }
+
+.point-changes h3 { margin: 0 0 8px; color: var(--heading); font-size: calc(16px * var(--font-scale, 1)); }
+.point-changes h4 { margin: 12px 0 4px; color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); }
+.point-changes ul { display: grid; gap: 4px; }
+.point-change { display: block; width: 100%; margin: 0; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: calc(13px * var(--font-scale, 1)); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.point-change:hover, .point-change:focus-visible { border-color: var(--accent); background: var(--soft); }
+.point-change[aria-pressed="true"] { border-color: var(--accent); background: var(--soft-strong); }
+.point-change-all { font-weight: 700; }
+
+/* Too narrow for both side by side: the changes come under the pages, and everything scrolls with the window. */
+@media (max-width: 760px) {
+  .point-explorer { grid-template-columns: minmax(0, 1fr); }
+  .point-pages, .point-changes { max-height: none; }
+  .point-sheet { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .point-spot { transition: none; } }

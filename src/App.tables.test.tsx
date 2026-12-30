@@ -96,7 +96,7 @@ describe("Managing a table", () => {
 
   it("shows the phobias of the table to its game masters only, without who ticked them", async () => {
     const { ondine, pierre } = await tableOfChen();
-    writeLocalUserSettings(pierre.id, { phobias: ["araignees"], customPhobias: ["les ballons"] });
+    writeLocalUserSettings(pierre.id, { phobias: ["araignees"], customPhobias: ["les ballons", "Bruit"] });
     writeLocalUserSettings(ondine.id, { phobias: ["araignees", "clowns"] });
     const first = render(<App />);
     await connect("Chen");
@@ -104,9 +104,19 @@ describe("Managing a table", () => {
     fireEvent.click(table.getByRole("button", { name: "Phobies de la table (Table de Chen)" }));
     const list = within(table.getByRole("list", { name: "Phobies de Table de Chen" }));
     expect(list.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "Araignées et scorpions", "Autre : les ballons", "Clowns et mimes",
+      "Araignées et scorpions", "Bruit", "Clowns et mimes", "Les ballons",
     ]);
-    expect(list.queryByText(/Pierre|Ondine/)).not.toBeInTheDocument();
+    // A click in the list leaves it open; a click elsewhere, or the Escape key, closes it.
+    const shown = () => table.queryByRole("list", { name: "Phobies de Table de Chen" });
+    fireEvent.mouseDown(list.getByText("Bruit"));
+    expect(shown()).toBeInTheDocument();
+    fireEvent.mouseDown(document.body);
+    expect(shown()).not.toBeInTheDocument();
+    fireEvent.click(table.getByRole("button", { name: "Phobies de la table (Table de Chen)" }));
+    expect(shown()).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(shown()).not.toBeInTheDocument();
+    expect(screen.queryByText(/ballons.*(Pierre|Ondine)/)).not.toBeInTheDocument();
     await new LocalAdapter().signOut();
     first.unmount();
 

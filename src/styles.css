@@ -723,6 +723,7 @@ input.color-code { width: 100%; margin: 0; padding: 4px 6px; font-family: ui-mon
 .restore-points .hint { margin: 0; }
 .restore-point-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .restore-point-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); font-size: calc(14px * var(--font-scale, 1)); }
+.restore-point-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .restore-point-list button { margin: 0; padding: 6px 12px; white-space: nowrap; }
 
 /* Journal: every action and error, the latest first. */
@@ -1016,6 +1017,10 @@ dd.missing { color: var(--error); font-weight: 800; }
 .wizard-nav { margin-top: 12px; }
 .wizard-abandon { margin-left: auto; color: var(--error); }
 .table-choices, .inline-choices, .master-fields, .pokemon-editor fieldset { display: grid; gap: 6px; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.wizard-join { display: grid; gap: 6px; margin-top: 12px; }
+.wizard-join label, .wizard-join p, .wizard-join button { margin: 0; }
+.wizard-join .invite-input-wrapper { max-width: 420px; }
+.wizard-join .secondary { width: auto; }
 .table-choices label, .inline-choices label { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; }
 .inline-choices { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .starter-filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; align-items: end; gap: 8px 12px; }
@@ -1654,7 +1659,21 @@ html[data-button-labels="label"] .badge-list { display: block; }
 .encounter-hp i[data-low] { background: var(--error, #c0392b); }
 .encounter-throw { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
 .encounter-throw p { margin: 0; }
-.encounter-ball { width: 32px; height: 32px; object-fit: contain; transform-origin: 50% 85%; }
+.encounter-ball-place { position: relative; flex: none; width: 32px; height: 32px; }
+.encounter-ball { position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 85%; }
+.encounter-ball img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* Caught: the button of the Ball turns grey (its white circle on capture.png), and three little stars spring from it. */
+.encounter-throw[data-outcome="captured"] .encounter-ball::after { content: ""; position: absolute; top: 50%; left: 50%; width: 20%; height: 20%; border-radius: 50%; background: #8c8c8c; transform: translate(-50%, -50%); }
+.encounter-stars i { position: absolute; top: 0; left: 50%; color: #ffd23c; font-size: 12px; font-style: normal; line-height: 1; text-shadow: 0 0 2px #7a5200, 0 0 1px #7a5200; opacity: 0; pointer-events: none; animation: encounter-star 1000ms ease-out both; }
+.encounter-stars i[data-side="left"] { --star-x: -24px; --star-y: -8px; }
+.encounter-stars i[data-side="middle"] { --star-x: -6px; --star-y: -20px; animation-delay: 60ms; }
+.encounter-stars i[data-side="right"] { --star-x: 12px; --star-y: -8px; }
+@keyframes encounter-star {
+  0% { transform: translate(-6px, 8px) scale(.2); opacity: 0; }
+  20% { opacity: 1; }
+  65% { transform: translate(var(--star-x), var(--star-y)) scale(1.1); opacity: 1; }
+  100% { transform: translate(var(--star-x), calc(var(--star-y) + 6px)) scale(.7); opacity: 0; }
+}
 .encounter-throw.is-shaking .encounter-ball { animation-name: encounter-shake; animation-timing-function: ease-in-out; }
 .encounter-throw[data-outcome="failed"] .encounter-ball { opacity: .45; filter: grayscale(1); }
 @keyframes encounter-shake {
@@ -1664,6 +1683,7 @@ html[data-button-labels="label"] .badge-list { display: block; }
 }
 @media (prefers-reduced-motion: reduce) {
   .encounter-throw.is-shaking .encounter-ball { animation: none; }
+  .encounter-stars { display: none; }
   .encounter-hp i { transition: none; }
 }
 .encounter-outcome { font-weight: 600; }

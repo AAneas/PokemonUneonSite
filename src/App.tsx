@@ -9,7 +9,7 @@ import { SupabaseAdapter } from "./data/supabaseAdapter";
 import { startArtworkDirections } from "./artworkDirections";
 import { CharacterIntro, CharacterLabel, TableCharacterChooser, type CharacterView } from "./characters/CharacterPrompts";
 import { LegalFooter } from "./components/LegalFooter";
-import { PHOBIA_CATEGORIES } from "./data/phobias";
+import { tablePhobiaLabels } from "./data/phobias";
 import { JournalButton, SiteControls, SuggestionsButton } from "./components/SiteControls";
 import { PokedexLink } from "./components/Zoomable";
 import type { GameAdapter } from "./data/gameAdapter";
@@ -332,6 +332,19 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
   const [renamedFrom, setRenamedFrom] = useState<string | null>(null);
   // The table whose phobias are shown to its game master, if any.
   const [phobiasOf, setPhobiasOf] = useState<string | null>(null);
+  // A click elsewhere, or the Escape key, closes their list (demand of 30/12/2026).
+  useEffect(() => {
+    if (!phobiasOf) return;
+    const close = (event: MouseEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent ? event.key === "Escape" : !(event.target as Element | null)?.closest?.(".table-phobias")) setPhobiasOf(null);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [phobiasOf]);
   // The page shown instead of the tables, if any.
   const [page, setPage] = useState<"tables" | "pokedex" | "combat" | "characters">("tables");
   // The Pokédex opened from a character sheet (on the sheet of a Pokémon, questionnaire 111) or from the page of a table,
@@ -677,6 +690,7 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
           view={view}
           onView={openCharacters}
           onChanged={readCharacters}
+          onTablesChanged={refresh}
           journalVersion={journal.version}
           onBack={back ? () => setPage("tables") : undefined}
           onSignOut={() => { void signOut(); }}
@@ -987,9 +1001,7 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
                         </button>
                         {phobiasOf === table.id && (
                           <span className="table-phobias-list" role="list" aria-label={`Phobies de ${table.name}`}>
-                            {phobias.map((key) => (
-                              <span role="listitem" key={key}>{PHOBIA_CATEGORIES.find((category) => category.key === key)?.label ?? key}</span>
-                            ))}
+                            {tablePhobiaLabels(phobias).map((label) => <span role="listitem" key={label}>{label}</span>)}
                           </span>
                         )}
                       </span>

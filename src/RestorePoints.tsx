@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import type { GameAdapter } from "./data/gameAdapter";
 import { isMissingFunction } from "./data/rpc";
 import { loadSpeciesNames, type NameOf } from "./data/speciesNames";
@@ -12,7 +12,8 @@ import type { RestorePoint, Table } from "./types";
  * noted in its journal.
  */
 
-type RestoreStore = Pick<GameAdapter, "listRestorePoints" | "restoreTable">;
+// Loaded once a point is explored: it draws Pokémon, moves and objects.
+const RestorePointExplorer = lazy(() => import("./restorePoint/RestorePointExplorer"));
 
 /** What a point is called in the list: when, and before what. */
 export function restorePointLabel(point: RestorePoint, nameOf?: NameOf): string {
@@ -21,7 +22,7 @@ export function restorePointLabel(point: RestorePoint, nameOf?: NameOf): string 
 }
 
 export default function RestorePointsDialog({ adapter, table, onClose, onRestored }: {
-  adapter: RestoreStore;
+  adapter: GameAdapter;
   table: Table;
   onClose: () => void;
   /** The table went back to a point: what the page shows of it is to read again. */
@@ -31,6 +32,8 @@ export default function RestorePointsDialog({ adapter, table, onClose, onRestore
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  // The point explored, if any (demand of 30/12/2026).
+  const [explored, setExplored] = useState<RestorePoint | null>(null);
   // The points of a capture name the wild Pokémon by its form: their names come once loaded.
   const [nameOf, setNameOf] = useState<NameOf | undefined>(undefined);
   useEffect(() => {
@@ -55,10 +58,15 @@ export default function RestorePointsDialog({ adapter, table, onClose, onRestore
   }, [read]);
 
   useEffect(() => {
-    const close = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    // From a point explored, back to the list first.
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (explored) setExplored(null);
+      else onClose();
+    };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, [onClose]);
+  }, [onClose, explored]);
 
   async function restore(point: RestorePoint) {
     const question = `Revenir au point du ${restorePointLabel(point, nameOf)} ?\n\n`
@@ -72,6 +80,7 @@ export default function RestorePointsDialog({ adapter, table, onClose, onRestore
     try {
       await adapter.restoreTable(point.id);
       setNotice(`La table est revenue au point du ${restorePointDate(point.createdAt)}.`);
+      setExplored(null);
       onRestored();
       await read();
     } catch (caught) {
@@ -79,6 +88,27 @@ export default function RestorePointsDialog({ adapter, table, onClose, onRestore
     } finally {
       setBusy(false);
     }
+  }
+
+  if (explored) {
+    return (
+      <div className="account-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+        <div className="account-dialog restore-dialog exploring" role="dialog" aria-modal="true" aria-labelledby="restore-dialog-title">
+          <header className="account-dialog-header">
+            <h2 id="restore-dialog-title">Point du {restorePointLabel(explored, nameOf)}</h2>
+            <span className="point-header-actions">
+              <button type="button" className="secondary" onClick={() => setExplored(null)}>↩️ Tous les points</button>
+              <button type="button" className="secondary" disabled={busy} onClick={() => { void restore(explored); }}>⏪ Revenir à ce point</button>
+              <button type="button" className="secondary" aria-label="Fermer" title="Fermer" onClick={onClose}>✕</button>
+            </span>
+          </header>
+          {error && <p className="error" role="alert">{error}</p>}
+          <Suspense fallback={<section className="panel"><p className="empty" role="status">Lecture du point…</p></section>}>
+            <RestorePointExplorer key={explored.id} adapter={adapter} point={explored} />
+          </Suspense>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -104,7 +134,10 @@ export default function RestorePointsDialog({ adapter, table, onClose, onRestore
               {points.map((point) => (
                 <li key={point.id}>
                   <span>{restorePointLabel(point, nameOf)}</span>
-                  <button type="button" className="secondary" disabled={busy} onClick={() => { void restore(point); }}>Revenir</button>
+                  <span className="restore-point-actions">
+                    <button type="button" className="secondary" title="Voir la table telle qu'elle était, et ce qui a changé depuis" onClick={() => { setError(""); setNotice(""); setExplored(point); }}>Explorer</button>
+                    <button type="button" className="secondary" disabled={busy} onClick={() => { void restore(point); }}>Revenir</button>
+                  </span>
                 </li>
               ))}
             </ul>

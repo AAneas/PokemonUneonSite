@@ -5,7 +5,7 @@ import { loadItems } from "../data/itemsData";
 import { RpcError } from "../data/rpc";
 import { emptySheet } from "../domain/character";
 import type { BallThrow, Encounter, EncounterAction, EncounterChanges, TableCharacter, ThrowResult, ThrowsResolved } from "../types";
-import { ENCOUNTER_POLL_MS, EncounterPanel, SHAKE_MS } from "./EncounterPanel";
+import { ENCOUNTER_POLL_MS, EncounterPanel, SHAKE_MS, STARS_MS } from "./EncounterPanel";
 
 // The encounter of a table (migration 0011, slice 1): a game master starts it and says what follows, the players throw
 // the Balls of their bag, the Ball shakes, then closes or opens.
@@ -195,6 +195,47 @@ describe("the encounter of a table", () => {
       if (expertise !== "expert") expect(container).not.toHaveTextContent(`${percent} %`);
       cleanup();
     }
+  });
+
+  it("follows what the base sends since the migration 0019: a word alone, or the numbers of an expert", async () => {
+    const { hpPercent: _percent, ...told } = encounter();
+    show(fakeAdapter({ ...told, hpWord: "Fatigué" }));
+    expect(await screen.findByText("Fatigué")).toHaveClass("is-tired");
+    expect(screen.queryByRole("meter")).not.toBeInTheDocument();
+    cleanup();
+    const characters = CHARACTERS.map((one) => (one.id === "iris" ? { ...one, expertise: "expert" } : one)) as TableCharacter[];
+    render(<EncounterPanel adapter={fakeAdapter(encounter({ hpPercent: 60, hp: 12, maxHp: 20 })) as unknown as GameAdapter} tableId="t1" master={false} userId="me" characters={characters} onThrown={vi.fn()} />);
+    expect(await screen.findByText("PV : 60 % (12 / 20)")).toBeInTheDocument();
+  });
+
+  it("lets little stars spring from the Ball that closes, then asks the nickname with the name of the species alone", async () => {
+    vi.useFakeTimers();
+    const prompt = vi.spyOn(window, "prompt").mockReturnValue("Larveyette");
+    const adapter = fakeAdapter(encounter({ formId: "U540H" }));
+    show(adapter);
+    await act(async () => { await Promise.resolve(); });
+    adapter.state.current = { ...captured(), formId: "U540H" };
+    await act(async () => { vi.advanceTimersByTime(ENCOUNTER_POLL_MS); });
+    await act(async () => { await Promise.resolve(); });
+    // While it shakes, nothing tells that it will close.
+    expect(document.querySelector(".encounter-throw.is-shaking")).not.toBeNull();
+    expect(document.querySelector(".encounter-stars")).toBeNull();
+    await act(async () => { vi.advanceTimersByTime(4 * SHAKE_MS); });
+    // Its button is grey (data-outcome) and three stars spring from it, before the question stops the page.
+    expect(document.querySelector('.encounter-throw[data-outcome="captured"]')).not.toBeNull();
+    expect(document.querySelectorAll(".encounter-stars i")).toHaveLength(3);
+    expect(prompt).not.toHaveBeenCalled();
+    await act(async () => { vi.advanceTimersByTime(STARS_MS); });
+    expect(prompt).toHaveBeenCalledWith("Quel surnom donner à Larveyette ? (laisser tel quel pour garder le nom de l'espèce)", "Larveyette");
+    // The name of the species is no nickname: it goes on following the evolution.
+    expect(adapter.updatePokemon).not.toHaveBeenCalled();
+    cleanup();
+
+    // Opened after the capture, the page shows the Ball closed, without the stars.
+    show(adapter);
+    await act(async () => { await Promise.resolve(); });
+    expect(document.querySelector('.encounter-throw[data-outcome="captured"]')).not.toBeNull();
+    expect(document.querySelector(".encounter-stars")).toBeNull();
   });
 
   it("lets a game master change the wild Pokémon and say what it does after a Ball that failed", async () => {

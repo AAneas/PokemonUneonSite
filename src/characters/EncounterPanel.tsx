@@ -7,7 +7,7 @@ import { ENCOUNTER_ZONES, PLACE_LABELS, zonesOfScenario } from "../data/encounte
 import type { GameAdapter } from "../data/gameAdapter";
 import { itemLabel, useItems } from "../data/itemsData";
 import { isMissingFunction } from "../data/rpc";
-import { HP_TONES, SEX_LABELS, hpText } from "../domain/character";
+import { HP_TONES, SEX_LABELS, hpText, keptNickname, pokemonName } from "../domain/character";
 import { BARTER_PRICE, barterOffer, barterRefusal, traderOf } from "../domain/rules/barter";
 import { MAJOR_STATUSES, VOLATILE_STATUSES } from "../domain/rules/status";
 import { STRENGTH_LABELS, strengthDegree, strengthOf } from "../domain/rules/strength";
@@ -31,6 +31,8 @@ import { starterOf, starterVariant, startingMoves, usePokemonEntries } from "./p
 export const ENCOUNTER_POLL_MS = FIGHT_POLL_MS;
 /** How long the Ball takes to shake once, in milliseconds (as the animation of styles.css). */
 export const SHAKE_MS = 700;
+/** How long the little stars of a success last, in milliseconds (as the animation of styles.css); then the nickname is asked. */
+export const STARS_MS = 1000;
 /** The Balls that serve against a wild Pokémon, as the base: the Snatch Ball does not. */
 export const WILD_BALLS = ["Poké Ball", "Super Ball", "Hyper Ball", "Master Ball", "Rapide Ball", "Filet Ball", "Faiblo Ball", "Chrono Ball", "Soin Ball", "Safari Ball"];
 const STATUSES = [...MAJOR_STATUSES, ...VOLATILE_STATUSES];
@@ -83,7 +85,7 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
   const [busy, setBusy] = useState(false);
   // The Ball shaking now, then its outcome told; each with « <encounter>:<number of the throw> ».
   const [shaking, setShaking] = useState<BallThrow | null>(null);
-  const [told, setTold] = useState<{ key: string; ball: BallThrow } | null>(null);
+  const [told, setTold] = useState<{ key: string; ball: BallThrow; stars?: boolean } | null>(null);
   const shown = useRef<string | null>(null);
   const reader = useRef<Repeated | null>(null);
   const versionRead = useRef(version);
@@ -131,9 +133,11 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
     const ball = encounter?.lastThrow;
     if (!encounter || !caughtId || !ball || ball.outcome !== "captured" || !throwers(characters, userId, false).some((one) => one.id === ball.characterId)) return;
     const species = speciesEntries.get(encounter.formId)?.nameFr ?? starterOf(encounter.formId)?.name ?? `Pokémon ${encounter.formId}`;
-    const answer = window.prompt(`Quel surnom donner à ${species} ? (laisser tel quel pour garder le nom de l'espèce)`, species);
-    const nickname = answer?.trim() ?? "";
-    if (nickname && nickname !== species) {
+    // The name of the species alone, without its season, its sex or its moment, as at the creation (demand of 30/12/2026).
+    const plain = pokemonName("", species);
+    const answer = window.prompt(`Quel surnom donner à ${plain} ? (laisser tel quel pour garder le nom de l'espèce)`, plain);
+    const nickname = keptNickname(answer ?? "", species);
+    if (nickname) {
       adapter.updatePokemon(null, caughtId, { nickname }).then(onThrown, (problem: unknown) => setError(failure(problem, "Surnom impossible.")));
     }
   };
@@ -147,17 +151,20 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
     }
     if (!ball || !lastKey || lastKey === shown.current) return;
     shown.current = lastKey;
-    const done = () => {
+    if (reducedMotion()) {
       setShaking(null);
       setTold({ key: lastKey, ball });
       nicknameRef.current();
-    };
-    if (reducedMotion()) {
-      done();
       return;
     }
     setShaking(ball);
-    const timer = window.setTimeout(done, (ball.shakes + 1) * SHAKE_MS);
+    let timer = window.setTimeout(() => {
+      const caught = ball.outcome === "captured";
+      setShaking(null);
+      setTold({ key: lastKey, ball, stars: caught });
+      // The question stops the page: the stars go first.
+      if (caught) timer = window.setTimeout(() => nicknameRef.current(), STARS_MS);
+    }, (ball.shakes + 1) * SHAKE_MS);
     return () => window.clearTimeout(timer);
   }, [readOnce, lastKey]);
 
@@ -225,7 +232,7 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
       </header>
       {encounter && <WildPokemon encounter={encounter} master={master} shaking={shaking !== null} team={referenceTeam} expertise={reference?.expertise ?? "debutant"} />}
       {(shaking || toldHere) && earlier.map((ball) => <ThrowShown key={ball.n} ball={ball} shaking={false} />)}
-      {shaking ? <ThrowShown ball={shaking} shaking /> : toldHere && <ThrowShown ball={toldHere} shaking={false} />}
+      {shaking ? <ThrowShown ball={shaking} shaking /> : toldHere && <ThrowShown ball={toldHere} shaking={false} stars={told?.stars} />}
       {/* Not while the Ball shakes: the outcome would be known before it closes or opens. */}
       {encounter && !active && !shaking && !(encounter.state === "captured" && toldHere) && <EncounterOutcome encounter={encounter} />}
       {active && traderOf(active.formId) && (master || choices.length > 0) && (
@@ -309,8 +316,10 @@ function WildPokemon({ encounter, master, shaking, team, expertise }: {
     ? strengthDegree(wildStrength, team.pokemon.flatMap((pokemon) => strength(pokemon.formId, pokemon.level) ?? []))
     : null;
   const species = entry?.nameFr ?? starterOf(encounter.formId)?.name ?? `Pokémon ${encounter.formId}`;
-  const hpWord = hpText(encounter.hpPercent, 100, "debutant", false);
-  const hpShown = master && encounter.maxHp != null ? ` (${encounter.hp ?? encounter.maxHp} / ${encounter.maxHp})` : "";
+  // A base before the migration 0019 sends the share to everyone: the word is then made here.
+  const hpPercent = encounter.hpPercent ?? 100;
+  const hpWord = encounter.hpWord ?? (!master && expertise === "debutant" ? hpText(hpPercent, 100, "debutant", false) : null);
+  const hpShown = encounter.maxHp != null ? ` (${encounter.hp ?? encounter.maxHp} / ${encounter.maxHp})` : "";
   return (
     <div className="encounter-pokemon">
       <div className="encounter-art">
@@ -327,13 +336,13 @@ function WildPokemon({ encounter, master, shaking, team, expertise }: {
           {encounter.typesKnown === false ? <TypeIcon type="Inconnu" /> : encounter.types.map((type) => <TypeIcon key={type} type={type} />)}
           <span>{ENCOUNTER_ZONES.find((zone) => zone.id === encounter.zone)?.name ?? encounter.zone} · {PLACE_LABELS[encounter.place]}{encounter.period ? ` · ${encounter.period}` : ""}</span>
         </p>
-        {(master || expertise !== "debutant") && <div className="encounter-hp" role="meter" aria-label="PV du Pokémon sauvage" aria-valuemin={0} aria-valuemax={100} aria-valuenow={encounter.hpPercent} aria-valuetext={`${encounter.hpPercent} %${hpShown}`}>
-          <i style={{ width: `${encounter.hpPercent}%` }} data-low={encounter.hpPercent <= 20 || undefined} />
+        {hpWord === null && <div className="encounter-hp" role="meter" aria-label="PV du Pokémon sauvage" aria-valuemin={0} aria-valuemax={100} aria-valuenow={hpPercent} aria-valuetext={`${hpPercent} %${hpShown}`}>
+          <i style={{ width: `${hpPercent}%` }} data-low={hpPercent <= 20 || undefined} />
         </div>}
         <p className="team-card-line">
-          {/* As in a fight (S14, answer of 29/12/2026): words for a beginner, then the bar alone, then the number. */}
-          {master || expertise === "expert" ? <span>PV : {encounter.hpPercent} %{hpShown}</span>
-            : expertise === "debutant" && <span>PV : <span className={`player-hp-word is-${HP_TONES[hpWord]}`}>{hpWord}</span></span>}
+          {/* As in a fight (S14, answer of 29/12/2026): words for a beginner, then the bar alone, then the numbers. */}
+          {hpWord === null ? (master || expertise === "expert") && <span>PV : {hpPercent} %{hpShown}</span>
+            : <span>PV : <span className={`player-hp-word is-${HP_TONES[hpWord]}`}>{hpWord}</span></span>}
           <span>Statut : {encounter.status ?? "—"}</span>
           {encounter.turns > 0 && <span>Tours : {encounter.turns}</span>}
         </p>
@@ -350,8 +359,11 @@ function WildPokemon({ encounter, master, shaking, team, expertise }: {
   );
 }
 
-/** The Ball thrown: it shakes, then closes (caught) or opens. */
-function ThrowShown({ ball, shaking }: { ball: BallThrow; shaking: boolean }) {
+/**
+ * The Ball thrown: it shakes, then closes (caught) or opens. As in the games, little stars spring from a Ball that has
+ * just closed (`stars`), and its button stays grey (demand of 30/12/2026).
+ */
+function ThrowShown({ ball, shaking, stars = false }: { ball: BallThrow; shaking: boolean; stars?: boolean }) {
   const shakes = `${ball.shakes} secousse${ball.shakes > 1 ? "s" : ""}`;
   const text = shaking
     ? `${ball.characterName} lance une ${ball.ball}…`
@@ -360,12 +372,12 @@ function ThrowShown({ ball, shaking }: { ball: BallThrow; shaking: boolean }) {
       : `💢 Le Pokémon sort de la ${ball.ball} de ${ball.characterName} après ${shakes}.`;
   return (
     <div className={`encounter-throw${shaking ? " is-shaking" : ""}`} data-outcome={shaking ? undefined : ball.outcome}>
-      <img
-        src={captureIcon}
-        alt=""
-        className="encounter-ball"
-        style={shaking ? { animationIterationCount: ball.shakes, animationDuration: `${SHAKE_MS}ms` } : undefined}
-      />
+      <span className="encounter-ball-place" aria-hidden="true">
+        <span className="encounter-ball" style={shaking ? { animationIterationCount: ball.shakes, animationDuration: `${SHAKE_MS}ms` } : undefined}>
+          <img src={captureIcon} alt="" />
+        </span>
+        {stars && <span className="encounter-stars">{["left", "middle", "right"].map((side) => <i key={side} data-side={side}>★</i>)}</span>}
+      </span>
       <p role="status">{text}</p>
     </div>
   );

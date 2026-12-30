@@ -15,6 +15,7 @@ import type { AppUser, Character, Table, TableCharacter, TableEvent, TableEventT
 import { CharacterLabel, characterName, type CharacterView } from "./CharacterPrompts";
 import { BadgePicture, CharacterSheetView } from "./CharacterSheet";
 import { CharacterWizard } from "./CharacterWizard";
+import { DISCOVERIES } from "./discoveries";
 import { EncounterPanel } from "./EncounterPanel";
 import { starterOf, starterVariant, usePokemonEntries } from "./pokemonInfo";
 
@@ -38,6 +39,8 @@ interface Props {
   onView: (view: CharacterView) => void;
   /** The characters changed: they are to be read again. */
   onChanged: () => Promise<void> | void;
+  /** A table was joined: the tables are to be read again. */
+  onTablesChanged?: () => Promise<void> | void;
   /** Back to « Mes tables ». */
   onBack?: () => void;
   onSignOut: () => void;
@@ -319,17 +322,6 @@ function TableJournal({ adapter, tableId, master, version }: { adapter: GameAdap
   );
 }
 
-/** What a game master ticks of what the table discovered (migration 0010): it opens first Pokémon to its players. */
-const DISCOVERIES: ReadonlyArray<{ key: string; label: string }> = [
-  { key: "sinnoh", label: "La table est allée à Sinnoh (formes de Sinnoh)" },
-  { key: "S704", label: "Mucuscule de Sinnoh éclos ou rencontré" },
-  { key: "U328K", label: "Kraknoix de Kalos éclos ou rencontré" },
-  // Questionnaire 138 (migration 0013): the game is over, the encounters of after the game open to the players.
-  { key: "apres-jeu", label: "🏁 Partie terminée : les rencontres d'après-jeu s'ouvrent aux joueurs" },
-  // Questionnaire 99 (migration 0015): the bracelet then allows one transformation of each kind a fight.
-  { key: "distorsion", label: "🌀 Monde Distorsion atteint : le bracelet permet une transformation de chaque sorte par combat" },
-];
-
 function TableDiscoveries({ adapter, table }: { adapter: GameAdapter; table: Table }) {
   const [found, setFound] = useState<string[]>(table.discoveries ?? []);
   const [error, setError] = useState("");
@@ -558,6 +550,7 @@ export default function CharactersScreen(props: Props) {
             log("info", `Fiche terminée : ${done.sheet.name}`);
             leaveWizard({ kind: "sheet", characterId: done.id, tableId: null });
           }}
+          onTablesChanged={props.onTablesChanged}
           onAbandoned={() => leaveWizard({ kind: "list" })}
         />
       )}

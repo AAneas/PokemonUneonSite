@@ -1,6 +1,6 @@
 import type {
   AppUser, BagItem, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
-  LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, Scenario, SharedBattle, SpeciesChanges, Suggestion,
+  LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, RestorePointView, Scenario, SharedBattle, SpeciesChanges, Suggestion,
   SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
@@ -483,6 +483,10 @@ export class SupabaseAdapter implements GameAdapter {
 
   async listRestorePoints(tableId: string): Promise<RestorePoint[]> {
     return ((await this.call("list_restore_points", { p_table: tableId })) as RestorePoint[] | null) ?? [];
+  }
+
+  async viewRestorePoint(pointId: number): Promise<RestorePointView> {
+    return (await this.call("view_restore_point", { p_point: pointId })) as RestorePointView;
   }
 
   async restoreTable(pointId: number): Promise<Table> {

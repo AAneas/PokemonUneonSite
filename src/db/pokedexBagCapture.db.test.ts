@@ -24,7 +24,7 @@ type Encounter = { id: string; zone: string; place: string; period: string; seas
   sex: string | null; shiny: boolean; types: string[]; typesKnown?: boolean; status: string | null; turns: number; attacked: boolean; awaiting: boolean; rerollRequest: string | null;
   throws: number; lastThrow: Record<string, unknown> | null; state: string; capturedBy: string | null; capturedByName: string | null;
   throwRequests?: Array<Record<string, unknown>>; turnThrows?: Ball[]; capturedPokemonId?: string | null;
-  hpPercent: number; hp?: number | null; maxHp?: number | null; bonus?: number; wantsToJoin?: boolean };
+  hpPercent?: number; hpWord?: string; hp?: number | null; maxHp?: number | null; bonus?: number; wantsToJoin?: boolean };
 type Ball = { n: number; ball: string; outcome: string; shakes: number; characterName: string; destination: string | null };
 type Thrown = Ball & { pokemon: Pokemon | null; encounter: Encounter };
 type Resolved = { throws: Ball[]; pokemon: Pokemon | null; encounter: Encounter };
@@ -178,6 +178,8 @@ describe("migration 0011: the Pokédex of each character, the bag and the simple
     await base.admin("insert into public.custom_items (item, category) values ('Plume dorée', 'Trésors'), ('Personne ne l''a', 'Rien')");
     await call("add_item", master.token, table.id, iris.id, "Plume dorée", 1);
     await base.reapply(base.migrations.find((file) => file.startsWith("0012_"))!);
+    // It wrote again a function that 0019 changed since: the HP a player receives.
+    await base.reapply(base.migrations.find((file) => file.startsWith("0019_"))!);
     expect(await call("list_table_items", other.token, table.id)).toEqual([
       { item: "Carte au trésor", category: "Cartes" }, { item: "Plume dorée", category: "Trésors" },
     ]);
@@ -272,10 +274,25 @@ describe("migration 0011: the Pokédex of each character, the bag and the simple
     expect(met.maxHp).toBe(hpAtLevel(BASE_HP.get(met.formId)!, slot.level));
     expect(slot.femaleRatio === null ? met.sex === null : ["m", "f"].includes(met.sex ?? "")).toBe(true);
 
-    // The players see its HP as a share only.
+    // The players receive its HP as the expertise of their character allows (migration 0019): a word for a beginner,
+    // the share from « Confirmé » on, the numbers too for an expert.
     const seen = await encounterOf(player);
-    expect(seen).toMatchObject({ id: met.id, formId: met.formId, hpPercent: 100 });
-    for (const hidden of ["hp", "maxHp", "bonus", "wantsToJoin"]) expect(seen).not.toHaveProperty(hidden);
+    expect(seen).toMatchObject({ id: met.id, formId: met.formId, hpWord: "En pleine forme" });
+    for (const hidden of ["hpPercent", "hp", "maxHp", "bonus", "wantsToJoin"]) expect(seen).not.toHaveProperty(hidden);
+    const hurt = async (share: number) => {
+      await base.admin("update public.table_encounters set hp = $2, max_hp = 100 where id = $1", [met.id, share]);
+      return (await encounterOf(player))?.hpWord;
+    };
+    expect([await hurt(51), await hurt(50), await hurt(21), await hurt(20), await hurt(0)])
+      .toEqual(["En pleine forme", "Fatigué", "Fatigué", "À bout de forces", "K.O."]);
+    await base.admin("update public.table_encounters set hp = 40 where id = $1", [met.id]);
+    for (const [expertise, told] of [["confirme", { hpPercent: 40 }], ["avance", { hpPercent: 40 }], ["expert", { hpPercent: 40, hp: 40, maxHp: 100 }]] as const) {
+      await base.admin("update public.characters set expertise = $2 where id = $1", [iris.id, expertise]);
+      const { hpPercent, hpWord, hp, maxHp } = (await encounterOf(player))!;
+      expect(JSON.parse(JSON.stringify({ hpPercent, hpWord, hp, maxHp }))).toEqual(told);
+    }
+    await base.admin("update public.characters set expertise = 'debutant' where id = $1", [iris.id]);
+    await base.admin("update public.table_encounters set hp = null, max_hp = $2 where id = $1", [met.id, met.maxHp]);
     await expect(call("get_table_encounter", stranger.token, table.id)).rejects.toThrow("Vous n'êtes pas dans cette table.");
     expect(await markOf(other, zoe.id, met.formId)).toMatchObject({ seen: true });
     expect((await markOf(player, iris.id, met.formId))?.seen ?? false).toBe(false);

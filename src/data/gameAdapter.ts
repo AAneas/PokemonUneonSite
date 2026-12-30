@@ -1,6 +1,6 @@
 import type {
   AppUser, BagItem, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
-  LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, Scenario, SharedBattle, SpeciesChanges, Suggestion,
+  LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, RestorePointView, Scenario, SharedBattle, SpeciesChanges, Suggestion,
   SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
 import type { PlayerChoice } from "../domain/combat/sharedBattle";
@@ -98,6 +98,8 @@ export interface GameAdapter {
    * the last 50.
    */
   listRestorePoints(tableId: string): Promise<RestorePoint[]>;
+  /** A game master of the table explores one of them (migration 0019): the table then and now. Nothing changes. */
+  viewRestorePoint(pointId: number): Promise<RestorePointView>;
   /**
    * A game master of the table goes back to one of its restore points, which the page confirms first: the table and
    * the characters playing there become those of the point (sheet, team and PC, PtdR, bag, Pokédex but its « voulu »);

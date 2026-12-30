@@ -288,7 +288,7 @@ function Sex({ member }: { member: TeamMember }) {
   return sex ? <span className={`team-view-sex-${sex}`} title={SEX_LABELS[sex]}>{sex === "m" ? "♂" : "♀"}</span> : null;
 }
 
-function Art({ member, small = false }: { member: TeamMember; small?: boolean }) {
+export function Art({ member, small = false }: { member: TeamMember; small?: boolean }) {
   if (!member.entry) return <span className="pokemon-art-placeholder" aria-hidden="true">?</span>;
   return <PokemonArtwork pokemon={member.entry} variant={starterVariant(member.entry, member.pokemon.sex, member.pokemon.shiny)} thumbnail={small} interactive={false} />;
 }

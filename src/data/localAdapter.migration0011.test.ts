@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { emptySheet } from "../domain/character";
 import { hpAtLevel } from "../domain/rules/stats";
+import { pointChanges } from "../restorePoint/changes";
 import type { Character, StarterChoice } from "../types";
 import { LocalAdapter, SPECIES_OVERRIDES_KEY } from "./localAdapter";
 import { baseHpOf } from "./localRules";
@@ -295,6 +296,19 @@ describe("the restore points of the local adapter", () => {
     await expect(adapter.restoreTable(point.id)).rejects.toThrow("Seul un meneur de la table peut revenir à un point de restauration.");
     await as("Meneuse");
     await expect(adapter.restoreTable(999999)).rejects.toThrow("Point de restauration introuvable.");
+    // Explored first: the table then, and now; nothing changes.
+    await expect(adapter.viewRestorePoint(999999)).rejects.toThrow("Point de restauration introuvable.");
+    const saved = JSON.stringify(localStorage);
+    const view = await adapter.viewRestorePoint(point.id);
+    expect(JSON.stringify(localStorage)).toBe(saved);
+    expect(view.before).toMatchObject({ scenario: "campagne", discoveries: [] });
+    const shown = view.now.characters.find((character) => character.id === hero.id)!;
+    const exportedNow = (await adapter.exportTable(table.id)).characters.find((character) => character.id === hero.id)!;
+    expect(shown).toMatchObject({ sheet: exportedNow.sheet, tableIds: [table.id], activeIn: exportedNow.activeIn, items: exportedNow.items ?? [] });
+    expect(shown.pokemon.map(({ id, nickname, level, slot }) => ({ id, nickname, level, slot }))).toEqual([{ id: herbizarre, nickname: "Bulbi", level: 30, slot: 1 }]);
+    const changes = pointChanges(view, (formId) => formId).map((change) => change.text);
+    expect(changes).toContain("Scénario : Campagne (niveau 5) → Prologue 1 (niveau 2)");
+    expect(changes).toContain("Zoé : ne joue plus à la table");
 
     expect(await adapter.restoreTable(point.id)).toMatchObject({ id: table.id, scenario: "campagne", discoveries: [] });
     const exported = await adapter.exportTable(table.id);

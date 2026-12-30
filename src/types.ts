@@ -330,6 +330,28 @@ export interface RestorePoint {
   createdAt: string;
 }
 
+/**
+ * A character as a restore point keeps it (migration 0019). What the point is too old to know (the badges, the
+ * upgrades of the Capstick, the Téra type) is absent; the bag and the Pokédex, null.
+ */
+export interface PointCharacter extends Omit<Character, "items"> {
+  items: BagItem[] | null;
+  pokedex: Array<Pick<PokedexMark, "pokemonId" | "seen" | "owned" | "shiny">> | null;
+}
+
+/** A table and the characters playing there, at some moment. */
+export interface TableState {
+  scenario: Scenario;
+  discoveries: string[];
+  characters: PointCharacter[];
+}
+
+/** What a game master explores of a restore point: the table then, and now, read at the same moment. */
+export interface RestorePointView {
+  before: TableState;
+  now: TableState;
+}
+
 /** Where a wild Pokémon is met in a zone: tall grass, visible, in the water (migration 0011). */
 export type EncounterPlace = "herbes" | "visible" | "eau";
 
@@ -395,9 +417,12 @@ export interface Encounter {
   state: "active" | "captured" | "fled" | "ended";
   capturedBy: string | null;
   capturedByName: string | null;
-  hpPercent: number;
+  /** Its HP as the reader may know them (S14, migration 0019): a share, or a word for a beginner. */
+  hpPercent?: number;
+  hpWord?: string;
   createdAt: string;
   endedAt: string | null;
+  /** For a game master and an expert. */
   hp?: number | null;
   maxHp?: number | null;
   bonus?: number;
