@@ -5,7 +5,15 @@
 :root {
   /* The size of the texts chosen by the user (src/preferences.ts): every size below is multiplied by it. */
   font-size: calc(100% * var(--font-scale, 1));
-  font-family: Aptos, "Segoe UI", sans-serif;
+  /*
+   * The fonts of the site, in this order: the flags, which Windows cannot draw (it writes the two letters of the
+   * country); the fonts of the texts; then the emoji, for the ones the device does not know yet (see @font-face
+   * below). Every field takes this list (`font: inherit`); a list of fonts written anywhere else must start with
+   * var(--font-flags) and end with var(--font-emoji), or its flags are letters and its newest emoji empty boxes.
+   */
+  --font-flags: "Uneon Missing Flags", "Twemoji Country Flags";
+  --font-emoji: "Uneon Windows Symbols", "Uneon Windows Emoji", "Uneon Emoji";
+  font-family: var(--font-flags), Aptos, "Segoe UI", var(--font-emoji), sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   --page: #fff3f1;
@@ -356,7 +364,7 @@ button.theme-switch { position: relative; display: grid; grid-template-rows: 1fr
 input.color-hue { width: 100%; height: 12px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); appearance: none; -webkit-appearance: none; cursor: pointer; }
 input.color-hue::-webkit-slider-thumb { width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px rgba(0, 0, 0, .65); -webkit-appearance: none; }
 input.color-hue::-moz-range-thumb { width: 10px; height: 10px; border: 2px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px rgba(0, 0, 0, .65); }
-input.color-code { width: 100%; margin: 0; padding: 4px 6px; font-family: ui-monospace, monospace; font-size: calc(12px * var(--font-scale, 1)); }
+input.color-code { width: 100%; margin: 0; padding: 4px 6px; font-family: var(--font-flags), ui-monospace, Consolas, var(--font-emoji), monospace; font-size: calc(12px * var(--font-scale, 1)); }
 /* The code of the colour, and the pipette on its right. */
 .color-code-row { display: flex; gap: 6px; align-items: stretch; }
 .color-code-row input.color-code { flex: 1; min-width: 0; }
@@ -569,7 +577,57 @@ input.color-code { width: 100%; margin: 0; padding: 4px 6px; font-family: ui-mon
   unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0062-E0063, U+E0065, U+E0067, U+E006C, U+E006E, U+E0073-E0074, U+E0077, U+E007F;
   font-display: swap;
 }
-.flag { font-family: "Twemoji Country Flags", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+/*
+ * The flag that the font of Twemoji does not hold: Sark (the letters C and Q, Emoji 16.0), which it writes in letters.
+ * This font of 10 kB is a part of Noto Color Emoji (src/assets/NotoColorEmoji.LICENSE.md): the letters of country C
+ * and Q, and the two flags written with them alone (Sark, CQ; the Cocos Islands, CC). It comes first in the list: a
+ * flag written with any other letter is left to the font of Twemoji.
+ */
+@font-face {
+  font-family: "Uneon Missing Flags";
+  src: url("./assets/NotoColorEmojiFlagsCQ.woff2") format("woff2") tech(color-COLRv1);
+  unicode-range: U+1F1E8, U+1F1F6;
+  font-display: swap;
+}
+/*
+ * The emoji that the device cannot draw: the ones of a version of Unicode newer than its system (Windows 11 stops at
+ * Emoji 17.0, and draws an empty box for the nine of Emoji 18.0). Noto Color Emoji draws them (2 MB,
+ * src/assets/NotoColorEmoji.LICENSE.md): where the device has its own Noto or the emoji of Apple, nothing is
+ * downloaded. Its range is the characters that are emoji by default (Emoji_Presentation, up to Emoji 18.0), the
+ * skin tones and the joiner; not the signs that are text by default (☺ ✔ ❤ ♀), which it would draw in colours,
+ * nor the selector of emoji (U+FE0F), which would have « ❤️ » or a keycap download it for nothing.
+ *
+ * A browser asks for a font as soon as one character of a sequence is in its range, even when another font ends up
+ * drawing the sequence. So that the 2 MB are only downloaded for an emoji that Windows does not hold, its own font
+ * of emoji is named before, with the signs that its sequences are made of (♀ ♂ ❤ ✈ ➡…): every sequence it knows
+ * stops there. And so that these signs, written alone, stay the text they are today, the font of symbols of Windows
+ * is named before it, for them only. On another system, these two fonts do not exist: nothing changes there.
+ */
+@font-face {
+  font-family: "Uneon Windows Symbols";
+  src: local("Segoe UI Symbol");
+  unicode-range: U+2194-2195, U+2620, U+2640, U+2642, U+2695-2696, U+26A7, U+26D3, U+2708, U+2744, U+2764, U+27A1, U+1F32B, U+1F3F3, U+1F441, U+1F5E8;
+}
+@font-face {
+  font-family: "Uneon Windows Emoji";
+  src: local("Segoe UI Emoji");
+  unicode-range: U+200D, U+2194-2195, U+231A-231B, U+23E9-23EC, U+23F0, U+23F3, U+25FD-25FE, U+2614-2615, U+261D, U+2620, U+2640, U+2642, U+2648-2653, U+267F, U+2693, U+2695-2696, U+26A1, U+26A7, U+26AA-26AB, U+26BD-26BE, U+26C4-26C5, U+26CE, U+26D3-26D4, U+26EA, U+26F2-26F3, U+26F5, U+26F9-26FA, U+26FD, U+2705, U+2708, U+270A-270D, U+2728, U+2744, U+274C, U+274E, U+2753-2755, U+2757, U+2764, U+2795-2797, U+27A1, U+27B0, U+27BF, U+2B1B-2B1C, U+2B50, U+2B55, U+FE0F, U+1F004, U+1F0CF, U+1F18E, U+1F191-1F19A, U+1F201, U+1F21A, U+1F22F, U+1F232-1F236, U+1F238-1F23A, U+1F250-1F251, U+1F300-1F320, U+1F32B, U+1F32D-1F335, U+1F337-1F37C, U+1F37E-1F393, U+1F3A0-1F3CC, U+1F3CF-1F3D3, U+1F3E0-1F3F0, U+1F3F3-1F3F4, U+1F3F8-1F43E, U+1F440-1F4FC, U+1F4FF-1F53D, U+1F54B-1F54E, U+1F550-1F567, U+1F574-1F575, U+1F57A, U+1F590, U+1F595-1F596, U+1F5A4, U+1F5E8, U+1F5FB-1F64F, U+1F680-1F6C5, U+1F6CC, U+1F6D0-1F6D2, U+1F6D5-1F6D9, U+1F6DC-1F6DF, U+1F6EB-1F6EC, U+1F6F4-1F6FC, U+1F7E0-1F7EB, U+1F7F0, U+1F90C-1F93A, U+1F93C-1F945, U+1F947-1F9FF, U+1FA70-1FA7C, U+1FA80-1FAC6, U+1FAC8, U+1FACC-1FADD, U+1FADF-1FAEB, U+1FAEF-1FAFA, U+E0020-E007F;
+}
+@font-face {
+  font-family: "Uneon Emoji";
+  src: local("Apple Color Emoji"), local("Noto Color Emoji"), url("./assets/NotoColorEmoji.woff2") format("woff2") tech(color-COLRv1);
+  unicode-range: U+200D, U+231A-231B, U+23E9-23EC, U+23F0, U+23F3, U+25FD-25FE, U+2614-2615, U+2648-2653, U+267F, U+2693, U+26A1, U+26AA-26AB, U+26BD-26BE, U+26C4-26C5, U+26CE, U+26D4, U+26EA, U+26F2-26F3, U+26F5, U+26FA, U+26FD, U+2705, U+270A-270B, U+2728, U+274C, U+274E, U+2753-2755, U+2757, U+2795-2797, U+27B0, U+27BF, U+2B1B-2B1C, U+2B50, U+2B55, U+1F004, U+1F0CF, U+1F18E, U+1F191-1F19A, U+1F201, U+1F21A, U+1F22F, U+1F232-1F236, U+1F238-1F23A, U+1F250-1F251, U+1F300-1F320, U+1F32D-1F335, U+1F337-1F37C, U+1F37E-1F393, U+1F3A0-1F3CA, U+1F3CF-1F3D3, U+1F3E0-1F3F0, U+1F3F4, U+1F3F8-1F43E, U+1F440, U+1F442-1F4FC, U+1F4FF-1F53D, U+1F54B-1F54E, U+1F550-1F567, U+1F57A, U+1F595-1F596, U+1F5A4, U+1F5FB-1F64F, U+1F680-1F6C5, U+1F6CC, U+1F6D0-1F6D2, U+1F6D5-1F6D9, U+1F6DC-1F6DF, U+1F6EB-1F6EC, U+1F6F4-1F6FC, U+1F7E0-1F7EB, U+1F7F0, U+1F90C-1F93A, U+1F93C-1F945, U+1F947-1F9FF, U+1FA70-1FA7C, U+1FA80-1FAC6, U+1FAC8, U+1FACC-1FADD, U+1FADF-1FAEB, U+1FAEF-1FAFA;
+  font-display: swap;
+}
+/*
+ * The fonts of fixed width that the browser gives to these elements know neither the flags nor the newest emoji.
+ * No size is written here: every one of these elements in the site already gets its size from a rule (11px for the
+ * blocks of the journal and of the suggestions, the size of the text around for the others), and keeps it. Where no
+ * rule gives a size at all, the browser shrinks « monospace » alone to 13/16; a list of fonts ends that, and such a
+ * block would be as large as the text around it.
+ */
+pre, code, kbd, samp { font-family: var(--font-flags), ui-monospace, Consolas, "Courier New", var(--font-emoji), monospace; }
+.flag { font-family: var(--font-flags), "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
 .detail-types { justify-content: flex-start; margin: 0 0 10px; }
 .pokemon-detail-intro > p:not(.eyebrow) { line-height: 1.45; color: var(--text); font-size: calc(13px * var(--font-scale, 1)); }
 .pokedex-detail a { color: var(--heading); font-weight: 700; text-decoration-thickness: 1px; text-underline-offset: 2px; }

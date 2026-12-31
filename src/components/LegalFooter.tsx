@@ -20,6 +20,7 @@ export function LegalFooter() {
             <a href="https://www.pokepedia.fr/" target="_blank" rel="noreferrer">Poképédia</a>.
           </li>
           <li>Drapeaux : police Twemoji Country Flags (code sous licence MIT, graphismes de Twemoji sous licence CC-BY 4.0).</li>
+          <li>Emoji absents de l'appareil et drapeaux de Sercq et des îles Cocos : police Noto Color Emoji de Google (licence SIL OFL 1.1).</li>
         </ul>
         <h2>Données personnelles</h2>
         <ul>
