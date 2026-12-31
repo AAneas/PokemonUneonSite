@@ -437,16 +437,24 @@ describe("the Pokédex of each character, the bag and the simple capture of the 
     expect(closed).toMatchObject({ outcome: "captured", destination: "closed-ball", pokemon: { slot: null, sealed: true } });
     const sealed = caughtBy(closed);
     await expect(adapter.holdItem(tableId, sealed.id, "Potion", "")).rejects.toThrow("Ce Pokémon est dans une Ball fermée.");
-    await expect(adapter.digitizePokemon(tableId, sealed.id)).rejects.toThrow("Il faut le Capstick pour numériser un Pokémon vers le PC.");
     await as("Meneuse");
     await adapter.updateCharacter(tableId, iris.id, { capstick: true });
     await as("Joueur");
-    expect(await adapter.digitizePokemon(tableId, sealed.id)).toMatchObject({ slot: null, sealed: false });
+    const stored = (character: Character) => character.pokemon.find((one) => one.id === sealed.id);
+    // Not while no game master is connected.
+    await expect(adapter.storePokemon(tableId, sealed.id, false)).rejects.toThrow("Aucun meneur n'est connecté");
+    await as("Meneuse");
+    await adapter.listTableEvents(0, null);
+    const seen = localStorage.getItem("capture-styler.presence")!;
+    await as("Joueur");
+    // Signing out took them away: here they are still on the site, in another browser.
+    localStorage.setItem("capture-styler.presence", seen);
+    expect(stored(await adapter.storePokemon(tableId, sealed.id, false))).toMatchObject({ slot: null, sealed: false });
     await as("Meneuse");
     // As every deposit in the PC: a restore point before; already in the PC, nothing more.
     const deposit = (await points())[0];
     expect(deposit).toMatchObject({ reason: "deposit", payload: { characterName: "Iris", formId: sealed.formId, nickname: "" } });
-    expect(await adapter.digitizePokemon(tableId, sealed.id)).toMatchObject({ sealed: false });
+    expect(stored(await adapter.storePokemon(tableId, sealed.id, false))).toMatchObject({ sealed: false });
     expect((await points())[0].id).toBe(deposit.id);
     const fifth = await start();
     await adapter.updateEncounter(fifth.id, { bonus: 100 });

@@ -42,7 +42,8 @@ export function Dialog({ className, titleId, title, aside, closeLabel = "Fermer"
   close.current = onClose;
   useEffect(() => {
     const opener = document.activeElement;
-    box.current?.focus();
+    // A window taller than the screen opens at its top, its margin included.
+    box.current?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") close.current(); };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -61,6 +62,29 @@ export function Dialog({ className, titleId, title, aside, closeLabel = "Fermer"
         {children}
       </div>
       {over}
+    </div>
+  );
+}
+
+/** A question over a window (its `over`): it takes the focus; a click outside it goes back to the window. */
+export function Question({ id, title, text, busy = false, onBack, children }: {
+  id: string;
+  title: ReactNode;
+  text: ReactNode;
+  busy?: boolean;
+  onBack: () => void;
+  /** Under the text: its buttons. */
+  children: ReactNode;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { box.current?.focus(); }, []);
+  return (
+    <div className="dialog-question-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onBack(); }}>
+      <div ref={box} className="panel dialog-question" role="alertdialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-text`} tabIndex={-1}>
+        <h3 id={`${id}-title`}>{title}</h3>
+        <div id={`${id}-text`}>{text}</div>
+        {children}
+      </div>
     </div>
   );
 }

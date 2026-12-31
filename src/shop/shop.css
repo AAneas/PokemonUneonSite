@@ -26,7 +26,6 @@
 
 /* The shop, over the page. */
 .shop-dialog { width: min(1120px, 100%); }
-.account-dialog:focus, .shop-question:focus { outline: none; }
 :is(.shop-dialog, .workshop-dialog, .ptdr-dialog) .account-dialog-header { flex-wrap: wrap; }
 /* The balance and the cross stay in sight along a list of a hundred objects; -24px: over the margin of the page behind. */
 .shop-dialog .account-dialog-header { position: sticky; top: -24px; z-index: 2; }
@@ -67,7 +66,7 @@
 .quantity-step { min-width: 30px; cursor: pointer; }
 .shop-quantity .quantity-step:first-child { border-radius: 8px 0 0 8px; border-right: 0; }
 .shop-quantity .quantity-step:last-child { border-radius: 0 8px 8px 0; border-left: 0; }
-:is(.shop-dialog, .shop-question, .workshop-dialog, .ptdr-dialog) button:disabled { cursor: default; }
+:is(.shop-dialog, .workshop-dialog, .ptdr-dialog) button:disabled { cursor: default; }
 .shop-basket-lines { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: calc(13px * var(--font-scale, 1)); }
 .shop-basket-lines li { display: grid; grid-template-columns: minmax(0, 1fr) max-content auto; align-items: center; gap: 8px; }
 .shop-basket-lines span { overflow-wrap: anywhere; }
@@ -76,8 +75,8 @@
 .shop-after { margin: 8px 0 0; font-size: calc(13px * var(--font-scale, 1)); }
 .shop-after[data-negative] strong:last-of-type { color: var(--warning); }
 .shop-refused { margin: 6px 0 0; color: var(--warning); font-size: calc(13px * var(--font-scale, 1)); }
-.shop-basket-actions, .shop-question-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
-.shop-basket-actions button, .shop-question-actions button { margin: 0; }
+.shop-basket-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
+.shop-basket-actions button { margin: 0; }
 
 /* On a narrow page, the basket stays at the bottom of the window, over the list. */
 @media (max-width: 860px) {
@@ -97,12 +96,6 @@
   .shop-price { text-align: left; }
   .shop-price small { display: inline; margin-left: 6px; }
 }
-
-/* Leaving with something in a basket: Oui or Non. */
-.shop-question-overlay { position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; padding: 16px; background: rgba(10, 10, 20, .55); }
-.shop-question { width: min(460px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; }
-.shop-question h3 { margin: 0 0 8px; color: var(--heading); }
-.shop-question p { margin: 6px 0; }
 
 /* The workshop, or its recipes to read. */
 .workshop-dialog { width: min(760px, 100%); }

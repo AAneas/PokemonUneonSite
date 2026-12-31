@@ -145,11 +145,12 @@
 .team-view-tile[aria-pressed="true"] { border-color: var(--type-1); box-shadow: 0 0 0 3px color-mix(in srgb, var(--type-1) 35%, transparent); }
 .team-view-tile-art { position: relative; display: block; width: 100%; aspect-ratio: 1; min-height: 0; }
 .team-view-tile-art .team-view-halo { inset: 10%; filter: blur(10px); }
-.team-view-tile-art .pokemon-artwork, .team-view-tile-art .pokemon-art-placeholder { position: absolute; inset: 5%; display: grid; place-items: center; width: 90%; height: 90%; object-fit: contain; }
+.team-view-tile-art :is(.pokemon-artwork, .pokemon-art-placeholder, .pokemon-art-pending) { position: absolute; inset: 5%; display: grid; place-items: center; width: 90%; height: 90%; object-fit: contain; }
 .team-view-tile-status { position: absolute; top: 0; left: 0; width: 20px; height: 20px; }
 .team-view-tile-held { position: absolute; right: -3px; bottom: -3px; min-width: 22px; height: 22px; font-size: 13px; }
 .team-view-tile-name { max-width: 100%; overflow: hidden; font-size: calc(12px * var(--font-scale, 1)); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .team-view-tile:not([aria-pressed="true"]) .team-view-tile-name { color: var(--muted); }
+.team-view-tile-species { max-width: 100%; overflow: hidden; color: var(--muted); font-size: calc(11px * var(--font-scale, 1)); line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
 .team-view-tile-hp { width: 86%; height: 5px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--muted) 28%, transparent); }
 .team-view-tile-hp > span { display: block; height: 100%; border-radius: inherit; background: var(--hp-color); }
 

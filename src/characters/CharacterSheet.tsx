@@ -7,6 +7,7 @@ import { PokedexLink, Zoomable } from "../components/Zoomable";
 import { Required } from "../components/Required";
 import { MoveParts } from "../components/MoveSummary";
 import { getTypeColor, TypeIcon } from "../components/TypeIcon";
+import { PcSection } from "../center/PcSection";
 import { BADGES, badgeImage, orderedBadges } from "../data/badges";
 import { stagesFinder, type EvolutionStage } from "../data/evolution";
 import type { GameAdapter } from "../data/gameAdapter";
@@ -579,34 +580,6 @@ function IdentityEditor({ adapter, character, master, tableNames, onCancel, onSa
   );
 }
 
-/** The Pokémon out of the team: their name and level; « Numériser » sends one of a closed Ball to the PC. */
-function StoredList({ pokemon, labelOf, emojiOf, busy, onDigitize, onRelease }: {
-  pokemon: OwnedPokemon[];
-  labelOf: (pokemon: OwnedPokemon) => string;
-  emojiOf: (pokemon: OwnedPokemon) => string | undefined;
-  busy: boolean;
-  onDigitize: ((pokemon: OwnedPokemon) => void) | null;
-  onRelease: ((pokemon: OwnedPokemon) => void) | null;
-}) {
-  return (
-    <ul className="stored-list">
-      {pokemon.map((one) => {
-        const emoji = emojiOf(one);
-        return (
-          <li key={one.id}>
-            <span>
-              {emoji ? `${emoji} ` : ""}{labelOf(one)} · Niv. {one.level}{one.shiny ? " ✨" : ""}
-              {one.heldItem ? <small> (tient {one.heldItem})</small> : null}
-            </span>
-            {onDigitize && <button type="button" className="secondary" disabled={busy} onClick={() => onDigitize(one)}>💾 Numériser vers le PC</button>}
-            {onRelease && <button type="button" className="link-button" disabled={busy} onClick={() => onRelease(one)}>Relâcher</button>}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 export function CharacterSheetView({ adapter, character, own, masterTable, contextTable = null, masteredTables = [], tables, onChanged, onDeleted }: {
   adapter: GameAdapter;
   character: Character;
@@ -668,9 +641,6 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
   const team = character.pokemon.filter((pokemon) => pokemon.slot !== null);
   // The view and the strip the user chose for the team.
   const { teamCard, teamStrip, buttonLabels } = useUserData();
-  // Out of the team: in the PC, or in a closed Ball while the team was full, without the Capstick (migration 0011).
-  const stored = character.pokemon.filter((pokemon) => pokemon.slot === null && !pokemon.sealed);
-  const sealed = character.pokemon.filter((pokemon) => pokemon.slot === null && pokemon.sealed);
   const items = useItems();
   // The name of a species opens the Pokédex of the character, for its player; that of the account otherwise.
   const pokedexOwner = own && !character.npc ? character.id : null;
@@ -818,15 +788,13 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
       .finally(() => setBusy(false));
   }
 
-  /** With the Capstick, a Pokémon kept in its closed Ball goes to the PC. */
-  function digitize(pokemon: OwnedPokemon) {
-    setError("");
-    setBusy(true);
-    adapter.digitizePokemon(fromTable, pokemon.id).then((changed) => {
-      log("action", `💾 ${labelOf(pokemon)} (${name}) est envoyé au PC`);
-      onChanged({ ...character, pokemon: character.pokemon.map((one) => one.id === changed.id ? changed : one) });
-    }, (caught: unknown) => setError(bagFailure(caught, "Numérisation impossible.")))
-      .finally(() => setBusy(false));
+  /** A Pokémon kept in its closed Ball goes to the PC: with the Capstick, or for an NPC (migration 0024). */
+  function store(pokemon: OwnedPokemon) {
+    void act(async () => {
+      const changed = await adapter.storePokemon(fromTable, pokemon.id, false);
+      log("action", `💻 ${labelOf(pokemon)} (${name}) est envoyé au PC`);
+      onChanged(changed);
+    }, "Envoi au PC impossible.");
   }
 
   /**
@@ -903,14 +871,18 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
     team.map((pokemon) => pokemon.level), character.badges?.length ?? 0, visited,
     spice && spiceEffects(spice).includes("XP") ? spice.bonus : 0, character.title === BREEDER_TITLE,
   );
-  /** The card of a Pokémon of the team; dragged to change the order of the team when `drag` is given. */
+  const memberOf = (pokemon: OwnedPokemon) => teamMember(pokemon, entries.get(pokemon.formId), character.expertise, master, items, character.teraType ?? null);
+  // Out of the team: in the PC, or in a closed Ball while the team was full, without the Capstick (migration 0011).
+  const out = character.pokemon.filter((pokemon) => pokemon.slot === null).map(memberOf);
+  /** The card of a Pokémon; dragged to change the order of the team when `drag` is given. */
   const cardOf = (pokemon: OwnedPokemon, drag?: DragBinding) => (
     <PokemonCard
       key={pokemon.id}
       drag={drag}
       canReorder={canReorder && drag !== undefined}
       teraType={character.teraType ?? null}
-      onLevelUp={mayLevelUp ? () => levelUpOne(pokemon) : null}
+      // Its player raises those of the team only.
+      onLevelUp={mayLevelUp && (master || pokemon.slot !== null) ? () => levelUpOne(pokemon) : null}
       pokemon={pokemon}
       entry={entries.get(pokemon.formId)}
       expertise={character.expertise}
@@ -1051,32 +1023,22 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
         <TeamView
           view={teamCard}
           strip={teamStrip}
-          members={team.map((pokemon) => teamMember(pokemon, entries.get(pokemon.formId), character.expertise, master, items, character.teraType ?? null))}
+          members={team.map(memberOf)}
           cardOf={cardOf}
           actions={teamActions}
         />
-        {/* Caught while the team was full, without the Capstick: in their closed Ball until they go to the PC. */}
-        {sealed.length > 0 && (
-          <div className="stored-pokemon">
-            <h3>🔒 Balls fermées <small>({sealed.length})</small></h3>
-            {!character.capstick && <p className="hint">Capturés alors que l'équipe était complète : il faut le Capstick pour les envoyer au PC.</p>}
-            <StoredList
-              pokemon={sealed}
-              labelOf={labelOf}
-              emojiOf={(pokemon) => entries.get(pokemon.formId)?.emoji}
-              busy={busy}
-              onDigitize={(own || master) && character.capstick ? digitize : null}
-              onRelease={own ? release : null}
-            />
-          </div>
-        )}
-        {stored.length > 0 && (
-          <div className="stored-pokemon">
-            <h3>💻 PC <small>({stored.length})</small></h3>
-            <StoredList pokemon={stored} labelOf={labelOf} emojiOf={(pokemon) => entries.get(pokemon.formId)?.emoji} busy={busy} onDigitize={null} onRelease={own ? release : null} />
-          </div>
-        )}
       </section>
+
+      <PcSection
+        adapter={adapter} character={character} tableId={fromTable} master={master} busy={busy} error={error}
+        stored={out.filter(({ pokemon }) => !pokemon.sealed)}
+        sealed={out.filter(({ pokemon }) => pokemon.sealed)}
+        cardOf={({ pokemon }) => cardOf(pokemon)}
+        onCardClosed={() => setEditingPokemon(null)}
+        onStore={({ pokemon }) => store(pokemon)}
+        onRelease={own ? ({ pokemon }) => release(pokemon) : null}
+        onChanged={onChanged}
+      />
 
       <BagPanel
         adapter={adapter} character={character} own={own} masterTable={masterTable} contextTable={contextTable} tables={tables} labelOf={labelOf}

@@ -61,7 +61,7 @@ describe("the shops on the page of the table", () => {
     // The page of the game master, open elsewhere, tells it is there.
     await master().listTableEvents(0, null);
     const page = render(<Page who={who} on={on} version={0} />);
-    await screen.findByRole("region", { name: /Magasins/ }, SLOW);
+    await screen.findByRole("region", { name: /Lieux/ }, SLOW);
     let version = 0;
     return { news: () => page.rerender(<Page who={who} on={on} version={(version += 1)} />) };
   };
@@ -77,11 +77,11 @@ describe("the shops on the page of the table", () => {
   const more = (item: string) => shop().getByRole("button", { name: `Un de plus : ${item}` });
   const inBasket = () => basket().getAllByRole("listitem").map((line) => line.textContent!.replace(/\s/g, " "));
   const cross = () => shop().getByRole("button", { name: "Quitter le magasin" });
-  const CENTRE = "💖 Boutique du Centre Pokémon";
+  const CENTRE = "🏪 Boutique du Centre Pokémon";
 
   it("buys what is in the basket at once, for the character of the player", async () => {
     await open();
-    expect(screen.getByRole("heading", { name: "🏪 Magasins 🌿 Bourg Saint Fines-Herbes" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "📍 Lieux 🌿 Bourg Saint Fines-Herbes" })).toBeInTheDocument();
     // A player takes their only character, and does not say where the table is.
     expect(screen.queryByRole("combobox")).toBeNull();
     await enter();
@@ -210,7 +210,7 @@ describe("the shops on the page of the table", () => {
     news();
     expect(await shop().findByText(/^Aucun meneur de la table n'est connecté/, {}, SLOW)).toHaveAttribute("role", "status");
     expect(basket().getByRole("button", { name: /^Acheter pour/ })).toBeDisabled();
-    expect(screen.getByText(/^Aucun meneur connecté/)).toBeInTheDocument();
+    expect(screen.getByText("Aucun meneur connecté : on peut regarder ; les achats, les ventes, les soins et le PC attendent son retour.")).toBeInTheDocument();
     fireEvent.click(shop().getByRole("button", { name: "Quitter le magasin" }));
     const question = within(screen.getByRole("alertdialog"));
     expect(question.getByRole("button", { name: "Oui" })).toBeDisabled();
@@ -251,7 +251,7 @@ describe("the shops on the page of the table", () => {
     expect(screen.queryByRole("button", { name: "Y aller" })).toBeNull();
     fireEvent.change(zone, { target: { value: "R1" } });
     fireEvent.click(screen.getByRole("button", { name: "Y aller" }));
-    expect(await screen.findByText("Aucun magasin dans cette zone.", {}, SLOW)).toBeInTheDocument();
+    expect(await screen.findByText("Ni Centre Pokémon ni magasin dans cette zone.", {}, SLOW)).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: /Plaine Conscience/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "🛠️ Recettes de l'atelier" })).toBeInTheDocument();
     fireEvent.change(screen.getByRole("combobox", { name: "Zone de la table" }), { target: { value: "V3" } });
@@ -326,7 +326,7 @@ describe("the shops on the page of the table", () => {
   it("reads the recipes where nothing can be made, with their prices, but for a player who does not have the Atelier Pokéball", async () => {
     await fill({});
     await open();
-    expect(await screen.findByText("Aucun magasin dans cette zone.", {}, SLOW)).toBeInTheDocument();
+    expect(await screen.findByText("Ni Centre Pokémon ni magasin dans cette zone.", {}, SLOW)).toBeInTheDocument();
     await waitFor(() => expect(document.querySelector(".shop-merchants")).toBeInTheDocument(), SLOW);
     expect(screen.queryByRole("button", { name: /atelier/i })).toBeNull();
     cleanup();
@@ -447,7 +447,7 @@ describe("the shops on the page of the table", () => {
     expect(question.getByRole("button", { name: "Oui" })).toBeDisabled();
     fireEvent.click(question.getByRole("button", { name: "Non" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), SLOW);
-    expect(await screen.findByText("Iris est en combat : ce personnage ira au magasin après.", {}, SLOW)).toBeInTheDocument();
+    expect(await screen.findByText("Iris est en combat : ce personnage y entrera après.", {}, SLOW)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: CENTRE })).toBeDisabled();
     await master().closeBattle(id, version);
     news();
@@ -528,7 +528,7 @@ describe("the shops on the page of the table", () => {
 
   it("waits for the migration 0021 on a base that has no zone yet: told to a game master only", async () => {
     await open(MASTER, { zone: undefined });
-    expect(screen.getByText("Les magasins attendent la mise à jour de la base (migration 0021).")).toBeInTheDocument();
+    expect(screen.getByText("Les lieux de la zone attendent la mise à jour de la base (migration 0021).")).toBeInTheDocument();
     cleanup();
     const page = render(<Page who={PLAYER} on={{ zone: undefined }} version={0} />);
     await waitFor(async () => expect((await accounts[PLAYER].adapter.listTables(accounts[PLAYER].user.id)).tables).toHaveLength(1));

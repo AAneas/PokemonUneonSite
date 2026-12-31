@@ -18,11 +18,11 @@ export function zoneName(id: string): string {
 /** The merchants of the workbook: their picture, and their full name (« Boutique » is that of the Centre Pokémon of the zone). */
 const SHOPS: Readonly<Record<string, { emoji: string; name: string }>> = {
   Marché: { emoji: "🏪", name: "Marché" },
-  Boutique: { emoji: "💖", name: "Boutique du Centre Pokémon" },
+  Boutique: { emoji: "🏪", name: "Boutique du Centre Pokémon" },
   Musée: { emoji: "🏛️", name: "Musée" },
 };
 
-/** « 💖 Boutique du Centre Pokémon ». */
+/** « 🏪 Boutique du Centre Pokémon ». */
 export function shopLabel(shop: string): string {
   return `${SHOPS[shop]?.emoji ?? "🏪"} ${shopName(shop)}`;
 }
@@ -31,6 +31,9 @@ export function shopLabel(shop: string): string {
 export function shopName(shop: string): string {
   return SHOPS[shop]?.name ?? shop;
 }
+
+/** The zones that have a Centre Pokémon, by the « places » of src/data/shops.json. As `has_center` (0024). */
+export const CENTER_ZONES: readonly string[] = ["V1", "V3", "V4", "V8"];
 
 /** Where a table is until a game master says otherwise: the zone its scenario begins in. As `start_zone` (0021). */
 export function startZone(scenario: Scenario | undefined): string {

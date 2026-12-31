@@ -226,6 +226,8 @@ export interface Character {
   activeIn: string[];
   /** The team in order, then the PC. */
   pokemon: OwnedPokemon[];
+  /** The order of the PC (migration 0024), by the ids of its Pokémon: those not in it come first; ids gone from the PC may stay. */
+  pcOrder?: string[];
   /** Its bag, by name (migration 0011); the Capstick is not in it, but in `capstick`. */
   items?: BagItem[];
   createdAt: string;
@@ -255,10 +257,11 @@ export type TableCharacter = (Character & { full: true; active: boolean }) | (Ch
  * What the journal of a table notes (migration 0010); « restore »: a return to a restore point; « item »: an object
  * added to a bag, given or held; « release »: a Pokémon released; « pokedex »: a tier of the Pokédex rewarded;
  * « encounter » and « capture »: the simple capture (migration 0011); « camp »: a meal of the camping proposed,
- * validated or refused (migration 0015); « battle »: a fight that starts or ends (migration 0018).
+ * validated or refused (migration 0015); « battle »: a fight that starts or ends (migration 0018); « pc »: a Pokémon sent to the
+ * PC, or taken from it (migration 0024).
  */
 export type TableEventType = "dice" | "level_up" | "level" | "evolution" | "heal" | "heal_table" | "hp" | "restore"
-  | "item" | "release" | "pokedex" | "encounter" | "capture" | "camp" | "battle" | "shop" | "zone";
+  | "item" | "release" | "pokedex" | "encounter" | "capture" | "camp" | "battle" | "shop" | "zone" | "pc";
 
 /**
  * An event of the journal of a table: a die of a sheet, a rise of level, an evolution, a heal, HP given by a game
@@ -280,7 +283,9 @@ export interface TableEvent {
    * ptdr; encounter: action (start, flee, end, reroll, reroll_request, reroll_refused, conflict), formId, level, shiny,
    * place; capture: ball, outcome, shakes, destination, formId, level, shiny; battle: action (start, end), kind, names
    * (the characters who fight), opponent (the trainer faced), formId (the wild Pokémon), outcome; shop: action (purchase,
-   * sale, purchase_cancelled, sale_cancelled), zone, shop, lines [{ item, quantity }], total; zone: zone. All but heal_table,
+   * sale, purchase_cancelled, sale_cancelled), zone, shop, lines [{ item, quantity }], total; zone: zone; heal: place (center,
+   * at the Centre Pokémon); pc: action (store, take, swap), formId and nickname, outFormId and outNickname (the one a swap sends to
+   * the PC), item (what the one sent there gave back to the bag). All but heal_table,
    * restore, battle, zone and most of encounter: characterName, and fromTable when it comes from another table of the character.
    */
   payload: Record<string, unknown>;
@@ -789,7 +794,19 @@ export interface UserSettings {
   cookingLetters?: CookingLetters;
   /** The arrows that heat and cool the pot: ↑ and ↓ by default, or ← and →. */
   cookingArrows?: CookingArrows;
+  /** How the PC of a character shows (questionnaire 120): a list by default, or its Pokémon walking about. */
+  pcView?: PcView;
+  /** Those that walk about: their illustrations by default, or their emojis. */
+  pcPictures?: boolean;
+  /** « Toujours effectuer ce choix » (31/12/2026): what a Pokémon sent to the PC holds stays with it, or goes back to the bag; asked when none. */
+  pcHeldItem?: PcHeldItem;
+  /** How the Pokémon chosen in the window of the PC are shown, whatever the sheets of the characters do (01/01/2027): « Façon jeu » by default. */
+  pcCard?: TeamCardLayout;
+  pcStats?: TeamStatsView;
 }
+
+export type PcView = "list" | "walk";
+export type PcHeldItem = "keep" | "bag";
 
 export type CookingLetters = "ED" | "QD";
 export type CookingArrows = "vertical" | "horizontal";

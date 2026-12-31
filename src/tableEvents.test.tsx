@@ -94,6 +94,19 @@ describe("The text of an event", () => {
     expect(restoreReasonText("zone", {})).toBe("avant le départ de la table : ? → ?");
   });
 
+  it("says what goes to the PC and what comes back, and a team healed at the Centre Pokémon (migration 0024)", () => {
+    const names = (formId: string) => ({ U16: "Roucool", U4: "Salamèche" } as Record<string, string>)[formId];
+    const said = (payload: Record<string, unknown>) => eventText(event(40, "pc", { characterName: "Iris", ...payload }), false, names);
+    expect(said({ action: "store", formId: "U4", nickname: "Sala" })).toBe("💻 Iris envoie Sala au PC");
+    expect(said({ action: "store", formId: "U4", nickname: "", item: "Baie Oran" })).toBe("💻 Iris envoie Salamèche au PC (Baie Oran revient dans le sac)");
+    expect(said({ action: "take", formId: "U16", nickname: "", fromTable: "Ailleurs" })).toBe("💻 Iris prend Roucool dans son équipe (depuis « Ailleurs »)");
+    expect(said({ action: "swap", formId: "U16", nickname: "Coco", outFormId: "U4", outNickname: "" })).toBe("🔁 Iris prend Coco dans son équipe à la place de Salamèche, envoyé au PC");
+    expect(said({ action: "swap", formId: "U16", nickname: "", outFormId: "U4", outNickname: "Sala", item: "Restes" }))
+      .toBe("🔁 Iris prend Roucool dans son équipe à la place de Sala, envoyé au PC (Restes revient dans le sac)");
+    expect(eventText(event(41, "heal", { characterName: "Iris", place: "center" }), false)).toBe("💖 L'équipe de Iris est soignée au Centre Pokémon");
+    expect(restoreReasonText("deposit", { characterName: "Iris", formId: "U4", nickname: "" }, names)).toBe("avant que Iris envoie Salamèche au PC");
+  });
+
   it("says the meals of the camping, proposed, validated or refused (migration 0015)", () => {
     expect(eventText(event(15, "camp", { action: "propose", characterName: "Iris", food: "Baie Oran", effect: "Attaque", score: 94 }), false))
       .toBe("⛺ Iris propose un repas de camping : Baie Oran, épice Attaque, score 94 / 100");

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ItemExtra, ItemPicture } from "../characters/BagPanel";
 import { moveData, startingMoves } from "../characters/pokemonInfo";
 import { folded } from "../components/ComboBox";
-import { Dialog } from "../components/Dialog";
+import { Dialog, Question } from "../components/Dialog";
 import { MoveParts } from "../components/MoveSummary";
 import type { GameAdapter } from "../data/gameAdapter";
 import { categoryLabel, CT_CATEGORY, isUnique, itemEffectText, itemInfo, OTHER_CATEGORY, sortedBag, useItems } from "../data/itemsData";
@@ -114,8 +114,6 @@ export default function ShopWindow({ adapter, tableId, characterId, zone, shop, 
     setPicture(null);
     pictureOpener.current?.focus();
   }, []);
-  const question = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (leaving) question.current?.focus(); }, [leaving]);
 
   // A reading asked before the last change here is older than what is shown.
   const change = useRef(0);
@@ -346,22 +344,23 @@ export default function ShopWindow({ adapter, tableId, characterId, zone, shop, 
       over={(
         <>
           {leaving && visit?.open && (
-            <div className="shop-question-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setLeaving(false); }}>
-              <div ref={question} className="panel shop-question" role="alertdialog" aria-modal="true" aria-labelledby="shop-question-title" aria-describedby="shop-question-text" tabIndex={-1}>
-                <h3 id="shop-question-title">Le panier n'est pas vide</h3>
-                <div id="shop-question-text">
+            <Question
+              id="shop-question" title="Le panier n'est pas vide" busy={busy} onBack={() => setLeaving(false)}
+              text={(
+                <>
                   {waiting.map((of) => <p key={of}>{KINDS[of].basket} : {basketText(linesOf(of), 6)}, pour {ptdrText(totalOf(linesOf(of)))}.</p>)}
                   <p><strong>{waiting.map((of, index) => (index === 0 ? KINDS[of].verb : KINDS[of].to)).join(" et ")} avant de partir ?</strong> Sinon, le panier est vidé.</p>
-                </div>
-                {refusedBeforeLeaving && <p className="hint">{refusedBeforeLeaving}</p>}
-                {error && <p className="error" role="alert">{error}</p>}
-                <div className="shop-question-actions">
-                  <button type="button" className="primary" disabled={busy || refusedBeforeLeaving !== ""} onClick={() => { void buyThenLeave(); }}>Oui</button>
-                  <button type="button" className="secondary" disabled={busy} onClick={() => { void leave(); }}>Non</button>
-                  <button type="button" className="link-button" disabled={busy} onClick={() => setLeaving(false)}>Rester dans le magasin</button>
-                </div>
+                </>
+              )}
+            >
+              {refusedBeforeLeaving && <p className="hint">{refusedBeforeLeaving}</p>}
+              {error && <p className="error" role="alert">{error}</p>}
+              <div className="dialog-question-actions">
+                <button type="button" className="primary" disabled={busy || refusedBeforeLeaving !== ""} onClick={() => { void buyThenLeave(); }}>Oui</button>
+                <button type="button" className="secondary" disabled={busy} onClick={() => { void leave(); }}>Non</button>
+                <button type="button" className="link-button" disabled={busy} onClick={() => setLeaving(false)}>Rester dans le magasin</button>
               </div>
-            </div>
+            </Question>
           )}
           {picture !== null && <ItemPicture item={picture} info={itemInfo(items, picture)} onClose={closePicture} />}
         </>

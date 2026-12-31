@@ -250,6 +250,15 @@ button:disabled { opacity: .55; cursor: wait; }
 .account-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
 .account-dialog-header h2 { margin: 0; color: var(--heading); font-size: calc(22px * var(--font-scale, 1)); }
 .account-dialog-header button { margin: 0; padding: 6px 10px; }
+.account-dialog:focus, .dialog-question:focus { outline: none; }
+/* A question over such a window (`Question`). */
+.dialog-question-overlay { position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; padding: 16px; background: rgba(10, 10, 20, .55); }
+.dialog-question { width: min(460px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; }
+.dialog-question h3 { margin: 0 0 8px; color: var(--heading); }
+.dialog-question p { margin: 6px 0; }
+.dialog-question-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
+.dialog-question-actions button { margin: 0; }
+.dialog-question button:disabled { cursor: default; }
 .account-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; gap: 12px; }
 .account-panels .password-panel { max-width: none; margin: 0; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
 .password-panel h2 { margin-bottom: 10px; }

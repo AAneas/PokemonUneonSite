@@ -15,7 +15,12 @@ export function Zoomable({ label, large, className = "", children }: {
   const [zoomed, setZoomed] = useState(false);
   useEffect(() => {
     if (!zoomed) return;
-    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setZoomed(false); };
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      // The window under it does not hear it.
+      event.stopPropagation();
+      setZoomed(false);
+    };
     document.addEventListener("keydown", close);
     return () => document.removeEventListener("keydown", close);
   }, [zoomed]);

@@ -683,8 +683,30 @@ export class SupabaseAdapter implements GameAdapter {
     return toCharacter((await this.call("release_pokemon", { p_table: tableId, p_pokemon: pokemonId, p_label: label })) as Character);
   }
 
-  async digitizePokemon(tableId: string | null, pokemonId: string): Promise<OwnedPokemon> {
-    return toPokemon((await this.call("digitize_pokemon", { p_table: tableId, p_pokemon: pokemonId })) as OwnedPokemon);
+  /** The Centre Pokémon and the PC (migration 0024): each gives the character. */
+  private async callCenter(name: string, parameters: Record<string, unknown>): Promise<Character> {
+    try {
+      return toCharacter((await this.call(name, parameters)) as Character);
+    } catch (caught) {
+      if (isMissingFunction(caught)) throw new Error("La base n'est pas encore à jour : le Centre Pokémon et le PC attendent la migration 0024.");
+      throw caught;
+    }
+  }
+
+  async healAtCenter(tableId: string, characterId: string): Promise<Character> {
+    return this.callCenter("heal_at_center", { p_table: tableId, p_character: characterId });
+  }
+
+  async storePokemon(tableId: string | null, pokemonId: string, toBag: boolean): Promise<Character> {
+    return this.callCenter("store_pokemon", { p_table: tableId, p_pokemon: pokemonId, p_to_bag: toBag });
+  }
+
+  async takePokemon(tableId: string | null, pokemonId: string, insteadOf: string | null, toBag: boolean): Promise<Character> {
+    return this.callCenter("take_pokemon", { p_table: tableId, p_pokemon: pokemonId, p_instead: insteadOf, p_to_bag: toBag });
+  }
+
+  async orderPc(tableId: string | null, characterId: string, order: readonly string[]): Promise<Character> {
+    return this.callCenter("order_pc", { p_table: tableId, p_character: characterId, p_order: order });
   }
 
   async startEncounter(tableId: string, zone: string, place: EncounterPlace, period: "jour" | "nuit" | null, type: string | null = null): Promise<Encounter> {

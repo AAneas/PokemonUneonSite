@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } 
 import captureIcon from "../assets/capture.png";
 import { BallIcon } from "../components/BallIcon";
 import { PokemonArtwork } from "../components/PokemonArtwork";
+import { reducedMotion } from "../components/reducedMotion";
 import { TypeIcon } from "../components/TypeIcon";
 import { badgeTypes } from "../data/badges";
 import { ENCOUNTER_ZONES, firstZone, PLACE_LABELS, zonesOfScenario } from "../data/encounterRules";
@@ -49,10 +50,6 @@ const SEX_EMOJIS = { m: "♂️", f: "♀️" } as const;
 function failure(caught: unknown, fallback: string): string {
   if (isMissingFunction(caught)) return `${fallback.replace(/\.$/, "")} : la base n'est pas encore à jour (migration 0011).`;
   return caught instanceof Error ? caught.message : fallback;
-}
-
-function reducedMotion(): boolean {
-  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 /** The characters of the table whose Balls the user may throw: theirs, every one for a game master; the active first. */

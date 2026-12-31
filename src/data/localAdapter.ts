@@ -25,13 +25,14 @@ import {
   addMade, cheapestMade, craftedValue, LEAST_AFTER_PURCHASE, madeCount, MOST_IN_BASKET, MOST_POKEMON, MOST_PTDR, resaleIn, type MadeByValue, type TradeKind, type TradeLine,
 } from "../domain/rules/shop";
 import { BONUS_SPICE, CAMPER_TITLE, campHeal, chosenEffects, COOK_TITLE, effectsLabel, foodCures, foodHeal, isFood, spiceBonus, TENT } from "../domain/rules/camping";
-import { captureScore, CAPTURE_THRESHOLD, type Ball } from "../domain/rules/capture";
+import { captureScore, CAPTURE_THRESHOLD, TEAM_SIZE, type Ball } from "../domain/rules/capture";
+import { pcAccess } from "../domain/rules/pc";
 import { MAJOR_STATUSES, VOLATILE_STATUSES, type StatusName } from "../domain/rules/status";
 import { currentSeason, drawEncounterSlot, encounterBlock, loadEncounters } from "./encounterRules";
 import { seasonalForm, seasonalTypes } from "./seasonForms";
 import { loadResalePrices } from "./shopPrices";
 import { drawDrop, FINDER_TITLE, loadDrops, loadShops, type DropTable } from "./zoneGoods";
-import { startZone, ZONES } from "./zoneNames";
+import { CENTER_ZONES, startZone, ZONES } from "./zoneNames";
 import {
   FORM_ITEMS, ingredientInBag, otherForms, PORTABLE_ONLY, SCALPION_LINE, SILVALLY_ROBOT, SILVALLY_TYPES, WORKSHOP_ITEM, WORKSHOP_RECIPES, WORKSHOP_ZONE,
 } from "./workshop";
@@ -556,6 +557,11 @@ const withoutPrices = (lines: StoredOperation["lines"]) => lines.map(({ price: _
 function placeFor(character: StoredCharacter): { slot: number | null; destination: "team" | "pc" | "closed-ball" } {
   const slot = [1, 2, 3, 4, 5, 6].find((place) => !character.pokemon.some((pokemon) => pokemon.slot === place)) ?? null;
   return { slot, destination: slot !== null ? "team" : character.capstick ? "pc" : "closed-ball" };
+}
+
+/** The team of a character, the first first. */
+function teamOf(character: StoredCharacter): OwnedPokemon[] {
+  return character.pokemon.filter((pokemon) => pokemon.slot !== null).sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0));
 }
 
 /** As an element of the column throw_requests (0012): with the moves the site sent. */
@@ -1190,6 +1196,7 @@ export class LocalAdapter implements GameAdapter {
       teraType: character.teraType ?? null,
       campRequest: character.campRequest ?? null,
       spice: character.spice ?? null,
+      pcOrder: character.pcOrder ?? [],
       levelUpLockedIn: this.levelUpLockedIn(stored),
       ownerName: owner?.displayName ?? "Joueur inconnu",
       tableIds,
@@ -2074,22 +2081,141 @@ export class LocalAdapter implements GameAdapter {
     return this.toCharacter(character, characters);
   }
 
-  async digitizePokemon(tableId: string | null, pokemonId: string): Promise<OwnedPokemon> {
+  // ---------------------------------------------------------------------------------------------------------
+  // The Centre Pokémon and the PC: as supabase/migrations/0024_centre_pokemon_et_pc.sql, with its messages.
+
+  /** As `at_center`: the table is in a zone that has a Centre Pokémon. */
+  private atCenter(tableId: string): boolean {
+    const table = read<Table[]>(TABLES_KEY, []).find((one) => one.id === tableId);
+    return table !== undefined && CENTER_ZONES.includes(toTable(table).zone ?? "");
+  }
+
+  /** As `fights_anywhere`: in a fight that goes on, at any of its tables. */
+  private fightsAnywhere(characterId: string): boolean {
+    return read<StoredBattle[]>(BATTLES_KEY, []).some((battle) => !battle.closed && battle.endedAt === null && battle.characters.includes(characterId));
+  }
+
+  /** As `check_center`. */
+  private checkCenter(userId: string, tableId: string): void {
+    if (!this.atCenter(tableId)) throw new Error("La zone de la table n'a pas de Centre Pokémon.");
+    if (!this.masterOnline(tableId, userId)) throw new Error("Aucun meneur de la table n'est connecté : le Centre Pokémon attend son retour.");
+  }
+
+  async healAtCenter(tableId: string, characterId: string): Promise<Character> {
     const user = this.actingUser();
     const characters = readCharacters();
-    const { character, pokemon } = this.pokemonFor(user, tableId, pokemonId,
-      "Seul son dresseur, ou un meneur d'une table où il joue, numérise un Pokémon.", characters);
-    if (!character.capstick) throw new Error("Il faut le Capstick pour numériser un Pokémon vers le PC.");
-    if (pokemon.sealed) {
-      // As every deposit in the PC: a restore point before, in each table of the character.
-      for (const playedAt of this.tablesOf(character)) {
-        this.addRestorePoint(playedAt, "deposit", { characterName: character.sheet.name, formId: pokemon.formId, nickname: pokemon.nickname }, characters);
-      }
-      pokemon.sealed = false;
+    const character = characters.find((one) => one.id === characterId && !one.draft && this.tablesOf(one).includes(tableId));
+    if (!character) throw new Error("Ce personnage ne joue pas à cette table.");
+    if (character.userId !== user.id && this.roleIn(user.id, tableId) !== "mj") throw new Error("Seul son joueur, ou un meneur de la table, soigne une équipe au Centre Pokémon.");
+    this.checkCenter(user.id, tableId);
+    if (this.fightsAnywhere(character.id)) throw new Error("Ce personnage est en combat : il ira au Centre Pokémon après.");
+    const hurt = character.pokemon.filter((pokemon) => pokemon.slot !== null && (pokemon.hp !== null || pokemon.status !== null));
+    if (hurt.length > 0) {
+      for (const pokemon of hurt) Object.assign(pokemon, { hp: null, status: null });
       character.updatedAt = new Date().toISOString();
       writeCharacters(characters);
+      this.logCharacterEvent(user.id, character, tableId, "heal", { place: "center" });
     }
-    return { ...pokemon, sealed: false };
+    return this.toCharacter(character, characters);
+  }
+
+  /** As `check_pc`: the character of a Pokémon, when it may go to the PC or come back from it; `back`: a Pokémon comes back from it. */
+  private pcOf(user: LocalUser, tableId: string | null, pokemonId: string, back: boolean, characters: StoredCharacter[]) {
+    const found = this.pokemonFor(user, tableId, pokemonId, "Seul son dresseur, ou un meneur d'une table où il joue, déplace un Pokémon entre l'équipe et le PC.", characters);
+    const { character } = found;
+    if (this.fightsAnywhere(character.id)) throw new Error("Ce personnage est en combat : le PC attend la fin du combat.");
+    if (character.npc) return found;
+    const { store, take } = pcAccess(character);
+    if (back ? take : store) {
+      // A game master of the table it is done from; of any of its own, from its sheet.
+      const tables = this.tablesOf(character).filter((one) => tableId === null || one === tableId);
+      if (!tables.some((one) => this.masterOnline(one, user.id))) throw new Error("Aucun meneur n'est connecté : le PC attend son retour.");
+      return found;
+    }
+    if (tableId === null || !this.tablesOf(character).includes(tableId) || !this.atCenter(tableId)) {
+      throw new Error(`On n'intervertit l'équipe et le PC que dans un Centre Pokémon ; ailleurs, il faut le Capstick${back ? " amélioré au Centre Ranger 8" : ""}.`);
+    }
+    this.checkCenter(user.id, tableId);
+    return found;
+  }
+
+  /** As `deposit_point`: a restore point before a Pokémon goes to the PC, one for a series of them. */
+  private addDepositPoint(character: StoredCharacter, pokemon: OwnedPokemon, characters: StoredCharacter[]): void {
+    for (const playedAt of this.tablesOf(character)) {
+      const last = read<StoredRestorePoint[]>(RESTORE_POINTS_KEY, []).filter((point) => point.tableId === playedAt).at(-1);
+      if (last?.reason === "deposit" && last.payload.characterId === character.id && since(last.createdAt) < 10 * MINUTE) continue;
+      this.addRestorePoint(playedAt, "deposit", { characterId: character.id, characterName: character.sheet.name, formId: pokemon.formId, nickname: pokemon.nickname }, characters);
+    }
+  }
+
+  /** As `held_to_bag`: the object it held, or null. */
+  private heldToBag(character: StoredCharacter, pokemon: OwnedPokemon): string | null {
+    const held = itemName(pokemon.heldItem) || null;
+    if (held !== null) bagAdd(character, held, 1);
+    pokemon.heldItem = null;
+    return held;
+  }
+
+  /** As `set_team`, then the line of the journal. */
+  private saveTeam(user: LocalUser, tableId: string | null, character: StoredCharacter, team: OwnedPokemon[], payload: Record<string, unknown>, characters: StoredCharacter[]): Character {
+    for (const pokemon of character.pokemon) pokemon.slot = team.includes(pokemon) ? team.indexOf(pokemon) + 1 : null;
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    this.logCharacterEvent(user.id, character, tableId, "pc", Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== null)));
+    return this.toCharacter(character, characters);
+  }
+
+  async storePokemon(tableId: string | null, pokemonId: string, toBag: boolean): Promise<Character> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const { character, pokemon } = this.pcOf(user, tableId, pokemonId, false, characters);
+    // There already: a double click, or another tab.
+    if (pokemon.slot === null && !pokemon.sealed) return this.toCharacter(character, characters);
+    const team = teamOf(character).filter((one) => one !== pokemon);
+    if (pokemon.slot !== null && team.length === 0) throw new Error("Il faut garder au moins un Pokémon dans l'équipe.");
+    this.addDepositPoint(character, pokemon, characters);
+    const item = toBag ? this.heldToBag(character, pokemon) : null;
+    pokemon.sealed = false;
+    return this.saveTeam(user, tableId, character, team, { action: "store", formId: pokemon.formId, nickname: pokemon.nickname, item }, characters);
+  }
+
+  async takePokemon(tableId: string | null, pokemonId: string, insteadOf: string | null, toBag: boolean): Promise<Character> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const { character, pokemon } = this.pcOf(user, tableId, pokemonId, true, characters);
+    if (pokemon.sealed) throw new Error("Cette Ball est fermée : il faut d'abord l'envoyer au PC.");
+    // There already: a double click, or another tab.
+    if (pokemon.slot !== null) return this.toCharacter(character, characters);
+    const team = teamOf(character);
+    const taken = { formId: pokemon.formId, nickname: pokemon.nickname };
+    if (insteadOf === null) {
+      if (team.length >= TEAM_SIZE) throw new Error("L'équipe est complète : choisissez le Pokémon qui part au PC.");
+      return this.saveTeam(user, tableId, character, [...team, pokemon], { action: "take", ...taken }, characters);
+    }
+    const out = team.find((one) => one.id === insteadOf);
+    if (!out) throw new Error("Ce Pokémon n'est pas dans l'équipe de ce personnage.");
+    this.addDepositPoint(character, out, characters);
+    const item = toBag ? this.heldToBag(character, out) : null;
+    // The one that leaves takes the place of the other in the PC too.
+    character.pcOrder = (character.pcOrder ?? []).filter((id) => id !== out.id).map((id) => (id === pokemon.id ? out.id : id));
+    return this.saveTeam(user, tableId, character, team.map((one) => (one === out ? pokemon : one)),
+      { action: "swap", ...taken, outFormId: out.formId, outNickname: out.nickname, item }, characters);
+  }
+
+  async orderPc(tableId: string | null, characterId: string, order: readonly string[]): Promise<Character> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const character = this.findCharacter(characterId, characters);
+    if (character.userId !== user.id && !(tableId !== null && this.mastersCharacter(user.id, tableId, character.id, characters))) {
+      throw new Error("Seul son joueur, ou un meneur d'une table où il joue, range les Pokémon de son PC.");
+    }
+    const stored = character.pokemon.filter((pokemon) => pokemon.slot === null && !pokemon.sealed);
+    const same = order.length === stored.length && new Set(order).size === order.length && stored.every((pokemon) => order.includes(pokemon.id));
+    if (!same) throw new Error("Cet ordre ne reprend pas exactement les Pokémon du PC.");
+    character.pcOrder = [...order];
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    return this.toCharacter(character, characters);
   }
 
   /**
@@ -2855,7 +2981,6 @@ export class LocalAdapter implements GameAdapter {
   private keepShopping(kept: (one: { tableId: string; characterId: string }) => boolean): void {
     write(SHOP_VISITS_KEY, read<StoredVisit[]>(SHOP_VISITS_KEY, []).filter(kept));
     write(SHOP_OPERATIONS_KEY, read<StoredOperation[]>(SHOP_OPERATIONS_KEY, []).filter(kept));
-    const tables = new Set(read<Table[]>(TABLES_KEY, []).map((table) => table.id));
   }
 
   private closeShops(tableId: string): void {

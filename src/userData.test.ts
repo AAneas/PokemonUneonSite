@@ -1,10 +1,11 @@
+import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { clearLogs, getLogs } from "./logger";
 import { DEFAULT_SITE_COLOR } from "./palette";
 import { currentFontSize, currentVolume, DEFAULT_FONT_SIZE, DEFAULT_VOLUME, setFontSize, setVolume } from "./preferences";
 import { currentSiteColor, currentTheme, setSiteColor, setTheme } from "./theme";
 import type { UserSettings } from "./types";
-import { endUserSession, startUserSession } from "./userData";
+import { endUserSession, setPcDisplay, setPcHeldItem, startUserSession, useUserData } from "./userData";
 
 function fakeStore(initial: Record<string, UserSettings> = {}) {
   const saved = { ...initial };
@@ -102,6 +103,29 @@ describe("settings of each account", () => {
     expect(currentVolume()).toBe(30);
     expect(store.saved.sacha).toMatchObject({ fontSize: 150, volume: 45 });
     expect(store.saved.ondine).toEqual({ fontSize: 85, volume: 30 });
+  });
+
+  it("keeps how the PC shows, and what becomes of the object of a Pokémon sent there, with the account", async () => {
+    const pc = () => {
+      const { pcView, pcPictures, pcHeldItem, pcCard, pcStats } = renderHook(() => useUserData()).result.current;
+      return { pcView, pcPictures, pcHeldItem, pcCard, pcStats };
+    };
+    const store = fakeStore({ ondine: { pcView: "walk", pcPictures: false, pcHeldItem: "keep", pcCard: "C", pcStats: "radar" }, pierre: { pcView: "vol", pcPictures: 1, pcHeldItem: "vendre", pcCard: "Z", pcStats: 3 } as unknown as UserSettings });
+    await startUserSession(store, "sacha");
+    // A list, illustrations in the promenade, and the question asked each time.
+    expect(pc()).toEqual({ pcView: "list", pcPictures: true, pcHeldItem: null, pcCard: "jeu", pcStats: "tableau" });
+    setPcDisplay({ pcView: "walk" });
+    setPcHeldItem("bag");
+    expect(store.saved.sacha).toMatchObject({ pcView: "walk", pcHeldItem: "bag" });
+    setPcDisplay({ pcPictures: false });
+    setPcHeldItem(null);
+    expect(pc()).toEqual({ pcView: "walk", pcPictures: false, pcHeldItem: null, pcCard: "jeu", pcStats: "tableau" });
+    expect(JSON.parse(JSON.stringify(store.saved.sacha))).not.toHaveProperty("pcHeldItem");
+    await startUserSession(store, "ondine");
+    expect(pc()).toEqual({ pcView: "walk", pcPictures: false, pcHeldItem: "keep", pcCard: "C", pcStats: "radar" });
+    // Damaged settings: those of the site.
+    await startUserSession(store, "pierre");
+    expect(pc()).toEqual({ pcView: "list", pcPictures: true, pcHeldItem: null, pcCard: "jeu", pcStats: "tableau" });
   });
 
   it("starts a new account with the size of the texts and the volume in use on the sign-in page", async () => {

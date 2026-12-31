@@ -4,6 +4,7 @@ import { createDice, scriptedDice } from "../dice";
 import { accuracyThreshold, rollCritical, rollEffect, rollHit, rollHitCount } from "./accuracy";
 import { attemptCapture, ballBonus, captureDestination, captureScore, statusBonus, type CaptureInput } from "./capture";
 import { computeDamage, stabMultiplier, weatherMultiplier, type Weather } from "./damage";
+import { pcAccess } from "./pc";
 import { floor, round } from "./rounding";
 import { confusionDamage, paralysedSpeed, rollSleepTurns, statusDamage, weatherDamage } from "./status";
 import { accuracyStageMultiplier, stageMultiplier, statsAtLevel } from "./stats";
@@ -368,6 +369,17 @@ describe("capture", () => {
     expect(attemptCapture({ ...legendary, trainerCapstickLevel: 3 }).outcome).toBe("impossible");
     expect(attemptCapture({ ...legendary, ball: "Master Ball" }).outcome).toBe("impossible");
     expect(attemptCapture({ ...legendary, trainerCapstickLevel: 4 }).outcome).toBe("captured");
+  });
+
+  it("exchanges with the PC at a Centre Pokémon; elsewhere the Capstick sends there, and brings back after the Centre Ranger 8", () => {
+    const trainer = { npc: false, capstick: false, capstickUpgrades: 0 };
+    expect(pcAccess(trainer)).toEqual({ store: false, take: false });
+    expect(pcAccess(trainer, true)).toEqual({ store: true, take: true });
+    expect(pcAccess({ ...trainer, capstick: true, capstickUpgrades: 3 })).toEqual({ store: true, take: false });
+    expect(pcAccess({ ...trainer, capstick: true, capstickUpgrades: 4 })).toEqual({ store: true, take: true });
+    // Upgrades noted before the Capstick itself: none.
+    expect(pcAccess({ ...trainer, capstickUpgrades: 4 })).toEqual({ store: false, take: false });
+    expect(pcAccess({ ...trainer, npc: true })).toEqual({ store: true, take: true });
   });
 
   it("keeps the seventh Pokémon in a closed Ball until the Capstick sends it to the PC", () => {

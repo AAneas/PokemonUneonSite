@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "rea
 import type { GameAdapter } from "../data/gameAdapter";
 import { isMissingFunction } from "../data/rpc";
 import { loadShops, type ZoneShops } from "../data/zoneGoods";
-import { shopLabel, ZONES, zoneLabel } from "../data/zoneNames";
+import { CENTER_ZONES, shopLabel, ZONES, zoneLabel } from "../data/zoneNames";
 import { WORKSHOP_ITEM, WORKSHOP_ZONE } from "../data/workshop";
 import { characterName } from "../characters/CharacterPrompts";
 import { basketText, ptdrText } from "../domain/rules/shop";
@@ -13,20 +13,21 @@ import { operationText, ShopOperations } from "./ShopOperations";
 import "./shop.css";
 
 /**
- * The shops of the zone of the table, on its page until the « terrain » opens them (DOCUMENT_CODAGE.md, decision of
- * 30/12/2026): a click on a merchant takes a character in, out of any fight. Beside them, the workshop: that of the
- * Regroupement Chantier, the Atelier Pokéball of the bag, else its recipes to read, for a game master or who has that object
- * (31/12/2026). A game master moves the table to another zone here, and takes back what was bought or sold.
+ * The places of the zone of the table, on its page until the « terrain » opens them (DOCUMENT_CODAGE.md, decision of
+ * 30/12/2026): a click takes a character to its Centre Pokémon (31/12/2026) or to a merchant, out of any fight. Beside them, the
+ * workshop: that of the Regroupement Chantier, the Atelier Pokéball of the bag, else its recipes to read, for a game master or
+ * who has that object (31/12/2026). A game master moves the table to another zone here, and takes back what was bought or sold.
  */
 
-// Loaded once a shop, or the workshop, is entered.
+// Loaded once the Centre Pokémon, a shop, or the workshop, is entered.
+const PcWindow = lazy(() => import("../center/PcWindow"));
 const ShopWindow = lazy(() => import("./ShopWindow"));
 const WorkshopWindow = lazy(() => import("./WorkshopWindow"));
 
 /** What was bought and sold is read again with each event of the journal; else only a game master who comes or leaves changes. */
 const SHOPPING_POLL_MS = 60_000;
 
-/** The characters the user may take to a shop: their own, the active one first; every one of the table for a game master. */
+/** The characters the user may take to these places: their own, the active one first; every one of the table for a game master. */
 function shoppers(characters: TableCharacter[] | null, userId: string, master: boolean): Array<Character & { full: true; active: boolean }> {
   const rank = (one: Character & { active: boolean }) => (one.userId !== userId ? 2 : one.active && !one.npc ? 0 : 1);
   return (characters ?? []).filter((one): one is Character & { full: true; active: boolean } => one.full && !one.draft && (master || one.userId === userId))
@@ -43,7 +44,7 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
   version: number;
   /** The table went to another zone. */
   onMoved: () => Promise<void> | void;
-  /** The bag and the PtdR of a character changed. */
+  /** A character changed: its bag and its PtdR, its team. */
   onTraded: () => void;
 }) {
   const { zone } = table;
@@ -52,6 +53,7 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
   const [chosenShopper, setShopper] = useState("");
   const [chosenZone, setChosenZone] = useState("");
   const [visiting, setVisiting] = useState<{ zone: string; shop: string; characterId: string } | null>(null);
+  const [healing, setHealing] = useState<{ zone: string; characterId: string } | null>(null);
   const [crafting, setCrafting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -77,8 +79,8 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
   if (!zone) {
     return master ? (
       <section className="panel shop-panel" aria-labelledby="shops-title">
-        <h2 id="shops-title">🏪 Magasins</h2>
-        <p className="hint">Les magasins attendent la mise à jour de la base (migration 0021).</p>
+        <h2 id="shops-title">📍 Lieux</h2>
+        <p className="hint">Les lieux de la zone attendent la mise à jour de la base (migration 0021).</p>
       </section>
     ) : null;
   }
@@ -88,7 +90,11 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
   const operations = shopping?.operations ?? [];
   const workshopHere = zone === WORKSHOP_ZONE;
   const portable = (one: Character | undefined) => one?.items?.some((line) => line.item === WORKSHOP_ITEM) === true;
-  const fighting = shopper !== undefined && shopping?.fighting.includes(shopper.id) === true;
+  const centerHere = CENTER_ZONES.includes(zone);
+  const inFight = (one: Character | undefined) => one !== undefined && shopping?.fighting.includes(one.id) === true;
+  const fighting = inFight(shopper);
+  /** Something here waits for a character, for the end of its fight, for a game master. */
+  const places = merchants.length > 0 || centerHere;
   /** A game master reads every recipe of the workshop, and so does a player who has the Atelier Pokéball. */
   const readable = master || candidates.some(portable);
   /** What the button of the workshop opens; null: nothing for this player here. */
@@ -116,6 +122,12 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
     }, "Changement de zone impossible.");
   };
 
+  const patient = healing && candidates.find((one) => one.id === healing.characterId);
+  /** Why the Centre Pokémon entered does not serve for now. */
+  const wait = !healing ? "" : healing.zone !== zone ? "La table a quitté cette zone."
+    : inFight(patient ?? undefined) ? "Ce personnage est en combat : les soins et le PC attendent la fin du combat."
+    : shopping?.masterOnline === false ? "Aucun meneur de la table n'est connecté : les soins et le PC attendent son retour." : "";
+
   const cancel = (operation: ShopOperation) => {
     const who = operation.characterName || "ce personnage";
     const change = operation.kind === "purchase"
@@ -133,10 +145,10 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
   return (
     <section className="panel shop-panel" aria-labelledby="shops-title">
       <header className="sheet-header">
-        <h2 id="shops-title">🏪 Magasins <small>{zoneLabel(zone)}</small></h2>
+        <h2 id="shops-title">📍 Lieux <small>{zoneLabel(zone)}</small></h2>
         {master && (
           <form className="shop-zone" aria-label="Zone de la table" onSubmit={move}>
-            <select aria-label="Zone de la table" title="Où est la table : ses magasins sont ceux de cette zone" value={chosenZone || zone} disabled={busy} onChange={(event) => setChosenZone(event.target.value)}>
+            <select aria-label="Zone de la table" title="Où est la table : ses lieux sont ceux de cette zone" value={chosenZone || zone} disabled={busy} onChange={(event) => setChosenZone(event.target.value)}>
               {ZONES.map((one) => <option key={one.id} value={one.id}>{zoneLabel(one.id)}</option>)}
             </select>
             {chosenZone !== "" && chosenZone !== zone && <button type="submit" className="secondary" disabled={busy}>Y aller</button>}
@@ -144,15 +156,18 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
         )}
       </header>
       {error && <p className="error" role="alert">{error}</p>}
-      {shops && merchants.length === 0 && <p className="hint">Aucun magasin dans cette zone.</p>}
+      {shops && !places && <p className="hint">Ni Centre Pokémon ni magasin dans cette zone.</p>}
       {shops && characters && (
         <>
           <div className="shop-merchants">
+            {centerHere && (
+              <button type="button" className="secondary" disabled={!shopper || fighting} onClick={() => { if (shopper) setHealing({ zone, characterId: shopper.id }); }}>💖 Centre Pokémon</button>
+            )}
             {merchants.map(({ name }) => (
               <button key={name} type="button" className="secondary" disabled={!shopper || fighting} onClick={() => { if (shopper) setVisiting({ zone, shop: name, characterId: shopper.id }); }}>{shopLabel(name)}</button>
             ))}
             {workshop && <button type="button" className="secondary" onClick={() => setCrafting(true)}>🛠️ {workshop}</button>}
-            {candidates.length > 1 && (merchants.length > 0 || workshopHere || candidates.some(portable)) && (
+            {candidates.length > 1 && (places || workshopHere || candidates.some(portable)) && (
               <label>
                 avec{" "}
                 <select aria-label="Personnage qui y va" value={shopper?.id} onChange={(event) => setShopper(event.target.value)}>
@@ -161,9 +176,11 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
               </label>
             )}
           </div>
-          {!shopper && merchants.length > 0 && <p className="hint">Il faut un personnage à cette table pour entrer dans un magasin.</p>}
-          {merchants.length > 0 && fighting && <p className="hint">{characterName(shopper)} est en combat : ce personnage ira au magasin après.</p>}
-          {merchants.length > 0 && shopping?.masterOnline === false && <p className="hint">Aucun meneur connecté : on peut regarder, les achats et les ventes attendent son retour.</p>}
+          {!shopper && places && <p className="hint">Il faut un personnage à cette table pour y entrer.</p>}
+          {places && fighting && <p className="hint">{characterName(shopper)} est en combat : ce personnage y entrera après.</p>}
+          {places && shopping?.masterOnline === false && (
+            <p className="hint">Aucun meneur connecté : on peut regarder ; {centerHere ? "les achats, les ventes, les soins et le PC" : "les achats et les ventes"} attendent son retour.</p>
+          )}
         </>
       )}
       {operations.length > 0 && (
@@ -178,6 +195,14 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
           <ShopWindow
             key={`${visiting.shop} ${visiting.characterId}`} adapter={adapter} tableId={table.id} {...visiting} version={version} onTraded={onTraded}
             onClose={() => { setVisiting(null); reading.current?.again(); }}
+          />
+        </Suspense>
+      )}
+      {healing && patient && (
+        <Suspense fallback={<div className="account-overlay"><p className="panel empty" role="status">Entrée dans le Centre Pokémon…</p></div>}>
+          <PcWindow
+            adapter={adapter} tableId={table.id} character={patient} center={healing.zone} wait={wait} master={master}
+            onChanged={onTraded} onClose={() => { setHealing(null); reading.current?.again(); }}
           />
         </Suspense>
       )}

@@ -10,7 +10,8 @@ import type { Character, OwnedPokemon, Table } from "../types";
 import { CharacterSheetView } from "./CharacterSheet";
 
 // The sheet with the bag (migration 0011, questionnaire 79): a Pokémon holds an object of the bag and gives it back,
-// its trainer releases it, the Pokémon of a closed Ball go to the PC with the Capstick. In the browser (local mode).
+// its trainer releases it, the Pokémon of a closed Ball go to the PC with the Capstick, the PC opens the whole card of each
+// (migration 0024). In the browser (local mode).
 
 const SLOW = { timeout: 8000 };
 
@@ -107,20 +108,30 @@ describe("the bag on the sheet of a character", () => {
     iris = await characterOf();
     expect(iris.pokemon.find((one) => one.slot === 1)!.heldItem).toBeNull();
 
-    // Out of the team: the closed Ball waits for the Capstick; the PC.
-    expect(screen.getByRole("heading", { name: "🔒 Balls fermées (1)" })).toBeInTheDocument();
-    expect(screen.getByText(/il faut le Capstick pour les envoyer au PC/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "💾 Numériser vers le PC" })).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "💻 PC (1)" })).toBeInTheDocument();
-    expect(screen.getByText(/Carapuce · Niv\. 7$/)).toBeInTheDocument();
+    // Out of the team: the closed Ball waits for the Capstick or a Centre Pokémon, as the exchange with the team does.
+    const pc = within(screen.getByRole("region", { name: "💻 PC (1)" }));
+    expect(pc.getByRole("heading", { name: "🔒 Balls fermées (1)" })).toBeInTheDocument();
+    expect(pc.getByText(/Le Capstick les envoie au PC ; sans lui, c'est au Centre Pokémon\./)).toBeInTheDocument();
+    expect(pc.queryByRole("button", { name: /^Envoyer au PC/ })).not.toBeInTheDocument();
+    expect(pc.getByText("On intervertit l'équipe et le PC au Centre Pokémon, sur la page de la table.")).toBeInTheDocument();
+    expect(pc.queryByRole("button", { name: "🔁 Intervertir avec l'équipe" })).not.toBeInTheDocument();
 
-    // Released after a confirmation: it is gone, and a restore point comes first.
+    // A click on a Pokémon of the PC opens its whole card; its player raises the level of those of the team only.
+    fireEvent.click(pc.getByRole("button", { name: /Carapuce/ }));
+    const opened = within(screen.getByRole("dialog", { name: "Carapuce" }));
+    expect(opened.getByRole("article", { name: "Carapuce" })).toHaveTextContent("Niv. 7");
+    expect(opened.queryByRole("button", { name: "Faire monter Carapuce d'un niveau" })).not.toBeInTheDocument();
+    expect(card().getByRole("button", { name: "Faire monter Bulbizarre d'un niveau" })).toBeInTheDocument();
+    expect(opened.queryByRole("button", { name: "👥 Prendre dans l'équipe…" })).not.toBeInTheDocument();
+
+    // Released after a confirmation, as those of the team: it is gone, and a restore point comes first.
     const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
-    const pcLine = () => screen.getByText(/Carapuce · Niv\. 7$/).closest("li")!;
-    fireEvent.click(within(pcLine()).getByRole("button", { name: "Relâcher" }));
+    fireEvent.click(opened.getByRole("button", { name: "Modifier le Pokémon" }));
+    fireEvent.click(opened.getByRole("button", { name: "🕊️ Relâcher" }));
     expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/^Relâcher Carapuce \? Il quitte Iris pour de bon\./));
-    fireEvent.click(within(pcLine()).getByRole("button", { name: "Relâcher" }));
-    await waitFor(() => expect(screen.queryByText(/Carapuce · Niv\. 7$/)).not.toBeInTheDocument());
+    fireEvent.click(opened.getByRole("button", { name: "🕊️ Relâcher" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByRole("heading", { name: "💻 PC (0)" })).toBeInTheDocument();
     expect((await characterOf()).pokemon.map((one) => one.formId)).toEqual(["U1", "U4"]);
 
     // The name of the species opens the Pokédex of the character.
@@ -140,11 +151,41 @@ describe("the bag on the sheet of a character", () => {
     expect(screen.queryByRole("button", { name: "Relâcher" })).not.toBeInTheDocument();
     expect(within(screen.getByRole("article", { name: "Bulbizarre" })).getByRole("combobox", { name: "Faire tenir un objet à Bulbizarre" })).toBeInTheDocument();
 
-    fireEvent.click(await screen.findByRole("button", { name: "💾 Numériser vers le PC" }, SLOW));
+    fireEvent.click(await screen.findByRole("button", { name: "Envoyer au PC : Salamèche" }, SLOW));
     await waitFor(() => expect(screen.queryByRole("heading", { name: /Balls fermées/ })).not.toBeInTheDocument());
-    expect(screen.getByRole("heading", { name: "💻 PC (1)" })).toBeInTheDocument();
-    expect(screen.getByText(/Salamèche · Niv\. 7$/)).toBeInTheDocument();
+    const pc = within(screen.getByRole("region", { name: "💻 PC (1)" }));
     expect((await characterOf()).pokemon.find((one) => one.formId === "U4")).toMatchObject({ slot: null, sealed: false });
+
+    // Its card, whose level a game master raises; Escape closes the picture shown large, then the card.
+    fireEvent.click(pc.getByRole("button", { name: /Salamèche/ }));
+    const opened = () => within(screen.getByRole("dialog", { name: "Salamèche" }));
+    fireEvent.click(opened().getByRole("button", { name: "Faire monter Salamèche d'un niveau" }));
+    await waitFor(() => expect(opened().getByRole("article", { name: "Salamèche" })).toHaveTextContent("Niv. 8"), SLOW);
+    // The Capstick does not bring it back yet.
+    expect(opened().queryByRole("button", { name: "👥 Prendre dans l'équipe…" })).not.toBeInTheDocument();
+    fireEvent.click(opened().getByRole("button", { name: "Agrandir l’illustration de Salamèche" }));
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Illustration de Salamèche" })).not.toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    // The exchange with the team opens from the sheet, with the Pokémon of the card once the Capstick brings it back.
+    fireEvent.click(pc.getByRole("button", { name: "🔁 Intervertir avec l'équipe" }));
+    const window = within(await screen.findByRole("dialog", { name: "💻 PC" }, SLOW));
+    expect(window.getByText(/pour en ramener un Pokémon, il faut un Centre Pokémon, ou l'amélioration du Centre Ranger 8\./)).toBeInTheDocument();
+    fireEvent.click(window.getByRole("button", { name: "Fermer" }));
+    cleanup();
+    await adapter.updateCharacter(tableId, irisId, { capstick: true, capstickUpgrades: 4 });
+    render(<Sheet adapter={adapter} initial={await characterOf()} own={false} masterTable={tableId} tableId={tableId} tables={masterTables} />);
+    fireEvent.click(within(await screen.findByRole("region", { name: "💻 PC (1)" }, SLOW)).getByRole("button", { name: /Salamèche/ }));
+    fireEvent.click(opened().getByRole("button", { name: "👥 Prendre dans l'équipe…" }));
+    const again = within(await screen.findByRole("dialog", { name: "💻 PC" }, SLOW));
+    fireEvent.click(again.getByRole("button", { name: "👥 Prendre dans l'équipe" }));
+    expect(await again.findByText("Salamèche rejoint l'équipe.", {}, SLOW)).toHaveAttribute("role", "status");
+    fireEvent.click(again.getByRole("button", { name: "Fermer" }));
+    expect((await characterOf()).pokemon.map((one) => [one.formId, one.slot])).toEqual([["U1", 1], ["U4", 2]]);
+    expect(screen.getByRole("region", { name: "💻 PC (0)" })).toHaveTextContent("Aucun Pokémon au PC.");
+    expect(within(screen.getByRole("region", { name: "Équipe" })).getByRole("article", { name: "Salamèche" })).toBeInTheDocument();
   }, 20000);
 
   it("lets its player use an object of the bag with a click, and hold only a berry or an object held (migration 0013)", async () => {

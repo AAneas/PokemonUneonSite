@@ -6,7 +6,7 @@
  * - the strip, how one goes from a Pokémon to another: none, and every sheet follows the other, or a strip and the sheet
  *   of the Pokémon chosen in it. The table has none.
  */
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { CATEGORY_ICONS } from "../components/MoveSummary";
 import { PokemonArtwork } from "../components/PokemonArtwork";
 import { StatusIcon } from "../components/StatusIcon";
@@ -18,7 +18,7 @@ import { hpText, SEX_LABELS, showsStats } from "../domain/character";
 import { statsAtLevel, withVitamins, type Stats } from "../domain/rules/stats";
 import type { Expertise, OwnedPokemon, TeamCardLayout, TeamStatsView, TeamStrip } from "../types";
 import type { PokemonEntry } from "../types/pokemon";
-import { setTeamCard, setTeamStats, setTeamStrip, useUserData } from "../userData";
+import { setPcSheets, setTeamCard, setTeamStats, setTeamStrip, useUserData } from "../userData";
 import { useDragOrder, type DragBinding } from "./dragOrder";
 import { HoldSelect } from "./HoldSelect";
 import { moveData, starterOf, starterVariant, talentOf } from "./pokemonInfo";
@@ -288,9 +288,10 @@ function Sex({ member }: { member: TeamMember }) {
   return sex ? <span className={`team-view-sex-${sex}`} title={SEX_LABELS[sex]}>{sex === "m" ? "♂" : "♀"}</span> : null;
 }
 
-export function Art({ member, small = false }: { member: TeamMember; small?: boolean }) {
+/** `small`: a reduced picture; `lazy`, in a long list: downloaded once it comes in sight. */
+export function Art({ member, small = false, lazy = false }: { member: TeamMember; small?: boolean; lazy?: boolean }) {
   if (!member.entry) return <span className="pokemon-art-placeholder" aria-hidden="true">?</span>;
-  return <PokemonArtwork pokemon={member.entry} variant={starterVariant(member.entry, member.pokemon.sex, member.pokemon.shiny)} thumbnail={small} interactive={false} />;
+  return <PokemonArtwork pokemon={member.entry} variant={starterVariant(member.entry, member.pokemon.sex, member.pokemon.shiny)} thumbnail={small} lazy={lazy} interactive={false} />;
 }
 
 /**
@@ -393,13 +394,18 @@ const STATS_VIEWS: ReadonlyArray<{ id: TeamStatsView; emoji: string; label: stri
   { id: "radar", emoji: "🕸️", label: "radar" },
 ];
 
+/** Where the sheets are: those of the window of the PC have their own look (demand of 01/01/2027). */
+export const SheetScope = createContext<"team" | "pc">("team");
+
 /**
  * The statistics, with a button that goes from the table to the bars, then to the radar; its tooltip names the one
  * shown, not the next (demands of 28/12/2026). The table at first; the choice is the same for every sheet, and kept with
  * the settings of the account.
  */
 export function StatsBlock({ stats, level }: { stats: Stats; level: number }) {
-  const { teamStats: view } = useUserData();
+  const { teamStats, pcStats } = useUserData();
+  const pc = useContext(SheetScope) === "pc";
+  const view = pc ? pcStats : teamStats;
   const at = Math.max(0, STATS_VIEWS.findIndex((one) => one.id === view));
   const now = STATS_VIEWS[at];
   const next = STATS_VIEWS[(at + 1) % STATS_VIEWS.length];
@@ -410,7 +416,7 @@ export function StatsBlock({ stats, level }: { stats: Stats; level: number }) {
         className="secondary team-view-stats-switch"
         aria-label={`Affichage des statistiques : ${now.label}`}
         title={`Affichage des statistiques : ${now.label}`}
-        onClick={() => setTeamStats(next.id)}
+        onClick={() => { if (pc) setPcSheets({ pcStats: next.id }); else setTeamStats(next.id); }}
       >
         {now.emoji}
       </button>
@@ -573,6 +579,54 @@ function Summary({ member, actions, drag }: { member: TeamMember; actions: TeamA
   );
 }
 
+/** The card of a Pokémon (views B, C and D), only to be read: as that of the sheet of its trainer, without what changes it. */
+function ReadCard({ member, master }: { member: TeamMember; master: boolean }) {
+  const facts = useRef<HTMLDivElement>(null);
+  const room = useWidth(facts);
+  const beside = room === 0 || room >= 250;
+  return (
+    <article className="team-card team-view-card" aria-label={member.name} style={typeColors(member)}>
+      <div className="team-card-head">
+        <h3>{member.entry?.emoji} {member.name}{member.name !== member.species && <small> ({member.species})</small>} <Sex member={member} />{member.pokemon.shiny && <span title="Chromatique"> ✨</span>}</h3>
+        <p className="team-card-line">
+          <span className="team-card-level">Niv. {member.pokemon.level}</span>
+          <span className="team-card-types">{member.types.map((type) => <TypeIcon key={type} type={type} />)}</span>
+        </p>
+      </div>
+      <div className="team-view-card-top">
+        <ArtFrame member={member} className="team-view-card-art" status={!beside}><Art member={member} /></ArtFrame>
+        <div className="team-view-card-facts" ref={facts}>
+          <HpLine member={member} />
+          <TalentLine member={member} beside={beside} className="team-card-line" />
+          {member.held && <p className="team-card-line team-card-held"><span title={member.held.effect || undefined}>Tient : {member.held.emoji} {member.held.name}</span></p>}
+          {member.showMatchups && <Matchups types={member.types} master={master} />}
+        </div>
+      </div>
+      {member.showStats && member.stats && <StatsBlock stats={member.stats} level={member.pokemon.level} />}
+      <MoveList moves={member.pokemon.moves} stab={member.stab} />
+    </article>
+  );
+}
+
+const none = () => undefined;
+const unmoved: DragBinding = { ref: none, onPointerDown: none, onClickCapture: none };
+const readOnly = (master: boolean): TeamActions => ({
+  master, mayChange: false, editingId: null, onEdit: none, onLevelUp: null, onSetHp: null, onHold: none, holdable: [], items: null,
+  emojiButtons: true, onReorder: null, busy: false,
+});
+
+/** One Pokémon in one of the views, only to be read; the table is for several (`MembersTable`). */
+export function MemberSheet({ view, member, master }: { view: Exclude<TeamCardLayout, "tableau">; member: TeamMember; master: boolean }) {
+  const layout = cardLayout(view);
+  if (layout) return <div className={`team-view-single team-cards-${layout}`}><ReadCard member={member} master={master} /></div>;
+  return view === "jeu" ? <Summary member={member} actions={readOnly(master)} /> : <Sheet member={member} actions={readOnly(master)} />;
+}
+
+/** Pokémon compared in the table, only to be read. */
+export function MembersTable({ members, master }: { members: TeamMember[]; master: boolean }) {
+  return <TableView members={members} bind={() => unmoved} actions={readOnly(master)} cardOf={() => null} />;
+}
+
 /**
  * All of one Pokémon as a dense sheet. Wide, nothing is wasted (demand of 28/12/2026): who it is on one line,
  * its HP, its weaknesses, resistances and immunities on one line, its moves and its statistics beside.
@@ -625,6 +679,52 @@ function SmallArt({ member }: { member: TeamMember }) {
   );
 }
 
+/**
+ * A Pokémon as a small tile: its illustration with its status, its level and what it holds, its name, its HP. In the
+ * strips, the level in a yellow star, or « Niv. 12 » written under the name in the column (choice of 29/12/2026); in the
+ * PC, with its species under a nickname, and its types.
+ */
+export function MemberTile({ member, pressed, onClick, strip = "ligne", details = false, lazy = false, drag }: {
+  member: TeamMember;
+  pressed: boolean;
+  onClick: () => void;
+  strip?: "ligne" | "colonne" | "pastilles";
+  details?: boolean;
+  lazy?: boolean;
+  drag?: DragBinding;
+}) {
+  const { level } = member.pokemon;
+  const share = member.hp ? hpShare(member) ?? 1 : null;
+  const style = { ...typeColors(member), "--hp": share ?? 1, "--hp-color": share === null ? "var(--type-1)" : HP_COLORS[hpTone(share)] } as CSSProperties;
+  const nicknamed = member.name !== member.species;
+  return (
+    <button
+      type="button"
+      className="team-view-tile"
+      aria-pressed={pressed}
+      title={`${member.name}${nicknamed ? ` (${member.species})` : ""}, niv. ${level}${member.hpWords ? ` · PV : ${member.hpWords}` : ""}${member.held ? ` · tient ${member.held.name}` : ""}`}
+      style={style}
+      onClick={onClick}
+      {...drag}
+    >
+      <span className="team-view-tile-art">
+        <span className="team-view-halo" aria-hidden="true" />
+        {strip === "pastilles" && <span className="team-view-tile-ring" aria-hidden="true" />}
+        <Art member={member} small lazy={lazy} />
+        {member.status && <StatusIcon status={member.status} size="small" className="team-view-tile-status" />}
+        {/* The level at the top right, what it holds at the bottom right (demand of 28/12/2026). */}
+        {strip !== "colonne" && <span className="team-view-tile-level" data-digits={String(level).length}>{level}</span>}
+        {member.held && <HeldBadge held={member.held} className="team-view-tile-held" />}
+      </span>
+      <span className="team-view-tile-name">{member.name}</span>
+      {details && nicknamed && <span className="team-view-tile-species">{member.species}</span>}
+      {details && <span className="team-view-types">{member.types.map((type) => <TypeIcon key={type} type={type} round />)}</span>}
+      {strip === "colonne" && <span className="team-view-tile-level-text"><span className="team-view-tile-niv">Niv. </span>{level}</span>}
+      {strip !== "pastilles" && share !== null && <span className="team-view-tile-hp" aria-hidden="true"><span style={{ width: `${Math.max(3, Math.round(share * 100))}%` }} /></span>}
+    </button>
+  );
+}
+
 interface StripProps {
   strip: Exclude<TeamStrip, "aucun">;
   members: TeamMember[];
@@ -633,11 +733,7 @@ interface StripProps {
   bind: (id: string) => DragBinding;
 }
 
-/**
- * The strip: the six slots of the team of the games, or six small tiles (a line, a column, round portraits). The level
- * in a yellow star on the line and the round portraits, « Niv. 12 » written under the name in the column (choice of
- * 29/12/2026).
- */
+/** The strip: the six slots of the team of the games, or six small tiles (a line, a column, round portraits). */
 function Strip({ strip, members, at, onAt, bind }: StripProps) {
   if (strip === "jeu") {
     return (
@@ -663,37 +759,11 @@ function Strip({ strip, members, at, onAt, bind }: StripProps) {
   }
   return (
     <ol className="team-view-strip" aria-label="Équipe">
-      {members.map((member, index) => {
-        const share = member.hp ? hpShare(member) ?? 1 : null;
-        const style = { ...typeColors(member), "--hp": share ?? 1, "--hp-color": share === null ? "var(--type-1)" : HP_COLORS[hpTone(share)] } as CSSProperties;
-        const level = member.pokemon.level;
-        return (
-          <li key={member.pokemon.id}>
-            <button
-              type="button"
-              className="team-view-tile"
-              aria-pressed={index === at}
-              title={`${member.name}, niv. ${level}${member.hpWords ? ` · PV : ${member.hpWords}` : ""}${member.held ? ` · tient ${member.held.name}` : ""}`}
-              style={style}
-              onClick={() => onAt(member.pokemon.id)}
-              {...bind(member.pokemon.id)}
-            >
-              <span className="team-view-tile-art">
-                <span className="team-view-halo" aria-hidden="true" />
-                {strip === "pastilles" && <span className="team-view-tile-ring" aria-hidden="true" />}
-                <Art member={member} small />
-                {member.status && <StatusIcon status={member.status} size="small" className="team-view-tile-status" />}
-                {/* The level at the top right, what it holds at the bottom right (demand of 28/12/2026). */}
-                {strip !== "colonne" && <span className="team-view-tile-level" data-digits={String(level).length}>{level}</span>}
-                {member.held && <HeldBadge held={member.held} className="team-view-tile-held" />}
-              </span>
-              <span className="team-view-tile-name">{member.name}</span>
-              {strip === "colonne" && <span className="team-view-tile-level-text"><span className="team-view-tile-niv">Niv. </span>{level}</span>}
-              {strip !== "pastilles" && share !== null && <span className="team-view-tile-hp" aria-hidden="true"><span style={{ width: `${Math.max(3, Math.round(share * 100))}%` }} /></span>}
-            </button>
-          </li>
-        );
-      })}
+      {members.map((member, index) => (
+        <li key={member.pokemon.id}>
+          <MemberTile member={member} pressed={index === at} strip={strip} onClick={() => onAt(member.pokemon.id)} drag={bind(member.pokemon.id)} />
+        </li>
+      ))}
     </ol>
   );
 }
@@ -817,6 +887,16 @@ export function TeamView({ view, strip, members, cardOf, actions }: {
         </div>
       )}
     </div>
+  );
+}
+
+/** The list that chooses how the Pokémon of the window of the PC show, whatever the sheets do. */
+export function PcViewChoice() {
+  const { pcCard } = useUserData();
+  return (
+    <select className="team-view-choice" aria-label="Disposition des fiches du PC" title="Disposition des fiches du PC" value={pcCard} onChange={(event) => setPcSheets({ pcCard: event.target.value as TeamCardLayout })}>
+      {TEAM_VIEWS.map((one) => <option key={one.id} value={one.id}>{one.emoji} {one.label}</option>)}
+    </select>
   );
 }
 

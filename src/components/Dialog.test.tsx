@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Dialog } from "./Dialog";
+import { Dialog, Question } from "./Dialog";
 
 describe("a window over the page", () => {
   afterEach(cleanup);
@@ -40,6 +41,29 @@ describe("a window over the page", () => {
     expect([page.style.overflow, body.style.paddingRight]).toEqual(["", "3px"]);
     body.style.paddingRight = "";
     vi.restoreAllMocks();
+  });
+
+  it("asks a question over the window: it takes the focus, and a click outside it goes back, unless something is under way", () => {
+    const onBack = vi.fn();
+    const onClose = vi.fn();
+    const window = (question: ReactNode) => <Dialog className="essai" titleId="essai" title="Essai" onClose={onClose} over={question}><p>Contenu</p></Dialog>;
+    const asked = (busy: boolean) => window(<Question id="sur" title="Sûr ?" text={<p>Pour de bon.</p>} busy={busy} onBack={onBack}><button>Oui</button></Question>);
+    const { rerender } = render(window(null));
+    expect(screen.getByRole("dialog", { name: "Essai" })).toHaveFocus();
+    rerender(asked(false));
+    const question = screen.getByRole("alertdialog", { name: "Sûr ?" });
+    expect(question).toHaveFocus();
+    expect(question).toHaveAccessibleDescription("Pour de bon.");
+    expect(question).toContainElement(screen.getByRole("button", { name: "Oui" }));
+    fireEvent.mouseDown(screen.getByText("Pour de bon."));
+    expect(onBack).not.toHaveBeenCalled();
+    fireEvent.mouseDown(question.parentElement!);
+    expect(onBack).toHaveBeenCalledTimes(1);
+    rerender(asked(true));
+    fireEvent.mouseDown(question.parentElement!);
+    expect(onBack).toHaveBeenCalledTimes(1);
+    // The window stays open under it.
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("names its cross as asked, and keeps it off while something is under way", () => {

@@ -241,8 +241,27 @@ export interface GameAdapter {
   holdItem(tableId: string | null, pokemonId: string, item: string | null, label: string): Promise<OwnedPokemon>;
   /** The player releases a Pokémon, after a restore point; what it held goes back to the bag. Gives the character. */
   releasePokemon(tableId: string | null, pokemonId: string, label: string): Promise<Character>;
-  /** Sends to the PC a Pokémon kept in its closed Ball, when its trainer has the Capstick. */
-  digitizePokemon(tableId: string | null, pokemonId: string): Promise<OwnedPokemon>;
+  /**
+   * At the Centre Pokémon of the zone of the table (migration 0024), the team of a character gets all its HP back and loses its
+   * statuses, for its player or a game master of the table: free, out of any fight, while a game master is connected.
+   */
+  healAtCenter(tableId: string, characterId: string): Promise<Character>;
+  /**
+   * Sends a Pokémon to the PC, from the team or in its closed Ball (migration 0024): there too, or anywhere with the Capstick, a
+   * game master connected all the same; for an NPC, anywhere. What it holds stays with it, or goes back to the bag (`toBag`). Gives
+   * the character.
+   */
+  storePokemon(tableId: string | null, pokemonId: string, toBag: boolean): Promise<Character>;
+  /**
+   * Takes a Pokémon of the PC in the team: the last of it, or in the place of `insteadOf`, which goes to the PC (`toBag`: without
+   * what it holds). Away from a Centre Pokémon, with the Capstick of the Centre Ranger 8 only.
+   */
+  takePokemon(tableId: string | null, pokemonId: string, insteadOf: string | null, toBag: boolean): Promise<Character>;
+  /**
+   * Puts the Pokémon of the PC in another order (migration 0024): `order` gives them all, but those in a closed Ball. Its player, or
+   * a game master of the table where the character plays, anywhere, as the order of the team. Not noted in the journal.
+   */
+  orderPc(tableId: string | null, characterId: string, order: readonly string[]): Promise<Character>;
   // The simple capture (migration 0011, slice 1).
   /**
    * A game master of the table starts an encounter: a wild Pokémon drawn by the database for the place and moment. With

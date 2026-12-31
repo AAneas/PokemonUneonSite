@@ -258,6 +258,20 @@ function shopText(payload: Record<string, unknown>, who: string, from: string): 
   }
 }
 
+/** What the journal says of an exchange between a team and its PC (migration 0024). */
+function pcText(payload: Record<string, unknown>, who: string, from: string, nameOf?: NameOf): string {
+  const name = text(payload.nickname) || species(payload.formId, nameOf);
+  const back = text(payload.item) ? ` (${text(payload.item)} revient dans le sac)` : "";
+  switch (payload.action) {
+    case "take":
+      return `💻 ${who} prend ${name} dans son équipe${from}`;
+    case "swap":
+      return `🔁 ${who} prend ${name} dans son équipe à la place de ${text(payload.outNickname) || species(payload.outFormId, nameOf)}, envoyé au PC${back}${from}`;
+    default:
+      return `💻 ${who} envoie ${name} au PC${back}${from}`;
+  }
+}
+
 /**
  * What an event says, in a sentence; `master`: the reader leads its table (the HP in numbers are theirs only);
  * `nameOf`: the names of the Pokémon, for the events that note them by their form.
@@ -287,7 +301,8 @@ export function eventText(event: TableEvent, master: boolean, nameOf?: NameOf): 
     case "evolution":
       return `✨ ${text(payload.from) || "Un Pokémon"} (${who}) évolue en ${text(payload.to) || "?"}${from}`;
     case "heal":
-      return `💖 L'équipe de ${who} est soignée${from}`;
+      // By its player or a game master there (migration 0024), else by a game master.
+      return `💖 L'équipe de ${who} est soignée${payload.place === "center" ? " au Centre Pokémon" : ""}${from}`;
     case "heal_table": {
       const count = typeof payload.count === "number" ? payload.count : 0;
       return `💖 Toute la table est soignée (${count} personnage${count > 1 ? "s" : ""})`;
@@ -316,6 +331,8 @@ export function eventText(event: TableEvent, master: boolean, nameOf?: NameOf): 
       return shopText(payload, who, from);
     case "zone":
       return `📍 La table est maintenant ici : ${zoneLabel(text(payload.zone)) || "?"}`;
+    case "pc":
+      return pcText(payload, who, from, nameOf);
     default:
       return "Événement inconnu";
   }

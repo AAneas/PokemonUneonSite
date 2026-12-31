@@ -271,7 +271,7 @@ describe("migration 0011", () => {
     expect(view.now).toMatchObject({ scenario: "prologue1", discoveries: ["sinnoh"] });
     // A character as the site reads one everywhere else, with its bag and its Pokédex.
     const irisNow = view.now.characters.find((character) => character.id === hero.id)!;
-    const { campRequest: _camp, spice: _spice, updatedAt: _updated, ...read } = (await charactersOf(player))[0] as unknown as Record<string, unknown>;
+    const { campRequest: _camp, spice: _spice, pcOrder: _pcOrder, updatedAt: _updated, ...read } = (await charactersOf(player))[0] as unknown as Record<string, unknown>;
     expect(irisNow).toMatchObject(read);
     expect(irisNow.pokedex).toContainEqual({ pokemonId: "U2", seen: false, owned: true, shiny: false });
     expect(pointChanges(view, (formId) => formId).map((change) => change.text)).toEqual([

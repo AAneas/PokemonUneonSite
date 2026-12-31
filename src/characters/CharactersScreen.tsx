@@ -210,6 +210,8 @@ const EVENT_KINDS: ReadonlyArray<{ label: string; types: TableEventType[] }> = [
   { label: "🎒 Objets", types: ["item"] },
   // What the characters buy and sell, and the zones the table goes to (migration 0021).
   { label: "🏪 Boutique", types: ["shop"] },
+  // What goes to the PC and comes back from it (migration 0024).
+  { label: "💻 PC", types: ["pc"] },
   { label: "📍 Zones", types: ["zone"] },
   { label: "📕 Pokédex", types: ["pokedex"] },
   // The meals of the camping, proposed, validated or refused (migration 0015).
@@ -247,7 +249,7 @@ function TableJournal({ adapter, tableId, master, version }: { adapter: GameAdap
   );
   // The wild Pokémon are noted by their form (migration 0011).
   const formIds = useMemo(
-    () => [...new Set((events ?? []).map((event) => event.payload.formId).filter((id): id is string => typeof id === "string"))],
+    () => [...new Set((events ?? []).flatMap(({ payload }) => [payload.formId, payload.outFormId]).filter((id): id is string => typeof id === "string"))],
     [events],
   );
   const entries = usePokemonEntries(formIds);
@@ -307,7 +309,7 @@ function TableJournal({ adapter, tableId, master, version }: { adapter: GameAdap
       {error && <p className="error" role="alert">{error}</p>}
       {events === null && <p>Chargement…</p>}
       {events?.length === 0 && (
-        <p className="empty">Rien pour l'instant : les dés de la fiche, les montées de niveau, les évolutions, les soins, les rencontres, les combats, les captures, les objets et les achats s'y inscrivent.</p>
+        <p className="empty">Rien pour l'instant : les dés de la fiche, les montées de niveau, les évolutions, les soins, les rencontres, les combats, les captures, les objets, les achats et les échanges avec le PC s'y inscrivent.</p>
       )}
       {events && events.length > 0 && shown.length === 0 && <p className="empty">Rien ne correspond à ces filtres.</p>}
       {shown.length > 0 && (
