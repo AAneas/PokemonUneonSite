@@ -33,8 +33,8 @@ Afficher magasins, prix PtdR, synthèse des recettes, achats et ventes.
 - Précisions (31/12, décisions de l'utilisateur codées par « Code », migration 0022) : on n'achète et ne vend qu'en se rendant au magasin, donc hors combat pour le personnage ; une visite se termine en fermant la fenêtre du magasin (la limite d'une heure n'existe plus) ; magasin ouvert, la page du dessous ne défile plus.
 - Ordre du magasin (31/12) : celui de la liste des objets à donner, puis les Leurres, puis les CT en dernier. La poche « Trésors » s'y appelle « Exploration », dans le magasin seulement.
 - Solde (31/12) : un achat est refusé s'il fait passer le solde sous −5 000 PtdR.
-- Revente (31/12) : une CT à la moitié de son prix d'achat ; un objet fabriqué au prix de ses ingrédients, sur une ligne à part juste sous l'objet au prix complet, et les exemplaires fabriqués sont consommés en premier. Musée (×1,5) : fossiles, Pépite, Maxi Pépite, Perle, Os Rare, Grande Perle, Morceau d'Étoile, Perle Triple, Morceau de Comète.
-- Motisma de Uneon (U479), niveau 25 : en vente à la Métropole Igone (31/12) ; prix à définir par l'utilisateur ([O.1](#o1-questions)). En attendant, un meneur tape le prix dans le magasin, pour sa table.
+- Revente (31/12) : une CT à la moitié de son prix d'achat ; un objet fabriqué à la valeur des objets réellement utilisés pour le fabriquer, sans dépasser le prix de l'objet (0023) ; chaque exemplaire garde sa valeur, avec une ligne par valeur dans le magasin, juste sous l'objet au prix complet, et les exemplaires fabriqués sont consommés en premier. Musée (×1,5) : fossiles, Pépite, Maxi Pépite, Perle, Os Rare, Grande Perle, Morceau d'Étoile, Perle Triple, Morceau de Comète.
+- Motisma de Uneon (U479), niveau 25 : en vente à la Métropole Igone (31/12) ; 10 000 PtdR, version chromatique 5 fois plus chère (50 000), autant qu'on en veut par achat ; le meneur ne fixe plus de prix (0023). Emoji 🕹️ devant la poche « Pokémon ».
 - « CT (diverses) » (31/12) : ne servait qu'au tableur ; aucune ligne nulle part, drops compris. Dés des drops : 309 faces en V1, 333 en V2, 113 en V3, 117 en V4 ; les autres objets gardent leur nombre de faces.
 - Atelier (31/12) : un clic sur l'objet « Atelier Pokéball » du sac ouvre l'atelier, sans menu « Utiliser… ». Les recettes sont cachées aux joueurs dont le sac n'a pas cet objet ; un meneur les voit toujours.
 
@@ -44,7 +44,7 @@ Afficher magasins, prix PtdR, synthèse des recettes, achats et ventes.
 - Un drop tiré avec la même graine donne toujours le même objet.
 - Le titre Dénicheur garde le plus rare des deux tirages.
 - Un achat qui ferait passer le solde sous −5 000 PtdR est refusé.
-- Une CT se revend à la moitié de son prix d'achat ; un objet fabriqué, au prix de ses ingrédients.
+- Une CT se revend à la moitié de son prix d'achat ; un objet fabriqué, à la valeur des objets réellement utilisés pour le fabriquer, sans dépasser le prix de l'objet.
 - Un personnage en combat n'entre pas dans un magasin.
 - Aucun drop ne donne « CT (diverses) ».
 <!--/docx-->
