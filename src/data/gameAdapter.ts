@@ -1,10 +1,12 @@
 import type {
   AppUser, BagItem, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, ChosenEncounter, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
-  LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, RestorePointView, Scenario, SharedBattle, SpeciesChanges, Suggestion,
+  LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, PtdrLine, RestorePoint, RestorePointView, Scenario, SharedBattle, ShopGood, ShopOperation, ShopVisit,
+  SpeciesChanges, Suggestion,
   SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
 import type { PlayerChoice } from "../domain/combat/sharedBattle";
 import type { Trader } from "../domain/rules/barter";
+import type { BasketLine, TradeKind } from "../domain/rules/shop";
 
 /** The longest proposal, and the longest answer of a game master, in characters. */
 export const SUGGESTION_MAX_LENGTH = 2000;
@@ -87,6 +89,8 @@ export interface GameAdapter {
   regenerateInviteCode(tableId: string): Promise<string>;
   /** For a game master of the table: its scenario, which gives the starting level of the characters made for it. */
   setTableScenario(tableId: string, scenario: Scenario): Promise<void>;
+  /** For a game master of the table: the zone it is in from now on (migration 0021); a restore point comes first. */
+  setTableZone(tableId: string, zone: string): Promise<Table>;
   /**
    * For a game master of the table (migration 0011): the table and the characters playing in it, whole, for the export
    * to the spreadsheet. The button is hidden behind the Konami code; the refusal of anyone else is here.
@@ -290,6 +294,12 @@ export interface GameAdapter {
    * until the Pokémon is caught. The database rolls each d100, which nobody sees.
    */
   resolveThrows(encounterId: string, order: string[]): Promise<ThrowsResolved>;
+  /**
+   * The object a wild Pokémon beaten or caught leaves (migration 0021): the base draws it, and puts it at once in the bag
+   * of this character. A game master of the table; once for each encounter, a second call changes nothing. A Pokémon
+   * caught out of a fight leaves it by itself.
+   */
+  giveDrop(encounterId: string, characterId: string): Promise<Encounter>;
   // The fights followed by the players on their own screen (migration 0018).
   /**
    * A game master of the table starts a fight, or several duels at once: a restore point is made first, and the fights
@@ -315,6 +325,28 @@ export interface GameAdapter {
    * may choose for them. Gives the number of the choice.
    */
   chooseInBattle(battleId: string, characterId: string, step: string, choice: PlayerChoice | null): Promise<number | null>;
+  /**
+   * A character enters a shop of the zone of its table (migration 0021), for its player or a game master of the table: the
+   * visit, and what the shop sells. A page loaded again finds the same visit; another one of the character ends.
+   */
+  enterShop(tableId: string, characterId: string, zone: string, shop: string): Promise<ShopVisit & { goods: ShopGood[] }>;
+  /** The visit read again: what a game master changed since. */
+  readShop(visitId: string): Promise<ShopVisit>;
+  /** Out of the shop: only a game master cancels what was bought and sold there. */
+  leaveShop(visitId: string): Promise<void>;
+  /**
+   * Buys or sells a basket, a restore point coming first; refused while no game master of the table is connected.
+   * `total`: what the screen showed; the base counts again, and refuses another total.
+   */
+  tradeInShop(visitId: string, kind: TradeKind, lines: BasketLine[], total: number): Promise<ShopVisit>;
+  /** Undoes a purchase or a sale: the player while still in the shop, a game master of the table at any time. */
+  cancelShopOperation(operationId: number): Promise<ShopOperation>;
+  /** The last 100 purchases and sales of the table (all for a game master, else those of the characters of the account). */
+  tableShopping(tableId: string): Promise<{ masterOnline: boolean; operations: ShopOperation[] }>;
+  /** The journal of the PtdR of a character, for its player or a game master: 50 lines, the latest first, before `before`. */
+  listPtdr(characterId: string, before: number | null): Promise<PtdrLine[]>;
+  /** A game master of the table gives PtdR, or takes some (`amount` < 0): by hand, or at the end of a fight. */
+  changePtdr(tableId: string, characterId: string, amount: number, reason: "master" | "battle", note: string): Promise<Character>;
   /** The settings and captured Pokémon of a user; null when nothing was saved yet. */
   loadUserSettings(userId: string): Promise<UserSettings | null>;
   saveUserSettings(userId: string, settings: UserSettings): Promise<void>;

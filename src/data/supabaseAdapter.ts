@@ -1,6 +1,7 @@
 import type {
   AppUser, BagItem, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, ChosenEncounter, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
-  LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, RestorePointView, Scenario, SharedBattle, SpeciesChanges, Suggestion,
+  LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, PtdrLine, RestorePoint, RestorePointView, Scenario, SharedBattle, ShopGood, ShopOperation, ShopVisit,
+  SpeciesChanges, Suggestion,
   SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
@@ -12,6 +13,7 @@ import { isMissingFunction, RpcError, SESSION_REQUIRED, TEMPORARY_PASSWORD, type
 import { cleanAttachments, cleanCategory } from "../suggestions/attachments";
 import type { PlayerChoice } from "../domain/combat/sharedBattle";
 import type { Trader } from "../domain/rules/barter";
+import type { BasketLine, TradeKind } from "../domain/rules/shop";
 
 /**
  * Where this browser keeps the token of the session. With it the user stays signed in on this device until they
@@ -45,6 +47,8 @@ type TableRow = {
   scenario?: Scenario;
   /** From migration 0010 on. */
   discoveries?: string[];
+  /** From migration 0021 on. */
+  zone?: string;
 };
 type SuggestionRow = Omit<Suggestion, "reactions"> & { up: number; down: number; mine: SuggestionReaction | null };
 
@@ -70,6 +74,7 @@ function toTable(row: TableRow): Table {
     ...(row.phobias ? { phobias: row.phobias } : {}),
     ...(row.scenario ? { scenario: row.scenario } : {}),
     ...(row.discoveries ? { discoveries: row.discoveries } : {}),
+    ...(row.zone ? { zone: row.zone } : {}),
   };
 }
 
@@ -437,6 +442,10 @@ export class SupabaseAdapter implements GameAdapter {
     await this.call("set_table_scenario", { p_table: tableId, p_scenario: scenario });
   }
 
+  async setTableZone(tableId: string, zone: string): Promise<Table> {
+    return toTable((await this.callShop("set_table_zone", { p_table: tableId, p_zone: zone })) as TableRow);
+  }
+
   // ---------------------------------------------------------------------------------------------------------
   // Characters (migration 0007)
 
@@ -752,6 +761,15 @@ export class SupabaseAdapter implements GameAdapter {
     return { ...result, throws: result.throws ?? [], pokemon: result.pokemon ? toPokemon(result.pokemon) : null };
   }
 
+  async giveDrop(encounterId: string, characterId: string): Promise<Encounter> {
+    try {
+      return (await this.call("give_drop", { p_encounter: encounterId, p_character: characterId })) as Encounter;
+    } catch (caught) {
+      if (isMissingFunction(caught)) throw new Error("La base n'est pas encore à jour : l'objet laissé attend la migration 0021.");
+      throw caught;
+    }
+  }
+
   async startBattles(tableId: string, battles: BattleDraft[]): Promise<Array<{ id: string; version: number }>> {
     return (await this.call("start_battles", { p_table: tableId, p_battles: battles })) as Array<{ id: string; version: number }>;
   }
@@ -774,6 +792,60 @@ export class SupabaseAdapter implements GameAdapter {
 
   async chooseInBattle(battleId: string, characterId: string, step: string, choice: PlayerChoice | null): Promise<number | null> {
     return ((await this.call("choose_in_battle", { p_battle: battleId, p_character: characterId, p_step: step, p_choice: choice })) as number | null) ?? null;
+  }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // The shops and the PtdR (migration 0021)
+
+  private async callShop(name: string, parameters: Record<string, unknown>): Promise<unknown> {
+    try {
+      return await this.call(name, parameters);
+    } catch (caught) {
+      if (isMissingFunction(caught)) throw new Error("La base n'est pas encore à jour : la boutique et le journal des PtdR attendent la migration 0021.");
+      throw caught;
+    }
+  }
+
+  async enterShop(tableId: string, characterId: string, zone: string, shop: string): Promise<ShopVisit & { goods: ShopGood[] }> {
+    return (await this.callShop("enter_shop", { p_table: tableId, p_character: characterId, p_zone: zone, p_shop: shop })) as ShopVisit & { goods: ShopGood[] };
+  }
+
+  async readShop(visitId: string): Promise<ShopVisit> {
+    return (await this.callShop("read_shop", { p_visit: visitId })) as ShopVisit;
+  }
+
+  async leaveShop(visitId: string): Promise<void> {
+    await this.callShop("leave_shop", { p_visit: visitId });
+  }
+
+  async tradeInShop(visitId: string, kind: TradeKind, lines: BasketLine[], total: number): Promise<ShopVisit> {
+    return (await this.callShop("trade_in_shop", { p_visit: visitId, p_kind: kind, p_lines: lines, p_total: total })) as ShopVisit;
+  }
+
+  async cancelShopOperation(operationId: number): Promise<ShopOperation> {
+    return (await this.callShop("cancel_shop_operation", { p_operation: operationId })) as ShopOperation;
+  }
+
+  async tableShopping(tableId: string): Promise<{ masterOnline: boolean; operations: ShopOperation[] }> {
+    return (await this.callShop("table_shopping", { p_table: tableId })) as { masterOnline: boolean; operations: ShopOperation[] };
+  }
+
+  async listPtdr(characterId: string, before: number | null): Promise<PtdrLine[]> {
+    return ((await this.callShop("list_ptdr", { p_character: characterId, p_before: before })) as PtdrLine[] | null) ?? [];
+  }
+
+  async changePtdr(tableId: string, characterId: string, amount: number, reason: "master" | "battle", note: string): Promise<Character> {
+    try {
+      return toCharacter((await this.call("change_ptdr", {
+        p_table: tableId, p_character: characterId, p_amount: amount, p_reason: reason, p_note: note,
+      })) as Character);
+    } catch (caught) {
+      if (!isMissingFunction(caught)) throw caught;
+      // Before the migration 0021: the balance read, then written.
+      const character = (await this.listTableCharacters(tableId)).find((one) => one.id === characterId);
+      if (!character?.full) throw new Error("Ce personnage ne joue pas à cette table.");
+      return this.updateCharacter(tableId, characterId, { ptdr: character.ptdr + amount });
+    }
   }
 
   // ---------------------------------------------------------------------------------------------------------

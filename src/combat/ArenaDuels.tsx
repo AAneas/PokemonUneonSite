@@ -33,6 +33,7 @@ import {
   BADGE_LEVELS, CHAMPIONS, PTDR_BASES, TRUE_TEAM_LEVEL, championLevel, championMost, championTeam, championTrueTeam, duelReward, isPair, ptdrProposal,
   type Champion, type EvolveAt,
 } from "../domain/rules/gym";
+import { signedPtdr } from "../domain/rules/shop";
 import { showBattleOf } from "../liveBattles";
 import { log } from "../logger";
 import type { AppUser, BagItem, Character, LoadedBattle, OwnedPokemon, SharedBattle, Table, TableMembership } from "../types";
@@ -537,17 +538,16 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
 
   /**
    * The game master gives the PtdR of a victory, or takes back those of a defeat (questionnaire 95): the amount the
-   * site proposed, or the one they typed. Never under no PtdR at all.
+   * site proposed, or the one they typed. The balance may go under 0 (DOCUMENT_CODAGE.md, section 17).
    */
   async function givePtdr(duel: Duel, delta: number) {
     setRewarding(duel.key);
     try {
-      // The PtdR of the sheet as they are now, not as the duel began.
-      const now = (await adapter.listTableCharacters(duel.tableId)).find((one) => one.id === duel.character.id);
-      const before = now?.full ? now.ptdr : duel.character.ptdr;
-      const changed = await adapter.updateCharacter(duel.tableId, duel.character.id, { ptdr: Math.max(0, before + delta) });
-      log("action", `PtdR après un duel d'arène : ${changed.ptdr >= before ? "+" : "−"}${Math.abs(changed.ptdr - before)}`);
-      updateDuel(duel.key, (current) => ({ ...current, end: current.end && { ...current.end, ptdr: changed.ptdr - before, ptdrTotal: changed.ptdr, rewardError: undefined } }));
+      // Added to the balance of the sheet as it is now, not as the duel began; the note is for its journal (migration 0021).
+      const note = `${duel.battle.outcome === "défaite" ? "Défaite" : "Victoire"} contre ${duel.champion.name}`;
+      const changed = delta === 0 ? null : await adapter.changePtdr(duel.tableId, duel.character.id, delta, "battle", note);
+      log("action", `PtdR après un duel d'arène : ${signedPtdr(delta)}`);
+      updateDuel(duel.key, (current) => ({ ...current, end: current.end && { ...current.end, ptdr: delta, ptdrTotal: changed?.ptdr, rewardError: undefined } }));
     } catch (caught) {
       rewardFailed(duel, caught, "PtdR impossibles à enregistrer.");
     } finally {

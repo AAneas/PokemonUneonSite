@@ -4,7 +4,7 @@ import { BallIcon } from "../components/BallIcon";
 import { PokemonArtwork } from "../components/PokemonArtwork";
 import { TypeIcon } from "../components/TypeIcon";
 import { badgeTypes } from "../data/badges";
-import { ENCOUNTER_ZONES, PLACE_LABELS, zonesOfScenario } from "../data/encounterRules";
+import { ENCOUNTER_ZONES, firstZone, PLACE_LABELS, zonesOfScenario } from "../data/encounterRules";
 import type { GameAdapter } from "../data/gameAdapter";
 import { itemLabel, useItems } from "../data/itemsData";
 import { isMissingFunction } from "../data/rpc";
@@ -63,7 +63,7 @@ function throwers(characters: TableCharacter[] | null, userId: string, master: b
     .sort((a, b) => Number(b.userId === userId) - Number(a.userId === userId) || Number(b.active) - Number(a.active));
 }
 
-export function EncounterPanel({ adapter, tableId, master, userId, characters, scenario = "campagne", version = 0, onThrown, onReady, onFight }: {
+export function EncounterPanel({ adapter, tableId, master, userId, characters, scenario = "campagne", zone, version = 0, onThrown, onReady, onFight }: {
   adapter: GameAdapter;
   tableId: string;
   /** The user leads the table. */
@@ -71,11 +71,13 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
   userId: string;
   /** The scenario of the table: some zones are met in one only. */
   scenario?: Scenario;
+  /** The zone the table is in (migration 0021): the first one offered for an encounter. */
+  zone?: string;
   /** The characters of the table, as last read: the bags of those of the user give the Balls. */
   characters: TableCharacter[] | null;
   /** Grows with each new event of the journal: the encounter is read again at once. */
   version?: number;
-  /** A Ball was thrown: the bags and the teams are to be read again. */
+  /** A Ball was thrown, or an object given: the bags and the teams are to be read again. */
   onThrown: () => void;
   /** A Ball was made ready, or taken back: it stands for the turn of its thrower in the fight. */
   onReady?: () => void;
@@ -248,6 +250,19 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
       {shaking ? <ThrowShown ball={shaking} shaking /> : toldHere && <ThrowShown ball={toldHere} shaking={false} stars={told?.stars} />}
       {/* Not while the Ball shakes: the outcome would be known before it closes or opens. */}
       {encounter && !active && !shaking && !(encounter.state === "captured" && toldHere) && <EncounterOutcome encounter={encounter} />}
+      {encounter && !active && !shaking && encounter.loot?.item && (
+        <p className="encounter-outcome">🎁 {speciesName} laisse <strong>{encounter.loot.item}</strong> à {encounter.loot.characterName || "un personnage"}.</p>
+      )}
+      {encounter && master && !shaking && awaitsLoot(encounter) && choices.length > 0 && (
+        <LootForm
+          encounter={encounter} characters={choices} name={speciesName} busy={busy}
+          onGive={(characterId) => run(async () => {
+            setEncounter(await adapter.giveDrop(encounter.id, characterId));
+            log("action", `🎁 Objet laissé par ${speciesName}`);
+            onThrown();
+          }, "Objet impossible à donner.")}
+        />
+      )}
       {active && traderOf(active.formId) && (master || choices.length > 0) && (
         <BarterForm
           encounter={active}
@@ -305,14 +320,14 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
       {active && !master && (
         <p className="hint">⚔️ Pour l'affronter : le meneur lance le combat, qui s'affiche alors sur cette page ; vous y choisissez vos actions.</p>
       )}
-      {master && !active && <StartForm busy={busy} scenario={scenario} types={soughtTypes(characters)} onStart={start} />}
+      {master && !active && <StartForm busy={busy} scenario={scenario} tableZone={zone} types={soughtTypes(characters)} onStart={start} />}
       {master && (
         <details className="encounter-choice" open={choosing} onToggle={(event) => setChoosing(event.currentTarget.open)}>
           <summary>❗ {active ? "Remplacer par un Pokémon choisi" : "Choisir le Pokémon rencontré"}</summary>
           {choosing && (
             <Suspense fallback={<p>Chargement…</p>}>
               <ChosenEncounterForm characters={choices.map((one) => ({ id: one.id, name: `${one.sheet.name || "Personnage sans nom"}${one.npc ? " (PNJ)" : ""}` }))}
-                scenario={scenario} busy={busy} onStart={(chosen) => void startChosen(chosen)} />
+                scenario={scenario} zone={zone} busy={busy} onStart={(chosen) => void startChosen(chosen)} />
             </Suspense>
           )}
         </details>
@@ -419,6 +434,34 @@ function EncounterOutcome({ encounter }: { encounter: Encounter }) {
     ? `${species} a été capturé${encounter.capturedByName ? ` par ${encounter.capturedByName}` : ""}.`
     : encounter.state === "fled" ? `${species} s'est enfui.` : "La rencontre est terminée.";
   return <p className="encounter-outcome">{text}</p>;
+}
+
+/**
+ * A wild Pokémon beaten or caught whose object nobody has yet: beaten out of a fight of the site, or its fight was left before
+ * its end. A base before the migration 0021 knows nothing of it.
+ */
+const awaitsLoot = ({ state, hp, loot }: Encounter) => loot === null && (state === "captured" || (state === "ended" && hp === 0));
+
+/** The game master says who gets the object: at first who met the Pokémon, else who caught it. */
+function LootForm({ encounter, characters, name, busy, onGive }: {
+  encounter: Encounter;
+  characters: ReturnType<typeof throwers>;
+  name: string;
+  busy: boolean;
+  onGive: (characterId: string) => void;
+}) {
+  const [chosen, setChosen] = useState("");
+  const receiver = [chosen, encounter.metBy, encounter.capturedBy].map((id) => characters.find((one) => one.id === id)).find(Boolean)
+    ?? characters.find((one) => one.active && !one.npc) ?? characters[0];
+  return (
+    <form className="encounter-start" aria-label="Objet laissé" onSubmit={(event) => { event.preventDefault(); onGive(receiver.id); }}>
+      <span>🎁 {name} laisse un objet à</span>
+      <select aria-label="Personnage qui le reçoit" value={receiver.id} onChange={(event) => setChosen(event.target.value)}>
+        {characters.map((one) => <option key={one.id} value={one.id}>{one.sheet.name || "Personnage sans nom"}{one.npc ? " (PNJ)" : ""}</option>)}
+      </select>
+      <button type="submit" className="secondary" disabled={busy}>Donner</button>
+    </form>
+  );
 }
 
 /** The Balls made ready, seen by the players: their own may be taken back before the game master throws it. */
@@ -719,9 +762,10 @@ function soughtTypes(characters: TableCharacter[] | null): string[] {
 }
 
 /** A game master starts an encounter: the zone, the place, and whether it is day or night there. */
-function StartForm({ busy, scenario, types, onStart }: {
+function StartForm({ busy, scenario, tableZone, types, onStart }: {
   busy: boolean;
   scenario: Scenario;
+  tableZone?: string;
   /** The types that can be sought with the Capstick; none: the choice is not shown. */
   types: readonly string[];
   onStart: (zone: string, place: EncounterPlace, period: "jour" | "nuit", type: string | null) => void;
@@ -730,8 +774,9 @@ function StartForm({ busy, scenario, types, onStart }: {
   const type = types.includes(sought) ? sought : null;
   const zones = zonesOfScenario(scenario);
   const [zoneId, setZoneId] = useState("");
-  // The prologues begin in their own town.
-  const zone = zones.find((one) => one.id === zoneId) ?? (scenario === "campagne" ? undefined : zones.find((one) => one.scenarios)) ?? zones[0];
+  // The table went elsewhere: so do its encounters.
+  useEffect(() => setZoneId(""), [tableZone]);
+  const zone = zones.find((one) => one.id === zoneId) ?? firstZone(scenario, tableZone);
   const [place, setPlace] = useState<EncounterPlace>(zone?.places[0] ?? "herbes");
   const [period, setPeriod] = useState<"jour" | "nuit">("jour");
   useEffect(() => {

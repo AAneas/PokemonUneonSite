@@ -4,6 +4,7 @@ import { DISCOVERIES } from "../characters/discoveries";
 import { orderedBadges } from "../data/badges";
 import { VITAMIN_LABELS } from "../data/itemsData";
 import { isSeasonalForm } from "../data/seasonForms";
+import { zoneLabel } from "../data/zoneNames";
 import { cleanHeight, expertiseLabel, genderOf, pokemonName, SCENARIOS, SEX_LABELS } from "../domain/character";
 import { capstickUpgradeLabel } from "../domain/rules/capture";
 import type { OwnedPokemon, PointCharacter, TableState } from "../types";
@@ -118,6 +119,7 @@ export function markText(mark: Mark | undefined): string {
 
 export const spots = {
   scenario: "table/scenario",
+  zone: "table/zone",
   discovery: (key: string) => `table/decouverte/${key}`,
   character: (id: string) => `table/personnage/${id}`,
   fact: (id: string, key: string) => `${id}/fiche/${key}`,
@@ -206,6 +208,8 @@ export function pointChanges(view: { before: TableState; now: TableState }, name
   const table = (spot: string, emoji: string, text: string): PointChange => ({ spot, character: null, page: null, emoji, text });
   const changes: PointChange[] = [];
   if (before.scenario !== now.scenario) changes.push(table(spots.scenario, "📜", `Scénario : ${scenarioLabel(before.scenario)} → ${scenarioLabel(now.scenario)}`));
+  // A point older than the migration 0021 does not know the zone.
+  if (before.zone && now.zone && before.zone !== now.zone) changes.push(table(spots.zone, "📍", `Zone : ${zoneLabel(before.zone)} → ${zoneLabel(now.zone)}`));
   for (const { key, label: discovery } of DISCOVERIES) {
     const [was, is] = [before.discoveries.includes(key), now.discoveries.includes(key)];
     if (was !== is) changes.push(table(spots.discovery(key), "🧭", `${discovery} : ${is ? "coché" : "décoché"}`));

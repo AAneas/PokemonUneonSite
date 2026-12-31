@@ -13,7 +13,7 @@ import {
 } from "../data/encounterRules";
 import { itemEffectText, itemInfo, useItems } from "../data/itemsData";
 import { dropShare, FINDER_TITLE, loadDrops, loadShops, rollDrop, type DropRoll, type DropTable, type ZoneShops } from "../data/zoneGoods";
-import zones from "../data/zones.json";
+import { zoneLabel } from "../data/zoneNames";
 import { drawSex, SEX_LABELS, SHINY_ROLL } from "../domain/character";
 import { starterVariant, usePokemonEntries } from "../characters/pokemonInfo";
 import { logError } from "../logger";
@@ -29,12 +29,6 @@ const MOST_DRAWS = 6;
 const CHARM_ROLL = 1000;
 
 const PLACE_EMOJIS: Record<EncounterPlace, string> = { herbes: "🥬", visible: "👀", eau: "💧" };
-
-/** « 🌲 Forêt Alizé », as the workbook names a zone. */
-function zoneLabel(id: string): string {
-  const zone = zones.find((one) => one.id === id);
-  return zone ? `${zone.emoji} ${zone.name}` : id;
-}
 
 /** Data loaded when the tab opens: null meanwhile, « échec » when it could not be. */
 function useLoaded<T>(load: () => Promise<T>): T | null | "échec" {
@@ -306,8 +300,8 @@ function ShopTab({ data }: { data: Record<string, ZoneShops> }) {
   return (
     <>
       <p className="combat-intro">
-        Les endroits et les magasins d'un lieu, comme les onglets « Magasin » du classeur. À lire seulement : l'achat
-        par les joueurs n'est pas encore sur le site.
+        Les endroits et les magasins d'un lieu, comme les onglets « Magasin » du classeur. À lire seulement : les
+        personnages achètent et vendent depuis la page de leur table.
       </p>
       <div className="combat-start zone-fields">
         <ZoneSelect ids={ids} value={zoneId} onChange={setZoneId} />

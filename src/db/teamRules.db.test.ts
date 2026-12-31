@@ -116,8 +116,8 @@ describe("migration 0015: one Pokémon raised, K.O. and the forms of the season"
 
   it("meets them in the form of the season, with its types, whatever the block says", async () => {
     await base.admin(`insert into public.encounter_slots (zone, place, period, phase, season, sides, roll_min, roll_max, form_id, level, types, restricted, female_ratio)
-      values ('ZSAISON', 'herbes', '', '', '', 10, 1, 10, $1, 12, array['Normal'], false, 0.5)`, [`U541${off}`]);
-    const met = (await call("start_encounter", master.token, table.id, "ZSAISON", "herbes", null)) as { formId: string; types: string[] };
+      values ('S', 'herbes', '', '', '', 10, 1, 10, $1, 12, array['Normal'], false, 0.5)`, [`U541${off}`]);
+    const met = (await call("start_encounter", master.token, table.id, "S", "herbes", null)) as { formId: string; types: string[] };
     expect(met.formId).toBe(`U541${letter}`);
     expect(met.types).toEqual({ P: ["Plante", "Fée"], E: ["Insecte", "Fée"], A: ["Insecte", "Plante"], H: ["Insecte", "Glace"] }[letter]);
   });

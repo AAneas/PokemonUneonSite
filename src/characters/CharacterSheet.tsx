@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { lazy, Suspense, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { LargePokemon } from "../components/LargePokemon";
 import { PokemonArtwork } from "../components/PokemonArtwork";
 import { StatusIcon } from "../components/StatusIcon";
@@ -42,6 +42,9 @@ import { FixedSizeSwitch, portraitSizes, TrainerPortrait, useFixedSize } from ".
  * changes its texts and its look, the nicknames and the moves of their Pokémon; a game master of a table where it
  * plays changes everything, numbers included (decision of 25/12/2026).
  */
+
+// Loaded once opened.
+const PtdrJournal = lazy(() => import("../shop/PtdrJournal"));
 
 const SEX_EMOJIS: Record<PokemonSex, string> = { m: "♂️", f: "♀️" };
 /** The most moves a Pokémon knows at once. */
@@ -432,10 +435,12 @@ function IdentityEditor({ adapter, character, master, tableNames, onCancel, onSa
   master: boolean;
   tableNames: string[];
   onCancel: () => void;
-  onSave: (sheet: CharacterSheet, numbers: CharacterChanges | null) => Promise<void>;
+  /** `given`: the PtdR added to the balance, or taken from it (`given` < 0). */
+  onSave: (sheet: CharacterSheet, numbers: CharacterChanges | null, given: number) => Promise<void>;
 }) {
   const [sheet, setSheet] = useState(character.sheet);
-  const [ptdr, setPtdr] = useState(String(character.ptdr));
+  const [opening] = useState(character.ptdr);
+  const [ptdr, setPtdr] = useState(String(opening));
   const [expertise, setExpertise] = useState<Expertise>(character.expertise);
   const [title, setTitle] = useState(character.title ?? "");
   const [capstick, setCapstick] = useState(character.capstick === true);
@@ -464,7 +469,9 @@ function IdentityEditor({ adapter, character, master, tableNames, onCancel, onSa
     }
     setBusy(true);
     try {
-      await onSave(sheet, master ? { ptdr: Number(ptdr), expertise, title: title.trim() || null, capstick, capstickUpgrades: capstick ? capstickUpgrades : 0, badges } : null);
+      // The PtdR that change, not the balance: what the player buys or sells meanwhile still counts. An empty field changes nothing.
+      const given = ptdr.trim() === "" ? 0 : Math.trunc(Number(ptdr) || 0) - opening;
+      await onSave(sheet, master ? { expertise, title: title.trim() || null, capstick, capstickUpgrades: capstick ? capstickUpgrades : 0, badges } : null, given);
     } catch (caught) {
       setError(reason(caught, "Modification impossible."));
     } finally {
@@ -616,6 +623,7 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
   onDeleted: () => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const [readingPtdr, setReadingPtdr] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [editingPokemon, setEditingPokemon] = useState<string | null>(null);
@@ -699,12 +707,16 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
     if (added.length) addNotices(added);
   }, [character.pokemon]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function saveSheet(sheet: CharacterSheet, numbers: CharacterChanges | null) {
-    const changed = masterTable
+  async function saveSheet(sheet: CharacterSheet, numbers: CharacterChanges | null, given: number) {
+    let changed = masterTable
       ? await adapter.updateCharacter(masterTable, character.id, { sheet, ...numbers })
       : await adapter.saveCharacter(character.id, sheet);
     log("action", `Fiche modifiée : ${changed.sheet.name}`);
-    onChanged(changed);
+    try {
+      if (masterTable && given !== 0) changed = await adapter.changePtdr(masterTable, character.id, given, "master", "");
+    } finally {
+      onChanged(changed);
+    }
     setEditing(false);
   }
 
@@ -967,7 +979,12 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
                 ⭐ <span className="label-long">Points de réputation</span>
                 <abbr className="label-short" title="Points de réputation">PtdR</abbr>
               </dt>
-              <dd>{character.ptdr.toLocaleString("fr-FR")}</dd>
+              <dd>
+                {character.ptdr.toLocaleString("fr-FR")}
+                {(own || master) && (
+                  <button type="button" className="link-button ptdr-journal-open" aria-label="Journal des PtdR" title="Journal des PtdR" onClick={() => setReadingPtdr(true)}>🧾</button>
+                )}
+              </dd>
               {character.capstick && <><dt>🌀 Capstick</dt><dd>obtenu{(character.capstickUpgrades ?? 0) > 0 ? ` (${capstickUpgradeLabel(character.capstickUpgrades ?? 0)})` : ""}</dd></>}
               {/* The badges won, plainly (demand of 27/12/2026); the type of the Bracelet Téra chosen among theirs. */}
               {(character.badges?.length ?? 0) > 0 && (
@@ -1068,6 +1085,11 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
         onChanged={onChanged}
       />
 
+      {readingPtdr && (
+        <Suspense fallback={<div className="account-overlay"><p className="panel empty" role="status">Chargement du journal…</p></div>}>
+          <PtdrJournal adapter={adapter} character={character} masterTable={masterTable} onChanged={onChanged} onClose={() => setReadingPtdr(false)} />
+        </Suspense>
+      )}
       {frame.handles}
     </div>
   );

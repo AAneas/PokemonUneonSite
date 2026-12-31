@@ -10,6 +10,7 @@ import type { GameAdapter } from "../data/gameAdapter";
 import { charactersEmoji, genderOf, pokemonName } from "../domain/character";
 import { isMissingFunction } from "../data/rpc";
 import { log } from "../logger";
+import { ShopPanel } from "../shop/ShopPanel";
 import { eventText, isShinyRoll } from "../tableEvents";
 import type { AppUser, Character, FightLaunch, Table, TableCharacter, TableEvent, TableEventType, TableMembership } from "../types";
 import { CharacterLabel, characterName, type CharacterView } from "./CharacterPrompts";
@@ -207,6 +208,9 @@ const EVENT_KINDS: ReadonlyArray<{ label: string; types: TableEventType[] }> = [
   // The fights of the table, their start and their end (migration 0018).
   { label: "⚔️ Combats", types: ["battle"] },
   { label: "🎒 Objets", types: ["item"] },
+  // What the characters buy and sell, and the zones the table goes to (migration 0021).
+  { label: "🏪 Boutique", types: ["shop"] },
+  { label: "📍 Zones", types: ["zone"] },
   { label: "📕 Pokédex", types: ["pokedex"] },
   // The meals of the camping, proposed, validated or refused (migration 0015).
   { label: "⛺ Camping", types: ["camp"] },
@@ -303,7 +307,7 @@ function TableJournal({ adapter, tableId, master, version }: { adapter: GameAdap
       {error && <p className="error" role="alert">{error}</p>}
       {events === null && <p>Chargement…</p>}
       {events?.length === 0 && (
-        <p className="empty">Rien pour l'instant : les dés de la fiche, les montées de niveau, les évolutions, les soins, les rencontres, les combats, les captures et les objets s'y inscrivent.</p>
+        <p className="empty">Rien pour l'instant : les dés de la fiche, les montées de niveau, les évolutions, les soins, les rencontres, les combats, les captures, les objets et les achats s'y inscrivent.</p>
       )}
       {events && events.length > 0 && shown.length === 0 && <p className="empty">Rien ne correspond à ces filtres.</p>}
       {shown.length > 0 && (
@@ -361,7 +365,7 @@ function TableDiscoveries({ adapter, table }: { adapter: GameAdapter; table: Tab
   );
 }
 
-function TableCharacters({ adapter, user, memberships, tables, tableId, onView, onChanged, journalVersion = 0, onFight }: Pick<Props, "adapter" | "user" | "memberships" | "tables" | "onView" | "onChanged" | "journalVersion" | "onFight"> & { tableId: string }) {
+function TableCharacters({ adapter, user, memberships, tables, tableId, onView, onChanged, onTablesChanged, journalVersion = 0, onFight }: Omit<Props, "characters" | "view" | "onBack" | "onSignOut"> & { tableId: string }) {
   const [list, setList] = useState<TableCharacter[] | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -381,6 +385,8 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
     );
     return () => { current = false; };
   }, [adapter, tableId, journalVersion, reloads]);
+  /** The bags changed (a Ball thrown, something bought or sold): those of the table, and the characters of the account. */
+  const readBags = () => { setReloads((count) => count + 1); void onChanged(); };
   // The Pokédex opens on that of the character the user plays here (migration 0011).
   const activeCharacter = list?.find((character) => character.userId === user.id && character.active && !character.npc) ?? null;
 
@@ -454,10 +460,13 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
         })}
       </ul>
     </section>
-    {/* After a Ball, the bags and the teams change: those of the table, and the characters of the account. */}
-    <EncounterPanel adapter={adapter} tableId={tableId} master={master} userId={user.id} characters={list} scenario={table?.scenario} version={journalVersion}
-      onThrown={() => { setReloads((count) => count + 1); void onChanged(); }} onReady={() => setReadied((count) => count + 1)}
+    <EncounterPanel adapter={adapter} tableId={tableId} master={master} userId={user.id} characters={list} scenario={table?.scenario} zone={table?.zone} version={journalVersion}
+      onThrown={readBags} onReady={() => setReadied((count) => count + 1)}
       onFight={onFight && ((fighters) => onFight({ tableId, characters: fighters }))} />
+    {table && (
+      <ShopPanel adapter={adapter} table={table} master={master} userId={user.id} characters={list} version={journalVersion}
+        onMoved={async () => { await onTablesChanged?.(); }} onTraded={readBags} />
+    )}
     <TableJournal adapter={adapter} tableId={tableId} master={master} version={journalVersion} />
     </>
   );
@@ -560,7 +569,7 @@ export default function CharactersScreen(props: Props) {
       {view.kind === "wizard" && (!draft || closing) && <p className="loading-line">Chargement…</p>}
       {view.kind === "list" && <CharacterList {...props} />}
       {view.kind === "table" && (
-        <TableCharacters adapter={adapter} user={user} memberships={memberships} tables={tables} tableId={view.tableId} onView={onView} onChanged={onChanged} journalVersion={props.journalVersion} onFight={props.onFight} />
+        <TableCharacters adapter={adapter} user={user} memberships={memberships} tables={tables} tableId={view.tableId} onView={onView} onChanged={onChanged} onTablesChanged={props.onTablesChanged} journalVersion={props.journalVersion} onFight={props.onFight} />
       )}
       {view.kind === "sheet" && <SheetPage {...props} characterId={view.characterId} tableId={view.tableId} />}
     </main>

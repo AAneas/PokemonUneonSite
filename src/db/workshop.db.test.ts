@@ -65,7 +65,7 @@ describe("migration 0013: the workshop, the objects of the forms, the Scalpion",
     await add("Baie Oran", 3);
     // A lure is unique (migration 0015): a bag has one of each at most.
     await add("Leurre Eau", 1);
-    await expect(craft(player, "Potion", 1)).rejects.toThrow("Il faut l'Atelier Pokéball dans le sac pour fabriquer des objets.");
+    await expect(craft(player, "Potion", 1)).rejects.toThrow("Il faut l'Atelier Pokéball dans le sac, ou être au Regroupement Chantier, pour fabriquer des objets.");
     await add("Atelier Pokéball", 1);
     await expect(craft(other, "Potion", 1)).rejects.toThrow("Seul son joueur, ou un meneur d'une table où il joue, fabrique des objets pour un personnage.");
     await expect(craft(player, "Potion", 9)).rejects.toThrow("Recette inconnue.");

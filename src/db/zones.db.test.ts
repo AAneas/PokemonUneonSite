@@ -79,12 +79,12 @@ describe("migration 0016: the zones up to the Métropole Igone and the Capstick"
     await expect(seek("Spectre")).rejects.toThrow(refusal);
     // A block whose usual range hardly ever gives the type: with the last upgrade, a fifth of the results are in the bonus range.
     await base.admin(`insert into public.encounter_slots (zone, place, period, phase, season, sides, roll_min, roll_max, form_id, level, types, restricted, female_ratio)
-      values ('ZBONUS', 'herbes', '', '', '', 10000, 1, 1, 'U1', 5, array[$1], false, 0.5),
-      ('ZBONUS', 'herbes', '', '', '', 10000, 2, 10000, 'U4', 5, array['Spectre'], false, 0.5)`, [type]);
+      values ('MD', 'herbes', '', '', '', 10000, 1, 1, 'U1', 5, array[$1], false, 0.5),
+      ('MD', 'herbes', '', '', '', 10000, 2, 10000, 'U4', 5, array['Spectre'], false, 0.5)`, [type]);
     const drawn = async () => {
       let found = 0;
       for (let turn = 0; turn < 150; turn += 1) {
-        if ((await call("start_encounter", master.token, table.id, "ZBONUS", "herbes", "jour", type) as Encounter).formId === "U1") found += 1;
+        if ((await call("start_encounter", master.token, table.id, "MD", "herbes", "jour", type) as Encounter).formId === "U1") found += 1;
       }
       return found;
     };
@@ -99,9 +99,9 @@ describe("migration 0016: the zones up to the Métropole Igone and the Capstick"
     expect(await drawn()).toBeLessThanOrEqual(22);
     // Without a type, the die has its usual range.
     const met = new Set<string>();
-    for (let turn = 0; turn < 60 && !met.has("U4"); turn += 1) met.add((await call("start_encounter", master.token, table.id, "ZBONUS", "herbes", "jour") as Encounter).formId);
+    for (let turn = 0; turn < 60 && !met.has("U4"); turn += 1) met.add((await call("start_encounter", master.token, table.id, "MD", "herbes", "jour") as Encounter).formId);
     expect(met.has("U4")).toBe(true);
-    await base.admin("delete from public.encounter_slots where zone = 'ZBONUS'");
+    await base.admin("delete from public.encounter_slots where zone = 'MD'");
   });
 
   it("can apply the migration 0017 again", async () => {

@@ -13,7 +13,7 @@ import {
 } from "../data/itemsData";
 import { usePokedex } from "../data/pokemonData";
 import { isMissingFunction } from "../data/rpc";
-import { canCraft, FORM_ITEMS, ingredientInBag, otherForms, shownTypes, SILVALLY_ROBOT, SILVALLY_TYPES, WORKSHOP_RECIPES } from "../data/workshop";
+import { FORM_ITEMS, otherForms, shownTypes, SILVALLY_ROBOT, SILVALLY_TYPES, WORKSHOP_ITEM } from "../data/workshop";
 import { rememberLure } from "../fishingLure";
 import { log } from "../logger";
 import type { BagItem, Character, ItemChoice, OwnedPokemon, Table, TableItem } from "../types";
@@ -23,6 +23,7 @@ import { UNIQUE_POCKETS, uniqueRefusal } from "../domain/rules/uniqueItems";
 import { CampingPanel, CampStatus } from "./CampingPanel";
 import { CtPicker } from "./CtPicker";
 import { MarketBarter } from "./MarketBarter";
+import { WorkshopForm } from "./WorkshopForm";
 import "./bag.css";
 
 /*
@@ -259,68 +260,11 @@ function ItemUseForm({ item, info, use, team, labelOf, stagesOf, learnsCt, teraT
 }
 
 /**
- * The Atelier Pokéball, clicked in the bag (demand of 27/12/2026): the recipes of the workshop, each way to make an
- * object with its ingredients; « Fabriquer » while the bag holds them. Out of a fight (DOCUMENT_CODAGE §17).
- */
-function WorkshopForm({ bag, info, busy, onCraft, onCancel }: {
-  bag: readonly BagItem[];
-  info: ItemInfo | null;
-  busy: boolean;
-  onCraft: (result: string, option: number) => void;
-  onCancel: () => void;
-}) {
-  const data = useItems();
-  const [only, setOnly] = useState(true);
-  const recipes = WORKSHOP_RECIPES
-    .map((recipe) => ({ ...recipe, ways: recipe.options.map((option, index) => ({ option, index, ready: canCraft(bag, option) })) }))
-    .filter((recipe) => !only || recipe.ways.some((way) => way.ready));
-  const effect = itemEffectText(info);
-  return (
-    <div className="bag-use workshop" role="group" aria-label="Fabriquer avec l'Atelier Pokéball">
-      <p className="hint">{effect ? `${effect} ` : ""}Hors combat, avec les ingrédients du sac.</p>
-      <label className="checkbox-line">
-        <input type="checkbox" checked={only} onChange={(event) => setOnly(event.target.checked)} />
-        Seulement ce que le sac permet
-      </label>
-      {recipes.length === 0 && <p className="empty">Le sac ne contient les ingrédients d'aucune recette.</p>}
-      <ul className="workshop-recipes">
-        {recipes.map((recipe) => (
-          <li key={recipe.result}>
-            <strong>{itemLabel(data, recipe.result)}</strong>
-            <span className="workshop-ways">
-              {recipe.ways.filter((way) => !only || way.ready).map((way) => {
-                const ingredients = way.option.map((one) => `${one.quantity > 1 ? `${one.quantity} ` : ""}${ingredientInBag(bag, one) ?? one.item}`).join(" + ");
-                return (
-                  <button
-                    key={way.index}
-                    type="button"
-                    className="secondary"
-                    disabled={!way.ready || busy}
-                    aria-label={`Fabriquer ${recipe.result} avec ${ingredients}`}
-                    title={way.ready ? undefined : "Il manque des ingrédients dans le sac."}
-                    onClick={() => onCraft(recipe.result, way.index + 1)}
-                  >
-                    {ingredients}
-                  </button>
-                );
-              })}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <div className="bag-use-actions">
-        <button type="button" className="secondary" disabled={busy} onClick={onCancel}>Fermer</button>
-      </div>
-    </div>
-  );
-}
-
-/**
  * The picture of an object, large over the page as the other images of the site (demand of 28/12/2026): a click on its
  * emoji in the bag shows it; a click anywhere, or Escape, closes it. Its name leads to the page the picture comes from
  * (demand of 29/12/2026). Without a picture, it says so.
  */
-function ItemPicture({ item, info, onClose }: { item: string; info: ItemInfo | null; onClose: () => void }) {
+export function ItemPicture({ item, info, onClose }: { item: string; info: ItemInfo | null; onClose: () => void }) {
   const [broken, setBroken] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { box.current?.focus(); }, []);
@@ -608,7 +552,7 @@ export function BagPanel({ adapter, character, own, masterTable, contextTable, t
   /** An object made with the Atelier Pokéball: its window stays open, for the next one. */
   const craft = async (result: string, option: number) => {
     if (stepping) return;
-    setStepping("Atelier Pokéball");
+    setStepping(WORKSHOP_ITEM);
     setStepError("");
     try {
       const changed = await adapter.craftItem(masterTable ?? contextTable, character.id, result, option);
@@ -744,9 +688,10 @@ export function BagPanel({ adapter, character, own, masterTable, contextTable, t
             // Opened from the menu, it takes the focus: the keyboard goes on in it.
             return (
               <div key={line.item} ref={useSlot} className="bag-use-slot" tabIndex={-1}>
-                {use && line.item === "Atelier Pokéball"
+                {use && line.item === WORKSHOP_ITEM
                   ? (
-                    <WorkshopForm bag={bag} info={itemInfo(data, line.item)} busy={stepping !== null}
+                    <WorkshopForm bag={bag} label="Fabriquer avec l'Atelier Pokéball" portable busy={stepping !== null}
+                      hint={`${itemEffectText(itemInfo(data, line.item))} Hors combat, avec les ingrédients du sac.`.trim()}
                       onCraft={(result, option) => { void craft(result, option); }} onCancel={() => setUsing(null)} />
                   )
                   : (

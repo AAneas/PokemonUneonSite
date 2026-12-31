@@ -7,8 +7,11 @@ import { useUserData } from "./userData";
  * writes the name in place of the emoji.
  */
 
-/** Buttons that stay as they are: a switch drawn with its emoji, the small crosses that close or take away. */
-const KEPT = ".theme-switch, .event-toast-close, .phobia-remove, .color-swatch";
+/**
+ * Buttons that stay as they are: a switch drawn with its emoji, the small crosses that close or take away, the picture of an
+ * object, the signs that add or take one.
+ */
+const KEPT = ".theme-switch, .event-toast-close, .phobia-remove, .color-swatch, .bag-emoji, .bag-stepper button, .quantity-step";
 
 /** A text without any letter nor digit: an emoji, a sign. */
 const NO_WORD = /^[^\p{L}\p{N}]*$/u;

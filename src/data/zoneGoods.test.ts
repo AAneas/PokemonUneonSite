@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import drops from "./drops.json";
 import shops from "./shops.json";
-import { rollDrop, type DropTable, type ZoneShops } from "./zoneGoods";
+import { ANY_CT, drawDrop, rollDrop, soldCts, type DropTable, type ZoneShops } from "./zoneGoods";
 import zones from "./zones.json";
 
 const TABLES = drops as unknown as Record<string, DropTable>;
@@ -36,5 +36,28 @@ describe("the goods of the zones", () => {
     expect(rollDrop(table, false, dice(4))).toMatchObject({ rolls: [4], entry: { item: "Baie Oran" } });
     expect(rollDrop(table, true, dice(4, 10))).toMatchObject({ rolls: [4, 10], entry: { item: "Pépite" } });
     expect(rollDrop(table, true, dice(10, 4))).toMatchObject({ entry: { item: "Pépite" } });
+  });
+
+  it("draws the object left: not a unique one the character has, one of the CT sold for « CT (diverses) », none without a table", () => {
+    const table: DropTable = {
+      die: 10, entries: [{ min: 1, max: 4, emoji: "🫐", item: "Baie Oran" }, { min: 5, max: 6, emoji: "🎏", item: "Leurre Feu" }, { min: 7, max: 10, emoji: "💿", item: ANY_CT }],
+    };
+    /** Each result of a die of so many faces. */
+    const dice = (...results: Array<[roll: number, die: number]>) => () => { const [roll, die] = results.shift()!; return (roll - 1) / die; };
+    const draw = (random: () => number, owned: string[] = [], finder = false) => drawDrop(table, { finder, refused: (item) => owned.includes(item), cts: ["CT Charge", "CT Lutte"] }, random);
+    expect(draw(dice([4, 10]))).toBe("Baie Oran");
+    expect(draw(dice([5, 10]))).toBe("Leurre Feu");
+    // The die has two faces less.
+    expect(draw(dice([5, 8], [1, 2]), ["Leurre Feu"])).toBe("CT Charge");
+    expect(draw(dice([8, 8], [2, 2]), ["Leurre Feu"])).toBe("CT Lutte");
+    expect(draw(dice([1, 10], [6, 10]), [], true)).toBe("Leurre Feu");
+    expect(draw(() => 0, ["Baie Oran", "Leurre Feu", ANY_CT])).toBeNull();
+    expect(drawDrop(undefined, { finder: false, refused: () => false, cts: [] })).toBeNull();
+    // A zone whose shops sell no CT.
+    expect(drawDrop(table, { finder: false, refused: () => false, cts: [] }, dice([10, 10], [1, 1]))).toBeNull();
+    expect(soldCts(SHOPS.V1)).toHaveLength(59);
+    for (const [zone, { entries }] of Object.entries(TABLES)) {
+      if (entries.some((entry) => entry.item === ANY_CT)) expect(soldCts(SHOPS[zone]).length, zone).toBeGreaterThan(0);
+    }
   });
 });

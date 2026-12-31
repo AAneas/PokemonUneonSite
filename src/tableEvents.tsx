@@ -4,8 +4,10 @@ import { PLACE_LABELS } from "./data/encounterRules";
 import type { GameAdapter } from "./data/gameAdapter";
 import { isMissingFunction } from "./data/rpc";
 import { loadSpeciesNames, type NameOf } from "./data/speciesNames";
+import { shopName, zoneLabel, zoneName } from "./data/zoneNames";
 import { diceOutcome } from "./domain/character";
 import { effectsText, spiceEffects } from "./domain/rules/camping";
+import { basketText, signedPtdr, type BasketLine } from "./domain/rules/shop";
 import { isBattleShown } from "./liveBattles";
 import { log } from "./logger";
 import type { Table, TableEvent } from "./types";
@@ -34,6 +36,15 @@ const amount = (item: unknown, quantity: unknown) => `${text(item) || "un objet"
 const list = (names: unknown) => {
   const all = Array.isArray(names) ? names.map(text).filter(Boolean) : [];
   return all.length > 1 ? `${all.slice(0, -1).join(", ")} et ${all[all.length - 1]}` : all[0] ?? "certains personnages";
+};
+/** What a basket of a shop held (migration 0021), its first lines in the journals. */
+export const goodsOf = (lines: unknown, most = 4) => basketText(
+  (Array.isArray(lines) ? lines as Array<Partial<BasketLine> | null> : []).map((line) => ({ item: text(line?.item) || "un objet", quantity: Number(line?.quantity) || 1 })), most,
+) || "un objet";
+/** « (Marché, Coin Plante-au-feu) », after what was bought or sold there. */
+export const shopOf = (payload: Record<string, unknown>) => {
+  const where = [shopName(text(payload.shop)), zoneName(text(payload.zone))].filter(Boolean).join(", ");
+  return where && ` (${where})`;
 };
 /** Where a Pokémon caught went (migration 0011). */
 const DESTINATIONS: Record<string, string> = { team: "équipe", pc: "PC", "closed-ball": "Ball fermée (équipe complète)" };
@@ -80,6 +91,13 @@ export function restoreReasonText(reason: unknown, payload: unknown, nameOf?: Na
     // Migration 0018: before each fight.
     case "battle":
       return `avant le ${details.kind === "duel" ? "duel" : "combat"} contre ${text(details.opponent) || species(details.formId, nameOf)}`;
+    // Migration 0021: before a basket is bought or sold, and before the table goes to another zone.
+    case "purchase":
+      return `avant l'achat de ${who} : ${goodsOf(details.lines)}${shopOf(details)}`;
+    case "sale":
+      return `avant la vente de ${who} : ${goodsOf(details.lines)}${shopOf(details)}`;
+    case "zone":
+      return `avant le départ de la table : ${zoneName(text(details.from)) || "?"} → ${zoneName(text(details.to)) || "?"}`;
     default:
       return "";
   }
@@ -91,13 +109,16 @@ const restoreReason = (reason: unknown, payload: unknown, nameOf?: NameOf) => {
 };
 
 /** What the journal says of an object of a bag (migration 0011). */
-function itemText(payload: Record<string, unknown>, who: string, from: string): string {
+function itemText(payload: Record<string, unknown>, who: string, from: string, nameOf?: NameOf): string {
   const pokemon = text(payload.pokemon) || "un Pokémon";
   switch (payload.action) {
     case "add":
       return `🎒 Ajout au sac de ${who} : ${amount(payload.item, payload.quantity)}${from}`;
     case "remove":
       return `🎒 Retrait du sac de ${who} : ${amount(payload.item, payload.quantity)}${from}`;
+    // Migration 0021: a wild Pokémon beaten or caught.
+    case "drop":
+      return `🎁 ${upper(species(payload.formId, nameOf))} laisse ${text(payload.item) || "un objet"} à ${who}${from}`;
     case "give":
       return `🎁 ${who} donne ${amount(payload.item, payload.quantity)} à ${text(payload.toName) || "un personnage"}${from}`;
     case "hold":
@@ -218,6 +239,23 @@ function battleText(payload: Record<string, unknown>, nameOf?: NameOf): string {
   return `⚔️ Fin du ${kind}${outcome ? ` (${outcome})` : ""} : ${sides}`;
 }
 
+/** What the journal says of a shop (migration 0021): what was bought or sold there, or taken back. */
+function shopText(payload: Record<string, unknown>, who: string, from: string): string {
+  const total = typeof payload.total === "number" ? payload.total : 0;
+  const gain = payload.action === "sale" || payload.action === "purchase_cancelled";
+  const end = `${goodsOf(payload.lines)} → ${signedPtdr(gain ? total : -total)}${shopOf(payload)}${from}`;
+  switch (payload.action) {
+    case "sale":
+      return `💰 ${who} vend ${end}`;
+    case "purchase_cancelled":
+      return `↩️ Achat de ${who} annulé : ${end}`;
+    case "sale_cancelled":
+      return `↩️ Vente de ${who} annulée : ${end}`;
+    default:
+      return `🛒 ${who} achète ${end}`;
+  }
+}
+
 /**
  * What an event says, in a sentence; `master`: the reader leads its table (the HP in numbers are theirs only);
  * `nameOf`: the names of the Pokémon, for the events that note them by their form.
@@ -259,7 +297,7 @@ export function eventText(event: TableEvent, master: boolean, nameOf?: NameOf): 
         ? `❤️ ${text(payload.label)} (${who}) : PV ${hpValue(payload.from)} → ${hpValue(payload.to)}${from}`
         : `❤️ Les PV de ${text(payload.label)} (${who}) ont changé${from}`;
     case "item":
-      return itemText(payload, who, from);
+      return itemText(payload, who, from, nameOf);
     case "release":
       return `🕊️ ${who} relâche ${text(payload.pokemon) || "un Pokémon"}${from}`;
     case "pokedex":
@@ -272,6 +310,10 @@ export function eventText(event: TableEvent, master: boolean, nameOf?: NameOf): 
       return campText(payload, who);
     case "battle":
       return battleText(payload, nameOf);
+    case "shop":
+      return shopText(payload, who, from);
+    case "zone":
+      return `📍 La table est maintenant ici : ${zoneLabel(text(payload.zone)) || "?"}`;
     default:
       return "Événement inconnu";
   }

@@ -286,6 +286,17 @@ describe("The characters", () => {
     fireEvent.click(within(editor).getByRole("button", { name: "Enregistrer" }));
     expect(await screen.findByText(/^2\s?500$/)).toBeInTheDocument();
     expect(screen.getByText("Gamine")).toBeInTheDocument();
+    // The journal of the PtdR notes them; the game master takes some back there, and says why (S30, migration 0021).
+    fireEvent.click(screen.getByRole("button", { name: "Journal des PtdR" }));
+    const journal = within(await screen.findByRole("dialog", { name: "🧾 Journal des PtdR" }, SLOW));
+    expect(await journal.findByText("➕ Donnés par le meneur", {}, SLOW)).toBeInTheDocument();
+    expect(journal.getByText("🌱 Solde de départ")).toBeInTheDocument();
+    fireEvent.change(journal.getByRole("spinbutton", { name: "Montant" }), { target: { value: "100" } });
+    fireEvent.change(journal.getByRole("textbox", { name: "Motif" }), { target: { value: "Taxi" } });
+    fireEvent.click(journal.getByRole("button", { name: "➖ Retirer" }));
+    expect(await journal.findByText("➖ Retirés par le meneur : Taxi", {}, SLOW)).toBeInTheDocument();
+    fireEvent.click(journal.getByRole("button", { name: "Fermer" }));
+    expect(await screen.findByText(/^2\s?400$/)).toBeInTheDocument();
     first.unmount();
     await new LocalAdapter().signOut();
 
@@ -298,6 +309,11 @@ describe("The characters", () => {
     expect(await within(own).findByText("PV : En pleine forme", {}, SLOW)).toBeInTheDocument();
     expect(within(own).queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByText("Gamine")).toBeInTheDocument();
+    // They read the journal of their PtdR, without changing anything there.
+    fireEvent.click(screen.getByRole("button", { name: "Journal des PtdR" }));
+    const read = within(await screen.findByRole("dialog", { name: "🧾 Journal des PtdR" }, SLOW));
+    expect(await read.findByText("➖ Retirés par le meneur : Taxi", {}, SLOW)).toBeInTheDocument();
+    expect(read.queryByRole("form")).not.toBeInTheDocument();
   }, 30000);
 
   it("lets the game master give HP, heal, raise and evolve the team, rolls the dice in front of the table, and keeps it all in its journal", async () => {

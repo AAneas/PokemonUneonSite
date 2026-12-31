@@ -12,6 +12,9 @@ function Page() {
       <button type="button" aria-label="Déconnexion" title="Déconnexion">⏻</button>
       <button type="button" title="Enregistrer">Enregistrer</button>
       <button type="button" className="table-action" aria-label="Renommer Table de Chen" title="Renommer la table">✏️</button>
+      <button type="button" className="bag-emoji" aria-label="Voir l'illustration : Potion">🧪</button>
+      <button type="button" className="icon-button quantity-step" aria-label="Un de plus : Potion">+</button>
+      <span className="bag-stepper"><button type="button" aria-label="Un de moins de Potion">▼</button></span>
     </>
   );
 }
@@ -39,6 +42,8 @@ describe("the buttons in emoji or written with their name", () => {
     // A button already written in words stays as it is; so does the switch of the theme.
     expect(screen.getByRole("button", { name: "Enregistrer" })).not.toHaveAttribute("data-label");
     expect(screen.getByRole("switch", { name: "Thème sombre" })).not.toHaveAttribute("data-label");
+    // The picture of an object and the signs that count it, one on each line: they stay small.
+    for (const small of [/^Voir l'illustration/, /^Un de plus/, /^Un de moins/]) expect(screen.getByRole("button", { name: small })).not.toHaveAttribute("data-label");
 
     fireEvent.click(screen.getByRole("button", { name: "Boutons en libellés" }));
     expect(document.documentElement.dataset.buttonLabels).toBeUndefined();

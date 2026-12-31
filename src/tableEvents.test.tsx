@@ -69,6 +69,27 @@ describe("The text of an event", () => {
       .toBe("💢 Roucool sort de la Poké Ball de Iris après 1 secousse");
   });
 
+  it("says what is bought and sold in the shops, where the table goes and what a wild Pokémon leaves (migration 0021)", () => {
+    const names = (formId: string) => ({ U16: "Roucool" } as Record<string, string>)[formId];
+    const plain = (payload: Record<string, unknown>, type: TableEvent["type"] = "shop") => eventText(event(30, type, payload), false, names).replace(/\s/g, " ");
+    const basket = { characterName: "Iris", zone: "V2", shop: "Marché", total: 1400, lines: [{ item: "Poké Ball", quantity: 5 }, { item: "Potion", quantity: 2 }] };
+    expect(plain({ ...basket, action: "purchase" })).toBe("🛒 Iris achète Poké Ball ×5, Potion ×2 → −1 400 PtdR (Marché, Coin Plante-au-feu)");
+    expect(plain({ ...basket, action: "sale", shop: "Boutique" })).toBe("💰 Iris vend Poké Ball ×5, Potion ×2 → +1 400 PtdR (Boutique du Centre Pokémon, Coin Plante-au-feu)");
+    expect(plain({ ...basket, action: "purchase_cancelled" })).toBe("↩️ Achat de Iris annulé : Poké Ball ×5, Potion ×2 → +1 400 PtdR (Marché, Coin Plante-au-feu)");
+    expect(plain({ ...basket, action: "sale_cancelled" })).toBe("↩️ Vente de Iris annulée : Poké Ball ×5, Potion ×2 → −1 400 PtdR (Marché, Coin Plante-au-feu)");
+    const many = ["Poké Ball", "Potion", "Miel", "Engrais", "Repousse", "Rappel"].map((item) => ({ item, quantity: 1 }));
+    expect(plain({ ...basket, action: "purchase", lines: many })).toBe("🛒 Iris achète Poké Ball, Potion, Miel, Engrais et 2 autres objets → −1 400 PtdR (Marché, Coin Plante-au-feu)");
+    expect(plain({ action: "purchase", lines: "?" })).toBe("🛒 Un personnage achète un objet → 0 PtdR");
+    expect(plain({ zone: "R1" }, "zone")).toBe("📍 La table est maintenant ici : ⛺️ Plaine Conscience");
+    expect(plain({ characterName: "Iris", action: "drop", item: "Baie Oran", quantity: 1, formId: "U16" }, "item")).toBe("🎁 Roucool laisse Baie Oran à Iris");
+    expect(eventText(event(31, "item", { characterName: "Iris", action: "drop", item: "Baie Oran", quantity: 1, formId: "U16" }), false)).toBe("🎁 Un Pokémon laisse Baie Oran à Iris");
+
+    expect(restoreReasonText("purchase", basket)).toBe("avant l'achat de Iris : Poké Ball ×5, Potion ×2 (Marché, Coin Plante-au-feu)");
+    expect(restoreReasonText("sale", { ...basket, shop: "Musée", zone: "V3" })).toBe("avant la vente de Iris : Poké Ball ×5, Potion ×2 (Musée, Regroupement Chantier)");
+    expect(restoreReasonText("zone", { from: "V1", to: "R1" })).toBe("avant le départ de la table : Bourg Saint Fines-Herbes → Plaine Conscience");
+    expect(restoreReasonText("zone", {})).toBe("avant le départ de la table : ? → ?");
+  });
+
   it("says the meals of the camping, proposed, validated or refused (migration 0015)", () => {
     expect(eventText(event(15, "camp", { action: "propose", characterName: "Iris", food: "Baie Oran", effect: "Attaque", score: 94 }), false))
       .toBe("⛺ Iris propose un repas de camping : Baie Oran, épice Attaque, score 94 / 100");

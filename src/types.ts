@@ -65,6 +65,11 @@ export interface Table {
    * (Mucuscule de Sinnoh) and « U328K » (Kraknoix de Kalos), their egg hatched or met. Absent before 0010.
    */
   discoveries?: string[];
+  /**
+   * The zone it is in (src/data/zones.json), where its shops open: the one its scenario begins in, then the one a game
+   * master says or meets a wild Pokémon in. Absent before migration 0021.
+   */
+  zone?: string;
 }
 
 /** The scenario of a table: prologue 2 (starting level 1), prologue 1 (level 2) or the campaign (level 5). */
@@ -249,7 +254,7 @@ export type TableCharacter = (Character & { full: true; active: boolean }) | (Ch
  * validated or refused (migration 0015); « battle »: a fight that starts or ends (migration 0018).
  */
 export type TableEventType = "dice" | "level_up" | "level" | "evolution" | "heal" | "heal_table" | "hp" | "restore"
-  | "item" | "release" | "pokedex" | "encounter" | "capture" | "camp" | "battle";
+  | "item" | "release" | "pokedex" | "encounter" | "capture" | "camp" | "battle" | "shop" | "zone";
 
 /**
  * An event of the journal of a table: a die of a sheet, a rise of level, an evolution, a heal, HP given by a game
@@ -270,8 +275,9 @@ export interface TableEvent {
    * remove, give, hold, take), item, quantity, toName, pokemon; release: pokemon; pokedex: kind (seen, owned), count,
    * ptdr; encounter: action (start, flee, end, reroll, reroll_request, reroll_refused, conflict), formId, level, shiny,
    * place; capture: ball, outcome, shakes, destination, formId, level, shiny; battle: action (start, end), kind, names
-   * (the characters who fight), opponent (the trainer faced), formId (the wild Pokémon), outcome. All but heal_table,
-   * restore, battle and most of encounter: characterName, and fromTable when it comes from another table of the character.
+   * (the characters who fight), opponent (the trainer faced), formId (the wild Pokémon), outcome; shop: action (purchase,
+   * sale, purchase_cancelled, sale_cancelled), zone, shop, lines [{ item, quantity }], total; zone: zone. All but heal_table,
+   * restore, battle, zone and most of encounter: characterName, and fromTable when it comes from another table of the character.
    */
   payload: Record<string, unknown>;
   createdAt: string;
@@ -311,7 +317,7 @@ export interface TableExport {
  * a Pokémon released or sent to the PC, an object given, a fight (migration 0018); after a Ball thrown.
  */
 export type RestoreReason = "evolution" | "character_added" | "character_removed" | "character_deleted" | "restore"
-  | "capture" | "release" | "gift" | "deposit" | "battle";
+  | "capture" | "release" | "gift" | "deposit" | "battle" | "purchase" | "sale" | "zone";
 
 /**
  * A restore point of a table, made by the site itself around what changes it (DOCUMENT_CODAGE.md, questionnaire
@@ -324,7 +330,8 @@ export interface RestorePoint {
   reason: RestoreReason;
   /**
    * What tells it apart: characterName; from and to for an evolution; pointAt for a return; pokemon for a release;
-   * toName, item and quantity for a gift; formId and outcome for a Ball thrown; kind, opponent and formId for a fight.
+   * toName, item and quantity for a gift; formId and outcome for a Ball thrown; kind, opponent and formId for a fight;
+   * characterName, zone, shop, lines and total for a purchase or a sale; from and to for a change of zone.
    */
   payload: Record<string, unknown>;
   createdAt: string;
@@ -343,6 +350,8 @@ export interface PointCharacter extends Omit<Character, "items"> {
 export interface TableState {
   scenario: Scenario;
   discoveries: string[];
+  /** Null: the point is older than the migration 0021, which gives a table its zone. */
+  zone?: string | null;
   characters: PointCharacter[];
 }
 
@@ -350,6 +359,83 @@ export interface TableState {
 export interface RestorePointView {
   before: TableState;
   now: TableState;
+}
+
+/** An object a shop sells (migration 0021); null price: the workbook gives none, it is not sold yet. */
+export interface ShopGood {
+  item: string;
+  price: number | null;
+  /** A Pokémon sold, not an object: « Motisma », at the Métropole Igone. */
+  pokemonId: string | null;
+}
+
+/** An object of the bag, as a shop buys it back. */
+export interface ShopBagItem extends BagItem {
+  /** Never sold back. */
+  unique: boolean;
+  /** What this shop gives for one; null: nothing. */
+  price: number | null;
+  /** This shop gives more than its price for it (S29). */
+  bonus: boolean;
+}
+
+/** A basket bought or sold (migration 0021). */
+export interface ShopOperation {
+  id: number;
+  tableId: string;
+  characterId: string;
+  characterName: string;
+  zone: string;
+  shop: string;
+  kind: "purchase" | "sale";
+  /** `price`: that of one. */
+  lines: Array<{ item: string; quantity: number; price: number }>;
+  total: number;
+  createdAt: string;
+  cancelledAt: string | null;
+  /** « restore »: the table went back to a restore point made before it. */
+  cancelReason: "cancel" | "restore" | null;
+  /** The reader may cancel it: a game master of the table, or the player as long as the character is in the shop. */
+  cancellable: boolean;
+}
+
+/** A character in a shop, as the one who plays or leads it reads it (migration 0021). */
+export interface ShopVisit {
+  id: string;
+  tableId: string;
+  characterId: string;
+  characterName: string;
+  zone: string;
+  shop: string;
+  /** Still in the shop: not left, nor the table gone to another zone. */
+  open: boolean;
+  ptdr: number;
+  /** Nobody buys nor sells while no game master of the table is connected: seen on the site less than an hour ago. */
+  masterOnline: boolean;
+  bag: ShopBagItem[];
+  /** What was bought and sold since the character came in, the latest first. */
+  operations: ShopOperation[];
+}
+
+/** Why the PtdR of a character changed. */
+export type PtdrReason = "creation" | "opening" | "master" | "battle" | "title" | "pokedex" | "purchase" | "sale" | "purchase_cancelled"
+  | "sale_cancelled" | "restore" | "other";
+
+/** A line of the journal of the PtdR of a character (S30, migration 0021): their sum is its balance. */
+export interface PtdrLine {
+  id: number;
+  amount: number;
+  /** The balance after it. */
+  balance: number;
+  reason: PtdrReason;
+  /**
+   * note for master and battle; title for title; kind (seen, owned) and count for pokedex; zone, shop and lines for what
+   * was bought or sold; pointAt for restore.
+   */
+  detail: Record<string, unknown>;
+  tableName: string | null;
+  authorName: string | null;
+  createdAt: string;
 }
 
 /** Where a wild Pokémon is met in a zone: tall grass, visible, in the water (migration 0011). */
@@ -368,6 +454,13 @@ export interface BallThrow {
   /** Where the Pokémon caught went: the team, the PC, or a closed Ball. */
   destination: "team" | "pc" | "closed-ball" | null;
   at: string;
+}
+
+/** The object a wild Pokémon left, in the bag of a character (migration 0021); null: its zone has none. */
+export interface Loot {
+  item: string | null;
+  characterId?: string;
+  characterName?: string;
 }
 
 /**
@@ -420,6 +513,8 @@ export interface Encounter {
   /** The character the game master made meet it (migration 0020); none: drawn for the whole table. */
   metBy?: string | null;
   metByName?: string | null;
+  /** What it left once beaten or caught; null: nobody has it yet. */
+  loot?: Loot | null;
   /** Its HP as the reader may know them (S14, migration 0019): a share, or a word for a beginner. */
   hpPercent?: number;
   hpWord?: string;

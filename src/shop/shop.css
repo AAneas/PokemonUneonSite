@@ -1,0 +1,128 @@
+/* The shops of the zone of a table (ShopPanel.tsx, ShopWindow.tsx), its workshop (WorkshopWindow.tsx), and the journal of the PtdR
+   of a character (PtdrJournal.tsx). */
+
+/* On the page of the table: the merchants of its zone, who shops there, what was bought and sold. */
+.shop-panel h2 small, .shop-dialog h2 small { color: var(--muted); font-weight: 400; font-size: .75em; }
+.shop-zone { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.shop-zone label { margin: 0; }
+.shop-zone select, .shop-merchants select { width: auto; max-width: 100%; margin: 0; padding: 8px 10px; }
+.shop-zone .secondary, .shop-merchants .secondary { margin: 0; padding: 8px 12px; }
+.shop-merchants { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.shop-merchants label { margin: 0; }
+.shop-panel .hint, .shop-panel .empty { margin: 8px 0 0; }
+.shop-journal { margin-top: 12px; }
+.shop-journal summary { cursor: pointer; color: var(--heading); font-weight: 800; font-size: calc(14px * var(--font-scale, 1)); }
+.shop-journal .shop-operations { max-height: 24rem; margin-top: 8px; overflow-y: auto; }
+
+/* What was bought and sold, with « Annuler ». */
+.shop-operations { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: calc(13px * var(--font-scale, 1)); }
+.shop-operations li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.shop-operations time { color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
+.shop-operations small { color: var(--muted); }
+.shop-operations b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.shop-operations .link-button { margin: 0; }
+.shop-operation-goods { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.shop-operations [data-cancelled] :is(.shop-operation-goods, b) { color: var(--muted); text-decoration: line-through; }
+
+/* The shop, over the page. */
+.shop-dialog { width: min(1120px, 100%); }
+.account-dialog:focus, .shop-question:focus { outline: none; }
+:is(.shop-dialog, .workshop-dialog, .ptdr-dialog) .account-dialog-header { flex-wrap: wrap; }
+/* The balance and the cross stay in sight along a list of a hundred objects; -24px: over the margin of the page behind. */
+.shop-dialog .account-dialog-header { position: sticky; top: -24px; z-index: 2; }
+.shop-balance { margin-left: auto; color: var(--text); font-size: calc(14px * var(--font-scale, 1)); }
+.shop-notice { margin: 0; }
+.shop-notice .link-button { font-size: inherit; }
+.shop-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-items: start; gap: 12px; }
+.shop-side { position: sticky; top: 40px; display: grid; gap: 12px; max-height: calc(100vh - 76px); overflow-y: auto; }
+.shop-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.shop-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.shop-tabs button { margin: 0; padding: 8px 12px; }
+.shop-tabs [role="tab"][aria-selected="true"] { background: var(--soft-strong); border-color: var(--accent); }
+.shop-tools input { flex: 1 1 180px; width: auto; min-width: 0; margin: 0; padding: 8px 10px; }
+.shop-pockets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.shop-pockets button { margin: 0; padding: 4px 9px; border-radius: 999px; font-size: calc(12px * var(--font-scale, 1)); }
+.shop-pockets button[aria-pressed="true"] { background: var(--soft-strong); }
+.shop-goods h3, .shop-basket h3, .shop-done h3 { margin: 14px 0 4px; color: var(--heading); font-size: calc(15px * var(--font-scale, 1)); }
+.shop-basket h3, .shop-done h3 { margin-top: 0; }
+.shop-rows { margin: 0; padding: 0; list-style: none; }
+.shop-row { display: grid; grid-template-columns: minmax(0, 1fr) max-content 166px; align-items: center; gap: 4px 12px; padding: 6px; border-bottom: 1px solid var(--line); font-size: calc(14px * var(--font-scale, 1)); }
+.shop-row[data-chosen] { background: var(--soft); }
+.shop-item { min-width: 0; overflow-wrap: anywhere; line-height: 1.45; }
+.shop-item .pokemon-type-icon { height: 16px; width: auto; vertical-align: -3px; }
+.shop-item .move-dot { white-space: pre; }
+.shop-effect { display: block; }
+.shop-owned, .shop-effect { color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
+.shop-price { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.shop-price small { display: block; color: var(--success); cursor: help; }
+.shop-choice { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.shop-choice .secondary { margin: 0; padding: 5px 12px; }
+.shop-choice .link-button { margin: 0; }
+.shop-quantity { display: inline-flex; align-items: stretch; }
+.shop-quantity input { width: 62px; margin: 0; padding: 4px; border-radius: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.quantity-step { min-width: 30px; cursor: pointer; }
+.shop-quantity .quantity-step:first-child { border-radius: 8px 0 0 8px; border-right: 0; }
+.shop-quantity .quantity-step:last-child { border-radius: 0 8px 8px 0; border-left: 0; }
+:is(.shop-dialog, .shop-question, .workshop-dialog, .ptdr-dialog) button:disabled { cursor: default; }
+.shop-basket-lines { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: calc(13px * var(--font-scale, 1)); }
+.shop-basket-lines li { display: grid; grid-template-columns: minmax(0, 1fr) max-content auto; align-items: center; gap: 8px; }
+.shop-basket-lines span { overflow-wrap: anywhere; }
+.shop-basket-lines b { font-variant-numeric: tabular-nums; }
+.shop-basket-lines .quantity-step { min-width: 0; padding: 0 6px; color: var(--muted); font-size: 11px; line-height: 18px; }
+.shop-after { margin: 8px 0 0; font-size: calc(13px * var(--font-scale, 1)); }
+.shop-after[data-negative] strong:last-of-type { color: var(--warning); }
+.shop-basket-actions, .shop-question-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
+.shop-basket-actions button, .shop-question-actions button { margin: 0; }
+
+/* On a narrow page, the basket stays at the bottom of the window, over the list. */
+@media (max-width: 860px) {
+  .shop-layout { grid-template-columns: minmax(0, 1fr); }
+  .shop-side { display: contents; }
+  .shop-done { order: 1; }
+  .shop-goods { order: 2; }
+  .shop-basket { order: 3; position: sticky; bottom: -24px; z-index: 1; padding: 10px 14px; box-shadow: 0 -8px 20px var(--shadow); }
+  .shop-basket-lines { max-height: 22vh; overflow-y: auto; }
+}
+@media (max-width: 560px) {
+  /* The page behind says the zone. */
+  .shop-dialog h2 { font-size: calc(18px * var(--font-scale, 1)); }
+  .shop-dialog h2 small { display: none; }
+  .shop-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .shop-item { grid-column: 1 / -1; }
+  .shop-price { text-align: left; }
+  .shop-price small { display: inline; margin-left: 6px; }
+}
+
+/* Leaving with something in a basket: Oui or Non. */
+.shop-question-overlay { position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; padding: 16px; background: rgba(10, 10, 20, .55); }
+.shop-question { width: min(460px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; }
+.shop-question h3 { margin: 0 0 8px; color: var(--heading); }
+.shop-question p { margin: 6px 0; }
+
+/* The workshop, or its recipes to read. */
+.workshop-dialog { width: min(760px, 100%); }
+.workshop-dialog .bag-use { margin: 0; padding: 0; border: 0; background: none; }
+.recipe-table-wrap { margin-top: 10px; overflow-x: auto; }
+.recipe-table { width: 100%; border-collapse: collapse; font-size: calc(14px * var(--font-scale, 1)); }
+.recipe-table :is(th, td) { padding: 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: baseline; }
+.recipe-table thead th { color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
+.recipe-table small { color: var(--muted); font-weight: 400; }
+
+/* The journal of the PtdR of a character. */
+.ptdr-dialog { width: min(720px, 100%); }
+.ptdr-journal-open { margin: 0 0 0 8px; text-decoration: none; }
+.ptdr-form { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 10px; margin-bottom: 12px; }
+.ptdr-form label { display: grid; gap: 3px; margin: 0; }
+.ptdr-form input { margin: 0; padding: 8px 10px; }
+.ptdr-form input[type="number"] { width: 130px; }
+.ptdr-form .ptdr-note { flex: 1 1 200px; }
+.ptdr-form .secondary { margin: 0; padding: 8px 12px; }
+.ptdr-lines { margin: 0; padding: 0; list-style: none; }
+.ptdr-lines li { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 0 12px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: calc(14px * var(--font-scale, 1)); }
+.ptdr-lines span { min-width: 0; overflow-wrap: anywhere; }
+.ptdr-lines :is(b, small:last-child) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ptdr-lines b { color: var(--success); }
+.ptdr-lines b[data-loss] { color: var(--error); }
+.ptdr-lines small { color: var(--muted); }
+
+@media print { .shop-panel, .ptdr-journal-open { display: none; } }

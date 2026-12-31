@@ -8,6 +8,7 @@ import { TypeIcon } from "../components/TypeIcon";
 import type { GameAdapter } from "../data/gameAdapter";
 import { itemLabel, sortedBag, useItems, type ItemsData } from "../data/itemsData";
 import { isMissingFunction } from "../data/rpc";
+import { zoneLabel } from "../data/zoneNames";
 import { genderOf, SCENARIOS } from "../domain/character";
 import type { OwnedPokemon, PointCharacter, RestorePoint, RestorePointView, TableState } from "../types";
 import type { PokemonEntry } from "../types/pokemon";
@@ -56,6 +57,7 @@ function TablePage({ before, now }: { before: TableState; now?: TableState }) {
       <dl className="point-facts">
         <dt>Scénario</dt>
         <dd><Spot id={spots.scenario}>{SCENARIOS.find((scenario) => scenario.value === before.scenario)?.label ?? before.scenario}</Spot></dd>
+        {before.zone && <><dt>Zone</dt><dd><Spot id={spots.zone}>{zoneLabel(before.zone)}</Spot></dd></>}
       </dl>
       <h3>Découvertes</h3>
       <ul className="point-lines">

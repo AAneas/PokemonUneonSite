@@ -7,12 +7,19 @@ import { emptySheet } from "../domain/character";
 import type { AppUser, Character, OwnedPokemon, Table, TableMembership } from "../types";
 import type { GameAdapter } from "./gameAdapter";
 import { CHARACTERS_KEY, LocalAdapter } from "./localAdapter";
+import { loadDrops } from "./zoneGoods";
 
 const SESSION_KEY = "capture-styler.session";
 
 export interface TestAccount {
   user: AppUser;
   adapter: GameAdapter;
+}
+
+/** The wild Pokémon of every zone leave nothing: for the tests that count what the bags hold. */
+export async function withoutDrops(): Promise<void> {
+  const drops = await loadDrops();
+  for (const zone of Object.keys(drops)) drops[zone] = { die: 0, entries: [] };
 }
 
 export async function localAccounts(...pseudonymes: string[]): Promise<Record<string, TestAccount>> {

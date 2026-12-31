@@ -90,6 +90,12 @@ export function zonesOfScenario(scenario: Scenario): ZoneOfEncounters[] {
   return ENCOUNTER_ZONES.filter((zone) => !zone.scenarios || zone.scenarios.includes(scenario));
 }
 
+/** The zone offered first: the one the table is in, when wild Pokémon are met there; else the one its scenario begins in. */
+export function firstZone(scenario: Scenario, tableZone?: string): ZoneOfEncounters | undefined {
+  const zones = zonesOfScenario(scenario);
+  return zones.find((one) => one.id === tableZone) ?? (scenario === "campagne" ? undefined : zones.find((one) => one.scenarios)) ?? zones[0];
+}
+
 /** The die of a block, without the bonus range of the Capstick. */
 export function blockDie(block: EncounterBlock): number {
   return Math.max(0, ...block.slots.map((slot) => slot.max));

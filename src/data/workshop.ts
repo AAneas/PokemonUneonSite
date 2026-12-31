@@ -14,9 +14,16 @@ export interface Recipe {
   options: Ingredient[][];
 }
 
+/** The portable workshop, which serves everywhere. */
+export const WORKSHOP_ITEM = "Atelier Pokéball";
+/** The Regroupement Chantier: its workshop serves to the characters of a table that is there, without the object (migration 0021). */
+export const WORKSHOP_ZONE = "V3";
+/** What only the portable workshop makes (DOCUMENT_CODAGE.md, section 17). */
+export const PORTABLE_ONLY: readonly string[] = ["Miel"];
+
 /**
- * The recipes of the portable workshop, the Atelier Pokéball (DOCUMENT_CODAGE §17, demand of 27/12/2026): those of
- * the atelier, the Miel too; not yet the lure of a type, made of a badge. As `workshop_recipes` (migration 0013).
+ * The recipes of the workshop (DOCUMENT_CODAGE §17, demand of 27/12/2026); not yet the lure of a type, made of a badge. As
+ * `workshop_recipes` (migration 0013).
  */
 export const WORKSHOP_RECIPES: Recipe[] = (recipesData as Recipe[]).filter((recipe) => !recipe.result.startsWith("Leurre"));
 

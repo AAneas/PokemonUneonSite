@@ -4,7 +4,8 @@ import {
 import { cleanSpeciesChanges } from "../speciesChanges";
 import type {
   AppUser, BagItem, BallThrow, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, CharacterSummary, ChosenEncounter, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile,
-  IllustrationList, ItemChoice, LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, RestorePoint, RestorePointView, RestoreReason, Scenario, SharedBattle, SpeciesChanges,
+  IllustrationList, ItemChoice, LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, PtdrLine, PtdrReason, RestorePoint, RestorePointView, RestoreReason, Scenario, SharedBattle,
+  ShopGood, ShopOperation, ShopVisit, SpeciesChanges,
   Suggestion, SuggestionAttachment, SuggestionCategory, SuggestionComment, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table,
   TableCharacter, TableEvent, TableExport, TableItem, TableMembership, TableState, ThrowRequest, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
@@ -20,12 +21,18 @@ import TRAINER_TITLES from "./trainerTitles.json";
 import { hpAtLevel } from "../domain/rules/stats";
 import { BARTER_PRICE, barterRefusal, TRADER_FORMS, traderOf, type Trader } from "../domain/rules/barter";
 import { isUniqueItem, uniqueRefusal } from "../domain/rules/uniqueItems";
+import { MOST_IN_BASKET, MOST_PTDR, resaleIn, type BasketLine, type TradeKind } from "../domain/rules/shop";
 import { BONUS_SPICE, CAMPER_TITLE, campHeal, chosenEffects, COOK_TITLE, effectsLabel, foodCures, foodHeal, isFood, spiceBonus, TENT } from "../domain/rules/camping";
 import { captureScore, CAPTURE_THRESHOLD, type Ball } from "../domain/rules/capture";
 import { MAJOR_STATUSES, VOLATILE_STATUSES, type StatusName } from "../domain/rules/status";
 import { currentSeason, drawEncounterSlot, encounterBlock, loadEncounters } from "./encounterRules";
 import { seasonalForm, seasonalTypes } from "./seasonForms";
-import { FORM_ITEMS, ingredientInBag, otherForms, SCALPION_LINE, SILVALLY_ROBOT, SILVALLY_TYPES, WORKSHOP_RECIPES } from "./workshop";
+import { loadResalePrices } from "./shopPrices";
+import { drawDrop, FINDER_TITLE, loadDrops, loadShops, soldCts, type DropTable, type ZoneShops } from "./zoneGoods";
+import { startZone, ZONES } from "./zoneNames";
+import {
+  FORM_ITEMS, ingredientInBag, otherForms, PORTABLE_ONLY, SCALPION_LINE, SILVALLY_ROBOT, SILVALLY_TYPES, WORKSHOP_ITEM, WORKSHOP_RECIPES, WORKSHOP_ZONE,
+} from "./workshop";
 
 const TITLE_FORMS = TITLE_FORMS_DATA as Array<{ name: string; disabled?: boolean; numeric?: { kind?: string; value?: unknown } }>;
 
@@ -87,6 +94,30 @@ interface StoredBattle extends Omit<BattleDraft, "save">, Omit<BattleSave, "used
   choices: Array<{ character: string; rev: number; step: string; choice: PlayerChoice }>;
   lastRev: number;
 }
+/** As `shop_visits` and `shop_operations` (0021): the characters in a shop, what they bought and sold. */
+const SHOP_VISITS_KEY = "capture-styler.shop-visits";
+const SHOP_OPERATIONS_KEY = "capture-styler.shop-operations";
+interface StoredVisit extends Pick<ShopVisit, "id" | "tableId" | "characterId" | "zone" | "shop"> {
+  userId: string;
+  /** When its page last read it, to the minute. */
+  seenAt: string;
+  closed: boolean;
+}
+type StoredOperation = Omit<ShopOperation, "characterName" | "cancellable"> & { visitId: string };
+/** As `ptdr_ledger` (0021): each change of the PtdR of a character, their sum being its balance. */
+const PTDR_LEDGER_KEY = "capture-styler.ptdr-ledger";
+type StoredPtdrLine = Omit<PtdrLine, "balance" | "tableName" | "authorName"> & { characterId: string; tableId: string | null; authorId: string | null };
+/** As `sessions.seen_at` (0021): by account, when its page last read the journal of its tables, to the minute. */
+const PRESENCE_KEY = "capture-styler.presence";
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const since = (date: string | undefined) => (date ? Date.now() - Date.parse(date) : Infinity);
+let lastStamp = 0;
+/** The date of now, never twice the same: the dates tell what came after a restore point. */
+function stamp(): string {
+  lastStamp = Math.max(Date.now(), lastStamp + 1);
+  return new Date(lastStamp).toISOString();
+}
 /** As `pokemon_id_ok` (0011): an identifier of a Pokémon of the site. */
 const POKEMON_ID = /^[A-Za-z0-9+/&?-]{1,40}$/;
 /** The Balls thrown at a wild Pokémon (0011); the Snatch Ball is for the Pokémon of a trainer. */
@@ -100,6 +131,8 @@ const MASKED_SPECIES_CHANGE = "Modification d'espèce proposée par un meneur (d
 interface TableSnapshot {
   scenario: Scenario;
   discoveries: string[];
+  /** Absent from a point made before the migration 0021. */
+  zone?: string;
   characters: Array<{ id: string; addedAt: string; row?: Omit<StoredCharacter, "tables"> }>;
   members: Array<{ userId: string; activeCharacterId: string | null; teamLevelUp: boolean }>;
 }
@@ -110,6 +143,7 @@ function snapshotState(tableId: string, snapshot: TableSnapshot): TableState {
   const members = Array.isArray(snapshot.members) ? snapshot.members : [];
   return {
     scenario: snapshot.scenario,
+    zone: snapshot.zone ?? null,
     discoveries: Array.isArray(snapshot.discoveries) ? snapshot.discoveries : [],
     characters: (Array.isArray(snapshot.characters) ? snapshot.characters : []).flatMap(({ row }) => {
       if (!row) return [];
@@ -287,9 +321,12 @@ async function digestPassword(password: string): Promise<string> {
   return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** The table as the site receives it: with the « 🌀 » box and the scenario, which tables saved before them lack. */
+/** The table as the site receives it: with the « 🌀 » box, the scenario and the zone, which tables saved before them lack. */
 function toTable(table: Table): Table {
-  return { ...table, capstickObtained: table.capstickObtained === true, scenario: table.scenario ?? DEFAULT_SCENARIO, discoveries: table.discoveries ?? [] };
+  return {
+    ...table, capstickObtained: table.capstickObtained === true, scenario: table.scenario ?? DEFAULT_SCENARIO, discoveries: table.discoveries ?? [],
+    zone: table.zone ?? startZone(table.scenario),
+  };
 }
 
 /** A character as this browser keeps it: its tables with the date it joined each. */
@@ -302,6 +339,52 @@ interface StoredCharacter extends Omit<Character, "ownerName" | "tableIds" | "ac
   /** As `characters.pokedex_seen_reward` and `pokedex_owned_reward` (0011): the tiers of the Pokédex already rewarded. */
   pokedexSeenReward?: number;
   pokedexOwnedReward?: number;
+  /** Why its PtdR just changed (`movePtdr`): `writeCharacters` puts it in the journal of the PtdR, not in the character. */
+  ptdrChanges?: PtdrChange[];
+}
+
+type PtdrChange = Pick<StoredPtdrLine, "amount" | "reason" | "detail" | "tableId" | "authorId">;
+
+/** As `explain_ptdr` (0021): changes a balance and says why. */
+function movePtdr(character: StoredCharacter, amount: number, reason: PtdrReason, authorId: string, tableId: string | null, detail: Record<string, unknown> = {}): void {
+  character.ptdr += amount;
+  if (amount) character.ptdrChanges = [...(character.ptdrChanges ?? []), { amount, reason, detail, tableId, authorId }];
+}
+
+function addPtdrLine(ledger: StoredPtdrLine[], characterId: string, change: PtdrChange): void {
+  ledger.push({ ...change, id: (ledger.at(-1)?.id ?? 0) + 1, characterId, createdAt: new Date().toISOString() });
+}
+
+/** The journal of the PtdR; as the migration 0021, that of a character kept before it opens on its balance. */
+function readLedger(): StoredPtdrLine[] {
+  const ledger = read<StoredPtdrLine[]>(PTDR_LEDGER_KEY, []);
+  const known = new Set(ledger.map((line) => line.characterId));
+  for (const { id, ptdr } of read<StoredCharacter[]>(CHARACTERS_KEY, [])) {
+    if (ptdr && !known.has(id)) addPtdrLine(ledger, id, { amount: ptdr, reason: "opening", detail: {}, tableId: null, authorId: null });
+  }
+  return ledger;
+}
+
+/** As the trigger `characters_note_ptdr` (0021), before the characters are written; a deleted one takes its journal away. */
+function notePtdr(characters: StoredCharacter[]): void {
+  const before = new Map(read<StoredCharacter[]>(CHARACTERS_KEY, []).map((character) => [character.id, character.ptdr]));
+  const ledger = readLedger();
+  let changed = characters.length < before.size;
+  for (const character of characters) {
+    const told = character.ptdrChanges ?? [];
+    delete character.ptdrChanges;
+    const known = before.get(character.id);
+    const amount = character.ptdr - (known ?? 0);
+    if (!amount) continue;
+    // A change nobody explained has its line too: their sum stays the balance.
+    const lines: PtdrChange[] = told.reduce((sum, line) => sum + line.amount, 0) === amount ? told
+      : [{ amount, reason: known === undefined ? "creation" : "other", detail: {}, tableId: null, authorId: known === undefined ? character.userId : null }];
+    for (const line of lines) addPtdrLine(ledger, character.id, line);
+    changed = true;
+  }
+  if (!changed) return;
+  const kept = new Set(characters.map((character) => character.id));
+  write(PTDR_LEDGER_KEY, ledger.filter((line) => kept.has(line.characterId)));
 }
 
 type StoredMark = Omit<PokedexMark, "current">;
@@ -396,6 +479,7 @@ function writeCharacters(characters: StoredCharacter[]): void {
     }
     notePokemonInPokedex(character);
   }
+  notePtdr(characters);
   write(CHARACTERS_KEY, characters);
 }
 
@@ -416,15 +500,16 @@ function itemName(value: unknown): string {
   return (typeof value === "string" ? value : "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 60);
 }
 
-/**
- * As `bag_add` (0015): a bag that has a unique object takes no other one (a rare object or a lure, or an object of no
- * list that a game master of a table of the character put in one of their pockets).
- */
+/** As `item_is_unique` (0015): a rare object or a lure, or an object of no list that a game master of a table of the character put in one of their pockets. */
+function isUnique(character: StoredCharacter, item: string): boolean {
+  const byTable = readTableItems();
+  return isUniqueItem(item, character.tables.map((table) => byTable[table.tableId]?.[item]).find((found) => found !== undefined));
+}
+
+/** As `bag_add` (0015): a bag that has a unique object takes no other one. */
 function refuseSecond(character: StoredCharacter, item: string, delta: number): void {
   if (delta <= 0 || (delta === 1 && !(character.items ?? []).some((line) => line.item === item))) return;
-  const byTable = readTableItems();
-  const pocket = character.tables.map((table) => byTable[table.tableId]?.[item]).find((found) => found !== undefined);
-  if (isUniqueItem(item, pocket)) throw new Error(uniqueRefusal(item));
+  if (isUnique(character, item)) throw new Error(uniqueRefusal(item));
 }
 
 /**
@@ -441,6 +526,17 @@ function bagAdd(character: StoredCharacter, item: string, delta: number): void {
   if (line) line.quantity = held + delta;
   else if (delta > 0) items.push({ item, quantity: delta });
   character.items = items.filter((one) => one.quantity > 0).sort((a, b) => a.item.localeCompare(b.item));
+}
+
+/** As `zone_drops` and `shop_items` (0021): what the wild Pokémon leave, and what the shops sell. */
+interface ZoneGoods {
+  drops: Record<string, DropTable>;
+  shops: Record<string, ZoneShops>;
+}
+
+async function loadZoneGoods(): Promise<ZoneGoods> {
+  const [drops, shops] = await Promise.all([loadDrops(), loadShops()]);
+  return { drops, shops };
 }
 
 /** As an element of the column throw_requests (0012): with the moves the site sent. */
@@ -621,6 +717,9 @@ export class LocalAdapter implements GameAdapter {
   }
 
   async signOut(): Promise<void> {
+    // As the base, where `seen_at` goes with the session: a game master who signs out is no longer connected.
+    const { [readSession<LocalSession | null>()?.id ?? ""]: _gone, ...presence } = read<Record<string, string>>(PRESENCE_KEY, {});
+    write(PRESENCE_KEY, presence);
     clearSession();
   }
 
@@ -680,6 +779,7 @@ export class LocalAdapter implements GameAdapter {
     const gone = readCharacters().filter((character) => character.userId === user.id).map((character) => character.id);
     writeCharacters(readCharacters().filter((character) => character.userId !== user.id));
     this.keepBattles((battle) => tables.some((table) => table.id === battle.tableId) && !battle.characters.some((id) => gone.includes(id)));
+    this.keepShopping((one) => tables.some((table) => table.id === one.tableId) && !gone.includes(one.characterId));
     // As `forget_profile_in_restore_points` (0011, right to erasure): they leave the copies of the restore points too,
     // and the account the members those copies keep. The points of a table deleted with it go with it.
     write(RESTORE_POINTS_KEY, read<StoredRestorePoint[]>(RESTORE_POINTS_KEY, [])
@@ -830,7 +930,7 @@ export class LocalAdapter implements GameAdapter {
     memberships.push({ tableId: table.id, userId: ownerId, role: "mj" });
     write(TABLES_KEY, tables);
     write(MEMBERSHIPS_KEY, memberships);
-    return table;
+    return toTable(table);
   }
 
   async joinTable(userId: string, inviteCode: string): Promise<Table> {
@@ -964,6 +1064,7 @@ export class LocalAdapter implements GameAdapter {
     write(MEMBERSHIPS_KEY, read<TableMembership[]>(MEMBERSHIPS_KEY, []).filter((item) => item.tableId !== tableId));
     write(ENCOUNTERS_KEY, read<StoredEncounter[]>(ENCOUNTERS_KEY, []).filter((item) => item.tableId !== tableId));
     this.keepBattles((battle) => battle.tableId !== tableId);
+    this.keepShopping((one) => one.tableId !== tableId);
   }
 
   async regenerateInviteCode(tableId: string): Promise<string> {
@@ -1005,6 +1106,26 @@ export class LocalAdapter implements GameAdapter {
     this.requireMaster(tableId, "Seul un meneur de la table peut choisir son scénario.");
     if (!SCENARIOS.some((item) => item.value === scenario)) throw new Error("Scénario inconnu.");
     this.updateTable(tableId, (table) => { table.scenario = scenario; });
+  }
+
+  async setTableZone(tableId: string, zone: string): Promise<Table> {
+    this.requireMaster(tableId, "Seul un meneur de la table dit où elle se trouve.");
+    if (!ZONES.some((one) => one.id === zone)) throw new Error("Zone inconnue.");
+    if (this.moveTable(tableId, zone)) {
+      this.addEvents([{ tableId, authorId: this.actingUser().id, characterId: null, type: "zone", secret: false, payload: { zone } }]);
+    }
+    return toTable(read<Table[]>(TABLES_KEY, []).find((table) => table.id === tableId)!);
+  }
+
+  /** As `move_table` (0021): a restore point before, and everyone goes out of their shop; false: the table was there already. */
+  private moveTable(tableId: string, zone: string): boolean {
+    const table = read<Table[]>(TABLES_KEY, []).find((item) => item.id === tableId);
+    const from = table && toTable(table).zone;
+    if (!from || from === zone) return false;
+    this.addRestorePoint(tableId, "zone", { from, to: zone });
+    this.updateTable(tableId, (one) => { one.zone = zone; });
+    this.closeShops(tableId);
+    return true;
   }
 
   // ---------------------------------------------------------------------------------------------------------
@@ -1191,6 +1312,7 @@ export class LocalAdapter implements GameAdapter {
     writeCharacters(characters.filter((item) => item.id !== id));
     // As the trigger `characters_forget_battles` (0018).
     this.keepBattles((battle) => !battle.characters.includes(id));
+    this.keepShopping((one) => one.characterId !== id);
   }
 
   async setCharacterTable(characterId: string, tableId: string, inTable: boolean): Promise<void> {
@@ -1284,9 +1406,9 @@ export class LocalAdapter implements GameAdapter {
         && !(character.titleBonuses ?? []).includes(form.name))
       : undefined;
     if (changes.sheet) character.sheet = cleanSheet(changes.sheet, false);
-    if (changes.ptdr !== undefined) character.ptdr = changes.ptdr;
+    if (changes.ptdr !== undefined) movePtdr(character, changes.ptdr - character.ptdr, "master", user.id, tableId);
     if (bonus) {
-      character.ptdr += Number(bonus.numeric?.value ?? 0);
+      movePtdr(character, Number(bonus.numeric?.value ?? 0), "title", user.id, tableId, { title: bonus.name });
       character.titleBonuses = [...(character.titleBonuses ?? []), bonus.name];
     }
     if (changes.expertise !== undefined) character.expertise = changes.expertise;
@@ -1376,6 +1498,9 @@ export class LocalAdapter implements GameAdapter {
 
   async listTableEvents(after: number, tableId: string | null): Promise<TableEvent[]> {
     const user = this.actingUser();
+    // As the base (0021), which knows from it who is connected; the other tabs have nothing to read again for it.
+    const presence = read<Record<string, string>>(PRESENCE_KEY, {});
+    if (since(presence[user.id]) >= MINUTE) localStorage.setItem(PRESENCE_KEY, JSON.stringify({ ...presence, [user.id]: new Date().toISOString() }));
     const users = read<LocalUser[]>(USERS_KEY, []);
     return read<StoredEvent[]>(TABLE_EVENTS_KEY, [])
       .filter((event) => event.id > after && (tableId === null || event.tableId === tableId))
@@ -1590,7 +1715,7 @@ export class LocalAdapter implements GameAdapter {
     for (const tier of tiers) {
       const before = character[tier.key] ?? 0;
       if (tier.reached <= before) continue;
-      character.ptdr += tier.ptdr * (tier.reached - before);
+      movePtdr(character, tier.ptdr * (tier.reached - before), "pokedex", authorId, from, { kind: tier.kind, count: tier.reached * 10 });
       character[tier.key] = tier.reached;
       character.updatedAt = new Date().toISOString();
       this.logCharacterEvent(authorId, character, from, "pokedex", { kind: tier.kind, count: tier.reached * 10, ptdr: tier.ptdr * (tier.reached - before) });
@@ -1861,8 +1986,11 @@ export class LocalAdapter implements GameAdapter {
     if (character.userId !== user.id && !(tableId !== null && this.mastersCharacter(user.id, tableId, character.id, characters))) {
       throw new Error("Seul son joueur, ou un meneur d'une table où il joue, fabrique des objets pour un personnage.");
     }
-    if (((character.items ?? []).find((line) => line.item === "Atelier Pokéball")?.quantity ?? 0) < 1) {
-      throw new Error("Il faut l'Atelier Pokéball dans le sac pour fabriquer des objets.");
+    if (((character.items ?? []).find((line) => line.item === WORKSHOP_ITEM)?.quantity ?? 0) < 1) {
+      const zones = read<Table[]>(TABLES_KEY, []).filter((table) => this.tablesOf(character).includes(table.id) && (tableId === null || table.id === tableId))
+        .map((table) => table.zone ?? startZone(table.scenario));
+      if (!zones.includes(WORKSHOP_ZONE)) throw new Error("Il faut l'Atelier Pokéball dans le sac, ou être au Regroupement Chantier, pour fabriquer des objets.");
+      if (PORTABLE_ONLY.includes(itemName(result))) throw new Error("Le Miel ne se fait qu'avec l'Atelier Pokéball, pas à l'atelier du Regroupement Chantier.");
     }
     const recipe = WORKSHOP_RECIPES.find((one) => one.result === itemName(result))?.options[option - 1];
     if (!recipe) throw new Error("Recette inconnue.");
@@ -1958,6 +2086,7 @@ export class LocalAdapter implements GameAdapter {
       turnThrows: turnThrows.map((thrown) => ({ ...thrown })),
       capturedPokemonId: encounter.state === "captured" ? pokemonId : null,
       bartered: [...(encounter.bartered ?? [])],
+      loot: encounter.loot ?? null,
       lastThrow: seen.lastThrow ? { ...seen.lastThrow } : null,
       capturedByName: characters.find((character) => character.id === encounter.capturedBy)?.sheet.name ?? null,
       metBy: encounter.metBy ?? null,
@@ -2044,6 +2173,8 @@ export class LocalAdapter implements GameAdapter {
     // The browser keeps the last 20 encounters of each table.
     const ofTable = encounters.filter((item) => item.tableId === tableId).slice(-19);
     write(ENCOUNTERS_KEY, [...encounters.filter((item) => item.tableId !== tableId), ...ofTable, encounter]);
+    // As the trigger `table_encounters_move_table` (0021): a wild Pokémon is met where the table is.
+    this.moveTable(tableId, encounter.zone);
     this.addEvents([{
       tableId, authorId: user.id, characterId: null, type: "encounter", secret: false,
       payload: { action: "start", formId: encounter.formId, level: encounter.level, shiny: encounter.shiny, place: encounter.place, ...(characterName === undefined ? {} : { characterName }) },
@@ -2356,8 +2487,41 @@ export class LocalAdapter implements GameAdapter {
     return this.encounterJson(encounter, master, characters);
   }
 
+  /** As `give_drop` (0021). */
+  async giveDrop(encounterId: string, characterId: string): Promise<Encounter> {
+    const goods = await loadZoneGoods();
+    const user = this.actingUser();
+    const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
+    const encounter = encounters.find((item) => item.id === encounterId);
+    if (!encounter || this.roleIn(user.id, encounter.tableId) !== "mj") throw new Error("Seul un meneur de la table donne l'objet que laisse un Pokémon.");
+    if (encounter.state !== "captured" && encounter.state !== "ended") throw new Error("Un Pokémon laisse un objet une fois battu ou capturé.");
+    const characters = readCharacters();
+    const character = characters.find((one) => one.id === characterId && !one.draft);
+    if (!character || !this.tablesOf(character).includes(encounter.tableId)) throw new Error("Ce personnage ne joue pas à cette table.");
+    this.leaveDrop(user.id, encounter, character, goods);
+    write(ENCOUNTERS_KEY, encounters);
+    writeCharacters(characters);
+    return this.encounterJson(encounter, true, characters);
+  }
+
+  /** As `leave_drop`: an encounter gives one object, once, at once in the bag. The caller saves both. */
+  private leaveDrop(userId: string, encounter: StoredEncounter, character: StoredCharacter, { drops, shops }: ZoneGoods): void {
+    if (encounter.loot) return;
+    const item = drawDrop(drops[encounter.zone], {
+      finder: character.title === FINDER_TITLE, cts: soldCts(shops[encounter.zone]),
+      refused: (one) => isUnique(character, one) && (character.items ?? []).some((line) => line.item === one),
+    });
+    if (item !== null) {
+      bagAdd(character, item, 1);
+      character.updatedAt = new Date().toISOString();
+      this.logCharacterEvent(userId, character, encounter.tableId, "item", { action: "drop", item, quantity: 1, formId: encounter.formId });
+    }
+    encounter.loot = { item, characterId: character.id, characterName: character.sheet.name ?? "" };
+  }
+
   /** As `resolve_throws` (0012): the Balls ready, thrown in the order the game master chose, until the Pokémon is caught. */
   async resolveThrows(encounterId: string, order: string[]): Promise<ThrowsResolved> {
+    const goods = await loadZoneGoods();
     const user = this.actingUser();
     const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
     const encounter = encounters.find((item) => item.id === encounterId);
@@ -2379,7 +2543,7 @@ export class LocalAdapter implements GameAdapter {
         left.push(request.characterName);
         continue;
       }
-      const thrown = this.throwOneBall(user.id, encounter, characters, request);
+      const thrown = this.throwOneBall(user.id, encounter, characters, request, goods);
       if (!thrown) {
         left.push(request.characterName);
         continue;
@@ -2587,8 +2751,9 @@ export class LocalAdapter implements GameAdapter {
     return battle.lastRev;
   }
 
-  /** As `throw_one_ball` (0012): one Ball thrown; null when it cannot be (no Ball left, character gone…). */
-  private throwOneBall(userId: string, encounter: StoredEncounter, characters: StoredCharacter[], request: StoredThrowRequest): { ball: BallThrow; pokemon: OwnedPokemon | null } | null {
+  /** As `throw_one_ball` (0012, 0021): one Ball thrown; null when it cannot be (no Ball left, character gone…). */
+  private throwOneBall(userId: string, encounter: StoredEncounter, characters: StoredCharacter[], request: StoredThrowRequest,
+    goods: ZoneGoods): { ball: BallThrow; pokemon: OwnedPokemon | null } | null {
     const character = characters.find((item) => item.id === request.characterId && !item.draft);
     const ballName = request.ball;
     if (!character || encounter.state !== "active" || (encounter.hp ?? 1) <= 0 || encounter.restricted
@@ -2635,10 +2800,249 @@ export class LocalAdapter implements GameAdapter {
     this.logCharacterEvent(userId, character, encounter.tableId, "capture", {
       ball: ballName, outcome: thrown.outcome, shakes, destination, formId: encounter.formId, level: encounter.level, shiny: encounter.shiny,
     });
-    if (captured) this.pokedexRewards(userId, character, encounter.tableId);
+    if (captured) {
+      this.pokedexRewards(userId, character, encounter.tableId);
+      // Out of a fight, its object goes at once to the character who met it, else to the one who caught it; in a fight, the end of
+      // this fight tells who gets it (giveDrop).
+      if (!read<StoredBattle[]>(BATTLES_KEY, []).some((battle) => battle.encounterId === encounter.id && !battle.closed && battle.endedAt === null)) {
+        const meeter = characters.find((one) => one.id === encounter.metBy && !one.draft && this.tablesOf(one).includes(encounter.tableId));
+        this.leaveDrop(userId, encounter, meeter ?? character, goods);
+      }
+    }
     // A restore point follows each throw.
     this.addRestorePoint(encounter.tableId, "capture", { characterName: name, formId: encounter.formId, outcome: thrown.outcome }, characters);
     return { ball: thrown, pokemon: caught };
+  }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // The shops and the PtdR: as supabase/migrations/0021_boutique.sql, with its messages.
+
+  /** As `master_online`: the game master who acts, or one whose page read the journal of the tables less than an hour ago. */
+  private masterOnline(tableId: string, userId: string): boolean {
+    const presence = read<Record<string, string>>(PRESENCE_KEY, {});
+    return read<TableMembership[]>(MEMBERSHIPS_KEY, [])
+      .some((item) => item.tableId === tableId && item.role === "mj" && (item.userId === userId || since(presence[item.userId]) < HOUR));
+  }
+
+  /** What leaves the browser with a table or a character. */
+  private keepShopping(kept: (one: { tableId: string; characterId: string }) => boolean): void {
+    write(SHOP_VISITS_KEY, read<StoredVisit[]>(SHOP_VISITS_KEY, []).filter(kept));
+    write(SHOP_OPERATIONS_KEY, read<StoredOperation[]>(SHOP_OPERATIONS_KEY, []).filter(kept));
+  }
+
+  private closeShops(tableId: string): void {
+    write(SHOP_VISITS_KEY, read<StoredVisit[]>(SHOP_VISITS_KEY, []).map((visit) => (visit.tableId === tableId ? { ...visit, closed: true } : visit)));
+  }
+
+  /** As `in_shop`: not left, and read less than an hour ago. */
+  private inShop(visit: StoredVisit | undefined, userId: string): boolean {
+    return visit?.userId === userId && !visit.closed && since(visit.seenAt) < HOUR;
+  }
+
+  /** As `check_shopper`: the character, for its player or a game master of the table. */
+  private shopperOf(userId: string, tableId: string, characterId: string, characters: StoredCharacter[]): StoredCharacter {
+    const role = this.roleIn(userId, tableId);
+    if (role === null) throw new Error("Vous n'êtes pas dans cette table.");
+    const character = characters.find((one) => one.id === characterId && !one.draft && this.tablesOf(one).includes(tableId));
+    if (!character) throw new Error("Ce personnage ne joue pas à cette table.");
+    if (role !== "mj" && character.userId !== userId) throw new Error("Seul son joueur, ou un meneur de la table, achète et vend pour un personnage.");
+    return character;
+  }
+
+  /** As `shop_operation_json`. */
+  private toOperation({ visitId, ...operation }: StoredOperation, userId: string, characters: StoredCharacter[]): ShopOperation {
+    const visit = read<StoredVisit[]>(SHOP_VISITS_KEY, []).find((one) => one.id === visitId);
+    return {
+      ...operation,
+      characterName: characters.find((one) => one.id === operation.characterId)?.sheet.name ?? "",
+      cancellable: operation.cancelledAt === null
+        && (this.mastersCharacter(userId, operation.tableId, operation.characterId, characters) || this.inShop(visit, userId)),
+    };
+  }
+
+  /** As `shop_visit_json`. */
+  private async toVisit(visit: StoredVisit, userId: string): Promise<ShopVisit> {
+    const prices = await loadResalePrices();
+    const characters = readCharacters();
+    const character = characters.find((one) => one.id === visit.characterId);
+    if (!character) throw new Error("Visite introuvable.");
+    const { id, tableId, characterId, zone, shop } = visit;
+    return {
+      id, tableId, characterId, characterName: character.sheet.name, zone, shop, open: this.inShop(visit, userId), ptdr: character.ptdr,
+      masterOnline: this.masterOnline(tableId, userId),
+      bag: withPockets(character).map((line) => {
+        const resale = prices.get(line.item.toLowerCase());
+        const unique = isUnique(character, line.item);
+        return { ...line, unique, price: unique || !resale ? null : resaleIn(shop, resale.price, resale.bonusAt), bonus: resale?.bonusAt === shop };
+      }),
+      operations: read<StoredOperation[]>(SHOP_OPERATIONS_KEY, []).filter((one) => one.visitId === id).reverse().map((one) => this.toOperation(one, userId, characters)),
+    };
+  }
+
+  async enterShop(tableId: string, characterId: string, zone: string, shop: string): Promise<ShopVisit & { goods: ShopGood[] }> {
+    const user = this.actingUser();
+    const goods = (await loadShops())[zone]?.shops.find((one) => one.name === shop)?.entries;
+    this.shopperOf(user.id, tableId, characterId, readCharacters());
+    const table = read<Table[]>(TABLES_KEY, []).find((one) => one.id === tableId);
+    if (!table || toTable(table).zone !== zone) throw new Error("La table n'est plus dans cette zone.");
+    if (!goods) throw new Error("Magasin inconnu.");
+    const visits = read<StoredVisit[]>(SHOP_VISITS_KEY, []);
+    let visit: StoredVisit | undefined;
+    for (const one of visits.filter((item) => item.characterId === characterId && item.userId === user.id && !item.closed)) {
+      if (one.tableId === tableId && one.zone === zone && one.shop === shop && this.inShop(one, user.id)) visit = one;
+      else one.closed = true;
+    }
+    if (!visit) {
+      visit = { id: crypto.randomUUID(), tableId, characterId, userId: user.id, zone, shop, seenAt: new Date().toISOString(), closed: false };
+      visits.push(visit);
+    }
+    // The browser keeps the last 50.
+    write(SHOP_VISITS_KEY, visits.slice(-50));
+    return { ...await this.toVisit(visit, user.id), goods: goods.map(({ item, price, pokemonId }) => ({ item, price, pokemonId: pokemonId ?? null })) };
+  }
+
+  async readShop(visitId: string): Promise<ShopVisit> {
+    const user = this.actingUser();
+    const visits = read<StoredVisit[]>(SHOP_VISITS_KEY, []);
+    const visit = visits.find((one) => one.id === visitId && one.userId === user.id);
+    if (!visit) throw new Error("Visite introuvable.");
+    if (this.inShop(visit, user.id) && since(visit.seenAt) >= MINUTE) {
+      visit.seenAt = new Date().toISOString();
+      localStorage.setItem(SHOP_VISITS_KEY, JSON.stringify(visits));
+    }
+    return this.toVisit(visit, user.id);
+  }
+
+  async leaveShop(visitId: string): Promise<void> {
+    const user = this.actingUser();
+    write(SHOP_VISITS_KEY, read<StoredVisit[]>(SHOP_VISITS_KEY, [])
+      .map((visit) => (visit.id === visitId && visit.userId === user.id ? { ...visit, closed: true } : visit)));
+  }
+
+  async tradeInShop(visitId: string, kind: TradeKind, lines: BasketLine[], total: number): Promise<ShopVisit> {
+    const user = this.actingUser();
+    const [shops, prices] = await Promise.all([loadShops(), loadResalePrices()]);
+    const visit = read<StoredVisit[]>(SHOP_VISITS_KEY, []).find((one) => one.id === visitId);
+    if (!visit || !this.inShop(visit, user.id)) throw new Error("Le personnage n'est plus dans ce magasin.");
+    const { tableId, zone, shop } = visit;
+    const characters = readCharacters();
+    const character = this.shopperOf(user.id, tableId, visit.characterId, characters);
+    if (!this.masterOnline(tableId, user.id)) throw new Error("Aucun meneur de la table n'est connecté : les achats et les ventes attendent son retour.");
+    if (!["purchase", "sale"].includes(kind) || !Array.isArray(lines)) throw new Error("Panier illisible.");
+    if (lines.length < 1 || lines.length > 500) throw new Error("Un panier compte de 1 à 500 objets différents.");
+    const goods = shops[zone]?.shops.find((one) => one.name === shop)?.entries ?? [];
+    const counted = lines.map((line) => {
+      const item = itemName(line.item);
+      const { quantity } = line;
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > MOST_IN_BASKET) throw new Error(`La quantité de « ${item} » est un nombre entier de 1 à 1 000 000.`);
+      if (kind === "purchase") {
+        const good = goods.find((one) => one.item === item);
+        if (!good) throw new Error(`Ce magasin ne vend pas « ${item} ».`);
+        if (good.price === null || good.pokemonId) throw new Error(`« ${item} » ne s'achète pas encore ici : voyez avec le meneur.`);
+        return { item, quantity, price: good.price };
+      }
+      const resale = prices.get(item.toLowerCase());
+      if (!resale || isUnique(character, item)) throw new Error(`« ${item} » ne se revend pas.`);
+      return { item, quantity, price: resaleIn(shop, resale.price, resale.bonusAt) };
+    });
+    if (counted.reduce((sum, line) => sum + line.price * line.quantity, 0) !== total) throw new Error("Les prix ont changé : rouvrez le magasin.");
+    // As the base, where a refused basket leaves nothing behind it: tried first on a copy.
+    const after = structuredClone(character);
+    for (const { item, quantity } of counted) bagAdd(after, item, kind === "purchase" ? quantity : -quantity);
+    const operation: StoredOperation = {
+      id: read<StoredOperation[]>(SHOP_OPERATIONS_KEY, []).reduce((most, one) => Math.max(most, one.id), 0) + 1,
+      tableId, characterId: character.id, visitId, zone, shop, kind, lines: counted, total, createdAt: "", cancelledAt: null, cancelReason: null,
+    };
+    this.noteTrade(user.id, after, operation, kind);
+    this.addRestorePoint(tableId, kind, { characterName: character.sheet.name, zone, shop, lines: counted.map(({ item, quantity }) => ({ item, quantity })), total }, characters);
+    operation.createdAt = stamp();
+    const operations = [...read<StoredOperation[]>(SHOP_OPERATIONS_KEY, []), operation];
+    // The browser keeps the last 100 of each table.
+    const ofTable = operations.filter((one) => one.tableId === tableId).slice(-100);
+    write(SHOP_OPERATIONS_KEY, operations.filter((one) => one.tableId !== tableId || ofTable.includes(one)));
+    writeCharacters(characters.map((one) => (one === character ? after : one)));
+    this.logTrade(user.id, after, operation, kind);
+    return this.toVisit(visit, user.id);
+  }
+
+  /** As `note_trade`: the PtdR a purchase, a sale or its cancellation changes. The caller saves the character. */
+  private noteTrade(userId: string, character: StoredCharacter, { zone, shop, lines, total, tableId }: StoredOperation, reason: PtdrReason): void {
+    const amount = reason === "sale" || reason === "purchase_cancelled" ? total : -total;
+    if (Math.abs(character.ptdr + amount) > MOST_PTDR) throw new Error("Un solde reste entre -1 000 000 000 et 1 000 000 000 PtdR.");
+    movePtdr(character, amount, reason, userId, tableId, { zone, shop, lines: lines.map(({ item, quantity }) => ({ item, quantity })) });
+    character.updatedAt = new Date().toISOString();
+  }
+
+  private logTrade(userId: string, character: StoredCharacter, { zone, shop, lines, total, tableId }: StoredOperation, action: PtdrReason): void {
+    this.logCharacterEvent(userId, character, tableId, "shop", { action, zone, shop, lines: lines.map(({ item, quantity }) => ({ item, quantity })), total });
+  }
+
+  async cancelShopOperation(operationId: number): Promise<ShopOperation> {
+    const user = this.actingUser();
+    const operations = read<StoredOperation[]>(SHOP_OPERATIONS_KEY, []);
+    const operation = operations.find((one) => one.id === operationId && this.roleIn(user.id, one.tableId) !== null);
+    if (!operation) throw new Error("Achat ou vente introuvable.");
+    if (operation.cancelledAt !== null) throw new Error("C'est déjà annulé.");
+    const characters = readCharacters();
+    const character = characters.find((one) => one.id === operation.characterId);
+    if (!character || !this.toOperation(operation, user.id, characters).cancellable) {
+      throw new Error("Une fois sorti du magasin, seul un meneur de la table annule un achat ou une vente.");
+    }
+    const held = (item: string) => character.items?.find((line) => line.item === item)?.quantity ?? 0;
+    const missing = operation.kind === "purchase" && operation.lines.find((line) => held(line.item) < line.quantity);
+    if (missing) throw new Error(`« ${missing.item} » n'est plus dans le sac en nombre suffisant : cet achat ne s'annule plus.`);
+    for (const { item, quantity } of operation.lines) bagAdd(character, item, operation.kind === "purchase" ? -quantity : quantity);
+    const reason = `${operation.kind}_cancelled` as const;
+    this.noteTrade(user.id, character, operation, reason);
+    Object.assign(operation, { cancelledAt: stamp(), cancelReason: "cancel" });
+    write(SHOP_OPERATIONS_KEY, operations);
+    writeCharacters(characters);
+    this.logTrade(user.id, character, operation, reason);
+    return this.toOperation(operation, user.id, characters);
+  }
+
+  async tableShopping(tableId: string): Promise<{ masterOnline: boolean; operations: ShopOperation[] }> {
+    const user = this.actingUser();
+    const role = this.roleIn(user.id, tableId);
+    if (role === null) throw new Error("Vous n'êtes pas dans cette table.");
+    const characters = readCharacters();
+    return {
+      masterOnline: this.masterOnline(tableId, user.id),
+      operations: read<StoredOperation[]>(SHOP_OPERATIONS_KEY, [])
+        .filter((one) => one.tableId === tableId && (role === "mj" || characters.some((character) => character.id === one.characterId && character.userId === user.id)))
+        .slice(-100).reverse().map((one) => this.toOperation(one, user.id, characters)),
+    };
+  }
+
+  async listPtdr(characterId: string, before: number | null): Promise<PtdrLine[]> {
+    const user = this.actingUser();
+    const character = readCharacters().find((one) => one.id === characterId);
+    if (!character || (character.userId !== user.id && !this.mastersAnyTableOf(user.id, character))) {
+      throw new Error("Seul son joueur, ou un meneur d'une de ses tables, lit le journal des PtdR d'un personnage.");
+    }
+    const tables = read<Table[]>(TABLES_KEY, []);
+    const users = read<LocalUser[]>(USERS_KEY, []);
+    let balance = 0;
+    return readLedger().filter((line) => line.characterId === characterId)
+      .map(({ characterId: _character, tableId, authorId, ...line }) => ({
+        ...line, balance: (balance += line.amount),
+        tableName: tables.find((table) => table.id === tableId)?.name ?? null, authorName: users.find((one) => one.id === authorId)?.displayName ?? null,
+      }))
+      .filter((line) => before === null || line.id < before).slice(-50).reverse();
+  }
+
+  async changePtdr(tableId: string, characterId: string, amount: number, reason: "master" | "battle", note: string): Promise<Character> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    if (!this.mastersCharacter(user.id, tableId, characterId, characters)) throw new Error("Seul un meneur d'une table où joue ce personnage change ses PtdR.");
+    if (!Number.isInteger(amount) || amount === 0) throw new Error("Le montant est un nombre entier différent de 0.");
+    const character = characters.find((one) => one.id === characterId) as StoredCharacter;
+    if (Math.abs(character.ptdr + amount) > MOST_PTDR) throw new Error("Un solde reste entre -1 000 000 000 et 1 000 000 000 PtdR.");
+    const text = note.trim().slice(0, 80);
+    movePtdr(character, amount, reason, user.id, tableId, text ? { note: text } : {});
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    return this.toCharacter(character, characters);
   }
 
   async setTeamLevelUp(tableId: string, userId: string, allowed: boolean): Promise<void> {
@@ -3150,9 +3554,10 @@ export class LocalAdapter implements GameAdapter {
     return {
       scenario: table.scenario ?? DEFAULT_SCENARIO,
       discoveries: [...(table.discoveries ?? [])],
+      zone: toTable(table).zone,
       characters: characters
         .flatMap((character) => character.tables.filter((item) => item.tableId === table.id).map((item) => {
-          const { tables: _tables, ...row } = structuredClone(character);
+          const { tables: _tables, ptdrChanges: _changes, ...row } = structuredClone(character);
           // As the database (0011): the bag and the Pokédex always, even empty; a point made before has neither, and a
           // return to it leaves them as they are.
           return { id: character.id, addedAt: item.addedAt, row: { ...row, items: row.items ?? [], pokedex: row.pokedex ?? [] } };
@@ -3175,7 +3580,7 @@ export class LocalAdapter implements GameAdapter {
       tableId, reason, payload,
       eventId: events.length ? Math.max(...events.map((event) => event.id)) : null,
       snapshot: this.tableSnapshot(table, characters),
-      createdAt: new Date().toISOString(),
+      createdAt: stamp(),
     };
     const ofTable = [...points.filter((item) => item.tableId === tableId), point].slice(-RESTORE_POINTS_KEPT);
     write(RESTORE_POINTS_KEY, [...points.filter((item) => item.tableId !== tableId), ...ofTable]);
@@ -3223,6 +3628,7 @@ export class LocalAdapter implements GameAdapter {
     const table = tables.find((item) => item.id === tableId);
     if (!table) throw new Error("Table introuvable.");
     const roleAt = (userId: string) => read<TableMembership[]>(MEMBERSHIPS_KEY, []).find((item) => item.tableId === tableId && item.userId === userId)?.role ?? null;
+    const operations = read<StoredOperation[]>(SHOP_OPERATIONS_KEY, []);
     // The characters of the point, their sheet and their Pokémon, if they are still (or again) those of a member of the
     // table (a game master, for an NPC); one deleted since comes back.
     for (const saved of Array.isArray(snapshot.characters) ? snapshot.characters : []) {
@@ -3245,9 +3651,20 @@ export class LocalAdapter implements GameAdapter {
         }
         tidyPokedex(restored as StoredCharacter);
       }
-      if (current) Object.assign(current, restored, { tables: current.tables, updatedAt: new Date().toISOString() });
-      else characters.push({ ...restored, draft: false, tables: [] });
+      const back: StoredCharacter = current ? Object.assign(current, restored, { ptdr: current.ptdr, tables: current.tables, updatedAt: new Date().toISOString() })
+        : { ...restored, ptdr: 0, draft: false, tables: [] };
+      movePtdr(back, row.ptdr - back.ptdr, "restore", user.id, tableId, { pointAt: point.createdAt });
+      if (!current) characters.push(back);
+      // As the base (0021): what it bought or sold since the point is undone with the rest; what was cancelled since holds again.
+      for (const operation of operations.filter((one) => one.characterId === row.id)) {
+        if (operation.createdAt >= point.createdAt) {
+          if (operation.cancelledAt === null) Object.assign(operation, { cancelledAt: stamp(), cancelReason: "restore" });
+        } else if (operation.cancelledAt !== null && operation.cancelledAt >= point.createdAt) Object.assign(operation, { cancelledAt: null, cancelReason: null });
+      }
     }
+    write(SHOP_OPERATIONS_KEY, operations);
+    this.closeShops(tableId);
+    if (snapshot.zone !== undefined) table.zone = snapshot.zone;
     if (SCENARIOS.some((item) => item.value === snapshot.scenario)) table.scenario = snapshot.scenario;
     table.discoveries = (Array.isArray(snapshot.discoveries) ? snapshot.discoveries : []).filter((key) => DISCOVERIES.includes(key)).sort();
     table.updatedAt = new Date().toISOString();

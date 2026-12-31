@@ -47,7 +47,7 @@ describe("the workshop, the objects of the forms and the Scalpion of the local a
   it("makes an object of its ingredients, with the Atelier Pokéball of the bag", async () => {
     await add("Baie Oran", 2);
     await add("Leurre Eau", 1);
-    await expect(adapter.craftItem(tableId, iris.id, "Potion", 1)).rejects.toThrow("Il faut l'Atelier Pokéball dans le sac pour fabriquer des objets.");
+    await expect(adapter.craftItem(tableId, iris.id, "Potion", 1)).rejects.toThrow("Il faut l'Atelier Pokéball dans le sac, ou être au Regroupement Chantier, pour fabriquer des objets.");
     await add("Atelier Pokéball", 1);
     await expect(adapter.craftItem(tableId, iris.id, "Potion", 4)).rejects.toThrow("Recette inconnue.");
     await expect(adapter.craftItem(tableId, iris.id, "Guérison", 1)).rejects.toThrow("Il manque « Hyper Potion » dans le sac.");

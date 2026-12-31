@@ -11,10 +11,14 @@
 // and « -- </rencontres> », through src/data/encounterRules.test.ts, then into the 0015 and the 0016. All are applied: they now go into the 0017,
 // between the same markers, while it is not.
 //
+// What the shops sell and give for the objects of a bag (src/data/shops.json, items.json and the moves), and the objects the wild
+// Pokémon of a zone leave (src/data/drops.json), go into the 0021, between « -- <magasins> » and « -- </magasins> », « -- <objets
+// laissés> » and « -- </objets laissés> », through src/data/shopPrices.test.ts, while it is not applied.
+//
 //   npm run rules:sql
 import { spawnSync } from "node:child_process";
 
-const result = spawnSync("npx", ["vitest", "run", "src/data/baseRules.test.ts", "src/data/encounterRules.test.ts"], {
+const result = spawnSync("npx", ["vitest", "run", "src/data/baseRules.test.ts", "src/data/encounterRules.test.ts", "src/data/shopPrices.test.ts"], {
   stdio: "inherit",
   shell: process.platform === "win32",
   env: { ...process.env, WRITE_RULES: "1" },

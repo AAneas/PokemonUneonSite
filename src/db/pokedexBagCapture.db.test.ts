@@ -78,6 +78,8 @@ describe("migration 0011: the Pokédex of each character, the bag and the simple
 
   beforeAll(async () => {
     base = await openTestDatabase();
+    // What a Pokémon leaves is told in drops.db.test.ts.
+    await base.admin("delete from public.zone_drops");
     master = (await call("sign_up", "Meneuse", "")) as Opened;
     player = (await call("sign_up", "Joueur", "")) as Opened;
     other = (await call("sign_up", "Autre", "")) as Opened;
@@ -178,9 +180,9 @@ describe("migration 0011: the Pokédex of each character, the bag and the simple
     await base.admin("insert into public.custom_items (item, category) values ('Plume dorée', 'Trésors'), ('Personne ne l''a', 'Rien')");
     await call("add_item", master.token, table.id, iris.id, "Plume dorée", 1);
     await base.reapply(base.migrations.find((file) => file.startsWith("0012_"))!);
-    // It wrote again a function that 0019 changed since: the HP a player receives.
-    await base.reapply(base.migrations.find((file) => file.startsWith("0019_"))!);
-    await base.reapply(base.migrations.find((file) => file.startsWith("0020_"))!);
+    // It wrote again functions that these ones changed since: the HP a player receives, who met the Pokémon, what it leaves.
+    for (const later of ["0019_", "0020_", "0021_"]) await base.reapply(base.migrations.find((file) => file.startsWith(later))!);
+    await base.admin("delete from public.zone_drops");
     expect(await call("list_table_items", other.token, table.id)).toEqual([
       { item: "Carte au trésor", category: "Cartes" }, { item: "Plume dorée", category: "Trésors" },
     ]);

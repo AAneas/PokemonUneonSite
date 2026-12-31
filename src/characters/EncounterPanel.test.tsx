@@ -68,11 +68,14 @@ function fakeAdapter(initial: Encounter | null) {
       return { throws, pokemon: null, encounter: state.current };
     }),
     updatePokemon: vi.fn(async () => ({}) as never),
+    giveDrop: vi.fn(async (_id: string, characterId: string): Promise<Encounter> => (state.current = {
+      ...state.current!, loot: { item: "Baie Oran", characterId, characterName: characterId === "iris" ? "Iris" : "Zoé" },
+    })),
   };
 }
 
-function show(adapter: ReturnType<typeof fakeAdapter>, master = false, onThrown = vi.fn(), onReady = vi.fn()) {
-  return render(<EncounterPanel adapter={adapter as unknown as GameAdapter} tableId="t1" master={master} userId="me" characters={CHARACTERS} onThrown={onThrown} onReady={onReady} />);
+function show(adapter: ReturnType<typeof fakeAdapter>, master = false, onThrown = vi.fn(), onReady = vi.fn(), zone?: string) {
+  return render(<EncounterPanel adapter={adapter as unknown as GameAdapter} tableId="t1" zone={zone} master={master} userId="me" characters={CHARACTERS} onThrown={onThrown} onReady={onReady} />);
 }
 
 /** A browser that asks for less motion: the outcome of a Ball is told at once. */
@@ -103,6 +106,61 @@ describe("the encounter of a table", () => {
     expect(screen.getByRole("group", { name: "Commandes du meneur" })).toBeInTheDocument();
     // No other encounter while this one lasts.
     expect(screen.queryByRole("form", { name: "Lancer une rencontre" })).not.toBeInTheDocument();
+  });
+
+  it("opens on the zone of the table, and follows it as long as no other is chosen", async () => {
+    const adapter = fakeAdapter(null);
+    const { rerender } = show(adapter, true, vi.fn(), vi.fn(), "V3");
+    const zone = () => within(screen.getByRole("form", { name: "Lancer une rencontre" })).getByRole("combobox", { name: "Zone" });
+    await screen.findByRole("form", { name: "Lancer une rencontre" });
+    expect(zone()).toHaveValue("V3");
+    const at = (where: string) => rerender(<EncounterPanel adapter={adapter as unknown as GameAdapter} tableId="t1" zone={where} master userId="me" characters={CHARACTERS} onThrown={vi.fn()} onReady={vi.fn()} />);
+    at("R3");
+    expect(zone()).toHaveValue("R3");
+    // A zone without wild Pokémon: the first one.
+    at("V11");
+    expect(zone()).toHaveValue("V1");
+  });
+
+  it("tells everyone what a Pokémon beaten or caught leaves, and to whom", async () => {
+    const loot = { item: "Baie Oran", characterId: "zoe", characterName: "Zoé" };
+    lessMotion();
+    show(fakeAdapter({ ...captured(), loot }));
+    expect(await screen.findByText(/laisse/)).toHaveTextContent("🎁 Bulbizarre laisse Baie Oran à Zoé.");
+    cleanup();
+    show(fakeAdapter(encounter({ state: "ended", hp: 0, loot })));
+    expect(await screen.findByText(/laisse/)).toHaveTextContent("🎁 Bulbizarre laisse Baie Oran à Zoé.");
+    cleanup();
+    // A zone without objects: nothing to tell.
+    show(fakeAdapter({ ...captured(), loot: { item: null, characterId: "zoe", characterName: "Zoé" } }), true);
+    await screen.findByRole("region", { name: /Rencontre/ });
+    expect(screen.queryByText(/laisse/)).toBeNull();
+    expect(screen.queryByRole("form", { name: "Objet laissé" })).toBeNull();
+  });
+
+  it("asks a game master who gets the object of a Pokémon beaten away from a fight", async () => {
+    const adapter = fakeAdapter(encounter({ state: "ended", hp: 0, maxHp: 20, metBy: "zoe", metByName: "Zoé", loot: null }));
+    show(adapter, true);
+    const form = within(await screen.findByRole("form", { name: "Objet laissé" }));
+    const receiver = form.getByRole("combobox", { name: "Personnage qui le reçoit" });
+    expect(receiver).toHaveDisplayValue(["Iris"]);
+    fireEvent.click(form.getByRole("button", { name: "Donner" }));
+    await waitFor(() => expect(adapter.giveDrop).toHaveBeenCalledWith("e1", "iris"));
+    expect(await screen.findByText(/laisse/)).toHaveTextContent("🎁 Bulbizarre laisse Baie Oran à Iris.");
+    expect(screen.queryByRole("form", { name: "Objet laissé" })).toBeNull();
+    cleanup();
+    // Not to a player, nor when it fled or stands, nor on a base without the migration 0021.
+    for (const [shown, master] of [
+      [encounter({ state: "ended", hp: 0, loot: null }), false], [encounter({ state: "fled", hp: 5, loot: null }), true],
+      [encounter({ state: "ended", hp: 5, loot: null }), true], [encounter({ state: "ended", hp: 0 }), true],
+    ] as const) {
+      const other = fakeAdapter(shown);
+      show(other, master);
+      await waitFor(() => expect(other.getTableEncounter).toHaveBeenCalled());
+      await act(async () => undefined);
+      expect(screen.queryByRole("form", { name: "Objet laissé" })).toBeNull();
+      cleanup();
+    }
   });
 
   it("shows nothing to a player without an encounter, and tells only a game master when the base lacks the capture", async () => {

@@ -276,6 +276,8 @@ describe("migration 0011", () => {
     expect(irisNow.pokedex).toContainEqual({ pokemonId: "U2", seen: false, owned: true, shiny: false });
     expect(pointChanges(view, (formId) => formId).map((change) => change.text)).toEqual([
       "Scénario : Campagne (niveau 5) → Prologue 1 (niveau 2)",
+      // The table never moved: it is where its scenario begins (migration 0021).
+      "Zone : 🌿 Bourg Saint Fines-Herbes → 🌃 Cité Les Viseurs",
       "La table est allée à Sinnoh (formes de Sinnoh) : coché",
       "Zoé : ne joue plus à la table",
       "Tardif : joue à la table depuis",

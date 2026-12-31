@@ -5,6 +5,7 @@ import type { BallThrow, Character, Encounter, OwnedPokemon, StarterChoice, User
 import { currentSeason, encounterBlock, type EncounterData } from "./encounterRules";
 import encounters from "./encounters.json";
 import { CHARACTERS_KEY, LocalAdapter } from "./localAdapter";
+import { withoutDrops } from "./localTesting";
 import { baseHpOf } from "./localRules";
 
 // The Pokédex of each character, the bag and the simple capture in the browser: the same rules and messages as the
@@ -75,6 +76,8 @@ describe("the Pokédex of each character, the bag and the simple capture of the 
 
   beforeAll(async () => {
     localStorage.clear();
+    // What a Pokémon leaves is told in localAdapter.drops.test.ts.
+    await withoutDrops();
     const master = await adapter.signUp("Meneuse", "");
     const table = await adapter.createTable(master.id, "Uneon");
     tableId = table.id;

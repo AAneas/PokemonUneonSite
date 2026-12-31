@@ -70,9 +70,10 @@ export default function RestorePointsDialog({ adapter, table, onClose, onRestore
 
   async function restore(point: RestorePoint) {
     const question = `Revenir au point du ${restorePointLabel(point, nameOf)} ?\n\n`
-      + `Les données de la table « ${table.name} » redeviennent celles de ce moment : son scénario, ses découvertes, les personnages qui y jouent, `
+      + `Les données de la table « ${table.name} » redeviennent celles de ce moment : son scénario, sa zone, ses découvertes, les personnages qui y jouent, `
       + "le personnage actif et la montée de niveau de chaque membre, ainsi que la fiche, l'équipe et le PC, les PtdR, le sac et le Pokédex "
-      + "de chacun de ses personnages (les Pokémon voulus restent). Un personnage supprimé depuis revient. La rencontre en cours ne change pas.";
+      + "de chacun de ses personnages (les Pokémon voulus restent). Les achats et les ventes faits depuis sont défaits. Un personnage supprimé depuis "
+      + "revient. La rencontre en cours ne change pas.";
     if (!window.confirm(question)) return;
     setError("");
     setNotice("");
@@ -140,7 +141,8 @@ export default function RestorePointsDialog({ adapter, table, onClose, onRestore
         <section className="panel restore-points">
           <p className="hint">
             Le site crée un point avant chaque évolution, avant l'arrivée, le retrait ou la suppression d'un personnage, avant qu'un Pokémon soit
-            relâché ou envoyé au PC, ou qu'un objet soit donné, après chaque Ball lancée, et avant chaque retour. Les 50 derniers sont gardés.
+            relâché ou envoyé au PC, ou qu'un objet soit donné, avant chaque combat, chaque achat, chaque vente et chaque changement de zone, après
+            chaque Ball lancée, et avant chaque retour. Les 50 derniers sont gardés.
           </p>
           {notice && <p className="success" role="status">{notice}</p>}
           {error && <p className="error" role="alert">{error}</p>}

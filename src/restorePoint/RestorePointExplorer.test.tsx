@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { GameAdapter } from "../data/gameAdapter";
 import { loadItems } from "../data/itemsData";
+import { zoneLabel } from "../data/zoneNames";
 import { emptySheet } from "../domain/character";
 import type { OwnedPokemon, PointCharacter, RestorePoint, RestorePointView } from "../types";
 import { pointChanges, reversedTexts } from "./changes";
@@ -49,8 +50,8 @@ function everything(): RestorePointView {
     pokedex: [{ pokemonId: "U1", seen: true, owned: true, shiny: true }, { pokemonId: "U4", seen: true, owned: true, shiny: false }, { pokemonId: "U25", seen: true, owned: true, shiny: false }],
   });
   return {
-    before: { scenario: "prologue1", discoveries: ["S704"], characters: [iris, character("noe", "Noé"), character("zoe", "Zoé")] },
-    now: { scenario: "campagne", discoveries: ["sinnoh"], characters: [now, character("zoe", "Zoé", { pokemon: [pokemon("gift", { formId: "U16" })] }), character("lea", "Léa")] },
+    before: { scenario: "prologue1", zone: "V8", discoveries: ["S704"], characters: [iris, character("noe", "Noé"), character("zoe", "Zoé")] },
+    now: { scenario: "campagne", zone: "V1", discoveries: ["sinnoh"], characters: [now, character("zoe", "Zoé", { pokemon: [pokemon("gift", { formId: "U16" })] }), character("lea", "Léa")] },
   };
 }
 
@@ -72,8 +73,8 @@ describe("what changed since a restore point", () => {
 
   it("tells the table, the sheet, the Pokémon, the bag and the Pokédex, but not a form that follows the season", () => {
     const told = text(everything());
-    expect(told.slice(0, 5)).toEqual([
-      "Scénario : Prologue 1 (niveau 2) → Campagne (niveau 5)", "La table est allée à Sinnoh (formes de Sinnoh) : coché",
+    expect(told.slice(0, 6)).toEqual([
+      "Scénario : Prologue 1 (niveau 2) → Campagne (niveau 5)", `Zone : ${zoneLabel("V8")} → ${zoneLabel("V1")}`, "La table est allée à Sinnoh (formes de Sinnoh) : coché",
       "Mucuscule de Sinnoh éclos ou rencontré : décoché", "Noé : ne joue plus à la table", "Léa : joue à la table depuis",
     ]);
     for (const line of [
@@ -91,8 +92,9 @@ describe("what changed since a restore point", () => {
     const { before, now } = everything();
     const [iris] = before.characters;
     const { badges: _badges, capstickUpgrades: _upgrades, teraType: _tera, ...old } = iris;
-    const told = text({ before: { ...before, characters: [{ ...old, items: null, pokedex: null }] }, now });
-    expect(told.join("\n")).not.toMatch(/Badges|Améliorations|Téra|Potion|Pokédex/);
+    const { zone: _zone, ...table } = before;
+    const told = text({ before: { ...table, characters: [{ ...old, items: null, pokedex: null }] }, now });
+    expect(told.join("\n")).not.toMatch(/Badges|Améliorations|Téra|Potion|Pokédex|Zone/);
   });
 });
 

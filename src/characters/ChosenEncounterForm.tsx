@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { sexOf } from "../combat/combatData";
 import { ComboBox, type ComboOption } from "../components/ComboBox";
 import { Required } from "../components/Required";
-import { ENCOUNTER_ZONES, PLACE_LABELS, isRestricted, zonesOfScenario } from "../data/encounterRules";
+import { ENCOUNTER_ZONES, firstZone, PLACE_LABELS, isRestricted, zonesOfScenario } from "../data/encounterRules";
 import { parseSourceId, requestOfficials, usePokedex } from "../data/pokemonData";
 import { sexOptions } from "../domain/character";
 import type { ChosenEncounter, EncounterPlace, PokemonSex, Scenario } from "../types";
@@ -17,9 +17,11 @@ import type { PokemonEntry } from "../types/pokemon";
 const labelOf = (pokemon: PokemonEntry) => `${pokemon.nameFr} [${pokemon.id}]`;
 const SEXES: Record<PokemonSex, string> = { m: "♂️ Mâle", f: "♀️ Femelle" };
 
-export default function ChosenEncounterForm({ characters, scenario = "campagne", busy, onStart, onPokedex }: {
+export default function ChosenEncounterForm({ characters, scenario = "campagne", zone: tableZone, busy, onStart, onPokedex }: {
   characters: ReadonlyArray<{ id: string; name: string }>;
   scenario?: Scenario;
+  /** The zone the table is in: the first one offered. */
+  zone?: string;
   busy: boolean;
   onStart: (chosen: ChosenEncounter) => void;
   /** Opens the Pokédex to choose the Pokémon there; none: it is chosen in the list alone. */
@@ -39,9 +41,10 @@ export default function ChosenEncounterForm({ characters, scenario = "campagne",
   const levelValue = Number(level);
   const [chosenSex, setSex] = useState<PokemonSex | "">("");
   const [shiny, setShiny] = useState(false);
-  const zones = zonesOfScenario(scenario);
   const [zoneId, setZoneId] = useState("");
-  const zone = zones.find((one) => one.id === zoneId) ?? (scenario === "campagne" ? undefined : zones.find((one) => one.scenarios)) ?? zones[0] ?? ENCOUNTER_ZONES[0];
+  // The table went elsewhere: so do its encounters.
+  useEffect(() => setZoneId(""), [tableZone]);
+  const zone = zonesOfScenario(scenario).find((one) => one.id === zoneId) ?? firstZone(scenario, tableZone) ?? ENCOUNTER_ZONES[0];
   const [chosenPlace, setPlace] = useState<EncounterPlace>("herbes");
   const place = zone.places.includes(chosenPlace) ? chosenPlace : zone.places[0];
   const [period, setPeriod] = useState<"jour" | "nuit">("jour");
@@ -92,7 +95,7 @@ export default function ChosenEncounterForm({ characters, scenario = "campagne",
       </label>
       <label>Zone
         <select value={zone.id} onChange={(event) => setZoneId(event.target.value)}>
-          {zones.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
+          {zonesOfScenario(scenario).map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
         </select>
       </label>
       <label>Lieu

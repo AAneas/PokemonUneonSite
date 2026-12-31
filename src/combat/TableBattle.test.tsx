@@ -104,6 +104,11 @@ describe("the fight of a table", () => {
     expect((await adapter.getTableEncounter(tableId))?.id).toBe(encounter.id);
 
     const end = within(await screen.findByRole("status", { name: "Fin du combat" }));
+    // The object it leaves is in the bag of one of them already: nobody drew it on the page.
+    await waitFor(async () => expect((await adapter.getTableEncounter(tableId))?.loot).toMatchObject({ item: expect.any(String) }), SLOW);
+    const { item, characterName } = (await adapter.getTableEncounter(tableId))!.loot!;
+    await waitFor(() => expect(within(end.getByRole("group", { name: "Objet laissé" })).getByText(/laisse/)).toHaveTextContent(`🎁 ${wildName()} laisse ${item} à ${characterName}.`), SLOW);
+    expect((await sheet(characterName!)).items?.some((line) => line.item === item)).toBe(true);
     const before = { Iris: (await sheet("Iris")).ptdr, Noé: (await sheet("Noé")).ptdr };
     const won = Number((end.getByRole("spinbutton", { name: /PtdR gagnés par chacun/ }) as HTMLInputElement).value);
     expect(won).toBeGreaterThan(0);
@@ -152,16 +157,35 @@ describe("the fight of a table", () => {
     const end = within(await screen.findByRole("status", { name: "Fin du combat" }, SLOW));
     expect(await adapter.getTableEncounter(tableId)).toMatchObject({ state: "captured", capturedByName: "Iris" });
 
-    // The object left: drawn, then given.
-    vi.spyOn(Math, "random").mockReturnValue(0);
-    const draw = end.getByRole("button", { name: "🎁 Tirer l'objet laissé" });
-    await waitFor(() => expect(draw).toBeEnabled(), SLOW);
-    fireEvent.click(draw);
-    const give = await end.findByRole("button", { name: "Donner à Noé" }, SLOW);
-    const item = end.getByText(/Objet laissé/).querySelector("strong")!.textContent!;
-    const had = (await sheet("Noé")).items?.find((line) => line.item === item)?.quantity ?? 0;
-    fireEvent.click(give);
-    await waitFor(async () => expect((await sheet("Noé")).items?.find((line) => line.item === item)?.quantity).toBe(had + 1), SLOW);
+    // The object left goes by itself to who met it.
+    const told = await waitFor(() => within(end.getByRole("group", { name: "Objet laissé" })).getByText(/ à Noé\.$/), SLOW);
+    const { item, characterId } = (await adapter.getTableEncounter(tableId))!.loot!;
+    expect(characterId).toBe(chars.Noé);
+    expect(told).toHaveTextContent(`laisse ${item} à Noé.`);
+    expect((await sheet("Noé")).items?.some((line) => line.item === item)).toBe(true);
+    expect(end.queryByText(/Dénicheur/)).toBeNull();
+  }, 20_000);
+
+  it("says when the object left could not be given, and gives it on a click, twice drawn for a Dénicheur", async () => {
+    await adapter.updateCharacter(tableId, chars.Noé, { title: "Dénicheur" });
+    const give = vi.spyOn(LocalAdapter.prototype, "giveDrop").mockRejectedValueOnce(new Error("Le serveur ne répond pas."));
+    await meet();
+    await open();
+    fireEvent.change(await screen.findByRole("combobox", { name: /Personnage qui rencontre le Pokémon/ }, SLOW), { target: { value: chars.Noé } });
+    await launch();
+    sendIn(/Petit Iris/);
+    sendIn(/Petit Noé/);
+    adjustHp(wildName(), 0);
+    fireEvent.click(view().getByRole("button", { name: "Jouer le tour" }));
+    const end = within(await screen.findByRole("status", { name: "Fin du combat" }, SLOW));
+    expect(await end.findByText("Objet laissé : Le serveur ne répond pas.", {}, SLOW)).toHaveAttribute("role", "alert");
+    expect((await adapter.getTableEncounter(tableId))?.loot).toBeNull();
+    fireEvent.click(end.getByRole("button", { name: "🎁 Donner l'objet laissé à Noé" }));
+    await waitFor(() => expect(within(end.getByRole("group", { name: "Objet laissé" })).getByText(/ à Noé\.$/)).toBeInTheDocument(), SLOW);
+    expect(end.getByText("Titre Dénicheur : deux tirages, le plus rare est gardé.")).toBeInTheDocument();
+    expect(end.queryByText(/ne répond pas/)).toBeNull();
+    expect(give).toHaveBeenCalledTimes(2);
+    await adapter.updateCharacter(tableId, chars.Noé, { title: null });
   }, 20_000);
 
   it("lets the game master choose who meets which Pokémon, and sees an encounter started elsewhere", async () => {
