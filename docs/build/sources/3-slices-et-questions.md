@@ -16,7 +16,8 @@ Finir équipe, surnoms, stockage, niveau, type, talents, objets et PC.
 - Fenêtre du PC (01/01/2027) : un seul bouton passe de la liste à la promenade. Fond de la promenade : une grille virtuelle tant que le personnage n'a pas le Capstick, la plaine ensuite ; on fait défiler le terrain en tirant son fond à la souris. Glisser-déposer de l'équipe au PC, et du PC à l'équipe s'il y reste une place ; les deux listes se réorganisent en glissant, et l'ordre du PC est gardé avec le personnage (tri « Mon ordre »). L'apparence des fiches s'y choisit à part de celle des fiches de personnage. Le bouton s'appelle « Intervertir » ; « Échanger » est réservé aux échanges entre personnages.
 - Une fois au PC, la Ball d'un Pokémon n'est plus fermée (01/01/2027).
 - Emojis (01/01/2027) : 🏪 pour la boutique du Centre Pokémon, 💖 pour le Centre.
-- L'échange au Capstick exige un meneur connecté, comme au Centre (31/12).
+- L'échange au Capstick exige un meneur connecté, comme au Centre (31/12). Le meneur a lui aussi besoin d'une zone à Centre, sauf si le personnage a le Capstick ; un PNJ déplace ses Pokémon n'importe où (01/01/2027).
+- Promenade et fiches (01/01/2027) : le terrain grandit avec le nombre de Pokémon qui s'y promènent (100 au plus) ; une barre à glisser règle la largeur des deux fiches (pas sur téléphone).
 - Formes qui dépendent de l'heure ou de la saison (« De jour »/« De nuit », « Été »/« Hiver »…) : type, illustration et statistiques suivent l'horloge du jeu.
 
 **Tests supplémentaires**
