@@ -463,6 +463,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Caractères, emoji et encodage (31/12, essai de Doc) | Page d'essai `?essai=caracteres` dans un dossier à part (worktree `PokemonUneonSite-essai-caracteres`, branche `essai-caracteres`, ni commité ni fusionné) : le texte de tous les caractères d'Unicode 18.0 derrière un bouton, puis un `.txt` et un `.docx` téléversés. Vérifié par mesure, sans image, dans Chrome 159, Edge 159 et le navigateur intégré de VS Code 1.151.1 : texte lu et écrit à l'identique, 3 963 emoji et 270 drapeaux en image avec le réglage de polices proposé (262 drapeaux en lettres et 19 emoji vides avec les polices actuelles) ; 33 673 caractères d'écritures rares restent sans police sous Windows. Règles par type de champ, polices, longueurs, base et fichiers en [annexe P](#annexe-p). Rien n'est repris dans le site tant que l'utilisateur ne le demande pas ; questions 18 à 21 de l'annexe O. |
 | Slice 5 codée par Code (30/12, testée, non commitée ; 0021 écrite, pas collée) | Panneau « 🏪 Magasins » sur la page de la table (en attendant le terrain) ; paniers d'achat et de vente, journal avec annulation, Oui/Non en quittant. Zone de la table (table.zone) choisie par le meneur, point de restauration à chaque changement. Journal des PtdR (🧾 près du solde), le meneur donne ou retire avec motif ; solde négatif possible. Drops tirés par la base et mis au sac à la fin du combat gagné ou de la capture ; K.O. hors combat : le meneur choisit le receveur. Atelier du Regroupement Chantier (V3), atelier portable seulement pour le Miel ; recettes consultables partout. Hypothèses et 2 questions : annexe O.1, 15 à 17. Pour plus tard : leurre au badge, vol, objets au sol, magasins depuis le terrain. |
 | Lot du 30/12 (soir), suite | 0020 collée, prochaine 0021 ; lot commité par Code. Le meneur lance le combat depuis l'écran de rencontre (« ⚔️ Lancer le combat », participants à cocher) ; pas de bouton « Affronter » côté joueur pour l'instant (décision de l'utilisateur, qui met en attente le menu d'un Pokémon visible du §10). Un meneur supprime un point de restauration après confirmation. |
 | Lot du 30/12 (soir), Code, non commité | 0019 collée ; 0020 écrite, pas collée (start_chosen_encounter, met_by). Restauration : « Avant / après » en deux cadres, emoji de thème par changement, bouton ⇄. Rencontre choisie par le meneur (personnage + Pokémon, niveau, sexe, lieu, chromatique), objet laissé à ce personnage par défaut. « Combat de la table » relit la rencontre en continu. Ball : moitié haute à la couleur de l'objet. |
@@ -1453,6 +1454,7 @@ Ajoutée le 28/12/2026 à la demande de l'utilisateur : dans une version ultéri
 - Après la V1 : mode spectateur, résumé de la séance précédente, dés animés, couverture des types de l'équipe, comparaison de deux Pokémon (meneur), machine de simulation pour s'entraîner hors séance (lieu fourni par le scénario). Pas d'échange entre tables ni de recherche globale ; indicateur de présence après la V1. Pas de sondage, de réactions emoji ni de galerie intégrés (votes à l'oral, moments forts publiés par les joueurs sur le réseau social).
 - Team des Teams en tant que mécanique : rangs, emprunts, départ possible à tout moment (perte du rang, emprunts rendus) ; police jouée par le meneur.
 - Centre Ranger, œufs et éclosion ; partage des dons (Évoli, œufs) : proposé au plus méritant, vote de l'équipe, le meneur tranche.
+- Affichage de tout caractère : UTF-8 partout, polices des drapeaux et des emoji, longueurs comptées en points de code, lecture des fichiers par leurs octets ([annexe P](#annexe-p)).
 - Le meneur décide toujours en dernier : le site propose, le meneur valide ou modifie.
 
 <a id="n2-uneon"></a>
@@ -1523,6 +1525,10 @@ Réponses (questionnaire 153, 28/12) :
 15. Slice 5 (30/12) : une CT reste dans le sac après usage ; peut-on la revendre à son prix ?
 16. Slice 5 (30/12) : fabriquer puis revendre rapporte sans limite (Engrais à 200 → Filet Ball à 1 000) ; le laisser, revendre moins cher les objets fabriqués, ou une autre règle ?
 17. Slice 5 (30/12) : hypothèses de « Code » à valider (voir I.7) : zones de départ V1 / V8 / V9 ; musée ×1,5 pour fossiles, Pépite et Maxi Pépite, rien pour le trésor végétal faute de jardin ; Arlequin sans effet sur les ventes ; objet sans prix invendable, Motisma affiché mais pas en vente ; « CT (diverses) » = une CT ; objet unique déjà possédé jamais tiré ; pas de drop hors V1 à V4 ; annulation d'achat par le joueur tant qu'il est dans le magasin, ensuite par un meneur.
+18. Caractères (31/12, [annexe P](#annexe-p)) : reprendre dans le site le réglage de polices de l'essai (drapeaux et emoji en image partout) ? Si oui, « Code » le reprend ; la page d'essai est-elle à garder (adresse cachée, sans le texte de 7,4 Mo) ou à jeter ?
+19. Emoji (31/12) : garder les emoji de l'appareil, la police du site ne servant que pour ceux qu'il ne connaît pas (réglage proposé), ou les mêmes emoji pour tous (2 Mo téléchargés dès le premier emoji, 185 signes de texte colorés) ?
+20. Longueurs (31/12) : compter les limites en points de code comme la base et refuser un texte trop long (proposé), ou garder `maxLength` tel quel (il compte un emoji pour deux et peut couper un drapeau) ?
+21. Écritures sans police sous Windows (31/12) : 33 673 caractères restent des carrés vides (écriture sigillaire, tangoute, hiéroglyphes étendus…) ; les laisser ainsi (proposé), ou télécharger une police par écriture à la demande ?
 
 <a id="o2-rappels"></a>
 ## O.2 — Rappels promis
@@ -1533,5 +1539,192 @@ Réponses (questionnaire 153, 28/12) :
 - Talents et objets tenus dans le calculateur de dégâts, quand ils seront faits.
 - Après la V1 : liste des textes d'infobulles à résumer.
 - En V1.1 : « Il me manque « Lance électrique » (lien mort) et « Masques » (absent du tableur) ».
+
+<a id="annexe-p"></a>
+# Annexe P — Caractères, emoji et encodage : ce qu'il faut faire pour que tout s'affiche
+
+Ajoutée le 31/12/2026 à la demande de l'utilisateur, après un essai. Une page temporaire (adresse du site suivie de `?essai=caracteres`) écrit le fichier `caracteres-unicode-18.0-complet.txt` (tous les caractères d'Unicode 18.0 : 172 806 caractères et 3 963 emoji, dont 270 drapeaux ; 7,4 Mo, 178 892 lignes), puis le contenu d'un fichier `.txt` et d'un document `.docx` téléversés, chacun affiché par son propre bouton. Le texte de référence est caché derrière un bouton : rien n'en est téléchargé avant l'appui, qui le télécharge et l'écrit dans la page. Un bouton « Vérifier l'affichage » mesure, dans le navigateur qui affiche la page, ce qui est réellement dessiné.
+
+L'essai est dans un dossier à part (worktree `PokemonUneonSite-essai-caracteres`, branche `essai-caracteres`), ni commité ni fusionné : le site publié n'a pas changé. Vérifié le 31/12/2026 sous Windows 11 dans Chrome 159, Edge 159 et le navigateur intégré de VS Code 1.151.1 (Chrome 150) ; pas dans Firefox ni Safari, ni sur Mac ou téléphone ([P.9](#p9-limites)). Ce qu'il reste à décider est en [O.1](#o1-questions).
+
+<a id="p1-regles"></a>
+## P.1 — Les règles, en bref
+
+1. **Encodage** : tout est en UTF-8. Un texte qui vient d'ailleurs (fichier téléversé, réponse d'un serveur) est lu par ses octets (`arrayBuffer`) et décodé par le site (`TextDecoder`) : le navigateur ne devine jamais l'encodage.
+2. **Polices** : toute liste de polices commence par `var(--font-flags)` et finit par `var(--font-emoji)`, juste avant la famille générique. Sans la première, un drapeau s'écrit en lettres sous Windows ; sans la seconde, un emoji plus récent que le système est un carré vide.
+3. **Champs** : un champ d'une ligne supprime les sauts de ligne, un champ de plusieurs lignes les ramène à LF, les autres éléments rendent le texte tel quel. Un dessin (`canvas`) attend les polices avant d'écrire.
+4. **Ce que le système dessine lui-même** (infobulle `title`, `alert`, titre de l'onglet, liste ouverte d'un `select`) ignore les polices du site : ne pas compter sur un drapeau à ces endroits.
+5. **Longueurs** : `maxLength` compte des unités UTF-16, la base des points de code, le lecteur des caractères entiers. Une limite se vérifie en points de code, comme la base, et un texte ne se coupe jamais au milieu d'un emoji.
+6. **Base** : écarter U+0000 et les moitiés de paire isolées avant l'envoi ; comparer deux textes après `normalize("NFC")`.
+7. **Gros textes** : les écrire par tranches (`content-visibility: auto`) et ne pas garder des milliers de morceaux d'une grande chaîne.
+8. **Vérifier par la mesure**, sans capture d'écran ([P.8](#p8-mesure)).
+
+<a id="p2-encodage"></a>
+## P.2 — Encodage : lire un texte sans le changer
+
+- **La page** : `<meta charset="UTF-8">` en tête de `index.html`. La page d'essai affiche l'encodage que le navigateur a retenu (`document.characterSet`) : UTF-8 dans les trois navigateurs.
+- **Un texte chargé par le site** : `fetch`, puis `response.arrayBuffer()`, puis `new TextDecoder("utf-8")`. Le texte n'arrive à la page que sous forme de chaîne JavaScript ; jamais par un `Blob` affiché dans un cadre, jamais avec un encodage déduit d'un en-tête.
+- **Pourquoi** (constat transmis par l'utilisateur le 31/12, fait sur un autre projet) : dans le navigateur intégré de VS Code 1.151 (Electron 43, Chrome 150), `Response.blob()` donne au contenu le type `text/plain` sans le `charset=utf-8` de l'en-tête ; un cadre qui affiche ce contenu le lit alors en Windows-1252 (« Ã© » à la place de « é »). Chrome et Edge gardent le charset. S'il faut vraiment afficher une réponse dans un cadre, lui redonner le type exact de l'en-tête.
+- **Un fichier texte téléversé** (`texte.ts` de l'essai) : lire `file.arrayBuffer()`, puis reconnaître l'encodage dans cet ordre : la marque d'ordre des octets (UTF-8, UTF-16, UTF-32), qui dit l'encodage et n'est pas gardée dans le texte ; sinon UTF-8 si tous les octets y sont valides (décodage strict, `fatal: true`) ; sinon UTF-16 sans marque (un octet sur deux vaut zéro) ; sinon Windows-1252, l'encodage des anciens fichiers de Windows. Les octets illisibles deviennent « � » (U+FFFD) et sont comptés, pour le dire à l'utilisateur.
+- **Fins de ligne** : CR LF (Windows) et CR seul (ancien Mac) sont ramenés à LF à la lecture ; un navigateur ne va pas à la ligne sur un CR seul.
+- **Preuve sans image** : l'empreinte SHA-256 du texte lu, réécrit en UTF-8, est celle du fichier, et le texte relu dans la page (`textContent`) a la même. Mesuré pour le texte de référence : identique, octet pour octet.
+- **Dans le code** : un caractère rare dont dépend un test s'écrit par son code (`"\u{1F1EB}\u{1F1F7}"` pour le drapeau de la France), pour ne dépendre ni de l'encodage du fichier source ni de l'éditeur.
+
+<a id="p3-polices"></a>
+## P.3 — Polices : drapeaux, emoji et signes de texte
+
+**Avec les polices actuelles du site** (`Aptos, "Segoe UI", sans-serif`), sous Windows 11 : sur les 3 963 emoji, 3 682 sont dessinés en image ; les 262 drapeaux de pays et de régions s'écrivent en lettres (« FR »), car Windows n'en a aucun ; 19 sont des carrés vides (les 9 emoji d'Emoji 18.0 et leurs variantes de couleur de peau, plus récents que le système). La police de drapeaux du site (`Twemoji Country Flags`) ne servait qu'aux éléments de classe `.flag`.
+
+**Réglage vérifié dans l'essai** (`src/styles.css`, à la racine) :
+
+```
+--font-flags: "Uneon Missing Flags", "Twemoji Country Flags";
+--font-emoji: "Uneon Windows Symbols", "Uneon Windows Emoji", "Uneon Emoji";
+font-family: var(--font-flags), Aptos, "Segoe UI", var(--font-emoji), sans-serif;
+```
+
+| Police déclarée (`@font-face`) | Source | Caractères couverts (`unicode-range`) | Rôle |
+|---|---|---|---|
+| `Twemoji Country Flags` | Fichier du site, 78 Ko (déjà présent) | Lettres de pays, drapeau noir et ses étiquettes | Dessine les drapeaux, que Windows n'a pas. |
+| `Uneon Missing Flags` | Extrait de Noto Color Emoji, 10 Ko | Lettres de pays C et Q | Le drapeau de Sercq (CQ, Emoji 16.0) manque à la police précédente, qui l'écrit en lettres. Placée avant elle ; dessine aussi les îles Cocos (CC). |
+| `Uneon Windows Symbols` | `local("Segoe UI Symbol")` | 17 signes de texte : ↔ ↕ ☠ ♀ ♂ ⚕ ⚖ ⚧ ⛓ ✈ ❄ ❤ ➡ et quatre autres | Garde ces signes, écrits seuls, en texte comme aujourd'hui. |
+| `Uneon Windows Emoji` | `local("Segoe UI Emoji")` | Emoji par défaut, les 26 signes qui entrent dans des suites, couleurs de peau, U+200D, U+FE0F | Toute suite que Windows connaît s'arrête ici : rien n'est téléchargé pour elle. |
+| `Uneon Emoji` | `local("Apple Color Emoji")`, `local("Noto Color Emoji")`, sinon fichier du site (Noto Color Emoji, 2 Mo, licence OFL 1.1) | Emoji par défaut, couleurs de peau, U+200D ; sans U+FE0F | Dessine les emoji que l'appareil ne connaît pas. |
+
+Résultat mesuré : 3 963 emoji sur 3 963 dessinés en image, 270 drapeaux sur 270, aucun des 207 signes de texte ne change d'aspect, et les 2 Mo ne sont téléchargés que si la page contient un emoji que l'appareil n'a pas.
+
+| Ce que la page contient | Polices téléchargées |
+|---|---|
+| Du texte, des signes de texte, des emoji connus de l'appareil | Aucune |
+| Un drapeau, ou le drapeau noir (base des drapeaux d'Angleterre, d'Écosse et du pays de Galles) | `TwemojiCountryFlags.woff2` (78 Ko) |
+| Un drapeau dont le code contient C ou Q (Canada, Chine, Qatar…) | Plus `NotoColorEmojiFlagsCQ.woff2` (10 Ko) |
+| Un emoji d'Emoji 18.0 | Plus `NotoColorEmoji.woff2` (2 Mo) |
+
+**Ce que la mesure a appris du navigateur** (Chrome et Edge 159, navigateur de VS Code) :
+
+- Une police est choisie pour un caractère entier, tel que le lecteur le voit (un drapeau, une famille, une lettre et ses accents) : elle ne le dessine que si tous ses codes sont dans la plage qu'elle déclare.
+- **Une police du site est téléchargée dès qu'un seul code d'un caractère est dans sa plage**, même si elle ne le dessinera pas. Avec U+FE0F ou les signes ♀ ♂ ❤ dans la plage de la police de 2 Mo, un cœur rouge, une touche « 1 » ou une coureuse la faisaient télécharger pour rien. D'où U+FE0F hors de sa plage, et la police d'emoji de Windows nommée avant elle.
+- Pour un signe demandé en emoji (suivi de U+FE0F), le navigateur saute les polices de texte de la liste : « © » suivi de U+FE0F sort en image, même si Aptos a le signe.
+- Nommer une police d'emoji pour des signes de texte les colore : 185 signes sur 207 changeraient d'aspect, dont ♀ et ♂, utiles au site. La plage d'une police d'emoji ne contient donc que les caractères qui sont des emoji par défaut (propriété `Emoji_Presentation` d'Unicode), et les 17 signes des suites passent d'abord par la police de symboles.
+- Extraire une partie d'une police peut lui faire perdre ses couleurs : `subset-font` a donné des glyphes vides (tables de couleur perdues). L'extrait de 10 Ko est fait avec fontTools (`pyftsubset --unicodes=U+1F1E8,U+1F1F6`), qui les garde.
+
+**Polices écrites à la main** : `pre`, `code`, `kbd` et `samp` reçoivent du navigateur sa police « monospace », qui ne connaît ni les drapeaux ni les emoji récents (mesuré : drapeaux en lettres, emoji d'Emoji 18.0 absent). Règle ajoutée dans l'essai : `pre, code, kbd, samp { font-family: var(--font-flags), ui-monospace, Consolas, "Courier New", var(--font-emoji), monospace; }` ; même correction pour `.flag` et `input.color-code`. Aucune taille du site ne change (mesuré : ces blocs ont déjà une taille écrite) ; seul un bloc sans aucune taille passerait de 13 px à 16 px, le navigateur ne réduisant que « monospace » seul.
+
+**Autre réglage essayé, non retenu par défaut** : « mêmes emoji pour tous » (toute la plage de Noto Color Emoji). Même dessin sur tous les appareils, mais 2 Mo téléchargés dès le premier emoji et 185 signes de texte colorés. La page d'essai permet de comparer les trois réglages (boutons « Polices »).
+
+<a id="p4-champs"></a>
+## P.4 — Types de champs : ce que chacun fait du texte
+
+Le même échantillon a été placé dans chaque type de champ : lettres accentuées (dont un accent écrit à part), drapeau de pays, drapeau de région, famille, couleur de peau, touche, emoji d'Emoji 18.0, cœur, signes ☺ ✔, deux caractères hors du plan de base, hébreu et arabe ; trois lignes finies par CR LF, par CR seul et par rien. Avec le réglage de P.3, dans les douze champs mesurés : drapeaux et emoji en image, signes restés du texte, aucune lettre sans police.
+
+| Champ | Texte rendu par le champ | À savoir |
+|---|---|---|
+| Paragraphe, cellule de tableau, bouton | Inchangé | React écrit le texte tel quel : « & », « < » et « > » ne demandent rien. |
+| `pre`, `code` | Inchangé | Police à reprendre (P.3). |
+| `input` d'une ligne | Sauts de ligne supprimés | La tabulation est gardée. |
+| Texte d'attente (`placeholder`) | Inchangé | Sa police est celle du champ. |
+| `textarea` | CR LF et CR seul ramenés à LF | Un texte enregistré avec CR LF ne sera pas égal à ce que rend le champ : comparer après la même conversion. |
+| `select` | Inchangé | La liste ouverte est dessinée par le navigateur : à regarder. |
+| Zone modifiable (`contenteditable`) | Inchangé à l'affichage | La saisie n'a pas été essayée. |
+| Dessin (`canvas`) | Sans objet | N'attend pas les polices et n'hérite pas de la liste : lui donner la liste complète (`getComputedStyle(…).fontFamily`) et dessiner après `document.fonts.load(police, texte)`. |
+| Texte d'un SVG | Inchangé | Hérite des polices de la page. |
+| Texte long écrit tel quel | Inchangé | `white-space: pre-wrap` garde lignes, tabulations et espaces ; `overflow-wrap: anywhere` empêche un mot sans espace de déborder ; `unicode-bidi: plaintext` donne à chaque ligne son sens (hébreu, arabe). |
+| Champ libre avec `dir="auto"` | Sans objet | Le sens d'écriture suit le premier caractère saisi. À regarder. |
+| Infobulle `title`, `alert`, titre de l'onglet | Sans objet | Dessinés par le système : les polices du site n'y ont aucun effet. À regarder ; sous Windows, un drapeau devrait y rester en lettres. |
+
+<a id="p5-longueurs"></a>
+## P.5 — Longueurs et limites
+
+| Texte | Unités UTF-16 (`length`, `maxLength`) | Points de code (`char_length` de la base) | Caractères pour un lecteur |
+|---|---|---|---|
+| « é » en un code (U+00E9) | 1 | 1 | 1 |
+| « é » en deux codes (e, puis U+0301) | 2 | 2 | 1 |
+| Drapeau de la France | 4 | 2 | 1 |
+| Famille de quatre personnes | 11 | 7 | 1 |
+| Drapeau de l'Écosse | 14 | 7 | 1 |
+
+- `maxLength={10}` avec trois drapeaux saisis garde deux drapeaux et une lettre de pays seule (mesuré) : le navigateur ne coupe pas une paire d'unités, mais coupe un drapeau en deux.
+- `varchar(5)` et `left()` de la base coupent par points de code : même défaut.
+- Règle proposée : compter en points de code côté site (`Array.from(texte).length`) pour annoncer la même limite que la base ; refuser un texte trop long plutôt que le couper ; et s'il faut couper (aperçu, titre), couper entre deux caractères entiers avec `Intl.Segmenter` (`granularity: "grapheme"`).
+
+<a id="p6-base"></a>
+## P.6 — Base de données
+
+Mesuré sur une base locale (PGlite : PostgreSQL, encodage UTF8) ; la base hébergée n'a pas été interrogée.
+
+- Le texte de référence entier fait l'aller-retour à l'identique dans une colonne `text` et dans un `jsonb` (6 619 307 caractères, 7 409 054 octets).
+- **U+0000** est refusé, dans une colonne `text` (« invalid byte sequence for encoding "UTF8": 0x00 ») comme dans un `jsonb` (« unsupported Unicode escape sequence ») : à retirer ou refuser avant l'envoi.
+- **Une moitié de paire isolée** (U+D800 à U+DFFF, fruit d'une coupe au milieu d'un emoji) devient « � » sans erreur dans un paramètre de texte, et fait refuser un `jsonb`. `texte.isWellFormed()` la détecte, `toWellFormed()` la remplace.
+- `char_length` compte des points de code (drapeau : 2 ; famille : 7).
+- « é » en un code et « é » en deux codes sont deux textes différents pour la base : comparer et chercher après `normalize(…, NFC)` côté base, `texte.normalize("NFC")` côté site (pseudonymes, noms, recherche).
+- Le tri par défaut de la base locale suit les octets (« Zoé, abc, eau, oeuf, zèbre, Étoile, éclair, Œuf ») : quand un ordre est montré, trier côté site avec `Intl.Collator("fr")`. `ilike 'é%'` trouve bien « Étoile » et « éclair ».
+
+<a id="p7-fichiers"></a>
+## P.7 — Fichiers téléversés et gros textes
+
+- Le type d'un fichier se reconnaît à ses premiers octets (« PK », 3, 4 : une archive ZIP, donc un `.docx`), pas à son extension ni au type annoncé.
+- Rien d'un fichier n'est écrit dans la page avant l'appui sur son bouton « Afficher le contenu » ; un autre fichier mis à sa place repart masqué.
+- **`.docx`** (`docx.ts` de l'essai, sans bibliothèque) : une archive ZIP dont le texte est dans `word/document.xml` (nommé par `_rels/.rels`), décompressé par le navigateur (`DecompressionStream("deflate-raw")`) et lu au fil de l'eau. Un paragraphe est une ligne ; la tabulation (`w:tab`), le saut de ligne (`w:br`), le trait d'union insécable et le trait d'union conditionnel sont des éléments, remis en caractères ; les cellules d'un tableau sont séparées par des tabulations ; le texte supprimé en suivi des modifications et les codes de champ sont ignorés.
+- **Ce que Word change** (`caractères.docx` de l'utilisateur, fait depuis le texte de référence : 3,5 Mo, 65 Mo de XML, 178 892 paragraphes) : 7 lignes sur 178 892 diffèrent. Word a remplacé par une espace « � » (U+FFFD, trois fois) et U+FFF9 à U+FFFC ; il a transformé quatre caractères de sens d'écriture (U+202A, U+202B, U+202D, U+202E) en éléments, que la lecture remet en caractères. Tout le reste est identique, emoji et drapeaux compris. Le fichier `.txt` téléversé est identique au texte de référence. Lecture : moins d'une seconde pour le `.txt`, moins de trois pour le `.docx`.
+- **Écrire 7 Mo dans la page** : 448 tranches de 400 lignes, chacune avec `content-visibility: auto` : le navigateur ne met en page que les tranches proches de l'écran. Un caractère sans police lui coûte quelques millisecondes (il cherche une police de secours), et le texte en a des dizaines de milliers.
+- **Mémoire** : un morceau découpé d'une grande chaîne (`slice`) garde la chaîne entière en mémoire ; 200 000 morceaux gardés ont dépassé 4 Go. Le texte lu est copié dans un tampon (`Uint16Array`).
+- **Vitesse** : ajouter des chaînes bout à bout à chaque morceau lu (`reste + morceau`) rendait la lecture dix fois plus lente (20 s au lieu de 2) ; `[reste, morceau].join("")` l'évite.
+
+<a id="p8-mesure"></a>
+## P.8 — Vérification : la méthode et ses résultats
+
+**Méthode, sans image** (`mesures.ts` de l'essai) :
+
+- Chaque caractère est dessiné seul sur un dessin caché (`canvas`), avec les polices de la page, et ses pixels sont comparés à ceux du « carré vide » que le navigateur dessine pour un caractère sans police (obtenu avec trois codes qu'Unicode n'a pas attribués).
+- Un emoji est dessiné en rouge pur : une image garde ses couleurs, un signe de texte prend le rouge. Celui qui semble le prendre est redessiné en bleu : identique, c'est un emoji rouge par nature (un cœur, des lèvres).
+- Une suite que la police ne connaît pas (drapeau, famille, couleur de peau) est aussi large que ses morceaux mis côte à côte.
+- Recoupement avec ce que déclare le navigateur (protocole de débogage, `CSS.getPlatformFontsForNode`) : 1 641 caractères pris aux limites entre « dessiné » et « sans police », aucun désaccord ; les 3 963 emoji de la planche sont chacun dessinés par une seule police, une police d'emoji.
+
+**Pièges rencontrés** :
+
+- Une empreinte trop faible des pixels (8 bits utiles pour un texte noir) prenait un caractère dessiné sur 256 pour un carré vide : l'empreinte mélange désormais tous les bits de chaque pixel.
+- Un emoji peut être fait de deux glyphes d'une même police (poignée de main à deux couleurs de peau) : le bon critère est « une seule police », pas « un seul glyphe ».
+- Un diacritique écrit seul se colle au caractère qui le précède : chaque sonde est isolée.
+- Modifier un fichier source pendant une mesure recharge la page (serveur de développement) et efface ce qui était mesuré.
+
+**Résultats du 31/12/2026** (Windows 11, réglage de P.3) :
+
+| Mesure | Chrome 159 | Edge 159 | Navigateur intégré de VS Code 1.151.1 (Chrome 150) |
+|---|---|---|---|
+| Tests de la page réussis | 10 sur 10 | 10 sur 10 | 10 sur 10 |
+| Encodage de la page | UTF-8 | UTF-8 | UTF-8 |
+| Texte de référence relu dans la page | Identique au fichier | Identique au fichier | Identique au fichier |
+| Emoji dessinés en image | 3 963 sur 3 963 | 3 963 sur 3 963 | 3 963 sur 3 963 |
+| Drapeaux dessinés en image | 270 sur 270 | 270 sur 270 | 270 sur 270 |
+| Caractères dessinés | 138 711 sur 172 806 | 138 711 sur 172 806 | 138 712 sur 172 806 |
+| Caractères qui ne dessinent rien, comme prévu (espaces, mise en forme) | 421 | 421 | 420 |
+| Caractères sans police sur cet appareil | 33 673, dans 93 blocs | 33 673, dans 93 blocs | 33 673, dans 93 blocs |
+| Fichiers `.txt` et `.docx` de l'utilisateur | Affichés, emoji en image | Affichés, emoji en image | Affichés, emoji en image |
+| Erreurs dans la console | Aucune | Aucune | Aucune |
+
+Les mêmes dix tests passent aussi dans Chrome sur le site construit (`npm run build`, puis `vite preview`) : la compression des feuilles de style garde les règles de polices.
+
+Pour relancer, dans le dossier de l'essai :
+
+- `npx playwright test -c playwright.essai.config.ts` : Chrome puis Edge, quatre minutes environ chacun. `ESSAI_TXT` et `ESSAI_DOCX` nomment deux fichiers à téléverser ; `ESSAI_URL` nomme un site déjà servi (le site construit).
+- `node tests-essai/vscode.mjs` : les mêmes tests dans le navigateur intégré de VS Code. Le script ouvre un second VS Code, avec un profil à lui (rien de celui de l'utilisateur n'est lu ni écrit) et un port de débogage, y ouvre la page par la commande `workbench.action.browser.open`, lance les tests sur cette page puis referme ce VS Code. À la main, il suffit d'ouvrir la page dans le navigateur de VS Code et d'appuyer sur « Vérifier l'affichage ».
+- `npx vitest run src/essai` : 28 tests unitaires (lecture d'un texte, d'un `.docx`, comparaison).
+
+<a id="p9-limites"></a>
+## P.9 — Limites, et ce qui n'est pas vérifié
+
+- **33 673 caractères n'ont aucune police sous Windows 11** et restent des carrés vides, dans 93 blocs sur 358. Ce sont surtout des écritures anciennes, ou entrées depuis peu dans Unicode : écriture sigillaire chinoise (Seal, 11 328), tangoute (7 060 avec ses composants), idéogrammes de l'extension J (4 298), hiéroglyphes égyptiens étendus (3 995), jurchen (965), SignWriting (672), khitan (476) ; et quelques caractères ajoutés récemment à des écritures vivantes (tibétain 4, hébreu 2, arménien 1, un signe de monnaie). Le texte lui-même est intact (il se copie et s'enregistre) ; seul le dessin manque. Les afficher demanderait une police par écriture, téléchargée à la demande comme celle des emoji.
+- Un seul caractère visible ne dessine rien : U+FFFC, qui tient la place d'un objet inséré.
+- **Non vérifié** : Firefox, Safari, macOS, iPhone, Android. Les deux polices de Windows (`local(…)`) n'y existent pas et sont ignorées ; `Uneon Emoji` y devient la police d'emoji du système. Le dessin des drapeaux par la police Twemoji y est attendu, pas mesuré.
+- **À regarder, non mesurable** : l'infobulle `title`, la fenêtre `alert`, le titre de l'onglet et la liste ouverte d'un `select`, que le système dessine.
+- La base hébergée (Supabase) n'a pas été interrogée : les mesures de P.6 viennent d'une base locale.
+- Le drapeau de Sercq vient d'un extrait de Noto : son dessin diffère un peu de celui des autres drapeaux (Twemoji).
+
+<a id="p10-reprise"></a>
+## P.10 — Reprise dans le site, si l'utilisateur la demande
+
+- **À reprendre** : dans `src/styles.css`, les deux variables, les cinq `@font-face`, la règle `pre, code, kbd, samp`, `.flag` et `input.color-code` ; dans `src/assets/`, `NotoColorEmoji.woff2`, `NotoColorEmojiFlagsCQ.woff2` et `NotoColorEmoji.LICENSE.md`. Le contrôle de poids (`npm run budget`) passe sur l'essai construit, et les polices ne sont téléchargées qu'au besoin.
+- **À ne pas reprendre tel quel** : la page d'essai (`src/essai/caracteres/`, branchée dans `src/main.tsx`, avec ses tests `tests-essai/` et `playwright.essai.config.ts`) embarque le texte de référence de 7,4 Mo.
+- **Réutilisable** : `texte.ts` (lecture d'un fichier texte), `docx.ts` (texte d'un `.docx`), `mesures.ts` (mesure de l'affichage).
 
 <!--/docx-->
