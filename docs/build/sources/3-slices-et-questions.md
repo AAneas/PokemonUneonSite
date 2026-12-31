@@ -64,6 +64,8 @@ Relier zone, condition, lancer, chromatique, hautes herbes et visible.
 - Hautes herbes : un Pokémon par joueur ; tant qu'un joueur n'a pas choisi le Pokémon visible ou la pêche, il peut affronter ou capturer n'importe quel Pokémon découvert par le groupe. Si le même Pokémon sort plusieurs fois, le meneur peut relancer.
 - Objets au sol qui sont des Pokémon, Miel, Doux Parfum et Repousse (§7) ; troc de Sapereau et d'Excavarenne (slice 14).
 - Le titre Pokéfan ajoute une plage bonus de recherche de Pokémon sauvages.
+- Zones sans onglet dans le tableur (31/12) : un écran du site permet au meneur de saisir leurs rencontres. Une fois la saisie faite, demander à Claude de juger la répartition : au début du scénario, Pokémon faibles probables et Pokémon forts peu probables ; à la fin, l'inverse ; transition graduelle entre les deux ; légendaires très rares.
+- Drops de ces zones (31/12) : l'utilisateur fera les onglets dans le tableur ; pas de drop dans une zone tant que son onglet n'existe pas.
 
 **Tests supplémentaires**
 
@@ -156,7 +158,9 @@ Contacts, amitié, publications, revanches, quêtes et échanges.
 <!--docx before="Slice 11 — Concours et Pokéathlon"-->
 **Compléments**
 
-- Échanges entre joueurs : possibles s'ils s'accordent tous les deux.
+- Échanges entre joueurs : possibles s'ils s'accordent tous les deux. Pokémon et objets seulement, jamais de PtdR (31/12).
+- Publications d'un joueur (31/12) : le meneur décide des PtdR gagnés ; les publications passées peuvent aussi en rapporter quelques-uns avec le temps. Visibles au choix du joueur, par défaut des personnages qui ont le sien en contact.
+- Réactions (31/12) : « J'aime » et commentaires, au nom du personnage ; le meneur peut commenter au nom d'un PNJ et supprimer un commentaire.
 - PNJ : si les joueurs conversent bien avec un PNJ, le meneur peut débloquer les échanges avec lui. Les joueurs voient alors sa liste de Pokémon et proposent un des leurs contre un des siens ; l'un des deux côtés peut être vide (c'est un don). Le meneur accepte ou refuse.
 - Crystal : sa liste de Pokémon dépend du nombre de badges du joueur (onglet 🪧Lieu, case C10). Les équivalences sont à fixer par simulation, et l'échange doit sembler équitable. Il se fait en personne, par le PC ou par le Capstick (amélioration future).
 - Réseau social et amitié (`Mecaniques.docx`) : publications, appels de contacts, conseils, propositions d'échange et de revanche. Un PNJ peut rejoindre momentanément l'équipe sur une route, avec un inventaire limité. Le meneur note le niveau d'amitié, qui décide de la présence des PNJ au combat final ; chaque rival a deux voies possibles selon les interactions.
@@ -173,6 +177,8 @@ Contacts, amitié, publications, revanches, quêtes et échanges.
 - Un PNJ dont les échanges ne sont pas débloqués n'en propose pas.
 - Après un échange, le Pokémon change de dresseur sans perdre surnom, niveau ni chromaticité.
 - Seul le meneur voit le niveau d'amitié.
+- Un échange entre joueurs n'accepte pas de PtdR.
+- Par défaut, un personnage qui n'a pas l'auteur en contact ne voit pas sa publication.
 
 <a id="s37-echanges"></a>
 #### S37 — Équivalences des échanges avec Crystal
