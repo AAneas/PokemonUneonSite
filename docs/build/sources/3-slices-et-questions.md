@@ -159,11 +159,12 @@ Contacts, amitié, publications, revanches, quêtes et échanges.
 **Compléments**
 
 - Échanges entre joueurs : possibles s'ils s'accordent tous les deux. Pokémon et objets seulement, jamais de PtdR (31/12).
-- Publications d'un joueur (31/12) : le meneur décide des PtdR gagnés ; les publications passées peuvent aussi en rapporter quelques-uns avec le temps. Visibles au choix du joueur, par défaut des personnages qui ont le sien en contact.
+- Publications d'un joueur (31/12) : le meneur décide des PtdR gagnés ; les publications passées en rapportent ensuite une petite part avec le temps, plus grande si elles ont beaucoup de « J'aime » (part et durée à régler par simulation). Visibles au choix du joueur, par défaut des personnages qui ont le sien en contact.
 - Réactions (31/12) : « J'aime » et commentaires, au nom du personnage ; le meneur peut commenter au nom d'un PNJ et supprimer un commentaire.
 - PNJ : si les joueurs conversent bien avec un PNJ, le meneur peut débloquer les échanges avec lui. Les joueurs voient alors sa liste de Pokémon et proposent un des leurs contre un des siens ; l'un des deux côtés peut être vide (c'est un don). Le meneur accepte ou refuse.
-- Crystal : sa liste de Pokémon dépend du nombre de badges du joueur (onglet 🪧Lieu, case C10). Les équivalences sont à fixer par simulation, et l'échange doit sembler équitable. Il se fait en personne, par le PC ou par le Capstick (amélioration future).
+- Crystal : sa liste de Pokémon dépend du nombre de badges du joueur (onglet 🪧Lieu, case C10). Les équivalences sont à fixer par simulation, et l'échange doit sembler équitable. Il se fait en personne, par le PC ou par le Capstick (amélioration future). Pas de limite au nombre d'échanges (31/12).
 - Réseau social et amitié (`Mecaniques.docx`) : publications, appels de contacts, conseils, propositions d'échange et de revanche. Un PNJ peut rejoindre momentanément l'équipe sur une route, avec un inventaire limité. Le meneur note le niveau d'amitié, qui décide de la présence des PNJ au combat final ; chaque rival a deux voies possibles selon les interactions.
+- Quêtes visibles des joueurs (31/12) : dans le Smartphone, celles que le meneur a données à la table ou au personnage, en cours et terminées ; les autres restent cachées.
 - Quêtes secondaires : services facultatifs contre récompense ; elles renforcent les liens et peuvent simplifier le jeu (apparition d'un Pokémon rare, par exemple).
 - Le titre Échangeur permet d'obtenir de meilleurs Pokémon par échange : Crystal et les PNJ acceptent ± 30 % au lieu de ± 15 % (questionnaire 124).
 - Évolution par échange : les Pokémon officiels qui évoluent par échange (Kadabra, Machopeur, Gravalanch, Spectrum…) évoluent à l'échange, avec un joueur comme avec un PNJ ; pas ceux de Uneon.
@@ -370,12 +371,16 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 **Travail** (détail en §15 et S26)
 
-- Missions automatiques des Pokémon déposés ; missions des protagonistes avec les Pokémon d'autres Rangers (la plupart des Rangers ont peu de Pokémon, puisqu'ils les capstickent).
+- Le PC devient le Centre Ranger quand le personnage reçoit le Capstick (31/12) : même fonctionnement, sans limite de Pokémon, avec des fonctions en plus. Tous les Pokémon qui s'y trouvent gagnent des niveaux, plus vite pour ceux en mission.
+- Missions (31/12, comme au PC de Pokémon Épée et Bouclier) : le site propose quelques missions par jour de jeu (durée, nombre de places, type recherché) ; le joueur choisit qui il envoie. Elles rapportent des PtdR, davantage avec des Pokémon du bon type, et parfois un objet ; le Centre ne coûte rien.
+- Missions des protagonistes avec les Pokémon d'autres Rangers (la plupart des Rangers ont peu de Pokémon, puisqu'ils les capstickent).
 - Œufs selon les groupes d'œufs, entre Pokémon des joueurs de la table (le Centre Ranger fonctionne par table depuis le 25/12/2026) ; jamais pour les Légendaires. Le meneur choisit l'espèce de l'œuf parmi tous les parents compatibles, et le groupe décide à quel joueur de la table il revient (réponse du 25/12/2026). La durée d'éclosion peut être ajustée par le meneur.
 - Précisions (questionnaire 132, 27/12) : la durée d'éclosion dépend de l'espèce (cycles officiels convertis en jours de jeu), et certains talents d'un Pokémon de l'équipe l'accélèrent, comme dans les jeux (Corps Ardent, Armumagma…). Un œuf ne prend pas de place dans l'équipe : il est dans le sac.
 
 **Tests**
 
+- Recevoir le Capstick change le PC en Centre Ranger sans déplacer ni perdre un Pokémon.
+- À équipe égale, une mission avec des Pokémon du type recherché rapporte plus de PtdR.
 - Aucun œuf entre deux groupes d'œufs incompatibles, ni avec un Légendaire.
 - L'œuf éclot après la durée prévue ; le Pokémon né est au niveau 1 et fait son d1000 de chromaticité.
 
@@ -493,12 +498,13 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Rejoindre la Team des Teams est un choix. Il faut faire des missions déguisé pour monter en rang, ce qui fait perdre des PtdR et lance la police aux trousses du joueur (titre Policier pour l'autre camp). Montée en rang : selon le scénario, par des missions précises (questionnaire 133, 27/12). Un personnage peut quitter la Team quand il veut : il perd son rang et rend ses emprunts. La police est jouée par le meneur seul en V1, rien d'automatique (questionnaire 158, 28/12).
 - Accès au repaire caché du Casino et emprunt gratuit de Pokémon au Repère φ2 selon le rang : listes « Empruntable Nv 1 », « Nv 2 », « Nv 3 » et « Nv Max » de `a_coder.pdf`, plus Mew de Uneon pour un scénario précis (extraites en données, annexe G). Le Pokémon emprunté est rendu quand le joueur le rend ; autant d'emprunts que souhaité ; le meneur peut demander de rendre chaque Pokémon (réponse déjà donnée, la proposition « rendu à la fin de la mission » est abandonnée).
-- Dès le rang 2 : Métamorph de Uneon vole le Pokémon adverse en le paralysant, comme un symbiote. L'hybride garde un des types du Pokémon parasité, plus le type Poison si ce n'est pas déjà son seul type ; le possesseur du Métamorph le contrôle. Certains hybrides ont déjà une illustration et des types dans le dossier Drive ; ils ne sont pas recherchables dans le Pokédex, mais restent scannables tant qu'ils sont visibles. Le parasitage fait aussi perdre des PtdR.
+- Dès le rang 2 : Métamorph de Uneon vole le Pokémon adverse en le paralysant, comme un symbiote. L'hybride garde un des types du Pokémon parasité, plus le type Poison si ce n'est pas déjà son seul type ; le possesseur du Métamorph le contrôle. Certains hybrides ont déjà une illustration et des types dans le dossier Drive ; ils ne sont pas recherchables dans le Pokédex, mais restent scannables tant qu'ils sont visibles. Le parasitage fait aussi perdre des PtdR. Précisions (31/12) : il réussit dès que la capacité touche ; le joueur relâche le Pokémon parasité quand il veut, ce qui rend au Métamorph sa forme de base ; il peut parasiter autant de fois qu'il veut, tant qu'il est en forme de base.
 
 **Tests**
 
 - Un membre de rang 2 peut emprunter dans les listes Nv 1 et Nv 2, pas dans Nv 3.
 - Un Pokémon parasité Poison pur donne un hybride Poison pur.
+- Un Métamorph déjà hybride ne peut pas parasiter ; après avoir relâché le Pokémon, il le peut de nouveau.
 - L'hybride n'apparaît pas dans la recherche du Pokédex mais se scanne.
 - Chaque mission et chaque parasitage retirent des PtdR.
 
@@ -507,6 +513,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - Ville vide, accessible depuis le Canal Terre après le combat entre Groudon et Kyogre, sur une terre nouvelle créée par ce combat ; la Côte Eau reste une ville à part, avec son arène (questionnaire 135, 27/12). Des investisseurs (joueurs et PNJ) proposent des lieux et y investissent des PtdR. Plus l'investissement est important, plus la construction est courte (elle reste plutôt longue) et plus le lieu choisi par le plus gros investisseur a de chances d'être construit. Le classement des investisseurs est consultable.
+- Chantiers en même temps (31/12) : un seul au départ, puis un de plus tous les 3 travailleurs recrutés.
 - On recrute aussi des travailleurs humains et Pokémon au fil du jeu, et l'on peut aider soi-même (comme dans Zelda: Breath of the Wild).
 - Lieux possibles : Musée (et laboratoire), Arène, Centre Pokémon (et magasin), Dôme de concours, Zone de combat d'après-jeu, Réserve ou Centre Ranger, Réserve naturelle ou Parc Safari (tous les Pokémon de l'île, qu'on ne peut pas attaquer et qui peuvent fuir), bâtiment d'épuration de l'eau (plongée, trésors). On nomme la ville.
 - Chaque lieu construit ajoute des bâtiments et des zones d'apparition thématiques (hautes herbes, visibles, dans l'eau), avec le bonus de chromaticité des apparitions massives : Sol/Plage, Normal/Ferme, Combat/Dojo, Insecte/Jardin, Poison/Décharge, Roche/Carrière, Électrique/Salle d'arcade, Vol/Cabanes à oiseaux, Psy/École, Plante/Potager, Acier/Usine, Feu/Désert près d'Onsen, Ténèbres/Prison, Spectre/Cimetière, Glace/Patinoire, Eau/Rivière, Fée/Temple. Partout : Latias et Latios de Uneon ; de jour ou de nuit : Mordudor de Uneon ; toutes les zones construites : Jirachi de rêve ou de cauchemar. Listes extraites en données (annexe G).
@@ -554,6 +561,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Mini-jeu : on se déplace dans le ciel et l'on évite (ou percute) les Pokémon volants visibles des zones de départ, d'arrivée et du trajet ; une collision déclenche un combat aérien.
 - Combat aérien : seuls les Pokémon « Volant » y participent ; le Pokémon qui porte le dresseur a un malus s'il combat (valeurs au §8) ; la topologie et les obstacles de la zone comptent. Le titre Dresseur Aérien réduit ce malus.
 - Une attaque dans le dos (vol, plongée ou terrain) est une attaque préemptive qui ouvre le combat (§6).
+- En V1, la table reste ensemble dans une seule zone (31/12) : on vole donc en groupe. Plus tard, le groupe pourra se séparer si le meneur le permet.
 - Précisions (questionnaire 148, 28/12) : il faut un Pokémon « Volant » (pas « Vole difficilement ») par personnage, sauf si le meneur accepte de faire voler le groupe. Chaque joueur joue sa partie du mini-jeu ; ceux acceptés sans Pokémon volant regardent sans jouer (les faire aider : à voir en V2).
 
 **Tests**

@@ -974,20 +974,20 @@ Utiliser un `localeKey` technique, jamais du texte français comme clé.
 - Objet tenu : le donner décrémente le sac, le retirer ou le remplacer le réincrémente. Fond rouge quand son effet est conseillé. Le joueur décide quand une baie est consommée ; elle fait son effet, quitte l'objet tenu et ne revient pas au sac. Les autres objets ne sont pas consommés et s'activent seuls.
 - Statuts : tous retirés après un jour passé au PC ou au Centre Ranger ; le Centre Pokémon (ou équivalent) soigne tout, K.O. compris.
 - PC de tous les dresseurs, PNJ compris : fiche complète d'un Pokémon (onglet 💻PC, annexe B.2). Le sexe sert à l'Attraction et à la reproduction (hors légendaires).
-- Centre Ranger : les Pokémon déposés font des missions et gagnent des niveaux contre quelques PtdR ; des œufs peuvent apparaître selon les groupes d'œufs, entre Pokémon des joueurs de la table (20 % de chances par jour de jeu et par table, S26) ; un œuf récupéré met du temps à éclore. Les protagonistes peuvent aussi y faire des missions avec des Pokémon d'autres Rangers pour gagner des niveaux et des PtdR.
+- Centre Ranger (31/12) : il remplace le PC dès que le personnage reçoit le Capstick ; il fonctionne comme lui, sans limite de places, avec les missions, les niveaux et les œufs en plus. Il ne coûte aucun PtdR : les missions en rapportent (slice 19). Des œufs peuvent apparaître selon les groupes d'œufs, entre Pokémon des joueurs de la table (20 % de chances par jour de jeu et par table, S26) ; un œuf récupéré met du temps à éclore. Les protagonistes peuvent aussi y faire des missions avec des Pokémon d'autres Rangers pour gagner des niveaux et des PtdR.
 
 **Tests**
 
 - Un 7e Pokémon ne peut pas entrer dans l'équipe sans qu'un autre en sorte.
 - Donner puis retirer un objet tenu laisse la quantité du sac inchangée.
 - Une baie consommée disparaît de l'objet tenu et ne revient pas au sac.
-- Le Centre Ranger fait gagner des niveaux sans action du joueur et débite les PtdR prévus.
+- Le Centre Ranger fait gagner des niveaux sans action du joueur et ne débite aucun PtdR ; un Pokémon en mission progresse plus vite que les autres.
 - Deux Pokémon compatibles appartenant à des groupes différents peuvent produire un œuf.
 
 <a id="s26-centre-ranger"></a>
 #### S26 — Progression au Centre Ranger
 
-**Suggestion** : +1 niveau par jour de jeu passé au Centre Ranger, plafonné au niveau du Pokémon le plus fort de l'équipe du dresseur, pour 50 PtdR par jour ; 10 % de chances d'œuf par jour et par paire compatible. Valeurs à ajuster par simulation. **Réponse (25/12/2026) : Modifiée** : la montée de niveau suit à peu près celle de l'équipe (proposition : +1 niveau par jour de jeu tant que le Pokémon reste sous le niveau moyen de l'équipe de son dresseur, jamais au-dessus du niveau conseillé de la table). Le coût par jour est plus élevé que 50 PtdR (proposition : 100, à régler par simulation). Œufs : 20 % de chances par jour de jeu et par table.
+**Suggestion** : +1 niveau par jour de jeu passé au Centre Ranger, plafonné au niveau du Pokémon le plus fort de l'équipe du dresseur, pour 50 PtdR par jour ; 10 % de chances d'œuf par jour et par paire compatible. Valeurs à ajuster par simulation. **Réponse (25/12/2026) : Modifiée** : la montée de niveau suit à peu près celle de l'équipe (proposition : +1 niveau par jour de jeu tant que le Pokémon reste sous le niveau moyen de l'équipe de son dresseur, jamais au-dessus du niveau conseillé de la table). Le coût par jour est plus élevé que 50 PtdR (proposition : 100, à régler par simulation). Œufs : 20 % de chances par jour de jeu et par table. **Remplacé en partie le 31/12/2026** : aucun coût par jour ; tous les Pokémon du Centre gagnent des niveaux, plus vite en mission ; les plafonds ci-dessus et les œufs ne changent pas.
 
 ## 16. Statistiques, capacités et CT
 
@@ -1292,11 +1292,12 @@ Contacts, amitié, publications, revanches, quêtes et échanges.
 **Compléments**
 
 - Échanges entre joueurs : possibles s'ils s'accordent tous les deux. Pokémon et objets seulement, jamais de PtdR (31/12).
-- Publications d'un joueur (31/12) : le meneur décide des PtdR gagnés ; les publications passées peuvent aussi en rapporter quelques-uns avec le temps. Visibles au choix du joueur, par défaut des personnages qui ont le sien en contact.
+- Publications d'un joueur (31/12) : le meneur décide des PtdR gagnés ; les publications passées en rapportent ensuite une petite part avec le temps, plus grande si elles ont beaucoup de « J'aime » (part et durée à régler par simulation). Visibles au choix du joueur, par défaut des personnages qui ont le sien en contact.
 - Réactions (31/12) : « J'aime » et commentaires, au nom du personnage ; le meneur peut commenter au nom d'un PNJ et supprimer un commentaire.
 - PNJ : si les joueurs conversent bien avec un PNJ, le meneur peut débloquer les échanges avec lui. Les joueurs voient alors sa liste de Pokémon et proposent un des leurs contre un des siens ; l'un des deux côtés peut être vide (c'est un don). Le meneur accepte ou refuse.
-- Crystal : sa liste de Pokémon dépend du nombre de badges du joueur (onglet 🪧Lieu, case C10). Les équivalences sont à fixer par simulation, et l'échange doit sembler équitable. Il se fait en personne, par le PC ou par le Capstick (amélioration future).
+- Crystal : sa liste de Pokémon dépend du nombre de badges du joueur (onglet 🪧Lieu, case C10). Les équivalences sont à fixer par simulation, et l'échange doit sembler équitable. Il se fait en personne, par le PC ou par le Capstick (amélioration future). Pas de limite au nombre d'échanges (31/12).
 - Réseau social et amitié (`Mecaniques.docx`) : publications, appels de contacts, conseils, propositions d'échange et de revanche. Un PNJ peut rejoindre momentanément l'équipe sur une route, avec un inventaire limité. Le meneur note le niveau d'amitié, qui décide de la présence des PNJ au combat final ; chaque rival a deux voies possibles selon les interactions.
+- Quêtes visibles des joueurs (31/12) : dans le Smartphone, celles que le meneur a données à la table ou au personnage, en cours et terminées ; les autres restent cachées.
 - Quêtes secondaires : services facultatifs contre récompense ; elles renforcent les liens et peuvent simplifier le jeu (apparition d'un Pokémon rare, par exemple).
 - Le titre Échangeur permet d'obtenir de meilleurs Pokémon par échange : Crystal et les PNJ acceptent ± 30 % au lieu de ± 15 % (questionnaire 124).
 - Évolution par échange : les Pokémon officiels qui évoluent par échange (Kadabra, Machopeur, Gravalanch, Spectrum…) évoluent à l'échange, avec un joueur comme avec un PNJ ; pas ceux de Uneon.
@@ -1499,12 +1500,16 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 **Travail** (détail en §15 et S26)
 
-- Missions automatiques des Pokémon déposés ; missions des protagonistes avec les Pokémon d'autres Rangers (la plupart des Rangers ont peu de Pokémon, puisqu'ils les capstickent).
+- Le PC devient le Centre Ranger quand le personnage reçoit le Capstick (31/12) : même fonctionnement, sans limite de Pokémon, avec des fonctions en plus. Tous les Pokémon qui s'y trouvent gagnent des niveaux, plus vite pour ceux en mission.
+- Missions (31/12, comme au PC de Pokémon Épée et Bouclier) : le site propose quelques missions par jour de jeu (durée, nombre de places, type recherché) ; le joueur choisit qui il envoie. Elles rapportent des PtdR, davantage avec des Pokémon du bon type, et parfois un objet ; le Centre ne coûte rien.
+- Missions des protagonistes avec les Pokémon d'autres Rangers (la plupart des Rangers ont peu de Pokémon, puisqu'ils les capstickent).
 - Œufs selon les groupes d'œufs, entre Pokémon des joueurs de la table (le Centre Ranger fonctionne par table depuis le 25/12/2026) ; jamais pour les Légendaires. Le meneur choisit l'espèce de l'œuf parmi tous les parents compatibles, et le groupe décide à quel joueur de la table il revient (réponse du 25/12/2026). La durée d'éclosion peut être ajustée par le meneur.
 - Précisions (questionnaire 132, 27/12) : la durée d'éclosion dépend de l'espèce (cycles officiels convertis en jours de jeu), et certains talents d'un Pokémon de l'équipe l'accélèrent, comme dans les jeux (Corps Ardent, Armumagma…). Un œuf ne prend pas de place dans l'équipe : il est dans le sac.
 
 **Tests**
 
+- Recevoir le Capstick change le PC en Centre Ranger sans déplacer ni perdre un Pokémon.
+- À équipe égale, une mission avec des Pokémon du type recherché rapporte plus de PtdR.
 - Aucun œuf entre deux groupes d'œufs incompatibles, ni avec un Légendaire.
 - L'œuf éclot après la durée prévue ; le Pokémon né est au niveau 1 et fait son d1000 de chromaticité.
 
@@ -1622,12 +1627,13 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Rejoindre la Team des Teams est un choix. Il faut faire des missions déguisé pour monter en rang, ce qui fait perdre des PtdR et lance la police aux trousses du joueur (titre Policier pour l'autre camp). Montée en rang : selon le scénario, par des missions précises (questionnaire 133, 27/12). Un personnage peut quitter la Team quand il veut : il perd son rang et rend ses emprunts. La police est jouée par le meneur seul en V1, rien d'automatique (questionnaire 158, 28/12).
 - Accès au repaire caché du Casino et emprunt gratuit de Pokémon au Repère φ2 selon le rang : listes « Empruntable Nv 1 », « Nv 2 », « Nv 3 » et « Nv Max » de `a_coder.pdf`, plus Mew de Uneon pour un scénario précis (extraites en données, annexe G). Le Pokémon emprunté est rendu quand le joueur le rend ; autant d'emprunts que souhaité ; le meneur peut demander de rendre chaque Pokémon (réponse déjà donnée, la proposition « rendu à la fin de la mission » est abandonnée).
-- Dès le rang 2 : Métamorph de Uneon vole le Pokémon adverse en le paralysant, comme un symbiote. L'hybride garde un des types du Pokémon parasité, plus le type Poison si ce n'est pas déjà son seul type ; le possesseur du Métamorph le contrôle. Certains hybrides ont déjà une illustration et des types dans le dossier Drive ; ils ne sont pas recherchables dans le Pokédex, mais restent scannables tant qu'ils sont visibles. Le parasitage fait aussi perdre des PtdR.
+- Dès le rang 2 : Métamorph de Uneon vole le Pokémon adverse en le paralysant, comme un symbiote. L'hybride garde un des types du Pokémon parasité, plus le type Poison si ce n'est pas déjà son seul type ; le possesseur du Métamorph le contrôle. Certains hybrides ont déjà une illustration et des types dans le dossier Drive ; ils ne sont pas recherchables dans le Pokédex, mais restent scannables tant qu'ils sont visibles. Le parasitage fait aussi perdre des PtdR. Précisions (31/12) : il réussit dès que la capacité touche ; le joueur relâche le Pokémon parasité quand il veut, ce qui rend au Métamorph sa forme de base ; il peut parasiter autant de fois qu'il veut, tant qu'il est en forme de base.
 
 **Tests**
 
 - Un membre de rang 2 peut emprunter dans les listes Nv 1 et Nv 2, pas dans Nv 3.
 - Un Pokémon parasité Poison pur donne un hybride Poison pur.
+- Un Métamorph déjà hybride ne peut pas parasiter ; après avoir relâché le Pokémon, il le peut de nouveau.
 - L'hybride n'apparaît pas dans la recherche du Pokédex mais se scanne.
 - Chaque mission et chaque parasitage retirent des PtdR.
 
@@ -1636,6 +1642,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - Ville vide, accessible depuis le Canal Terre après le combat entre Groudon et Kyogre, sur une terre nouvelle créée par ce combat ; la Côte Eau reste une ville à part, avec son arène (questionnaire 135, 27/12). Des investisseurs (joueurs et PNJ) proposent des lieux et y investissent des PtdR. Plus l'investissement est important, plus la construction est courte (elle reste plutôt longue) et plus le lieu choisi par le plus gros investisseur a de chances d'être construit. Le classement des investisseurs est consultable.
+- Chantiers en même temps (31/12) : un seul au départ, puis un de plus tous les 3 travailleurs recrutés.
 - On recrute aussi des travailleurs humains et Pokémon au fil du jeu, et l'on peut aider soi-même (comme dans Zelda: Breath of the Wild).
 - Lieux possibles : Musée (et laboratoire), Arène, Centre Pokémon (et magasin), Dôme de concours, Zone de combat d'après-jeu, Réserve ou Centre Ranger, Réserve naturelle ou Parc Safari (tous les Pokémon de l'île, qu'on ne peut pas attaquer et qui peuvent fuir), bâtiment d'épuration de l'eau (plongée, trésors). On nomme la ville.
 - Chaque lieu construit ajoute des bâtiments et des zones d'apparition thématiques (hautes herbes, visibles, dans l'eau), avec le bonus de chromaticité des apparitions massives : Sol/Plage, Normal/Ferme, Combat/Dojo, Insecte/Jardin, Poison/Décharge, Roche/Carrière, Électrique/Salle d'arcade, Vol/Cabanes à oiseaux, Psy/École, Plante/Potager, Acier/Usine, Feu/Désert près d'Onsen, Ténèbres/Prison, Spectre/Cimetière, Glace/Patinoire, Eau/Rivière, Fée/Temple. Partout : Latias et Latios de Uneon ; de jour ou de nuit : Mordudor de Uneon ; toutes les zones construites : Jirachi de rêve ou de cauchemar. Listes extraites en données (annexe G).
@@ -1683,6 +1690,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Mini-jeu : on se déplace dans le ciel et l'on évite (ou percute) les Pokémon volants visibles des zones de départ, d'arrivée et du trajet ; une collision déclenche un combat aérien.
 - Combat aérien : seuls les Pokémon « Volant » y participent ; le Pokémon qui porte le dresseur a un malus s'il combat (valeurs au §8) ; la topologie et les obstacles de la zone comptent. Le titre Dresseur Aérien réduit ce malus.
 - Une attaque dans le dos (vol, plongée ou terrain) est une attaque préemptive qui ouvre le combat (§6).
+- En V1, la table reste ensemble dans une seule zone (31/12) : on vole donc en groupe. Plus tard, le groupe pourra se séparer si le meneur le permet.
 - Précisions (questionnaire 148, 28/12) : il faut un Pokémon « Volant » (pas « Vole difficilement ») par personnage, sauf si le meneur accepte de faire voler le groupe. Chaque joueur joue sa partie du mini-jeu ; ceux acceptés sans Pokémon volant regardent sans jouer (les faire aider : à voir en V2).
 
 **Tests**
@@ -2648,6 +2656,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Suite de la V0.1, questionnaire (31/12) | Sans meneur connecté : rien du tout en V1 ; plus tard, peut-être les zones déjà visitées, sans nouveau point de scénario. Anciennes publications : une part du gain de départ, influencée par les « J'aime ». Groupe : ensemble en V1, séparable plus tard si le meneur le permet. Quêtes : les joueurs voient celles qu'on leur a données. Parasitage : réussit dès qu'il touche ; relâché au choix du joueur ; sans limite tant que Métamorph est en forme de base. Centre Ranger : c'est le PC, amélioré quand le personnage reçoit le Capstick ; sans limite de places ni coût ; tous ses Pokémon gagnent des niveaux, plus vite en mission ; missions sur liste avec type recherché, qui rapportent des PtdR. Hameau : un chantier de plus tous les 3 travailleurs. Crystal : échanges sans limite. Remplace le coût par jour du Centre Ranger (S26). |
 | Étape 8 de la V0 et début de la V0.1, questionnaire (31/12) | Objet au sol : un par zone et par jour de jeu, tiré dans les drops ; 1 chance sur 10 d'être un Pokémon de la zone (à simuler plus tard). Repousse : V1, pas de rencontre obligatoire dans les premières hautes herbes, pour son utilisateur seul ; plus tard, seuil de 10 niveaux sous la moyenne ou 7 sous le plus faible, et protection du groupe à simuler. Doux Parfum : sans limite. Zones sans onglet : écran de saisie des rencontres dans le site, puis Claude juge la répartition ; drops : onglets faits par l'utilisateur dans le tableur. V0.1 : commencer par les échanges et le réseau social. Publications : PtdR décidés par le meneur, et quelques PtdR avec le temps pour les anciennes ; visibilité au choix du joueur, par défaut les personnages qui l'ont en contact ; « J'aime » et commentaires. Pas de PtdR dans les échanges entre joueurs. |
 | V1.1 : tableurs (demande du 31/12) | Un bouton qui met à jour les tableurs à partir du site. Ajouté à la liste V1.1 du §3 bis ; détails à trancher (O.1). Rien à coder avant. |
 | Étapes 4 à 7 de la V0, questionnaire (31/12) | Centre Pokémon : le joueur seul, comme au magasin. Ball fermée : envoyée au PC depuis le PC du Centre, sans l'ouvrir. Objet tenu d'un Pokémon déposé : le site demande, avec une coche « Toujours effectuer ce choix ». Nuit à 18 h. Avance de l'heure : 1 h (combat, mini-jeu), 8 h (camp). Rencontres : heure de la table, modifiable par le meneur en cliquant sur l'horloge, sans choix au moment de la rencontre. Notes de scène de la V0 : tirées du Scénario par Claude, corrigées par l'utilisateur, modifiables par les meneurs, gardées dans la base. Carte du Smartphone : tout est visible avec les noms, « Pokémon de la zone » seulement pour une zone visitée. Lecture de Claude, à corriger au besoin : une Ball arrivée au PC s'échange ensuite avec l'équipe comme tout Pokémon du PC ; la coche se retire dans les réglages. |
@@ -3157,7 +3166,7 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | PtdR après un combat | Le site propose un montant de gain (victoire) ou de perte (défaite) ; le meneur le valide ou le modifie. |
 | Équipe entièrement K.O. | Le site signale la défaite ; le meneur choisit la suite (sauvetage, retour au Centre, scène…). |
 | Sac | Aucune limite de quantité. |
-| Jouer sans meneur | Non en V1 : sans meneur connecté, pas de capture, de combat ni d'achat ; la fiche, le Pokédex et le Smartphone restent consultables. Un meneur compte comme connecté s'il a été actif sur le site depuis moins d'une heure. À redéterminer après la V1. |
+| Jouer sans meneur | Non en V1 : sans meneur connecté, pas de capture, de combat ni d'achat ; la fiche, le Pokédex et le Smartphone restent consultables. Un meneur compte comme connecté s'il a été actif sur le site depuis moins d'une heure. Précision du 31/12 : rien d'autre non plus en V1, ni publication, ni commentaire, ni échange. Plus tard : voir si l'on permet d'agir dans les zones déjà visitées seulement, sans déclencher de nouveau point du scénario. |
 | Fiche d'un personnage commun à plusieurs tables | Tout meneur de l'une de ses tables peut la modifier ; chaque modification est notée dans le journal avec sa table d'origine. Un retour à un point de restauration remet aussi la fiche, l'équipe, le PC et les PtdR des personnages de la table (27/12/2026), ce qui les change aussi dans leurs autres tables. |
 | Points de restauration : création | Automatique, pour les actions importantes : avant chaque combat et après chaque capture (réussie ou ratée) ; avant chaque évolution ; achats, ventes, échanges entre joueurs et kit de départ ; création, retrait ou suppression d'un personnage, dépôt au PC ou au Centre Ranger, changement de zone. Pas pour l'avance du temps (jour ou heure). |
 | Points de restauration : conservation et retour | Les 50 derniers par table ; les plus anciens sont effacés. Tout meneur de la table peut revenir à un point, après confirmation ; le retour est noté dans le journal. Pas de point créé à la main : seulement les points automatiques. |
@@ -3226,7 +3235,7 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 | Team des Teams : adhésion | Par personnage : dans une même table, certains peuvent en être et d'autres non. |
 | Métamorph de Uneon : Pokémon d'un dresseur parasité | Volé jusqu'à ce que le Métamorph soit K.O. ou que son dresseur demande de relâcher le Pokémon ; le Pokémon libéré se propose alors à son dresseur d'origine s'ils sont dans la même zone. |
 | Braquage du musée : camps | Chaque personnage choisit son camp (braquer ou protéger) ; les deux camps jouent la même scène l'un contre l'autre. |
-| Vol vers une zone visitée : qui voyage | Ceux qui le veulent et qui ont un Pokémon Volant ; le meneur peut aussi accepter ceux qui n'en ont pas. |
+| Vol vers une zone visitée : qui voyage | Ceux qui le veulent et qui ont un Pokémon Volant ; le meneur peut aussi accepter ceux qui n'en ont pas. En V1, toute la table voyage ensemble (31/12) ; se séparer viendra plus tard, avec l'accord du meneur. |
 | Plongée : trésors | Une série de trésors par jour de jeu et par joueur. |
 | Forêt Donjon Mystère : à plusieurs | Toute la table joue ensemble dans le même donjon, chaque joueur avec son Pokémon de plus haut niveau. |
 | Combat final : protagoniste | La table choisit le personnage qui mène Arceus ; les autres prêtent leurs Pokémon. |
@@ -3395,7 +3404,7 @@ Tables PostgreSQL (Supabase) déduites des décisions des 24 et 25/12/2026. Les 
 | Bonus | Multiplicateur saisi dans la formule de dégâts (talents, objets, Épice bonus…). |
 | Chromatique (shiny) | Variante de couleur rare : 777 au d1000 (1000 aussi avec le Charme Chroma). |
 | Capstick (Capture Styler) | Outil de Ranger : mini-jeu de boucles autour d'un Pokémon, qui aide à la capture et à d'autres actions. |
-| Centre Ranger | Pension par table : missions, montée de niveau, œufs. |
+| Centre Ranger | Le PC amélioré, dès que le personnage a le Capstick : missions qui rapportent des PtdR, montée de niveau, œufs. |
 | Apparition massive | Pokémon qui apparaît en grand nombre dans une zone pendant un jour de jeu, par table. |
 | Hameau de lait | Ville construite par les joueurs d'une table avec leurs PtdR. |
 | Ellipse | Passage de temps entre deux lieux pendant lequel les Pokémon montent de niveau. |
@@ -3648,6 +3657,7 @@ Ajoutée le 28/12/2026 à la demande de l'utilisateur : dans une version ultéri
 - Team des Teams en tant que mécanique : rangs, emprunts, départ possible à tout moment (perte du rang, emprunts rendus) ; police jouée par le meneur.
 - Centre Ranger, œufs et éclosion ; partage des dons (Évoli, œufs) : proposé au plus méritant, vote de l'équipe, le meneur tranche.
 - Réseau social du jeu (31/12) : PtdR d'une publication décidés par le meneur, visible par défaut des personnages qui ont l'auteur en contact, « J'aime » et commentaires ; pas de PtdR dans les échanges. Repousse, Doux Parfum et objet au sol du jour. Écran de saisie des rencontres par zone. En V1.1, bouton de mise à jour des tableurs.
+- Réponses du 31/12 (suite) : PC changé en Centre Ranger avec l'objet Capstick, missions sur liste ; quêtes données visibles dans le Smartphone ; table ensemble dans une seule zone en V1 ; rien sans meneur connecté en V1.
 - Magasin et atelier en tant que mécaniques (31/12) : on n'achète et ne vend qu'en se rendant au magasin, hors combat ; une visite dure tant que sa fenêtre est ouverte ; un achat est refusé sous un plancher de solde ; objets dans l'ordre de la liste des objets à donner, Leurres puis CT en dernier, poche « Trésors » appelée « Exploration » au magasin ; CT revendues à la moitié de leur prix, objets fabriqués revendus à la valeur des objets réellement utilisés, plafonnée au prix de l'objet, et consommés en premier ; un marchand peut payer plus cher certains objets ; l'atelier portable s'ouvre d'un clic sur son objet et ses recettes ne se lisent qu'avec lui (un meneur les lit toujours). Les valeurs relèvent du scénario (N.2).
 - Affichage de tout caractère : UTF-8 partout, polices des drapeaux et des emoji, longueurs comptées en points de code, lecture des fichiers par leurs octets ([annexe P](#annexe-p)).
 - Centre Pokémon et horloge en tant que mécaniques (31/12) : visite du Centre par le joueur seul, envoi d'une Ball fermée au PC depuis le Centre, objet tenu gardé ou rendu au choix, jour de 6 h à 18 h, avance de l'heure proposée au meneur, rencontres selon l'heure de la table. Les zones qui ont un Centre et les notes de scène relèvent du scénario.
@@ -3660,7 +3670,7 @@ Ajoutée le 28/12/2026 à la demande de l'utilisateur : dans une version ultéri
 - **Pokédex de Uneon** : Pokémon et formes de Uneon, illustrations, évolutions particulières (annexe H), Métamorph de Uneon et ses hybrides, Silvallié robot, Scalpion brave ou lâche, Tyranocif ressuscité.
 - **Arènes** : deux champions par ville (16 badges, Ligue à 8), équipes et niveaux par nombre de badges (11/22/38/49/57/66/73/77), « vraie équipe », paires en duo (Éole/Carolina, Drago/Roy), théâtre du Hameau Diable comme arène (Adèle et Arthéon, scènes et score minimal), Bracelet Téra lié aux types des badges, Leurres d'un type faits d'un badge, badge Draconique en Dragon.
 - **Personnages** : rivaux Rose et Luther et leurs voies (dresseuse/artiste, solitaire/rédemption), Évoli de Rose, Athéna (Maîtresse de la Ligue), Conseil des 4, Loupblanc, Sherman, Team des Teams (rangs, Repère φ2, listes « Empruntable », Casino), sbire du train, Charlotte, Cerise, Crystal.
-- **Lieux et scènes** : Désert aux ions et Lokhlass prêté de Val Sahérienne à la Route 6 (Volcan Fer), Canal Terre et Tropius prêté, Bateau fantôme, Épave Enture (Mosamort), Mine de rien (et fossiles de Sinnoh), Hameau de lait et ses 8 lieux, Jirachi aux 25 zones, Ranch de Val Sahérienne (Écrémeuh), troc de Sapereau et d'Excavarenne, télésiège Commune Hiver – Hameau Diable, Festival de lanternes, Temple des Zarbi et Monde Distorsion, Celebi au Marais Veur.
+- **Lieux et scènes** : Désert aux ions et Lokhlass prêté de Val Sahérienne à la Route 6 (Volcan Fer), Canal Terre et Tropius prêté, Bateau fantôme, Épave Enture (Mosamort), Mine de rien (et fossiles de Sinnoh), Hameau de lait et ses 8 lieux, Jirachi aux 25 zones, Ranch de Val Sahérienne (Écrémeuh), troc de Sapereau et d'Excavarenne, télésiège Commune Hiver – Hameau Diable, Festival de lanternes, Temple des Zarbi et Monde Distorsion, Celebi au Marais Veur. Hameau : un chantier de plus tous les 3 travailleurs (31/12). Échanges avec Crystal sans limite de nombre.
 - **Objets propres** : masques d'Ogerpon, Cartouches de Motisma, Clé USB (Genesect, type de Silvallié robot), Lait Meumeu du Ranch, pépites de l'Épave, recettes de l'Atelier.
 - **Fin de partie** : Combat des Légendes, Hoopa, Groudon et Kyogre, drapeau « Partie terminée », tournoi entre joueurs, arène de la Bourgade Âge-Lointain ou du Hameau de lait.
 - **Valeurs** fixées pour Uneon sur une mécanique générale : niveaux des champions, effets des zones du Hameau, valeurs des titres, prix et récompenses ; au magasin (31/12) : plancher d'achat à −5 000 PtdR, objets payés 1,5 fois leur prix par le Musée, Motisma de Uneon niveau 25 en vente à la Métropole Igone (10 000 PtdR, chromatique 50 000), dés des drops de chaque zone.

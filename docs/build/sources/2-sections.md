@@ -606,20 +606,20 @@ Utiliser un `localeKey` technique, jamais du texte français comme clé.
 - Objet tenu : le donner décrémente le sac, le retirer ou le remplacer le réincrémente. Fond rouge quand son effet est conseillé. Le joueur décide quand une baie est consommée ; elle fait son effet, quitte l'objet tenu et ne revient pas au sac. Les autres objets ne sont pas consommés et s'activent seuls.
 - Statuts : tous retirés après un jour passé au PC ou au Centre Ranger ; le Centre Pokémon (ou équivalent) soigne tout, K.O. compris.
 - PC de tous les dresseurs, PNJ compris : fiche complète d'un Pokémon (onglet 💻PC, annexe B.2). Le sexe sert à l'Attraction et à la reproduction (hors légendaires).
-- Centre Ranger : les Pokémon déposés font des missions et gagnent des niveaux contre quelques PtdR ; des œufs peuvent apparaître selon les groupes d'œufs, entre Pokémon des joueurs de la table (20 % de chances par jour de jeu et par table, S26) ; un œuf récupéré met du temps à éclore. Les protagonistes peuvent aussi y faire des missions avec des Pokémon d'autres Rangers pour gagner des niveaux et des PtdR.
+- Centre Ranger (31/12) : il remplace le PC dès que le personnage reçoit le Capstick ; il fonctionne comme lui, sans limite de places, avec les missions, les niveaux et les œufs en plus. Il ne coûte aucun PtdR : les missions en rapportent (slice 19). Des œufs peuvent apparaître selon les groupes d'œufs, entre Pokémon des joueurs de la table (20 % de chances par jour de jeu et par table, S26) ; un œuf récupéré met du temps à éclore. Les protagonistes peuvent aussi y faire des missions avec des Pokémon d'autres Rangers pour gagner des niveaux et des PtdR.
 
 **Tests**
 
 - Un 7e Pokémon ne peut pas entrer dans l'équipe sans qu'un autre en sorte.
 - Donner puis retirer un objet tenu laisse la quantité du sac inchangée.
 - Une baie consommée disparaît de l'objet tenu et ne revient pas au sac.
-- Le Centre Ranger fait gagner des niveaux sans action du joueur et débite les PtdR prévus.
+- Le Centre Ranger fait gagner des niveaux sans action du joueur et ne débite aucun PtdR ; un Pokémon en mission progresse plus vite que les autres.
 - Deux Pokémon compatibles appartenant à des groupes différents peuvent produire un œuf.
 
 <a id="s26-centre-ranger"></a>
 #### S26 — Progression au Centre Ranger
 
-**Suggestion** : +1 niveau par jour de jeu passé au Centre Ranger, plafonné au niveau du Pokémon le plus fort de l'équipe du dresseur, pour 50 PtdR par jour ; 10 % de chances d'œuf par jour et par paire compatible. Valeurs à ajuster par simulation. **Réponse (25/12/2026) : Modifiée** : la montée de niveau suit à peu près celle de l'équipe (proposition : +1 niveau par jour de jeu tant que le Pokémon reste sous le niveau moyen de l'équipe de son dresseur, jamais au-dessus du niveau conseillé de la table). Le coût par jour est plus élevé que 50 PtdR (proposition : 100, à régler par simulation). Œufs : 20 % de chances par jour de jeu et par table.
+**Suggestion** : +1 niveau par jour de jeu passé au Centre Ranger, plafonné au niveau du Pokémon le plus fort de l'équipe du dresseur, pour 50 PtdR par jour ; 10 % de chances d'œuf par jour et par paire compatible. Valeurs à ajuster par simulation. **Réponse (25/12/2026) : Modifiée** : la montée de niveau suit à peu près celle de l'équipe (proposition : +1 niveau par jour de jeu tant que le Pokémon reste sous le niveau moyen de l'équipe de son dresseur, jamais au-dessus du niveau conseillé de la table). Le coût par jour est plus élevé que 50 PtdR (proposition : 100, à régler par simulation). Œufs : 20 % de chances par jour de jeu et par table. **Remplacé en partie le 31/12/2026** : aucun coût par jour ; tous les Pokémon du Centre gagnent des niveaux, plus vite en mission ; les plafonds ci-dessus et les œufs ne changent pas.
 
 ## 16. Statistiques, capacités et CT
 
