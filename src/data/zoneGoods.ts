@@ -20,7 +20,7 @@ export interface DropTable {
 export interface ShopEntry {
   emoji: string;
   item: string;
-  /** null: the workbook gives none, the game master sets it. */
+  /** null: the workbook gives none, it is not sold yet. */
   price: number | null;
   /** The workbook gives none: the price of the CT is a proposal, from the power and the effect of its move. */
   estimated?: boolean;
@@ -28,6 +28,8 @@ export interface ShopEntry {
   pokemonId?: string;
   /** Its level (decision of 31/12/2026). */
   level?: number;
+  /** Its shiny version, five times dearer. */
+  shiny?: boolean;
 }
 
 export interface ZoneShops {

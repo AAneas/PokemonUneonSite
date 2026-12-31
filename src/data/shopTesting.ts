@@ -1,5 +1,5 @@
 /**
- * The story of the shops and of the PtdR (migrations 0021 and 0022), told once to both adapters: that of the browser
+ * The story of the shops and of the PtdR (migrations 0021 to 0023), told once to both adapters: that of the browser
  * (localAdapter.shop.test.ts) and that of the base, on the migrations kept in memory (src/db/shop.db.test.ts). The same
  * rights, the same prices, the same messages.
  */
@@ -88,10 +88,10 @@ export function tellShopStory(name: string, open: () => Promise<ShopStage>): voi
       visit = entered;
       expect(entered).toMatchObject({
         id: expect.any(String), tableId: table.id, characterId: iris.id, characterName: "Iris", zone: "V1", shop: "Marché", open: true, fighting: false, ptdr: 2000,
-        prices: {}, bag: [], operations: [],
+        bag: [], operations: [],
       });
       expect(entered.goods).toHaveLength(89);
-      expect(entered.goods[0]).toEqual({ item: "Poké Ball", price: 200, pokemonId: null, level: null });
+      expect(entered.goods[0]).toEqual({ item: "Poké Ball", price: 200, pokemonId: null, level: null, shiny: false });
       // The window opened again, on a page loaded again: another visit, the one before is over. A game master has their own.
       visit = await enter("V1", "Marché");
       expect(visit.id).not.toBe(entered.id);
@@ -330,18 +330,18 @@ export function tellShopStory(name: string, open: () => Promise<ShopStage>): voi
       for (let made = 1; made <= 4; made += 1) await craft("Potion");
       expect(await lineOf(iris, "Potion")).toEqual({ item: "Potion", quantity: 6, crafted: 4 });
       expect((await (await as(IRIS)).readShop(visit.id)).bag.find((line) => line.item === "Potion")).toEqual({
-        item: "Potion", quantity: 6, crafted: 4, unique: false, price: 200, craftedPrice: 100, bonus: false,
+        item: "Potion", quantity: 6, crafted: 4, unique: false, price: 200, craftedValues: { 100: 4 }, bonus: false,
       });
 
       // Two lines of a basket, each at its price: no more of either than the bag holds.
       const notEnough = "Il n'y a pas assez de « Potion » dans le sac.";
-      await expect(trade("sale", [{ item: "Potion", quantity: 5, crafted: true }], 500)).rejects.toThrow(notEnough);
+      await expect(trade("sale", [{ item: "Potion", quantity: 5, crafted: true, price: 100 }], 500)).rejects.toThrow(notEnough);
       await expect(trade("sale", [{ item: "Potion", quantity: 3 }], 600)).rejects.toThrow(notEnough);
-      await expect(trade("sale", [{ item: "Potion", quantity: 1, crafted: true }], 200)).rejects.toThrow("Les prix ont changé : rouvrez le magasin.");
-      await expect(trade("sale", [{ item: "CT Charge", quantity: 1, crafted: true }], 400)).rejects.toThrow("« CT Charge » ne se revend pas.");
+      await expect(trade("sale", [{ item: "Potion", quantity: 1, crafted: true, price: 100 }], 200)).rejects.toThrow("Les prix ont changé : rouvrez le magasin.");
+      await expect(trade("sale", [{ item: "CT Charge", quantity: 1, crafted: true, price: 400 }], 400)).rejects.toThrow("« CT Charge » ne se revend pas.");
       const before = (await read(iris)).ptdr;
       const lines = [{ item: "Potion", quantity: 1 }, { item: "Potion", quantity: 2, crafted: true }];
-      const sold = await trade("sale", lines, 400);
+      const sold = await trade("sale", lines.map((line) => ({ ...line, ...(line.crafted && { price: 100 }) })), 400);
       expect(sold.ptdr).toBe(before + 400);
       expect(sold.operations[0]).toMatchObject({ total: 400, lines: [{ item: "Potion", quantity: 1, price: 200 }, { item: "Potion", quantity: 2, price: 100, crafted: true }] });
       expect((await events()).at(-1)?.payload.lines).toEqual(lines);
@@ -378,7 +378,7 @@ export function tellShopStory(name: string, open: () => Promise<ShopStage>): voi
       await (await as(MASTER)).restoreTable(point.id);
       expect(await lineOf(iris, "Potion")).toEqual({ item: "Potion", quantity: 3, crafted: 1 });
       const view = await (await as(MASTER)).viewRestorePoint(point.id);
-      expect(view.before.characters.find((one) => one.id === noe.id)?.items).toContainEqual({ item: "Potion", quantity: 4, crafted: 3 });
+      expect(view.before.characters.find((one) => one.id === noe.id)?.items).toContainEqual({ item: "Potion", quantity: 4, crafted: 3, craftedValues: { 100: 3 } });
     });
 
     it("lets nobody shop during a fight", async () => {
@@ -399,51 +399,102 @@ export function tellShopStory(name: string, open: () => Promise<ShopStage>): voi
       expect((await buy({ Potion: 1 }, 200)).operations).toHaveLength(1);
     });
 
-    it("sells the Motisma of Uneon once a game master sets its price, and takes it back", async () => {
-      const setPrice = async (item: string, price: number, pseudonyme = MASTER) => (await as(pseudonyme)).setShopPrice(table.id, item, price);
-      expect(visit.goods?.find((one) => one.item === "Motisma")).toEqual({ item: "Motisma", price: null, pokemonId: "U479", level: 25 });
+    it("sells back an object made at the workshop for what went into it, never above its own price", async () => {
+      visit = await enter("V4", "Boutique");
+      const make = async (item: string, option: number) => (await as(IRIS)).craftItem(table.id, iris.id, item, option);
+      const valuesOf = async (item: string) => (await (await as(IRIS)).readShop(visit.id)).bag.find((line) => line.item === item)?.craftedValues;
+      const empty = async (item: string) => { const had = (await lineOf(iris, item))?.quantity ?? 0; if (had) await give(item, -had); };
+      for (const item of ["Super Ball", "Potion", "Super Potion", "Filet Ball", "Baie Oran", "Baie Sitrus", "Leurre Eau"]) await empty(item);
+      const kept = await read(iris);
+      for (const [item, many] of [["Baie Sitrus", 3], ["Baie Oran", 1], ["Potion", 1], ["Épice bonus", 1], ["Leurre Eau", 1]] as const) await give(item, many);
+      await make("Super Ball", 1);
+      // 800 of spice: no more than a Super Ball.
+      await make("Super Ball", 3);
+      expect(await valuesOf("Super Ball")).toEqual({ 300: 1, 600: 1 });
+      // A Potion bought, then one made, which counts for its berry.
+      await make("Super Potion", 2);
+      await make("Potion", 1);
+      await make("Super Potion", 2);
+      expect(await valuesOf("Super Potion")).toEqual({ 400: 1, 500: 1 });
+      await make("Super Ball", 2);
+      expect(await valuesOf("Super Ball")).toEqual({ 300: 1, 400: 1, 600: 1 });
+      expect(await valuesOf("Super Potion")).toEqual({ 500: 1 });
+      await make("Filet Ball", 2);
+      expect(await valuesOf("Filet Ball")).toEqual({ 300: 1 });
+
+      const line = (price: number, quantity = 1) => ({ item: "Super Ball", quantity, crafted: true, price });
+      await expect(trade("sale", [line(600, 2)], 1200)).rejects.toThrow("Il n'y a pas assez de « Super Ball » dans le sac.");
+      await expect(trade("sale", [line(5000)], 5000)).rejects.toThrow("Il n'y a pas assez de « Super Ball » dans le sac.");
+      const sold = await trade("sale", [line(600), line(400)], 1000);
+      expect(await valuesOf("Super Ball")).toEqual({ 300: 1 });
+      await cancel(sold.operations[0].id);
+      expect(await valuesOf("Super Ball")).toEqual({ 300: 1, 400: 1, 600: 1 });
+      // Given, the cheapest first; a restore point keeps what each is worth.
+      await (await as(IRIS)).giveItem(table.id, iris.id, "Super Ball", 2, noe.id);
+      expect(await valuesOf("Super Ball")).toEqual({ 600: 1 });
+      const [point] = await points();
+      await (await as(MASTER)).restoreTable(point.id);
+      visit = await enter("V4", "Boutique");
+      expect(await valuesOf("Super Ball")).toEqual({ 300: 1, 400: 1, 600: 1 });
+      for (const item of ["Super Ball", "Super Potion", "Filet Ball"]) await empty(item);
+      for (const { item, quantity } of kept.items ?? []) { const now = (await lineOf(iris, item))?.quantity ?? 0; if (now !== quantity) await give(item, quantity - now); }
+    });
+
+    it("sells as many Motisma of Uneon as wanted, shiny ones for five times the price, and takes them back", async () => {
+      visit = await enter("V4", "Boutique");
+      const goods = (await enter("V4", "Boutique")).goods.filter((one) => one.pokemonId);
+      expect(goods).toEqual([
+        { item: "Motisma", price: 10_000, pokemonId: "U479", level: 25, shiny: false },
+        { item: "Motisma chromatique", price: 50_000, pokemonId: "U479", level: 25, shiny: true },
+      ]);
+      visit = await enter("V4", "Boutique");
       const moves = ["Éclair", "Reflet"];
-      const buyIt = async (total: number, quantity = 1) => trade("purchase", [{ item: "Motisma", quantity, moves }], total);
-      await expect(buyIt(0)).rejects.toThrow("« Motisma » attend son prix : le meneur le fixe dans ce magasin.");
-      for (const pseudonyme of [IRIS, "Inconnu"]) await expect(setPrice("Motisma", 10, pseudonyme)).rejects.toThrow("Seul un meneur de la table fixe un prix.");
-      for (const item of ["Potion", "Épée"]) await expect(setPrice(item, 10)).rejects.toThrow("Seul ce que les magasins vendent sans prix attend celui du meneur.");
-      for (const wrong of [0, -5, 1_000_000_001]) await expect(setPrice("Motisma", wrong)).rejects.toThrow("Un prix est un nombre entier de 1 à 1 000 000 000 PtdR.");
-      await setPrice("Motisma", 9000);
-      expect(await setPrice("Motisma", 10_000)).toEqual({ Motisma: 10_000 });
-      expect((await (await as(IRIS)).readShop(visit.id)).prices).toEqual({ Motisma: 10_000 });
-
-      await setPtdr(9000);
-      await expect(buyIt(20_000, 2)).rejects.toThrow("Un seul Pokémon par achat.");
+      const basket = (plain: number, shiny: number) => [{ item: "Motisma", quantity: plain, moves }, { item: "Motisma chromatique", quantity: shiny, moves }].filter((one) => one.quantity > 0);
+      const buyThem = async (plain: number, shiny = 0) => trade("purchase", basket(plain, shiny), plain * 10_000 + shiny * 50_000);
+      await setPtdr(75_000);
+      await expect(buyThem(1001)).rejects.toThrow("Un achat compte au plus 1 000 fois le même Pokémon.");
+      await expect(buyThem(4, 1)).rejects.toThrow("Un achat ne fait pas descendre le solde sous −5 000 PtdR.");
       const team = (await read(iris)).pokemon;
-      const owned = async () => ((await (await as(IRIS)).loadPokedex())[iris.id] ?? []).find((mark) => mark.pokemonId === "U479")?.owned ?? false;
-      expect(await owned()).toBe(false);
-      const { operations: [first], ptdr } = await buyIt(10_000);
-      expect(ptdr).toBe(-1000);
-      expect(first).toMatchObject({ kind: "purchase", total: 10_000, lines: [{ item: "Motisma", quantity: 1, price: 10_000, level: 25 }] });
+      const mark = async () => {
+        const found = ((await (await as(IRIS)).loadPokedex())[iris.id] ?? []).find((one) => one.pokemonId === "U479");
+        return [found?.owned ?? false, found?.shiny ?? false];
+      };
+      expect(await mark()).toEqual([false, false]);
+      const { operations: [first], ptdr } = await buyThem(3, 1);
+      expect(ptdr).toBe(-5000);
+      const lines = [{ item: "Motisma", quantity: 3, level: 25 }, { item: "Motisma chromatique", quantity: 1, level: 25 }];
+      expect(first).toMatchObject({ kind: "purchase", total: 80_000, lines });
+      expect((await events()).at(-1)?.payload).toMatchObject({ action: "purchase", total: 80_000, lines });
       const joined = (await read(iris)).pokemon.filter((one) => !team.some((before) => before.id === one.id));
-      expect(joined).toHaveLength(1);
-      expect(joined[0]).toMatchObject({ formId: "U479", level: 25, moves, nickname: "", hp: null, shiny: false, starter: false, sealed: false, heldItem: null });
-      expect(["m", "f"]).toContain(joined[0].sex);
-      expect(joined[0].slot).toBe(team.length + 1);
-      expect(await owned()).toBe(true);
+      expect(joined.map((one) => one.shiny).sort()).toEqual([false, false, false, true]);
+      for (const one of joined) {
+        expect(one).toMatchObject({ formId: "U479", level: 25, moves, nickname: "", hp: null, starter: false, sealed: false, heldItem: null });
+        expect(["m", "f"]).toContain(one.sex);
+      }
+      expect(joined.map((one) => one.slot).sort()).toEqual([1, 2, 3, 4].map((place) => team.length + place));
+      expect(await mark()).toEqual([true, true]);
       expect(await lineOf(iris, "Motisma")).toBeUndefined();
-      expect((await events()).at(-1)?.payload).toMatchObject({ action: "purchase", total: 10_000, lines: [{ item: "Motisma", quantity: 1, level: 25 }] });
 
-      // Taken back with what it held; its species was not known before.
+      // Taken back with what one held; the species was not known before.
       await give("Baie Oran", 1);
       const berries = (await lineOf(iris, "Baie Oran"))!.quantity;
       await (await as(IRIS)).holdItem(table.id, joined[0].id, "Baie Oran", "Motisma");
       await cancel(first.id);
       expect((await read(iris)).pokemon.map((one) => one.id)).toEqual(team.map((one) => one.id));
       expect((await lineOf(iris, "Baie Oran"))!.quantity).toBe(berries);
-      expect((await read(iris)).ptdr).toBe(9000);
-      expect(await owned()).toBe(false);
+      expect((await read(iris)).ptdr).toBe(75_000);
+      expect(await mark()).toEqual([false, false]);
 
-      // Released since: the purchase is no longer undone.
-      const second = (await buyIt(10_000)).operations[0];
-      const again = (await read(iris)).pokemon.find((one) => one.formId === "U479")!;
-      await (await as(IRIS)).releasePokemon(table.id, again.id, "Motisma");
-      await expect(cancel(second.id)).rejects.toThrow("Le Pokémon acheté n'est plus avec ce personnage : cet achat ne s'annule plus.");
+      // A shiny one more than those had before: only the star goes. One released since: the purchase is no longer undone.
+      const second = (await buyThem(2)).operations[0];
+      const third = (await buyThem(0, 1)).operations[0];
+      await cancel(third.id);
+      expect(await mark()).toEqual([true, false]);
+      const again = (await read(iris)).pokemon.filter((one) => one.formId === "U479");
+      expect(again).toHaveLength(2);
+      await (await as(IRIS)).releasePokemon(table.id, again[0].id, "Motisma");
+      await expect(cancel(second.id)).rejects.toThrow("Un Pokémon acheté n'est plus avec ce personnage : cet achat ne s'annule plus.");
+      await (await as(IRIS)).releasePokemon(table.id, again[1].id, "Motisma");
       await setPtdr(5000);
     });
 

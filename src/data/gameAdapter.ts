@@ -341,8 +341,6 @@ export interface GameAdapter {
    * another total.
    */
   tradeInShop(visitId: string, kind: TradeKind, lines: TradeLine[], total: number): Promise<ShopVisit>;
-  /** A game master sets, for their table, the price of what the workbook sells without one (migration 0022): « Motisma ». */
-  setShopPrice(tableId: string, item: string, price: number): Promise<Record<string, number>>;
   /** Undoes a purchase or a sale: the player while still in the shop, a game master of the table at any time. */
   cancelShopOperation(operationId: number): Promise<ShopOperation>;
   /** The last 100 purchases and sales of the table (all for a game master, else those of the characters of the account). */

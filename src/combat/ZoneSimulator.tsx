@@ -329,7 +329,7 @@ function ShopTab({ data }: { data: Record<string, ZoneShops> }) {
                       <tr key={`${entry.item}-${index}`}>
                         <td>{entry.emoji} {entry.item}</td>
                         <td className="zone-price">{entry.price === null ? "à fixer" : `${entry.estimated ? "≈ " : ""}${entry.price.toLocaleString("fr-FR")} PtdR`}</td>
-                        <td className="zone-effect">{entry.pokemonId ? `Un Pokémon de niveau ${entry.level ?? 1}, sous sa forme de base : le meneur fixe son prix dans le magasin` : itemEffectText(itemInfo(items, entry.item))}</td>
+                        <td className="zone-effect">{entry.pokemonId ? `Un Pokémon de niveau ${entry.level ?? 1}, sous sa forme de base${entry.shiny ? ", chromatique" : ""}` : itemEffectText(itemInfo(items, entry.item))}</td>
                       </tr>
                     ))}
                   </tbody>

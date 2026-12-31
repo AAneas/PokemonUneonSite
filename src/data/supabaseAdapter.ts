@@ -1,6 +1,6 @@
 import type {
   AppUser, BagItem, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, ChosenEncounter, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
-  LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, PtdrLine, RestorePoint, RestorePointView, Scenario, SharedBattle, ShopGood, ShopOperation, ShopVisit,
+  LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, PtdrLine, RestorePoint, RestorePointView, Scenario, SharedBattle, ShopBagItem, ShopGood, ShopOperation, ShopVisit,
   SpeciesChanges, Suggestion, TableShopping,
   SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
@@ -95,9 +95,13 @@ function toTableCharacter(row: TableCharacter): TableCharacter {
     : { ...row, capstick: row.capstick === true, items: row.items ?? [], active: row.active === true };
 }
 
-/** What a base still at the migration 0021 does not say. */
-function toVisit(row: ShopVisit): ShopVisit {
-  return { ...row, fighting: row.fighting === true, prices: row.prices ?? {} };
+/** What a base still at the migration 0021 or 0022 does not say, or says otherwise: one price for all that was made of an object. */
+function toVisit({ prices: _prices, ...row }: ShopVisit & { prices?: unknown }): ShopVisit {
+  return {
+    ...row, fighting: row.fighting === true,
+    bag: (row.bag as Array<ShopBagItem & { craftedPrice?: number | null }>).map(({ craftedPrice, ...line }) => (
+      line.crafted && !line.craftedValues && craftedPrice ? { ...line, craftedValues: { [craftedPrice]: line.crafted } } : line)),
+  };
 }
 
 function toSuggestion({ up, down, mine, ...suggestion }: SuggestionRow): Suggestion {
@@ -802,18 +806,18 @@ export class SupabaseAdapter implements GameAdapter {
   // ---------------------------------------------------------------------------------------------------------
   // The shops and the PtdR (migration 0021)
 
-  private async callShop(name: string, parameters: Record<string, unknown>, waiting = "la boutique et le journal des PtdR attendent la migration 0021"): Promise<unknown> {
+  private async callShop(name: string, parameters: Record<string, unknown>): Promise<unknown> {
     try {
       return await this.call(name, parameters);
     } catch (caught) {
-      if (isMissingFunction(caught)) throw new Error(`La base n'est pas encore à jour : ${waiting}.`);
+      if (isMissingFunction(caught)) throw new Error(`La base n'est pas encore à jour : la boutique et le journal des PtdR attendent la migration 0021.`);
       throw caught;
     }
   }
 
   async enterShop(tableId: string, characterId: string, zone: string, shop: string): Promise<ShopVisit & { goods: ShopGood[] }> {
     const { goods, ...visit } = (await this.callShop("enter_shop", { p_table: tableId, p_character: characterId, p_zone: zone, p_shop: shop })) as ShopVisit & { goods: ShopGood[] };
-    return { ...toVisit(visit), goods: goods.map((good) => ({ ...good, level: good.level ?? null })) };
+    return { ...toVisit(visit), goods: goods.map((good) => ({ ...good, level: good.level ?? null, shiny: good.shiny === true })) };
   }
 
   async readShop(visitId: string): Promise<ShopVisit> {
@@ -826,10 +830,6 @@ export class SupabaseAdapter implements GameAdapter {
 
   async tradeInShop(visitId: string, kind: TradeKind, lines: TradeLine[], total: number): Promise<ShopVisit> {
     return toVisit((await this.callShop("trade_in_shop", { p_visit: visitId, p_kind: kind, p_lines: lines, p_total: total })) as ShopVisit);
-  }
-
-  async setShopPrice(tableId: string, item: string, price: number): Promise<Record<string, number>> {
-    return (await this.callShop("set_shop_price", { p_table: tableId, p_item: item, p_price: price }, "ce prix attend la migration 0022")) as Record<string, number>;
   }
 
   async cancelShopOperation(operationId: number): Promise<ShopOperation> {

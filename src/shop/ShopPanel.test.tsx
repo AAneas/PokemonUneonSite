@@ -357,7 +357,7 @@ describe("the shops on the page of the table", () => {
     await enter(CENTRE);
     const pockets = () => within(shop().getByRole("group", { name: "Poche" })).getAllByRole("button").map((one) => one.textContent);
     const headings = () => within(shop().getByRole("tabpanel")).getAllByRole("heading", { level: 3 }).map((one) => one.textContent);
-    const sold = ["🔴 Balls", "🥤 Soins", "💊 Améliorations", "🪨 Évolution", "💰 Exploration", "🗝️ Objets rares", "Pokémon", "🎣 Leurres", "📀 CT"];
+    const sold = ["🔴 Balls", "🥤 Soins", "💊 Améliorations", "🪨 Évolution", "💰 Exploration", "🗝️ Objets rares", "🕹️ Pokémon", "🎣 Leurres", "📀 CT"];
     expect(pockets()).toEqual(["Tout", ...sold]);
     expect(headings()).toEqual(sold);
     const list = (pocket: string) => within(shop().getByRole("list", { name: pocket })).getAllByRole("listitem");
@@ -392,7 +392,7 @@ describe("the shops on the page of the table", () => {
     expect(care()).toEqual([
       ["Potion", undefined, "×3 dans le sac", "200 PtdR"], ["Potion", "Fabriqué", "×2 dans le sac", "100 PtdR"], ["Rappel", undefined, "×1 dans le sac", "2 000 PtdR"],
     ]);
-    expect(shop().getByText(/Un objet fabriqué se revend au prix de ses ingrédients\.$/)).toBeInTheDocument();
+    expect(shop().getByText(/Un objet fabriqué se revend au prix des objets qui ont servi à le faire, sans dépasser le sien\.$/)).toBeInTheDocument();
     type("Potion", "1");
     type("Potion (fabriqués)", "9");
     expect(count("Potion (fabriqués)"), "no more than were made").toHaveValue("2");
@@ -455,46 +455,48 @@ describe("the shops on the page of the table", () => {
     expect(screen.queryByText(/est en combat/)).toBeNull();
   }, 20_000);
 
-  it("sells the Motisma of Uneon, level 25, once a game master sets its price", async () => {
+  it("sells the Motisma of Uneon, level 25, as many as wanted, and its shiny version", async () => {
     await fill({});
-    await setPtdr(9000);
-    const row = () => within(within(shop().getByRole("list", { name: "Pokémon" })).getByRole("listitem"));
+    await setPtdr(65_000);
     await open();
     await enter(CENTRE);
-    expect(row().getByText("Motisma de Uneon")).toBeInTheDocument();
-    expect(row().getByText("niveau 25")).toBeInTheDocument();
-    expect(row().getByText("prix à fixer")).toHaveAttribute("title", "Le meneur le fixe dans ce magasin");
-    expect([row().queryByRole("button"), row().queryByRole("textbox")]).toEqual([null, null]);
-    cleanup();
-
-    await open(MASTER);
-    fireEvent.change(await screen.findByRole("combobox", { name: "Personnage qui y va" }, SLOW), { target: { value: iris.id } });
-    await enter(CENTRE);
-    const typed = () => row().getByRole("textbox", { name: "Prix en PtdR" });
-    expect(row().getByRole("button", { name: "Fixer le prix" })).toBeDisabled();
-    fireEvent.change(typed(), { target: { value: "10 000" } });
-    expect(typed()).toHaveValue("10000");
-    fireEvent.click(row().getByRole("button", { name: "Fixer le prix" }));
-    expect(await shop().findByText(/^Prix fixé pour cette table : Motisma, 10\s000\sPtdR\.$/, {}, SLOW)).toBeInTheDocument();
-    expect(row().getByRole("button", { name: "Changer le prix" })).toBeDisabled();
-    cleanup();
-
-    await open();
-    await enter(CENTRE);
-    fireEvent.click(row().getByRole("button", { name: "Mettre dans le panier : Motisma de Uneon" }));
-    expect(inBasket()).toEqual(["Motisma (niveau 25)10 000 PtdR✕"]);
+    expect(shop().getByRole("heading", { name: "🕹️ Pokémon" })).toBeInTheDocument();
+    expect(shop().getByRole("button", { name: "🕹️ Pokémon" })).toBeInTheDocument();
+    const rows = within(shop().getByRole("list", { name: "Pokémon" })).getAllByRole("listitem");
+    expect(rows.map((row) => [row.querySelector("strong"), row.querySelector(".shop-price")].map((one) => one!.textContent!.replace(/\s/g, " ")))).toEqual([
+      ["Motisma de Uneon", "10 000 PtdR"], ["Motisma de Uneon chromatique", "50 000 PtdR"],
+    ]);
+    expect(within(rows[1]).getByTitle("Chromatique")).toBeInTheDocument();
+    expect(within(rows[0]).queryByTitle("Chromatique")).toBeNull();
+    type("Motisma de Uneon", "2");
+    type("Motisma de Uneon chromatique", "1");
+    expect(inBasket()).toEqual(["Motisma ×2 (niveau 25)20 000 PtdR✕", "Motisma chromatique (niveau 25)50 000 PtdR✕"]);
     fireEvent.click(basket().getByRole("button", { name: /^Acheter pour/ }));
-    expect(await shop().findByText(/^Acheté : Motisma \(niveau 25\), pour 10\s000\sPtdR\.$/, {}, SLOW)).toBeInTheDocument();
+    expect(await shop().findByText(/^Acheté : Motisma ×2 \(niveau 25\), Motisma chromatique \(niveau 25\), pour 70\s000\sPtdR\.$/, {}, SLOW)).toBeInTheDocument();
     const { ptdr, pokemon } = await sheet();
-    expect(ptdr).toBe(-1000);
+    expect(ptdr).toBe(-5000);
     const moves = startingMoves("U479", null, 25);
     expect(moves.length).toBeGreaterThan(0);
-    expect(pokemon.map((one) => [one.formId, one.level, one.slot])).toEqual([["U1", 5, 1], ["U479", 25, 2]]);
-    expect(pokemon[1].moves).toEqual(moves);
-    fireEvent.click(shop().getByRole("button", { name: "Annuler l'achat de Motisma (niveau 25)" }));
-    expect(await shop().findByText("Annulé : l'achat de Motisma (niveau 25).", {}, SLOW)).toBeInTheDocument();
-    expect(await sheet()).toMatchObject({ ptdr: 9000, pokemon: [{ formId: "U1" }] });
+    expect(pokemon.map((one) => [one.formId, one.level, one.slot, one.shiny])).toEqual([["U1", 5, 1, false], ["U479", 25, 2, false], ["U479", 25, 3, false], ["U479", 25, 4, true]]);
+    for (const one of pokemon.slice(1)) expect(one.moves).toEqual(moves);
+    fireEvent.click(shop().getByRole("button", { name: /^Annuler l'achat de Motisma/ }));
+    expect(await shop().findByText(/^Annulé : l'achat de Motisma/, {}, SLOW)).toBeInTheDocument();
+    expect(await sheet()).toMatchObject({ ptdr: 65_000, pokemon: [{ formId: "U1" }] });
   }, 30_000);
+
+  it("gives a line to each value of an object made at the workshop", async () => {
+    await fill({ "Atelier Pokéball": 1, "Baie Sitrus": 1, "Épice bonus": 1 });
+    for (const option of [1, 3]) await accounts[PLAYER].adapter.craftItem(tableId, iris.id, "Super Ball", option);
+    await open();
+    await enter(CENTRE);
+    fireEvent.click(shop().getByRole("tab", { name: "💰 Vendre" }));
+    const balls = within(shop().getByRole("list", { name: "Balls" })).getAllByRole("listitem");
+    expect(balls.map((row) => row.querySelector(".shop-price")!.textContent)).toEqual(["300 PtdR", "600 PtdR"]);
+    fireEvent.click(within(balls[1]).getByRole("button", { name: /^Tout vendre : Super Ball \(fabriqués, 600\sPtdR\)$/ }));
+    fireEvent.click(basket().getByRole("button", { name: /^Vendre pour 600/ }));
+    expect(await shop().findByText(/^Vendu : Super Ball \(fabriqué\), pour 600\sPtdR\.$/, {}, SLOW)).toBeInTheDocument();
+    expect((await sheet()).items).toContainEqual({ item: "Super Ball", quantity: 1, crafted: 1 });
+  }, 20_000);
 
   it("keeps the page still under the shop, and has the character in it as long as its window is open", async () => {
     const page = document.documentElement;

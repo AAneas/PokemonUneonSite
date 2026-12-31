@@ -580,7 +580,7 @@
    {"emoji": "🪨", "item": "Peau Métal", "price": 3000},
    {"emoji": "🪨", "item": "Pierre Lune", "price": 3000},
    {"emoji": "🪨", "item": "Pierre Nuit", "price": 3000},
-   {"emoji": "📱", "item": "Motisma", "price": null, "pokemonId": "U479", "level": 25},
+   {"emoji": "📱", "item": "Motisma", "price": 10000, "pokemonId": "U479", "level": 25},
    {"emoji": "💾", "item": "Cartouche de jeu vidéo", "price": 5000},
    {"emoji": "🎣", "item": "Leurre Acier", "price": 300},
    {"emoji": "🎣", "item": "Leurre Combat", "price": 300},
@@ -599,7 +599,8 @@
    {"emoji": "🎣", "item": "Leurre Sol", "price": 300},
    {"emoji": "🎣", "item": "Leurre Spectre", "price": 300},
    {"emoji": "🎣", "item": "Leurre Ténèbres", "price": 300},
-   {"emoji": "🎣", "item": "Leurre Vol", "price": 300}
+   {"emoji": "🎣", "item": "Leurre Vol", "price": 300},
+   {"emoji": "📱", "item": "Motisma chromatique", "price": 50000, "pokemonId": "U479", "level": 25, "shiny": true}
   ]}
  ]},
  "V8": {"places": [

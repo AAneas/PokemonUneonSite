@@ -1,14 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ItemExtra, ItemPicture } from "../characters/BagPanel";
 import { moveData, startingMoves } from "../characters/pokemonInfo";
 import { folded } from "../components/ComboBox";
 import { Dialog } from "../components/Dialog";
 import { MoveParts } from "../components/MoveSummary";
-import { Required } from "../components/Required";
 import type { GameAdapter } from "../data/gameAdapter";
 import { categoryLabel, CT_CATEGORY, isUnique, itemEffectText, itemInfo, OTHER_CATEGORY, sortedBag, useItems } from "../data/itemsData";
 import { shopLabel, zoneLabel } from "../data/zoneNames";
-import { basketText, goodsText, LEAST_AFTER_PURCHASE, MOST_IN_BASKET, MOST_PTDR, ptdrText, type BasketLine, type TradeKind, type TradeLine } from "../domain/rules/shop";
+import { basketText, goodsText, LEAST_AFTER_PURCHASE, MOST_IN_BASKET, MOST_POKEMON, ptdrText, type BasketLine, type TradeKind, type TradeLine } from "../domain/rules/shop";
 import { log } from "../logger";
 import { QUIET_POLL_MS, repeat, type Repeated } from "../polling";
 import type { ShopGood, ShopOperation, ShopVisit } from "../types";
@@ -19,7 +18,7 @@ import "./shop.css";
  * A shop of the zone of the table, over its page (DOCUMENT_CODAGE.md, slice 5; decisions of 30 and 31/12/2026): a basket of
  * what is bought and one of what is sold, each validated at once; leaving with something in a basket asks whether to buy it.
  * The character is in the shop as long as this window is open: what was bought or sold is cancelled here until then. The
- * base decides (migrations 0021 and 0022): it is read again and again, as a game master may give an object, start a fight, or
+ * base decides (migrations 0021 to 0023): it is read again and again, as a game master may give an object, start a fight, or
  * take the table to another zone.
  */
 
@@ -36,7 +35,7 @@ const LAST_POCKETS: readonly string[] = ["Leurres", CT_CATEGORY];
 /** « Trésors » is « Exploration » in the shops, and only there (demand of 31/12/2026). */
 const TREASURES = "Trésors";
 const pocketName = (pocket: string) => (pocket === TREASURES ? "Exploration" : pocket);
-const pocketLabel = (pocket: string) => categoryLabel(pocket).replace(pocket, pocketName(pocket));
+const pocketLabel = (pocket: string) => (pocket === POKEMON_GROUP ? `🕹️ ${pocket}` : categoryLabel(pocket).replace(pocket, pocketName(pocket)));
 
 /** An object of the shop to buy, or one of the bag to sell: those made at the workshop have their own line, under the others. */
 interface Row {
@@ -44,29 +43,30 @@ interface Row {
   key: string;
   item: string;
   pocket: string;
-  /** null: a game master has not set it yet. */
+  /** null: none yet, it is not sold. */
   price: number | null;
-  /** The workbook gives no price: that of a game master of the table. */
-  toPrice: boolean;
   /** How many the character has. */
   owned: number;
-  /** One at a time (a unique object, a Pokémon): in the basket or not, without a quantity. */
+  /** One at a time (a unique object): in the basket or not, without a quantity. */
   single: boolean;
   /** The most of it in the basket. */
   most: number;
   /** This merchant pays half as much again for it (S29). */
   bonus: boolean;
-  /** Made at the workshop: sold back at the price of its ingredients. */
+  /** Made at the workshop: sold back at the price of what went into it. */
   crafted: boolean;
+  /** Others of the same object were made of dearer or cheaper ones: its price tells it from them. */
+  among: boolean;
   /** A Pokémon to buy: its form, and its level. */
-  pokemon: { id: string; level: number } | null;
+  pokemon: { id: string; level: number; shiny: boolean } | null;
 }
 
 type Line = BasketLine & { key: string; price: number; pokemonId?: string };
 type Basket = Readonly<Record<string, number>>;
 
-/** What a line is called: « Potion », « Potion (fabriqués) », « Motisma de Uneon ». */
-const rowName = ({ item, crafted, pokemon }: Row) => (crafted ? `${item} (fabriqués)` : pokemon?.id.startsWith("U") ? `${item} de Uneon` : item);
+/** What a line is called: « Potion », « Potion (fabriqués) », « Motisma de Uneon », « Motisma de Uneon chromatique ». */
+const rowName = ({ item, crafted, among, price, pokemon }: Row) => (crafted ? `${item} (fabriqués${among ? `, ${ptdrText(price ?? 0)}` : ""})`
+  : pokemon?.id.startsWith("U") ? item.replace(/( chromatique)?$/, " de Uneon$1") : item);
 
 const messageOf = (caught: unknown, fallback: string) => (caught instanceof Error ? caught.message : fallback);
 const totalOf = (lines: readonly Line[]) => lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
@@ -84,32 +84,10 @@ function Quantity({ item, value, most, disabled, onChange }: { item: string; val
   );
 }
 
-/** A game master sets, for the table, the price of what the workbook leaves without one. */
-function PriceForm({ item, price, disabled, onSet }: { item: string; price: number | null; disabled: boolean; onSet: (price: number) => void }) {
-  const [typed, setTyped] = useState(price === null ? "" : String(price));
-  const value = Number(typed);
-  const good = value >= 1 && value <= MOST_PTDR && value !== price;
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (good) onSet(value);
-  };
-  return (
-    <form className="shop-price-form" aria-label={`Prix de ${item}`} onSubmit={submit}>
-      <label>
-        <span>Prix en PtdR <Required /></span>
-        <input type="text" inputMode="numeric" maxLength={10} aria-label="Prix en PtdR" value={typed} onChange={(event) => setTyped(event.target.value.replace(/\D/g, ""))} />
-      </label>
-      <button type="submit" className="secondary" disabled={disabled || !good}>{price === null ? "Fixer le prix" : "Changer le prix"}</button>
-    </form>
-  );
-}
-
-export default function ShopWindow({ adapter, tableId, characterId, master, zone, shop, version, onTraded, onClose }: {
+export default function ShopWindow({ adapter, tableId, characterId, zone, shop, version, onTraded, onClose }: {
   adapter: GameAdapter;
   tableId: string;
   characterId: string;
-  /** The viewer leads the table: they set the price of what has none. */
-  master: boolean;
   zone: string;
   shop: string;
   /** Grows with the journal of the tables: what changed is read at once. */
@@ -197,23 +175,24 @@ export default function ShopWindow({ adapter, tableId, characterId, master, zone
   const pocketOf = (item: string, category?: string) => itemInfo(items, item)?.category ?? category ?? OTHER_CATEGORY;
   // In the order of the list of the objects a game master gives (demand of 31/12/2026).
   const rows: Record<TradeKind, Row[]> = {
-    purchase: sortedBag(goods.map(({ item, price, pokemonId, level }): Row => {
+    purchase: sortedBag(goods.map(({ item, price, pokemonId, level, shiny }): Row => {
       const owned = pokemonId ? 0 : ownedOf(item);
-      const single = pokemonId !== null || isUnique(items, item);
+      const single = !pokemonId && isUnique(items, item);
       return {
-        key: item, item, owned, single, bonus: false, crafted: false, price: price ?? visit?.prices[item] ?? null, toPrice: price === null,
-        pocket: pokemonId ? POKEMON_GROUP : pocketOf(item), most: !single ? MOST_IN_BASKET : owned > 0 ? 0 : 1,
-        pokemon: pokemonId ? { id: pokemonId, level: level ?? 1 } : null,
+        key: item, item, owned, single, bonus: false, crafted: false, among: false, price,
+        pocket: pokemonId ? POKEMON_GROUP : pocketOf(item), most: pokemonId ? MOST_POKEMON : !single ? MOST_IN_BASKET : owned > 0 ? 0 : 1,
+        pokemon: pokemonId ? { id: pokemonId, level: level ?? 1, shiny } : null,
       };
     }), items),
-    // Those made at the workshop just under the others of the same object, at their own price.
+    // Those made at the workshop just under the others of the same object, at their own prices.
     sale: sortedBag(bag.filter((line) => !line.unique).flatMap((line): Row[] => {
       const { item, crafted = 0 } = line;
-      const common = { item, single: false, toPrice: false, pocket: pocketOf(item, line.category), pokemon: null };
-      const row = (key: string, owned: number, price: number | null | undefined, made: boolean): Row[] =>
-        (owned > 0 && price ? [{ ...common, key, owned, price, crafted: made, bonus: !made && line.bonus, most: Math.min(owned, MOST_IN_BASKET) }] : []);
+      const made = Object.entries(line.craftedValues ?? {}).sort(([a], [b]) => Number(a) - Number(b));
+      const common = { item, single: false, pocket: pocketOf(item, line.category), pokemon: null };
+      const row = (key: string, owned: number, price: number | null, crafted: boolean): Row[] =>
+        (owned > 0 && price ? [{ ...common, key, owned, price, crafted, among: crafted && made.length > 1, bonus: !crafted && line.bonus, most: Math.min(owned, MOST_IN_BASKET) }] : []);
       // No object has a line break in its name.
-      return [...row(item, line.quantity - crafted, line.price, false), ...row(`${item}\n`, crafted, line.craftedPrice, true)];
+      return [...row(item, line.quantity - crafted, line.price, false), ...made.flatMap(([value, many]) => row(`${item}\n${value}`, many, Number(value), true))];
     }), items),
   };
   // Never more than there is: an object may have left the bag since.
@@ -251,8 +230,8 @@ export default function ShopWindow({ adapter, tableId, characterId, master, zone
   const trade = (of: TradeKind) => act(async () => {
     const lines = linesOf(of);
     const total = totalOf(lines);
-    show(await adapter.tradeInShop(visit!.id, of, lines.map(({ item, quantity, crafted, level, pokemonId }): TradeLine => ({
-      item, quantity, ...(crafted && { crafted }), ...(pokemonId && { moves: startingMoves(pokemonId, null, level ?? 1) }),
+    show(await adapter.tradeInShop(visit!.id, of, lines.map(({ item, quantity, price, crafted, level, pokemonId }): TradeLine => ({
+      item, quantity, ...(crafted && { crafted, price }), ...(pokemonId && { moves: startingMoves(pokemonId, null, level ?? 1) }),
     })), total));
     empty(of);
     onTraded();
@@ -268,14 +247,6 @@ export default function ShopWindow({ adapter, tableId, characterId, master, zone
     log("action", `↩️ ${shopLabel(shop)} (${visit!.characterName}) — annulé : ${operationText(operation)}`);
     return `Annulé : ${operationText(operation)}.`;
   }, "Annulation impossible.");
-
-  const setPrice = (item: string, price: number) => act(async () => {
-    const prices = await adapter.setShopPrice(tableId, item, price);
-    change.current += 1;
-    setVisit((shown) => shown && { ...shown, prices });
-    log("action", `💰 ${shopLabel(shop)} — ${item} : ${ptdrText(price)}`);
-    return `Prix fixé pour cette table : ${item}, ${ptdrText(price)}.`;
-  }, "Impossible de fixer ce prix.");
 
   async function leave() {
     setBusy(true);
@@ -313,7 +284,7 @@ export default function ShopWindow({ adapter, tableId, characterId, master, zone
   const saleRules = kind === "purchase" ? "" : [
     bag.some((line) => line.unique || line.price === null) && "Les objets uniques et ceux qui n'ont pas de prix ne se revendent pas.",
     pockets.includes(CT_CATEGORY) && "Une CT se revend à la moitié de son prix.",
-    rows.sale.some((row) => row.crafted) && "Un objet fabriqué se revend au prix de ses ingrédients.",
+    rows.sale.some((row) => row.crafted) && "Un objet fabriqué se revend au prix des objets qui ont servi à le faire, sans dépasser le sien.",
   ].filter(Boolean).join(" ");
 
   const rowOf = (row: Row, index: number, inside: readonly Row[]) => {
@@ -338,14 +309,14 @@ export default function ShopWindow({ adapter, tableId, characterId, master, zone
             </>
           )}
           {move ? <>CT <MoveParts name={move.name} move={move} categoryIcon /></> : <><strong>{row.crafted ? row.item : name}</strong><ItemExtra info={info} /></>}
+          {row.pokemon?.shiny && <span title="Chromatique"> ✨</span>}
           {row.pokemon && <small> niveau {row.pokemon.level}</small>}
-          {row.crafted && <small className="shop-crafted" title="Fait à l'atelier : il se revend au prix de ses ingrédients">Fabriqué</small>}
+          {row.crafted && <small className="shop-crafted" title="Fait à l'atelier : il se revend au prix des objets qui ont servi à le faire">Fabriqué</small>}
           {row.owned > 0 && !row.single && <small className="shop-owned"> ×{row.owned.toLocaleString("fr-FR")} dans le sac</small>}
           {effect && <small className="shop-effect">{effect}</small>}
-          {row.toPrice && master && <PriceForm key={row.price} item={name} price={row.price} disabled={busy} onSet={(price) => { void setPrice(row.item, price); }} />}
         </div>
         <span className="shop-price">
-          {row.price !== null ? ptdrText(row.price) : <span title={master ? undefined : "Le meneur le fixe dans ce magasin"}>prix à fixer</span>}
+          {row.price !== null ? ptdrText(row.price) : <span title="Son prix arrive avec la mise à jour de la base">pas encore en vente</span>}
           {row.bonus && <small title="Ce marchand donne une fois et demie son prix">×1,5</small>}
         </span>
         <span className="shop-choice">

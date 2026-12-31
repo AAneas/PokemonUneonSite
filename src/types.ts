@@ -169,6 +169,8 @@ export interface BagItem {
   quantity: number;
   /** How many of them were made at the workshop (migration 0022), when some were: used first, and sold back for less. */
   crafted?: number;
+  /** These, by what one is worth: the price of what went into it (migration 0023). Told by the shops only. */
+  craftedValues?: Record<string, number>;
   /** The pocket a game master chose for an object of no list (demand of 27/12/2026). */
   category?: string;
 }
@@ -363,7 +365,7 @@ export interface RestorePointView {
   now: TableState;
 }
 
-/** An object a shop sells (migration 0021); null price: the workbook gives none, a game master sets it for the table. */
+/** An object a shop sells (migration 0021); null price: none yet, it is not sold. */
 export interface ShopGood {
   item: string;
   price: number | null;
@@ -371,6 +373,8 @@ export interface ShopGood {
   pokemonId: string | null;
   /** Its level (migration 0022). */
   level: number | null;
+  /** Its shiny version (migration 0023). */
+  shiny: boolean;
 }
 
 /** An object of the bag, as a shop buys it back. */
@@ -381,8 +385,6 @@ export interface ShopBagItem extends BagItem {
   price: number | null;
   /** This shop gives more than its price for it (S29). */
   bonus: boolean;
-  /** What it gives for one made at the workshop, when some were (migration 0022). */
-  craftedPrice?: number | null;
 }
 
 /** A basket bought or sold (migration 0021). */
@@ -420,8 +422,6 @@ export interface ShopVisit {
   ptdr: number;
   /** Nobody buys nor sells while no game master of the table is connected: seen on the site less than an hour ago. */
   masterOnline: boolean;
-  /** The prices the game masters of the table set for what the workbook leaves without one (migration 0022). */
-  prices: Readonly<Record<string, number>>;
   bag: ShopBagItem[];
   /** What was bought and sold since the character came in, the latest first. */
   operations: ShopOperation[];

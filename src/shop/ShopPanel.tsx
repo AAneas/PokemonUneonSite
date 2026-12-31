@@ -176,7 +176,7 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
       {visiting && (
         <Suspense fallback={<div className="account-overlay"><p className="panel empty" role="status">Entrée dans le magasin…</p></div>}>
           <ShopWindow
-            key={`${visiting.shop} ${visiting.characterId}`} adapter={adapter} tableId={table.id} master={master} {...visiting} version={version} onTraded={onTraded}
+            key={`${visiting.shop} ${visiting.characterId}`} adapter={adapter} tableId={table.id} {...visiting} version={version} onTraded={onTraded}
             onClose={() => { setVisiting(null); reading.current?.again(); }}
           />
         </Suspense>

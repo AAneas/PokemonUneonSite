@@ -15,7 +15,7 @@ import shopsFile from "./shops.json";
 
 const migration = (name: string) => resolve(process.cwd(), `supabase/migrations/${name}.sql`);
 /** The migration that is not applied yet: the shops go into it when they change (scripts/update-rules-sql.mjs). */
-const PENDING = migration("0022_magasin_et_objets_fabriques");
+const PENDING = migration("0023_valeur_des_objets_fabriques_et_motisma");
 const SHOPS = shopsFile as unknown as Record<string, ZoneShops>;
 const DROPS = dropsFile as unknown as Record<string, DropTable>;
 const ITEMS = items.items as unknown as ItemInfo[];
@@ -32,16 +32,13 @@ describe("The prices of the shops", () => {
         expect(new Set(shop.entries.map((entry) => entry.item)).size, `${shop.name} de ${zone}`).toBe(shop.entries.length);
       }
     }
-    for (const { item, price, pokemonId } of goods) {
-      if (price === null) {
-        // Motisma, a Pokémon: the workbook gives none.
-        expect(pokemonId, item).toBeTruthy();
-        continue;
-      }
+    for (const { item, price } of goods) {
       expect(price, item).toBeGreaterThan(0);
       expect(prices.get(item) ?? price, item).toBe(price);
-      prices.set(item, price);
+      prices.set(item, price!);
     }
+    // A shiny Pokémon costs five times the other (31/12/2026).
+    expect([prices.get("Motisma"), prices.get("Motisma chromatique")]).toEqual([10_000, 50_000]);
   });
 
   it("give back no more than the price of a purchase, but at the museum for what no shop sells", async () => {
@@ -54,7 +51,7 @@ describe("The prices of the shops", () => {
       else unsold.add(item);
     }
     // The unique objects are bought, never sold back; Motisma is a Pokémon.
-    expect([...unsold].every((item) => /^Leurre /.test(item) || ["Cartouche de jeu vidéo", "Motisma"].includes(item)), [...unsold].join(", ")).toBe(true);
+    expect([...unsold].every((item) => /^Leurre /.test(item) || ["Cartouche de jeu vidéo", "Motisma", "Motisma chromatique"].includes(item)), [...unsold].join(", ")).toBe(true);
     // What the museum pays more for is found, never bought: nobody gets richer by going there.
     const museum = RESALE.filter((one) => one.bonusAt);
     expect(museum.every((one) => one.bonusAt === "Musée")).toBe(true);

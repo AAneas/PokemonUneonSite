@@ -29,7 +29,7 @@ const SITE_FUNCTIONS = [
   "market_barter", "master_update_character", "promote_to_master", "propose_camp", "propose_species_change", "react_to_suggestion", "read_shop", "refuse_shiny", "regenerate_invite_code",
   "release_pokemon", "remove_member", "rename_member", "rename_table", "reorder_team", "report_illustration", "report_suggestion_image", "request_password_reset", "resolve_throws", "restore_table", "roll_dice",
   "save_artwork_direction", "save_battle", "save_character", "save_user_settings", "send_suggestion", "set_active_character", "set_capstick_obtained", "set_character_table",
-  "set_illustration_keywords", "set_item_pocket", "set_master_species_change", "set_pokedex_wanted", "set_pokemon_hp", "set_pokemon_level", "set_shop_price", "set_table_discovery",
+  "set_illustration_keywords", "set_item_pocket", "set_master_species_change", "set_pokedex_wanted", "set_pokemon_hp", "set_pokemon_level", "set_table_discovery",
   "set_table_scenario", "set_table_zone", "set_team_level_up", "set_temporary_password", "share_illustration", "sign_in", "sign_out", "sign_up", "start_battles", "start_chosen_encounter", "start_encounter", "start_encounter",
   "table_shopping", "table_zones", "take_over_table", "throw_ball", "trade_in_shop", "undo_level_up", "update_encounter", "update_pokemon", "upload_illustration", "use_item", "view_restore_point", "withdraw_my_suggestion",
 ];

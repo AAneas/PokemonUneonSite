@@ -75,7 +75,9 @@ describe("the zones for the game master (29/12/2026)", () => {
     // The prices of the CT the workbook leaves out were accepted (29/12/2026): none is an estimate.
     expect(screen.getByRole("row", { name: /CT Soin 3.600 PtdR/ })).toBeInTheDocument();
     expect(screen.queryByText(/^≈/)).toBeNull();
-    expect(screen.getAllByText("à fixer").map((price) => price.closest("tr")!.textContent)).toEqual([expect.stringMatching(/Motisma.*Un Pokémon de niveau 25/)]);
+    expect(screen.queryByText("à fixer")).toBeNull();
+    expect(screen.getByRole("row", { name: /Motisma 10.000 PtdR Un Pokémon de niveau 25, sous sa forme de base$/ })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Motisma chromatique 50.000 PtdR Un Pokémon de niveau 25, sous sa forme de base, chromatique$/ })).toBeInTheDocument();
     pick("Lieu", "V8");
     expect(screen.getByText("Aucun magasin dans le classeur pour ce lieu.")).toBeInTheDocument();
   }, 20000);

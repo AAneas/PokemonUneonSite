@@ -55,10 +55,6 @@
 .shop-row[data-under] .shop-item { padding-left: 22px; }
 .shop-crafted { margin-left: 6px; padding: 1px 7px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--soft); font-size: calc(12px * var(--font-scale, 1)); white-space: nowrap; cursor: help; }
 /* A game master sets the price of what has none. */
-.shop-price-form { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 8px; margin-top: 4px; font-size: calc(13px * var(--font-scale, 1)); }
-.shop-price-form label { display: grid; gap: 2px; margin: 0; }
-.shop-price-form input { width: 120px; margin: 0; padding: 5px 8px; }
-.shop-price-form .secondary { margin: 0; padding: 6px 12px; }
 .shop-effect { display: block; }
 .shop-owned, .shop-effect { color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); }
 .shop-price { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }

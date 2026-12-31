@@ -12,7 +12,7 @@ import shops from "../data/shops.json";
 import { openTestDatabase, type TestDatabase } from "./testDatabase";
 
 /**
- * Migrations 0021 and 0022: the shops, the zone of a table, the journal of the PtdR, the objects made at the workshop. The story
+ * Migrations 0021 to 0023: the shops, the zone of a table, the journal of the PtdR, the objects made at the workshop. The story
  * is the one the local adapter is told (src/data/shopTesting.ts), through the adapter of the site, with the role of the public
  * key only; then what the migrations do to a database of before them.
  */
@@ -43,7 +43,7 @@ tellShopStory("the shops of the base", async () => {
   };
 });
 
-describe("the migrations 0021 and 0022 on a database of before them", () => {
+describe("the migrations 0021 to 0023 on a database of before them", () => {
   let base: TestDatabase;
   beforeAll(async () => {
     base = await openTestDatabase();
@@ -53,7 +53,7 @@ describe("the migrations 0021 and 0022 on a database of before them", () => {
   });
   /** What the shops sell and give, and what the wild Pokémon leave: in the base, then in the files the site reads. */
   const inBase = async () => ({
-    goods: (await base.admin("select zone, shop, rank, item, price, pokemon_id, level from public.shop_items")).map((row) => Object.values(row)),
+    goods: (await base.admin("select zone, shop, rank, item, price, pokemon_id, level, shiny from public.shop_items")).map((row) => Object.values(row)),
     resale: (await base.admin("select item, price, bonus_at, crafted_price from public.resale_prices")).map((row) => Object.values(row)),
     drops: (await base.admin("select zone, first, last, item from public.zone_drops")).map((row) => Object.values(row)),
   });
@@ -62,7 +62,7 @@ describe("the migrations 0021 and 0022 on a database of before them", () => {
     const priced = [officialMoves, moves].flatMap((file) => (file as unknown as { moves: PricedMove[] }).moves);
     return {
       goods: Object.entries(zones).flatMap(([zone, { shops: list }]) => list.flatMap(({ name, entries }) =>
-        entries.map((one, index) => [zone, name, index + 1, one.item, one.price, one.pokemonId ?? null, one.level ?? null]))),
+        entries.map((one, index) => [zone, name, index + 1, one.item, one.price, one.pokemonId ?? null, one.level ?? null, one.shiny === true]))),
       resale: resalePrices(items.items as unknown as ItemInfo[], zones, priced).map((one) => [one.item, one.price, one.bonusAt, one.craftedPrice]),
       drops: Object.entries(drops as unknown as Record<string, DropTable>).flatMap(([zone, { entries }]) => entries.map((one) => [zone, one.min, one.max, one.item])),
     };
@@ -92,7 +92,7 @@ describe("the migrations 0021 and 0022 on a database of before them", () => {
     expect(Object.fromEntries(listed.tables.map((table) => [table.name, table.zone]))).toEqual({ Une: "R1", Deux: "V1" });
   });
 
-  it("goes from what the 0021 left to the 0022: the goods and the prices, no object made yet, only the visits without news over", async () => {
+  it("goes from what the 0021 left to the 0022, then to the 0023: the goods and the prices, no object made yet, only the visits without news over", async () => {
     // The test before put the 0021 back: the base is as it was before the 0022, but for its columns.
     expect(sorted(await inBase()).drops.some((row) => row.includes("CT (diverses)"))).toBe(true);
     const [table] = await base.admin("select id from public.tables where name = 'Une'");
@@ -105,9 +105,19 @@ describe("the migrations 0021 and 0022 on a database of before them", () => {
     }
     for (let turn = 0; turn < 2; turn += 1) {
       await base.reapply("0022_magasin_et_objets_fabriques.sql");
-      expect(sorted(await inBase())).toEqual(sorted(inFiles()));
       expect(await base.admin("select item, quantity, crafted from public.character_items")).toEqual([{ item: "Potion", quantity: 3, crafted: 0 }]);
       expect(await base.admin("select shop, closed_at is null as open from public.shop_visits order by shop")).toEqual([{ shop: "Boutique", open: true }, { shop: "Marché", open: false }]);
+    }
+    // Made, and a Pokémon bought, before the 0023: worth the cheapest recipe, and the purchase may still be undone.
+    await base.admin("insert into public.character_items (character_id, item, quantity, crafted) values ($1, 'Super Ball', 3, 2)", [iris.id]);
+    await base.admin("insert into public.shop_operations (table_id, character_id, zone, shop, kind, lines, total, bought_pokemon, first_owned) values ($1, $2, 'V4', 'Boutique', 'purchase', '[]', 10, $2, 'U479')", [table.id, iris.id]);
+    for (let turn = 0; turn < 2; turn += 1) {
+      await base.reapply("0023_valeur_des_objets_fabriques_et_motisma.sql");
+      expect(sorted(await inBase())).toEqual(sorted(inFiles()));
+      expect(await base.admin("select item, crafted, crafted_values from public.character_items order by item")).toEqual([
+        { item: "Potion", crafted: 0, crafted_values: {} }, { item: "Super Ball", crafted: 2, crafted_values: { 300: 2 } },
+      ]);
+      expect(await base.admin("select bought from public.shop_operations")).toEqual([{ bought: { pokemon: [iris.id], owned: ["U479"], shiny: [] } }]);
     }
   });
 

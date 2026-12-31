@@ -14,7 +14,7 @@ export interface ResalePrice {
   price: number;
   /** The merchant who pays half as much again; null: none does. */
   bonusAt: string | null;
-  /** What it brings back when it was made at the workshop; null: the workshop does not make it. */
+  /** What one made at the workshop before the migration 0023 brings back; null: the workshop does not make it. */
   craftedPrice: number | null;
 }
 

@@ -35,8 +35,10 @@ RENAMED = {"Baie Citrus": "Baie Sitrus"}
 
 
 # Les Pokémon vendus par un magasin (réponse du 29/12/2026) : leur nom dans l'onglet, leur identifiant du Pokédex, leur niveau
-# (décision du 31/12/2026).
-POKEMON = {"Motisma": {"pokemonId": "U479", "level": 25}}
+# et leur prix, que le classeur ne donne pas (décisions du 31/12/2026).
+POKEMON = {"Motisma": {"price": 10000, "pokemonId": "U479", "level": 25}}
+# Leur version chromatique, cinq fois plus chère, à la fin du même magasin (décision du 31/12/2026).
+SHINY_FACTOR = 5
 # Le prix des CT que le classeur laisse sans prix, validé par l'utilisateur (29/12/2026).
 PRICES = {
     # Statut : une statistique.
@@ -138,7 +140,7 @@ def read_town(sheet, items, moves):
                 print(f"  (ligne {number} : « {name} » lu « {RENAMED[name]} »)")
                 name = RENAMED[name]
             if name in POKEMON:
-                shops[-1]["entries"].append({"emoji": emoji, "item": name, "price": price, **POKEMON[name]})
+                shops[-1]["entries"].append({"emoji": emoji, "item": name, **POKEMON[name], **({"price": price} if price else {})})
                 continue
             item = name
             known = items.get(name.lower())
@@ -151,6 +153,9 @@ def read_town(sheet, items, moves):
         if price is None:
             problems.append(f"ligne {number} : pas de prix pour « {name} »")
         shops[-1]["entries"].append({"emoji": emoji, "item": item, "price": price, **({"estimated": True} if estimated else {})})
+    for shop in shops:
+        shop["entries"] += [{**one, "item": f"{one['item']} chromatique", "price": one["price"] * SHINY_FACTOR, "shiny": True}
+                            for one in shop["entries"] if "pokemonId" in one]
     return {"places": places, "shops": shops}, problems
 
 

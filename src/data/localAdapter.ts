@@ -21,7 +21,9 @@ import TRAINER_TITLES from "./trainerTitles.json";
 import { hpAtLevel } from "../domain/rules/stats";
 import { BARTER_PRICE, barterRefusal, TRADER_FORMS, traderOf, type Trader } from "../domain/rules/barter";
 import { isUniqueItem, uniqueRefusal } from "../domain/rules/uniqueItems";
-import { LEAST_AFTER_PURCHASE, MOST_IN_BASKET, MOST_PTDR, resaleIn, type TradeKind, type TradeLine } from "../domain/rules/shop";
+import {
+  addMade, cheapestMade, craftedValue, LEAST_AFTER_PURCHASE, madeCount, MOST_IN_BASKET, MOST_POKEMON, MOST_PTDR, resaleIn, type MadeByValue, type TradeKind, type TradeLine,
+} from "../domain/rules/shop";
 import { BONUS_SPICE, CAMPER_TITLE, campHeal, chosenEffects, COOK_TITLE, effectsLabel, foodCures, foodHeal, isFood, spiceBonus, TENT } from "../domain/rules/camping";
 import { captureScore, CAPTURE_THRESHOLD, type Ball } from "../domain/rules/capture";
 import { MAJOR_STATUSES, VOLATILE_STATUSES, type StatusName } from "../domain/rules/status";
@@ -103,12 +105,9 @@ interface StoredVisit extends Pick<ShopVisit, "id" | "tableId" | "characterId" |
 }
 type StoredOperation = Omit<ShopOperation, "characterName" | "cancellable"> & {
   visitId: string;
-  /** As `bought_pokemon` and `first_owned` (0022): the Pokémon bought, and its form when the character never had one. */
-  boughtPokemon?: string;
-  firstOwned?: string;
+  /** As `bought` (0023): the Pokémon bought, and the forms the character never had, or never shiny. */
+  bought?: { pokemon: string[]; owned: string[]; shiny: string[] };
 };
-/** As `tables.shop_prices` (0022): by table, the prices its game masters set for what the workbook leaves without one. */
-const SHOP_PRICES_KEY = "capture-styler.shop-prices";
 /** As `ptdr_ledger` (0021): each change of the PtdR of a character, their sum being its balance. */
 const PTDR_LEDGER_KEY = "capture-styler.ptdr-ledger";
 type StoredPtdrLine = Omit<PtdrLine, "balance" | "tableName" | "authorName"> & { characterId: string; tableId: string | null; authorId: string | null };
@@ -518,22 +517,23 @@ function refuseSecond(character: StoredCharacter, item: string, delta: number): 
 }
 
 /**
- * As `bag_move` (0022): objects added to a bag (`delta` > 0), `crafted` of them made at the workshop, or taken out of it: never
- * more than it holds, and one only of a unique object. What leaves without saying how many were made at the workshop takes these
- * first. Gives how many of them were.
+ * As `move_in_bag` (0023): objects added to a bag (`delta` > 0), `made` of them at the workshop, or taken out of it: never more than
+ * it holds, and one only of a unique object. What leaves without saying which were made at the workshop takes these first, the
+ * cheapest before. Gives which of them were.
  */
-function bagMove(character: StoredCharacter, item: string, delta: number, crafted?: number): number {
+function bagMove(character: StoredCharacter, item: string, delta: number, made?: MadeByValue): MadeByValue {
   refuseSecond(character, item, delta);
   const line = (character.items ?? []).find((one) => one.item === item);
-  const held = { quantity: line?.quantity ?? 0, crafted: line?.crafted ?? 0 };
-  const moved = delta < 0 ? -(crafted ?? Math.min(held.crafted, -delta)) : crafted ?? 0;
-  const left = { quantity: held.quantity + delta, crafted: held.crafted + moved };
-  if (left.crafted < 0 || left.quantity < left.crafted) throw new Error(`Il n'y a pas assez de « ${item} » dans le sac.`);
-  if (left.quantity > 1_000_000_000) throw new Error("Un sac garde au plus un milliard d'exemplaires d'un objet.");
-  const changed: BagItem = { item, quantity: left.quantity, ...(left.crafted > 0 ? { crafted: left.crafted } : {}) };
-  character.items = [...(character.items ?? []).filter((one) => one !== line), ...(left.quantity > 0 ? [changed] : [])]
+  const moved = made ?? (delta < 0 ? cheapestMade(line?.craftedValues, -delta) : {});
+  const quantity = (line?.quantity ?? 0) + delta;
+  const craftedValues = addMade(line?.craftedValues, moved, delta < 0 ? -1 : 1);
+  const crafted = madeCount(craftedValues);
+  if (quantity < crafted || Object.values(craftedValues).some((many) => many < 0)) throw new Error(`Il n'y a pas assez de « ${item} » dans le sac.`);
+  if (quantity > 1_000_000_000) throw new Error("Un sac garde au plus un milliard d'exemplaires d'un objet.");
+  const changed: BagItem = { item, quantity, ...(crafted > 0 ? { crafted, craftedValues } : {}) };
+  character.items = [...(character.items ?? []).filter((one) => one !== line), ...(quantity > 0 ? [changed] : [])]
     .map(({ category: _pocket, ...one }) => one).sort((a, b) => a.item.localeCompare(b.item));
-  return Math.abs(moved);
+  return moved;
 }
 
 /** As `bag_add` (0022): given, found or used; those made at the workshop leave first. */
@@ -543,8 +543,11 @@ function bagAdd(character: StoredCharacter, item: string, delta: number): void {
 
 /** The objects of a basket in the bag (`sign` 1), or out of it: those bought are never among those made at the workshop. */
 function moveGoods(character: StoredCharacter, lines: StoredOperation["lines"], sign: 1 | -1): void {
-  for (const { item, quantity, crafted, level } of lines) if (!level) bagMove(character, item, sign * quantity, crafted ? quantity : 0);
+  for (const { item, quantity, crafted, level, price } of lines) if (!level) bagMove(character, item, sign * quantity, crafted ? { [price]: quantity } : {});
 }
+
+/** A Pokémon of a shop, as it joins its buyer. */
+type PokemonBought = Pick<OwnedPokemon, "formId" | "level" | "shiny" | "moves">;
 
 /** What the journals keep of a basket. */
 const withoutPrices = (lines: StoredOperation["lines"]) => lines.map(({ price: _price, ...line }) => line);
@@ -1996,6 +1999,11 @@ export class LocalAdapter implements GameAdapter {
 
   async craftItem(tableId: string | null, characterId: string, result: string, option: number): Promise<Character> {
     const user = this.actingUser();
+    const [resale, shops] = await Promise.all([loadResalePrices(), loadShops()]);
+    // As `item_price` (0023).
+    const priceOf = (item: string) => resale.get(item.toLowerCase())?.price
+      ?? Object.values(shops).flatMap((zone) => zone.shops).flatMap((shop) => shop.entries).find((one) => one.item === item)?.price ?? null;
+    let cost: number | null = 0;
     const characters = readCharacters();
     const character = characters.find((one) => one.id === characterId && !one.draft);
     if (!character) throw new Error("Personnage introuvable.");
@@ -2014,10 +2022,13 @@ export class LocalAdapter implements GameAdapter {
     for (const ingredient of recipe) {
       const used = ingredientInBag(character.items ?? [], ingredient);
       if (used === null) throw new Error(ingredient.item === "Leurre" ? "Il manque un leurre dans le sac." : `Il manque « ${ingredient.item} » dans le sac.`);
-      bagAdd(character, used, -ingredient.quantity);
+      const made = bagMove(character, used, -ingredient.quantity);
+      const bought = ingredient.quantity - madeCount(made);
+      const price = bought > 0 ? priceOf(used) : 0;
+      cost = cost === null || price === null ? null : cost + bought * price + Object.entries(made).reduce((sum, [value, many]) => sum + Number(value) * many, 0);
       ingredients.push({ item: used, quantity: ingredient.quantity });
     }
-    bagMove(character, itemName(result), 1, 1);
+    bagMove(character, itemName(result), 1, { [craftedValue(cost, priceOf(itemName(result)))]: 1 });
     character.updatedAt = new Date().toISOString();
     writeCharacters(characters);
     this.logCharacterEvent(user.id, character, tableId, "item", { action: "craft", item: itemName(result), quantity: 1, ingredients });
@@ -2845,7 +2856,6 @@ export class LocalAdapter implements GameAdapter {
     write(SHOP_VISITS_KEY, read<StoredVisit[]>(SHOP_VISITS_KEY, []).filter(kept));
     write(SHOP_OPERATIONS_KEY, read<StoredOperation[]>(SHOP_OPERATIONS_KEY, []).filter(kept));
     const tables = new Set(read<Table[]>(TABLES_KEY, []).map((table) => table.id));
-    write(SHOP_PRICES_KEY, Object.fromEntries(Object.entries(read<Record<string, Record<string, number>>>(SHOP_PRICES_KEY, {})).filter(([id]) => tables.has(id))));
   }
 
   private closeShops(tableId: string): void {
@@ -2874,7 +2884,7 @@ export class LocalAdapter implements GameAdapter {
   }
 
   /** As `shop_operation_json`. */
-  private toOperation({ visitId, boughtPokemon: _bought, firstOwned: _first, ...operation }: StoredOperation, userId: string, characters: StoredCharacter[]): ShopOperation {
+  private toOperation({ visitId, bought: _bought, ...operation }: StoredOperation, userId: string, characters: StoredCharacter[]): ShopOperation {
     const visit = read<StoredVisit[]>(SHOP_VISITS_KEY, []).find((one) => one.id === visitId);
     return {
       ...operation,
@@ -2893,13 +2903,13 @@ export class LocalAdapter implements GameAdapter {
     const { id, tableId, characterId, zone, shop } = visit;
     return {
       id, tableId, characterId, characterName: character.sheet.name, zone, shop, open: this.inShop(visit, userId), ptdr: character.ptdr,
-      fighting: this.fightersOf(tableId).includes(characterId), masterOnline: this.masterOnline(tableId, userId), prices: this.shopPricesOf(tableId),
+      fighting: this.fightersOf(tableId).includes(characterId), masterOnline: this.masterOnline(tableId, userId),
       bag: withPockets(character).map((line) => {
         const resale = prices.get(line.item.toLowerCase());
         const unique = isUnique(character, line.item);
         return {
           ...line, unique, price: unique || !resale ? null : resaleIn(shop, resale), bonus: resale?.bonusAt === shop,
-          ...(line.crafted ? { craftedPrice: resale?.craftedPrice ?? null } : {}),
+          ...(line.crafted ? { craftedValues: (character.items ?? []).find((one) => one.item === line.item)?.craftedValues } : {}),
         };
       }),
       operations: read<StoredOperation[]>(SHOP_OPERATIONS_KEY, []).filter((one) => one.visitId === id).reverse().map((one) => this.toOperation(one, userId, characters)),
@@ -2922,7 +2932,7 @@ export class LocalAdapter implements GameAdapter {
     write(SHOP_VISITS_KEY, [...visits, visit].slice(-50));
     return {
       ...await this.toVisit(visit, user.id),
-      goods: goods.map(({ item, price, pokemonId, level }) => ({ item, price, pokemonId: pokemonId ?? null, level: level ?? null })),
+      goods: goods.map(({ item, price, pokemonId, level, shiny }) => ({ item, price, pokemonId: pokemonId ?? null, level: level ?? null, shiny: shiny === true })),
     };
   }
 
@@ -2931,24 +2941,6 @@ export class LocalAdapter implements GameAdapter {
     const visit = read<StoredVisit[]>(SHOP_VISITS_KEY, []).find((one) => one.id === visitId && one.userId === user.id);
     if (!visit) throw new Error("Visite introuvable.");
     return this.toVisit(visit, user.id);
-  }
-
-  private shopPricesOf(tableId: string): Record<string, number> {
-    return read<Record<string, Record<string, number>>>(SHOP_PRICES_KEY, {})[tableId] ?? {};
-  }
-
-  async setShopPrice(tableId: string, item: string, price: number): Promise<Record<string, number>> {
-    const shops = await loadShops();
-    this.actingUser();
-    this.requireMaster(tableId, "Seul un meneur de la table fixe un prix.");
-    const name = itemName(item);
-    if (!Object.values(shops).some((zone) => zone.shops.some((shop) => shop.entries.some((one) => one.item === name && one.price === null)))) {
-      throw new Error("Seul ce que les magasins vendent sans prix attend celui du meneur.");
-    }
-    if (!Number.isInteger(price) || price < 1 || price > MOST_PTDR) throw new Error("Un prix est un nombre entier de 1 à 1 000 000 000 PtdR.");
-    const prices = { ...this.shopPricesOf(tableId), [name]: price };
-    write(SHOP_PRICES_KEY, { ...read<Record<string, Record<string, number>>>(SHOP_PRICES_KEY, {}), [tableId]: prices });
-    return prices;
   }
 
   async leaveShop(visitId: string): Promise<void> {
@@ -2970,7 +2962,7 @@ export class LocalAdapter implements GameAdapter {
     if (!["purchase", "sale"].includes(kind) || !Array.isArray(lines)) throw new Error("Panier illisible.");
     if (lines.length < 1 || lines.length > 500) throw new Error("Un panier compte de 1 à 500 objets différents.");
     const goods = shops[zone]?.shops.find((one) => one.name === shop)?.entries ?? [];
-    let pokemon: { formId: string; level: number; moves: string[] } | null = null;
+    const pokemon: PokemonBought[] = [];
     const counted = lines.map((line): StoredOperation["lines"][number] => {
       const item = itemName(line.item);
       const { quantity } = line;
@@ -2978,16 +2970,17 @@ export class LocalAdapter implements GameAdapter {
       if (kind === "purchase") {
         const good = goods.find((one) => one.item === item);
         if (!good) throw new Error(`Ce magasin ne vend pas « ${item} ».`);
-        const price = good.price ?? this.shopPricesOf(tableId)[item];
-        if (!price) throw new Error(`« ${item} » attend son prix : le meneur le fixe dans ce magasin.`);
-        if (!good.pokemonId) return { item, quantity, price };
-        if (quantity > 1 || pokemon) throw new Error("Un seul Pokémon par achat.");
-        pokemon = { formId: good.pokemonId, level: good.level ?? 1, moves: cleanMoves(line.moves ?? [], 4) };
-        return { item, quantity, price, level: pokemon.level };
+        const { price, pokemonId: formId, level = 1, shiny = false } = good;
+        if (price === null) throw new Error(`« ${item} » n'a pas de prix : il ne s'achète pas encore.`);
+        if (!formId) return { item, quantity, price };
+        if (quantity > MOST_POKEMON) throw new Error("Un achat compte au plus 1 000 fois le même Pokémon.");
+        const moves = cleanMoves(line.moves ?? [], 4);
+        for (let one = 0; one < quantity; one += 1) pokemon.push({ formId, level, shiny, moves });
+        return { item, quantity, price, level };
       }
       const resale = prices.get(item.toLowerCase());
       const crafted = line.crafted === true;
-      const price = !resale || isUnique(character, item) ? null : crafted ? resale.craftedPrice : resaleIn(shop, resale);
+      const price = !resale || isUnique(character, item) ? null : crafted ? resale.craftedPrice && (line.price ?? null) : resaleIn(shop, resale);
       if (price === null) throw new Error(`« ${item} » ne se revend pas.`);
       return { item, quantity, price, ...(crafted ? { crafted } : {}) };
     });
@@ -2996,10 +2989,10 @@ export class LocalAdapter implements GameAdapter {
     // As the base, where a refused basket leaves nothing behind it: tried first on a copy.
     const after = structuredClone(character);
     moveGoods(after, counted, kind === "purchase" ? 1 : -1);
-    const bought = pokemon === null ? null : this.givePokemon(after, pokemon);
+    const bought = pokemon.length > 0 ? this.givePokemon(after, pokemon) : undefined;
     const operation: StoredOperation = {
       id: read<StoredOperation[]>(SHOP_OPERATIONS_KEY, []).reduce((most, one) => Math.max(most, one.id), 0) + 1,
-      tableId, characterId: character.id, visitId, zone, shop, kind, lines: counted, total, createdAt: "", cancelledAt: null, cancelReason: null, ...bought,
+      tableId, characterId: character.id, visitId, zone, shop, kind, lines: counted, total, createdAt: "", cancelledAt: null, cancelReason: null, ...(bought && { bought }),
     };
     this.noteTrade(user.id, after, operation, kind);
     this.addRestorePoint(tableId, kind, { characterName: character.sheet.name, zone, shop, lines: withoutPrices(counted), total }, characters);
@@ -3018,16 +3011,22 @@ export class LocalAdapter implements GameAdapter {
     return this.toVisit(visit, user.id);
   }
 
-  /** As `give_pokemon` (0022): its sex drawn, the moves the site says; what the operation keeps to be cancelled. */
-  private givePokemon(character: StoredCharacter, { formId, level, moves }: { formId: string; level: number; moves: string[] }): Pick<StoredOperation, "boughtPokemon" | "firstOwned"> {
-    const { slot, destination } = placeFor(character);
-    const id = crypto.randomUUID();
-    const first = !(character.pokedex ?? []).some((mark) => mark.pokemonId === formId && mark.owned);
-    character.pokemon.push({
-      id, formId, nickname: "", sex: Math.random() < 0.5 ? "m" : "f", level, hp: null, status: null, shiny: false, moves, heldItem: null, slot, starter: false,
-      region: "", sealed: destination === "closed-ball", createdAt: new Date().toISOString(),
+  /** As `give_pokemon` (0023), for each: its sex drawn, the moves the site says; what the operation keeps to be cancelled. */
+  private givePokemon(character: StoredCharacter, pokemon: readonly PokemonBought[]): NonNullable<StoredOperation["bought"]> {
+    const marked = (formId: string, mark: "owned" | "shiny") => (character.pokedex ?? []).some((one) => one.pokemonId === formId && one[mark]);
+    const forms = (list: readonly PokemonBought[]) => [...new Set(list.map((one) => one.formId))];
+    const owned = forms(pokemon).filter((formId) => !marked(formId, "owned"));
+    const shiny = forms(pokemon.filter((one) => one.shiny)).filter((formId) => !marked(formId, "shiny"));
+    const ids = pokemon.map((one) => {
+      const { slot, destination } = placeFor(character);
+      const id = crypto.randomUUID();
+      character.pokemon.push({
+        id, ...one, nickname: "", sex: Math.random() < 0.5 ? "m" : "f", hp: null, status: null, heldItem: null, slot, starter: false,
+        region: "", sealed: destination === "closed-ball", createdAt: new Date().toISOString(),
+      });
+      return id;
     });
-    return { boughtPokemon: id, ...(first ? { firstOwned: formId } : {}) };
+    return { pokemon: ids, owned, shiny };
   }
 
   /** As `note_trade`: the PtdR a purchase, a sale or its cancellation changes. The caller saves the character. */
@@ -3062,18 +3061,19 @@ export class LocalAdapter implements GameAdapter {
       }
       if (missing !== undefined) throw new Error(`« ${missing} » n'est plus dans le sac en nombre suffisant : cet achat ne s'annule plus.`);
     }
-    if (operation.boughtPokemon) {
-      const pokemon = character.pokemon.find((one) => one.id === operation.boughtPokemon);
-      if (!pokemon) throw new Error("Le Pokémon acheté n'est plus avec ce personnage : cet achat ne s'annule plus.");
+    if (operation.bought) {
+      const { bought } = operation;
+      const pokemon = character.pokemon.filter((one) => bought.pokemon.includes(one.id));
+      if (pokemon.length < bought.pokemon.length) throw new Error("Un Pokémon acheté n'est plus avec ce personnage : cet achat ne s'annule plus.");
       if (this.fightersOf(operation.tableId).includes(character.id)) throw new Error("Ce personnage est en combat : l'achat de ce Pokémon s'annule après.");
-      const heldItem = itemName(pokemon.heldItem);
-      if (heldItem) bagAdd(character, heldItem, 1);
-      character.pokemon = character.pokemon.filter((one) => one !== pokemon);
-      const mark = character.pokedex?.find((one) => one.pokemonId === operation.firstOwned);
-      if (mark && !character.pokemon.some((one) => one.formId === mark.pokemonId)) {
-        mark.owned = false;
-        tidyPokedex(character);
+      for (const { heldItem } of pokemon) if (itemName(heldItem)) bagAdd(character, itemName(heldItem), 1);
+      character.pokemon = character.pokemon.filter((one) => !pokemon.includes(one));
+      for (const mark of character.pokedex ?? []) {
+        const left = character.pokemon.filter((one) => one.formId === mark.pokemonId);
+        if (bought.owned.includes(mark.pokemonId) && left.length === 0) mark.owned = false;
+        if (bought.shiny.includes(mark.pokemonId) && !left.some((one) => one.shiny)) mark.shiny = false;
       }
+      tidyPokedex(character);
     }
     moveGoods(character, operation.lines, operation.kind === "purchase" ? -1 : 1);
     const reason = `${operation.kind}_cancelled` as const;

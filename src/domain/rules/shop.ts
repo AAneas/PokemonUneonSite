@@ -2,8 +2,8 @@
  * The rules of the shops (DOCUMENT_CODAGE.md, slice 5 and section 17): an object is bought and sold at the same price; a
  * fossil sold to the museum gives half as much again (S29), and so do the nuggets (questionnaire 135), the pearls and a few
  * other treasures (31/12/2026); a CT brings back half its price, an object made at the workshop the price of its ingredients
- * (31/12/2026). The CT the workbook gives no price to costs what its power says (S28). A unique object is bought once and never
- * sold back; a purchase does not take the PtdR under −5 000. The base holds these prices (migrations 0021 and 0022) and decides:
+ * that went into it (31/12/2026). The CT the workbook gives no price to costs what its power says (S28). A unique object is bought once and never
+ * sold back; a purchase does not take the PtdR under −5 000. The base holds these prices (migrations 0021 to 0023) and decides:
  * what is here plays the local mode and tells the rules on the screen.
  */
 
@@ -19,9 +19,13 @@ export interface BasketLine {
   level?: number;
 }
 
-/** A line of a basket bought or sold: a Pokémon bought comes with the moves it starts with. */
+/**
+ * A line of a basket bought or sold: a Pokémon bought comes with the moves it starts with, objects made at the workshop with what
+ * one of them is worth (`price`).
+ */
 export interface TradeLine extends BasketLine {
   moves?: string[];
+  price?: number;
 }
 
 /** The merchant who pays more for some objects, and the treasures among them. */
@@ -42,7 +46,40 @@ export function resaleIn(shop: string, { item, price, bonusAt }: { item: string;
 }
 
 /**
- * What each object of the workshop brings back once made there: the price of the ingredients of its cheapest recipe (one made
+ * What an object just made at the workshop brings back: the price of the objects that went into it (one made there too counts for
+ * its own value), and never more than its own price (31/12/2026). null: an ingredient without a price, or an object without one.
+ */
+export function craftedValue(cost: number | null, price: number | null): number {
+  return Math.min(cost ?? Infinity, price ?? cost ?? 1);
+}
+
+/** Made at the workshop, by value: `{ 100: 3, 200: 1 }`. */
+export type MadeByValue = Readonly<Record<string, number>>;
+
+/** How many objects there are in it. */
+export const madeCount = (made: MadeByValue | undefined): number => Object.values(made ?? {}).reduce((sum, many) => sum + many, 0);
+
+/** `many` of them, the cheapest first: those that leave a bag when nothing says which. */
+export function cheapestMade(made: MadeByValue | undefined, many: number): Record<string, number> {
+  const taken: Record<string, number> = {};
+  let left = many;
+  for (const [value, held] of Object.entries(made ?? {}).sort(([a], [b]) => Number(a) - Number(b))) {
+    if (left <= 0) break;
+    taken[value] = Math.min(left, held);
+    left -= taken[value];
+  }
+  return taken;
+}
+
+/** One list and `sign` times another; a value that has none left goes. */
+export function addMade(made: MadeByValue | undefined, other: MadeByValue, sign: 1 | -1): Record<string, number> {
+  const sum: Record<string, number> = { ...made };
+  for (const [value, many] of Object.entries(other)) sum[value] = (sum[value] ?? 0) + sign * many;
+  return Object.fromEntries(Object.entries(sum).filter(([, many]) => many !== 0));
+}
+
+/**
+ * What each object made at the workshop before the migration 0023 brings back, as nothing says what went into it: the price of the ingredients of its cheapest recipe (one made
  * there too counts for what it brings back), and never more than the object bought.
  */
 export function craftedPrices(
@@ -69,6 +106,9 @@ export function ctPrice(category: string | null | undefined, power: number | nul
 
 /** A purchase does not take a balance under it (decision of 31/12/2026). */
 export const LEAST_AFTER_PURCHASE = -5000;
+
+/** The most of one Pokémon in a basket, as the base (0023). */
+export const MOST_POKEMON = 1000;
 
 /** The most of one object in a basket, and the furthest from 0 a balance goes, as the base. */
 export const MOST_IN_BASKET = 1_000_000;
