@@ -382,7 +382,7 @@ Les applications peuvent être implémentées comme composants indépendants dan
 - Appareil photo : photographier les environs et les Pokémon visibles pour publier sur le réseau du jeu et gagner des PtdR ; certains lieux rapportent plus (inspiré de Pokémon Snap, New Pokémon Snap et du mode photo de Soleil/Lune et Ultra-Soleil/Ultra-Lune).
 - Internet : informations sur la ville, la route, les actualités, tutoriels sur les mécaniques, efficacité des types, reproductions possibles entre espèces, questions au meneur.
 - Mémo privé (lieux de plantation…) ; Contact Centre Ranger (Centre Ranger, PC, Pension) ; Lumière (lampe pour mieux voir sur le terrain ou en photo) ; Horloge plus précise que la barre jour/nuit au-dessus du ciel ; Générateur de nombre de 1 à N.
-- Carte : carte de la ville (vers ses lieux et son magasin) et carte de la région. La région est découpée de façon invisible en grandes zones ; des logos montrent où sont les personnages, et la carte de zone a son équivalent sur la carte de région pour les placer plus précisément.
+- Carte : carte de la ville (vers ses lieux et son magasin) et carte de la région. La région est découpée de façon invisible en grandes zones ; des logos montrent où sont les personnages, et la carte de zone a son équivalent sur la carte de région pour les placer plus précisément. Toute la carte est visible avec les noms ; « Pokémon de la zone » ne s'ouvre que pour une zone déjà visitée par la table (31/12).
 - Emploi du temps (§20).
 
 **Tests supplémentaires**
@@ -438,7 +438,7 @@ Les éléments peuvent être déplacés et redimensionnés par l'utilisateur. Le
 
 **Zone de jeu sur ordinateur (4 croquis de l'utilisateur, 30/12)**
 
-- **Barre de l'heure** (en haut, sur toute la largeur de la zone de jeu) : à gauche le début du jour, à droite la fin de la nuit ; dégradé de couleur (bleu ciel ou jaune le jour, bleu nuit la nuit) ; emojis au passage jour/nuit, à midi et à minuit ; un curseur montre l'heure actuelle. En V1, la barre commence à 6 h. Plus tard, peut-être un début selon la saison : le meneur choisirait alors, avec les horaires affichés et l'indication que cela avantage les apparitions de jour ou de nuit pendant la saison en cours.
+- **Barre de l'heure** (en haut, sur toute la largeur de la zone de jeu) : à gauche le début du jour, à droite la fin de la nuit ; dégradé de couleur (bleu ciel ou jaune le jour, bleu nuit la nuit) ; emojis au passage jour/nuit, à midi et à minuit ; un curseur montre l'heure actuelle. En V1, la barre commence à 6 h. La nuit commence à 18 h (31/12). Plus tard, peut-être un début selon la saison : le meneur choisirait alors, avec les horaires affichés et l'indication que cela avantage les apparitions de jour ou de nuit pendant la saison en cours.
 - **Terrain** (dessous) : déplacement des personnages, décor, PNJ, hautes herbes, points d'eau, Pokémon visibles. Par défaut il suit le personnage du joueur (le groupe pour le meneur) ; on peut le faire défiler, puis un bouton fait de nouveau suivre le personnage. Les placements des croquis sont indicatifs.
 - **Tiroir du Smartphone** (bande grise à droite) : repliable et dépliable ; replié, il cache le Smartphone et agrandit le terrain.
 - **Smartphone** (dans le tiroir) : on peut le sortir et le poser n'importe où sur l'écran ; posé assez près du tiroir, il s'y range (aimantation). Hors du tiroir, replier le tiroir ne le cache pas.

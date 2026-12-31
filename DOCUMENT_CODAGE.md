@@ -755,7 +755,7 @@ Les applications peuvent être implémentées comme composants indépendants dan
 - Appareil photo : photographier les environs et les Pokémon visibles pour publier sur le réseau du jeu et gagner des PtdR ; certains lieux rapportent plus (inspiré de Pokémon Snap, New Pokémon Snap et du mode photo de Soleil/Lune et Ultra-Soleil/Ultra-Lune).
 - Internet : informations sur la ville, la route, les actualités, tutoriels sur les mécaniques, efficacité des types, reproductions possibles entre espèces, questions au meneur.
 - Mémo privé (lieux de plantation…) ; Contact Centre Ranger (Centre Ranger, PC, Pension) ; Lumière (lampe pour mieux voir sur le terrain ou en photo) ; Horloge plus précise que la barre jour/nuit au-dessus du ciel ; Générateur de nombre de 1 à N.
-- Carte : carte de la ville (vers ses lieux et son magasin) et carte de la région. La région est découpée de façon invisible en grandes zones ; des logos montrent où sont les personnages, et la carte de zone a son équivalent sur la carte de région pour les placer plus précisément.
+- Carte : carte de la ville (vers ses lieux et son magasin) et carte de la région. La région est découpée de façon invisible en grandes zones ; des logos montrent où sont les personnages, et la carte de zone a son équivalent sur la carte de région pour les placer plus précisément. Toute la carte est visible avec les noms ; « Pokémon de la zone » ne s'ouvre que pour une zone déjà visitée par la table (31/12).
 - Emploi du temps (§20).
 
 **Tests supplémentaires**
@@ -809,7 +809,7 @@ Les éléments peuvent être déplacés et redimensionnés par l'utilisateur. Le
 
 **Zone de jeu sur ordinateur (4 croquis de l'utilisateur, 30/12)**
 
-- **Barre de l'heure** (en haut, sur toute la largeur de la zone de jeu) : à gauche le début du jour, à droite la fin de la nuit ; dégradé de couleur (bleu ciel ou jaune le jour, bleu nuit la nuit) ; emojis au passage jour/nuit, à midi et à minuit ; un curseur montre l'heure actuelle. En V1, la barre commence à 6 h. Plus tard, peut-être un début selon la saison : le meneur choisirait alors, avec les horaires affichés et l'indication que cela avantage les apparitions de jour ou de nuit pendant la saison en cours.
+- **Barre de l'heure** (en haut, sur toute la largeur de la zone de jeu) : à gauche le début du jour, à droite la fin de la nuit ; dégradé de couleur (bleu ciel ou jaune le jour, bleu nuit la nuit) ; emojis au passage jour/nuit, à midi et à minuit ; un curseur montre l'heure actuelle. En V1, la barre commence à 6 h. La nuit commence à 18 h (31/12). Plus tard, peut-être un début selon la saison : le meneur choisirait alors, avec les horaires affichés et l'indication que cela avantage les apparitions de jour ou de nuit pendant la saison en cours.
 - **Terrain** (dessous) : déplacement des personnages, décor, PNJ, hautes herbes, points d'eau, Pokémon visibles. Par défaut il suit le personnage du joueur (le groupe pour le meneur) ; on peut le faire défiler, puis un bouton fait de nouveau suivre le personnage. Les placements des croquis sont indicatifs.
 - **Tiroir du Smartphone** (bande grise à droite) : repliable et dépliable ; replié, il cache le Smartphone et agrandit le terrain.
 - **Smartphone** (dans le tiroir) : on peut le sortir et le poser n'importe où sur l'écran ; posé assez près du tiroir, il s'y range (aimantation). Hors du tiroir, replier le tiroir ne le cache pas.
@@ -1154,11 +1154,16 @@ Finir équipe, surnoms, stockage, niveau, type, talents, objets et PC.
 - PC de chaque dresseur, PNJ compris, avec la fiche complète d'un Pokémon (onglet 💻PC, annexe B.2).
 - Au Centre Pokémon : soins sans perte de PtdR et échange entre l'équipe et le PC. Certains centres ont une boutique, mais pas celui du Bourg Saint Fines-Herbes.
 - Au-delà de 6 Pokémon, numérisation de la Ball vers le PC ou le Centre Ranger avec le Capstick (slice 13).
+- Centre Pokémon (31/12) : le joueur entre, soigne et échange seul pour son personnage, comme au magasin (hors combat, un meneur connecté) ; le meneur peut le faire aussi. La table doit être dans une zone qui a un Centre.
+- Ball fermée sans Capstick (31/12) : on peut l'envoyer au PC depuis le PC du Centre Pokémon, mais pas l'ouvrir. Ailleurs, il faut toujours le Capstick.
+- Objet tenu d'un Pokémon envoyé au PC (31/12) : le site demande s'il le garde ou si l'objet revient au sac, avec une coche « Toujours effectuer ce choix ».
 - Formes qui dépendent de l'heure ou de la saison (« De jour »/« De nuit », « Été »/« Hiver »…) : type, illustration et statistiques suivent l'horloge du jeu.
 
 **Tests supplémentaires**
 
 - Échanger un Pokémon de l'équipe avec un Pokémon du PC au Centre Pokémon ne coûte aucun PtdR.
+- Sans Capstick, une Ball fermée part au PC depuis un Centre Pokémon, et pas ailleurs.
+- Avec « Toujours effectuer ce choix » coché, la question sur l'objet tenu n'est plus posée.
 - Le PC d'un PNJ n'est visible que des meneurs (questionnaire 120) ; un joueur ne le voit pas.
 - Un Pokémon « De jour » change de type et d'illustration à la tombée de la nuit.
 
@@ -2097,7 +2102,7 @@ Questionnaire posé après les 15 questions précédentes, en s'inspirant d'autr
 |---|---|
 | Rythme | On joue surtout en séance avec le meneur. |
 | Mini-jeu solo hebdomadaire | Une fois par semaine, le joueur devine la silhouette d'un Pokémon de sa zone actuelle, en 3 essais au plus, faits depuis l'affichage du Pokédex. S'il trouve, il peut le combattre ou le capturer. |
-| Horloge | Le meneur la contrôle. Après un combat, un repos au camp ou un mini-jeu, un petit logo sous la barre du temps propose d'avancer l'heure. La barre du temps est en haut de la zone de jeu, sauf pendant les mini-jeux. |
+| Horloge | Le meneur la contrôle. Après un combat, un repos au camp ou un mini-jeu, un petit logo sous la barre du temps propose d'avancer l'heure. La barre du temps est en haut de la zone de jeu, sauf pendant les mini-jeux. Précisions (31/12/2026) : jour de 6 h à 18 h, nuit de 18 h à 6 h ; avance proposée de 1 h après un combat ou un mini-jeu, de 8 h après un repos au camp ; le meneur peut choisir une autre heure en cliquant sur l'horloge. Une rencontre suit l'heure de la table : plus de choix « Jour » ou « Nuit » au moment de la lancer. |
 | Joueurs par table | Pas de limite. |
 | Appareils | Ordinateur d'abord, puis tablette, puis téléphone. |
 | Première vraie séance | Il faut au minimum : fiches et équipes, combat et capture, carte de zone, Smartphone et Pokédex. |
@@ -2636,6 +2641,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| Étapes 4 à 7 de la V0, questionnaire (31/12) | Centre Pokémon : le joueur seul, comme au magasin. Ball fermée : envoyée au PC depuis le PC du Centre, sans l'ouvrir. Objet tenu d'un Pokémon déposé : le site demande, avec une coche « Toujours effectuer ce choix ». Nuit à 18 h. Avance de l'heure : 1 h (combat, mini-jeu), 8 h (camp). Rencontres : heure de la table, modifiable par le meneur en cliquant sur l'horloge, sans choix au moment de la rencontre. Notes de scène de la V0 : tirées du Scénario par Claude, corrigées par l'utilisateur, modifiables par les meneurs, gardées dans la base. Carte du Smartphone : tout est visible avec les noms, « Pokémon de la zone » seulement pour une zone visitée. Lecture de Claude, à corriger au besoin : une Ball arrivée au PC s'échange ensuite avec l'équipe comme tout Pokémon du PC ; la coche se retire dans les réglages. |
 | Correctifs d'affichage appliqués (demande du 31/12) | Réglage de polices de l'[annexe P](#annexe-p) repris à l'identique dans `src/styles.css`, avec les deux polices Noto et leur licence dans `src/assets/`, et leur crédit dans les mentions légales. Mesuré sur le site construit, dans Chrome et Edge : drapeaux, emoji récents et signes de texte bien dessinés, dans un paragraphe et dans un bloc `code` ; aucune police téléchargée à l'ouverture. Restent pour la V1.1 : vérifier tout le site, et les limites de longueur en points de code. |
 | Magasin, suite : prix (31/12, rapporté par « Code », 0023) | 0022 collée ; 0023 poussée (5788653) et collée par l'utilisateur le 31/12, vérifiée dans la base : figée, prochain changement SQL = 0024. Motisma de Uneon : 10 000 PtdR, chromatique 5 fois plus cher (50 000), autant qu'on en veut par achat ; le meneur ne fixe plus de prix. Objets fabriqués : « le prix de l'objet ou la somme des objets utilisés pour la fabrication », codé comme la somme des objets réellement utilisés, plafonnée au prix de l'objet (plafond : lecture de « Code », à valider en O.1) ; chaque exemplaire garde sa valeur, une ligne par valeur dans le magasin. 🕹️ devant « Pokémon » au magasin de la Métropole Igone. Remplace, dans la ligne « Magasin » ci-dessous, le prix de Motisma et celui des objets fabriqués. |
 | Page d'essai des caractères supprimée (demande du 31/12) | Page, copie du texte de référence et tests Playwright retirés du worktree. Correctifs (polices, styles) et outils de lecture et de mesure gardés dans le worktree, non commités, pour la V1.1 ([P.10](#p10-reprise)). |
@@ -2920,7 +2926,7 @@ Ces réponses priment sur les réponses par défaut des rapports de `docs/lectur
 
 | Sujet | Décision |
 |---|---|
-| Textes du scénario | Notes de scène par zone, visibles du seul meneur, avec une partie « à dire aux joueurs », sans logique automatique. |
+| Textes du scénario | Notes de scène par zone, visibles du seul meneur, avec une partie « à dire aux joueurs », sans logique automatique. Pour les zones de la V0, Claude les tire du Scénario et l'utilisateur les corrige ; les meneurs les modifient ou en ajoutent sur leur table ; gardées dans la base, pas dans le code du site (31/12). |
 | Arènes 3 à 8 | Champions, types et équipes importés de `Pokemon_idees.txt` ; le meneur complète niveaux et récompenses. |
 | Équipes des champions | Équipe d'arène pour le badge, tous ses Pokémon au niveau d'équipe ; « vraie équipe » pour les revanches et la fin, 5 niveaux au-dessus ; le meneur peut tout changer. |
 | Niveaux des rivaux | Niveau du champion de la ville où a lieu le combat ; Athéna 90, Loupblanc 85 ; le meneur ajuste. |
@@ -3634,6 +3640,7 @@ Ajoutée le 28/12/2026 à la demande de l'utilisateur : dans une version ultéri
 - Centre Ranger, œufs et éclosion ; partage des dons (Évoli, œufs) : proposé au plus méritant, vote de l'équipe, le meneur tranche.
 - Magasin et atelier en tant que mécaniques (31/12) : on n'achète et ne vend qu'en se rendant au magasin, hors combat ; une visite dure tant que sa fenêtre est ouverte ; un achat est refusé sous un plancher de solde ; objets dans l'ordre de la liste des objets à donner, Leurres puis CT en dernier, poche « Trésors » appelée « Exploration » au magasin ; CT revendues à la moitié de leur prix, objets fabriqués revendus à la valeur des objets réellement utilisés, plafonnée au prix de l'objet, et consommés en premier ; un marchand peut payer plus cher certains objets ; l'atelier portable s'ouvre d'un clic sur son objet et ses recettes ne se lisent qu'avec lui (un meneur les lit toujours). Les valeurs relèvent du scénario (N.2).
 - Affichage de tout caractère : UTF-8 partout, polices des drapeaux et des emoji, longueurs comptées en points de code, lecture des fichiers par leurs octets ([annexe P](#annexe-p)).
+- Centre Pokémon et horloge en tant que mécaniques (31/12) : visite du Centre par le joueur seul, envoi d'une Ball fermée au PC depuis le Centre, objet tenu gardé ou rendu au choix, jour de 6 h à 18 h, avance de l'heure proposée au meneur, rencontres selon l'heure de la table. Les zones qui ont un Centre et les notes de scène relèvent du scénario.
 - Le meneur décide toujours en dernier : le site propose, le meneur valide ou modifie.
 
 <a id="n2-uneon"></a>

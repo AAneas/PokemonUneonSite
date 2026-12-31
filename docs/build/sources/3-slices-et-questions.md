@@ -10,11 +10,16 @@ Finir équipe, surnoms, stockage, niveau, type, talents, objets et PC.
 - PC de chaque dresseur, PNJ compris, avec la fiche complète d'un Pokémon (onglet 💻PC, annexe B.2).
 - Au Centre Pokémon : soins sans perte de PtdR et échange entre l'équipe et le PC. Certains centres ont une boutique, mais pas celui du Bourg Saint Fines-Herbes.
 - Au-delà de 6 Pokémon, numérisation de la Ball vers le PC ou le Centre Ranger avec le Capstick (slice 13).
+- Centre Pokémon (31/12) : le joueur entre, soigne et échange seul pour son personnage, comme au magasin (hors combat, un meneur connecté) ; le meneur peut le faire aussi. La table doit être dans une zone qui a un Centre.
+- Ball fermée sans Capstick (31/12) : on peut l'envoyer au PC depuis le PC du Centre Pokémon, mais pas l'ouvrir. Ailleurs, il faut toujours le Capstick.
+- Objet tenu d'un Pokémon envoyé au PC (31/12) : le site demande s'il le garde ou si l'objet revient au sac, avec une coche « Toujours effectuer ce choix ».
 - Formes qui dépendent de l'heure ou de la saison (« De jour »/« De nuit », « Été »/« Hiver »…) : type, illustration et statistiques suivent l'horloge du jeu.
 
 **Tests supplémentaires**
 
 - Échanger un Pokémon de l'équipe avec un Pokémon du PC au Centre Pokémon ne coûte aucun PtdR.
+- Sans Capstick, une Ball fermée part au PC depuis un Centre Pokémon, et pas ailleurs.
+- Avec « Toujours effectuer ce choix » coché, la question sur l'objet tenu n'est plus posée.
 - Le PC d'un PNJ n'est visible que des meneurs (questionnaire 120) ; un joueur ne le voit pas.
 - Un Pokémon « De jour » change de type et d'illustration à la tombée de la nuit.
 <!--/docx-->
@@ -979,7 +984,7 @@ Questionnaire posé après les 15 questions précédentes, en s'inspirant d'autr
 |---|---|
 | Rythme | On joue surtout en séance avec le meneur. |
 | Mini-jeu solo hebdomadaire | Une fois par semaine, le joueur devine la silhouette d'un Pokémon de sa zone actuelle, en 3 essais au plus, faits depuis l'affichage du Pokédex. S'il trouve, il peut le combattre ou le capturer. |
-| Horloge | Le meneur la contrôle. Après un combat, un repos au camp ou un mini-jeu, un petit logo sous la barre du temps propose d'avancer l'heure. La barre du temps est en haut de la zone de jeu, sauf pendant les mini-jeux. |
+| Horloge | Le meneur la contrôle. Après un combat, un repos au camp ou un mini-jeu, un petit logo sous la barre du temps propose d'avancer l'heure. La barre du temps est en haut de la zone de jeu, sauf pendant les mini-jeux. Précisions (31/12/2026) : jour de 6 h à 18 h, nuit de 18 h à 6 h ; avance proposée de 1 h après un combat ou un mini-jeu, de 8 h après un repos au camp ; le meneur peut choisir une autre heure en cliquant sur l'horloge. Une rencontre suit l'heure de la table : plus de choix « Jour » ou « Nuit » au moment de la lancer. |
 | Joueurs par table | Pas de limite. |
 | Appareils | Ordinateur d'abord, puis tablette, puis téléphone. |
 | Première vraie séance | Il faut au minimum : fiches et équipes, combat et capture, carte de zone, Smartphone et Pokédex. |
