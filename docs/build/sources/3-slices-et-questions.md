@@ -13,12 +13,18 @@ Finir équipe, surnoms, stockage, niveau, type, talents, objets et PC.
 - Centre Pokémon (31/12) : le joueur entre, soigne et échange seul pour son personnage, comme au magasin (hors combat, un meneur connecté) ; le meneur peut le faire aussi. La table doit être dans une zone qui a un Centre.
 - Ball fermée sans Capstick (31/12) : on peut l'envoyer au PC depuis le PC du Centre Pokémon, mais pas l'ouvrir. Ailleurs, il faut toujours le Capstick.
 - Objet tenu d'un Pokémon envoyé au PC (31/12) : le site demande s'il le garde ou si l'objet revient au sac, avec une coche « Toujours effectuer ce choix ».
+- Fenêtre du PC (01/01/2027) : un seul bouton passe de la liste à la promenade. Fond de la promenade : une grille virtuelle tant que le personnage n'a pas le Capstick, la plaine ensuite ; on fait défiler le terrain en tirant son fond à la souris. Glisser-déposer de l'équipe au PC, et du PC à l'équipe s'il y reste une place ; les deux listes se réorganisent en glissant, et l'ordre du PC est gardé avec le personnage (tri « Mon ordre »). L'apparence des fiches s'y choisit à part de celle des fiches de personnage. Le bouton s'appelle « Intervertir » ; « Échanger » est réservé aux échanges entre personnages.
+- Une fois au PC, la Ball d'un Pokémon n'est plus fermée (01/01/2027).
+- Emojis (01/01/2027) : 🏪 pour la boutique du Centre Pokémon, 💖 pour le Centre.
+- L'échange au Capstick exige un meneur connecté, comme au Centre (31/12).
 - Formes qui dépendent de l'heure ou de la saison (« De jour »/« De nuit », « Été »/« Hiver »…) : type, illustration et statistiques suivent l'horloge du jeu.
 
 **Tests supplémentaires**
 
 - Échanger un Pokémon de l'équipe avec un Pokémon du PC au Centre Pokémon ne coûte aucun PtdR.
 - Sans Capstick, une Ball fermée part au PC depuis un Centre Pokémon, et pas ailleurs.
+- Une Ball fermée envoyée au PC en ressort ouverte.
+- Glisser un Pokémon du PC vers une équipe de 6 est refusé.
 - Avec « Toujours effectuer ce choix » coché, la question sur l'objet tenu n'est plus posée.
 - Le PC d'un PNJ n'est visible que des meneurs (questionnaire 120) ; un joueur ne le voit pas.
 - Un Pokémon « De jour » change de type et d'illustration à la tombée de la nuit.

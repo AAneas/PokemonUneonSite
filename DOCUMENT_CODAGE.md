@@ -384,6 +384,7 @@ Chaque étage s'appuie sur le précédent. Une slice n'est commencée que lorsqu
 - **Illustrations** : séparer les illustrations qui contiennent plusieurs éléments distincts (dresseurs en duo, Spinda, Macronium, etc.).
 - **Scènes** : mode diaporama pour certaines scènes.
 - **Porte-clé au curseur** : un emoji (éventuellement une illustration) suit le curseur de la souris ; choisi dans le menu d'apparence du site. À trancher : porte-clés débloqués au fil de l'aventure ou tous disponibles dès le début.
+- **PC** (demande du 01/01/2027) : améliorer son ergonomie et son affichage.
 - **Tableurs** (demande du 31/12/2026) : un bouton qui met à jour les tableurs à partir du site. À trancher à ce moment-là : quels tableurs et quelles données, qui a le bouton, et comment écrire dans Google Sheets (il faudra l'API Google, écartée jusqu'ici pour l'export `.xlsx`).
 - **Outils** : se renseigner sur les serveurs MCP gratuits (dont Higgsfield ?) pour les graphismes.
 - **Plus tard que la V1.1** : pourcentage et/ou barre de progression du Pokédex du personnage. Dans une version plus lointaine : remplacer le diaporama d'une scène par une cinématique YouTube.
@@ -1158,12 +1159,18 @@ Finir équipe, surnoms, stockage, niveau, type, talents, objets et PC.
 - Centre Pokémon (31/12) : le joueur entre, soigne et échange seul pour son personnage, comme au magasin (hors combat, un meneur connecté) ; le meneur peut le faire aussi. La table doit être dans une zone qui a un Centre.
 - Ball fermée sans Capstick (31/12) : on peut l'envoyer au PC depuis le PC du Centre Pokémon, mais pas l'ouvrir. Ailleurs, il faut toujours le Capstick.
 - Objet tenu d'un Pokémon envoyé au PC (31/12) : le site demande s'il le garde ou si l'objet revient au sac, avec une coche « Toujours effectuer ce choix ».
+- Fenêtre du PC (01/01/2027) : un seul bouton passe de la liste à la promenade. Fond de la promenade : une grille virtuelle tant que le personnage n'a pas le Capstick, la plaine ensuite ; on fait défiler le terrain en tirant son fond à la souris. Glisser-déposer de l'équipe au PC, et du PC à l'équipe s'il y reste une place ; les deux listes se réorganisent en glissant, et l'ordre du PC est gardé avec le personnage (tri « Mon ordre »). L'apparence des fiches s'y choisit à part de celle des fiches de personnage. Le bouton s'appelle « Intervertir » ; « Échanger » est réservé aux échanges entre personnages.
+- Une fois au PC, la Ball d'un Pokémon n'est plus fermée (01/01/2027).
+- Emojis (01/01/2027) : 🏪 pour la boutique du Centre Pokémon, 💖 pour le Centre.
+- L'échange au Capstick exige un meneur connecté, comme au Centre (31/12).
 - Formes qui dépendent de l'heure ou de la saison (« De jour »/« De nuit », « Été »/« Hiver »…) : type, illustration et statistiques suivent l'horloge du jeu.
 
 **Tests supplémentaires**
 
 - Échanger un Pokémon de l'équipe avec un Pokémon du PC au Centre Pokémon ne coûte aucun PtdR.
 - Sans Capstick, une Ball fermée part au PC depuis un Centre Pokémon, et pas ailleurs.
+- Une Ball fermée envoyée au PC en ressort ouverte.
+- Glisser un Pokémon du PC vers une équipe de 6 est refusé.
 - Avec « Toujours effectuer ce choix » coché, la question sur l'objet tenu n'est plus posée.
 - Le PC d'un PNJ n'est visible que des meneurs (questionnaire 120) ; un joueur ne le voit pas.
 - Un Pokémon « De jour » change de type et d'illustration à la tombée de la nuit.
@@ -2665,6 +2672,7 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
+| PC et Centre Pokémon, décisions du 01/01/2027 (rapportées par « Code », codées dans l'étape 4, poussée en 5901f2f ; 0024 pas encore collée) | 🏪 pour la boutique du Centre, 💖 pour le Centre. Un bouton passe de la liste à la promenade ; fond en grille virtuelle sans Capstick, plaine avec, défilement en tirant le fond. Glisser-déposer entre équipe et PC, ordre du PC gardé (« Mon ordre »). Apparence des fiches choisie à part dans le PC. « Intervertir » remplace « Échanger ». Au PC, une Ball n'est plus fermée. V1.1 : ergonomie et affichage du PC. Plus tard : conditions des échanges (O.1). |
 | V0.2, mini-jeux et Métropole Igone, questionnaire (31/12) | Ordre : celui des zones. Difficulté : la même pour tous en V1, réglage par joueur plus tard. Le meneur peut passer un mini-jeu en choisissant le résultat. Tour de combat : seul ou à deux. Casino : roulette et dés, blackjack et course de Pokémon s'ajoutent aux trois jeux validés ; un joueur y vend ses Pokémon au quart du prix, ils deviennent empruntables au Repère φ2. Centre d'échange : pas en V1 ; plus tard, échanges entre toutes les tables façon GTS, ouverts à tous. Braquage : l'alerte lance une course-poursuite. Concours : sans limite, chaque récompense une seule fois. |
 | Étape 4 de la V0 (rapport de « Code », 31/12 ; codée et testée, ni commitée ni poussée ; 0024 écrite, pas collée) | Panneau « 📍 Lieux » (ancien « 🏪 Magasins ») et bouton « 💖 Centre Pokémon » en V1, V3, V4 et V8 : soin gratuit, équipe et PC côte à côte, envoyer, échanger, prendre, Balls fermées envoyées au PC. Objet tenu : question avec « Toujours effectuer ce choix », annulé par « Demander à chaque fois ». PC sur la fiche : liste (recherche, types, six tris) ou promenade, fiche complète d'un clic ; échange avec le Capstick, retour vers l'équipe après le Centre Ranger 8. Journal : filtre « 💻 PC ». Hypothèses à valider en O.1. L'échange au Capstick exige un meneur connecté, comme au Centre (corrigé par « Code » le 31/12) : un meneur de la table, ou, depuis la fiche, de n'importe laquelle des tables du personnage. |
 | Suite de la V0.1, questionnaire (31/12) | Sans meneur connecté : rien du tout en V1 ; plus tard, peut-être les zones déjà visitées, sans nouveau point de scénario. Anciennes publications : une part du gain de départ, influencée par les « J'aime ». Groupe : ensemble en V1, séparable plus tard si le meneur le permet. Quêtes : les joueurs voient celles qu'on leur a données. Parasitage : réussit dès qu'il touche ; relâché au choix du joueur ; sans limite tant que Métamorph est en forme de base. Centre Ranger : c'est le PC, amélioré quand le personnage reçoit le Capstick ; sans limite de places ni coût ; tous ses Pokémon gagnent des niveaux, plus vite en mission ; missions sur liste avec type recherché, qui rapportent des PtdR. Hameau : un chantier de plus tous les 3 travailleurs. Crystal : échanges sans limite. Remplace le coût par jour du Centre Ranger (S26). |
@@ -3744,9 +3752,10 @@ Réponses (questionnaire 153, 28/12) :
 17. Longueurs (31/12) : compter les limites en points de code comme la base et refuser un texte trop long (proposé), ou garder `maxLength` tel quel (il compte un emoji pour deux et peut couper un drapeau) ?
 18. Écritures sans police sous Windows (31/12) : 33 673 caractères restent des carrés vides (écriture sigillaire, tangoute, hiéroglyphes étendus…) ; les laisser ainsi (proposé), ou télécharger une police par écriture à la demande ?
 19. Bouton de la V1.1 qui met à jour les tableurs à partir du site (31/12) : quels tableurs et quelles données, et qui a le bouton ?
-20. Centre Pokémon et PC (étape 4 de la V0, 31/12) : hypothèses de « Code » à valider : le meneur a lui aussi besoin d'une zone à Centre, ou que le personnage ait le Capstick ; un PNJ échange partout ; il reste toujours au moins un Pokémon dans l'équipe, et un Pokémon repris arrive à la dernière place ; une Ball fermée arrivée au PC s'échange ensuite comme les autres.
+20. Centre Pokémon et PC (étape 4 de la V0) : hypothèses de « Code » à valider : le meneur a lui aussi besoin d'une zone à Centre, ou que le personnage ait le Capstick ; un PNJ déplace ses Pokémon partout ; il reste toujours au moins un Pokémon dans l'équipe.
 21. Sans meneur connecté (31/12, question de « Code ») : les autres gestes du joueur sur sa fiche (tenir, utiliser ou donner un objet, relâcher, atelier, montée de niveau, ordre de l'équipe) doivent-ils aussi s'arrêter ? Ils marchent encore aujourd'hui.
 22. Pokémon vendu au Casino (31/12) : à quel rang de la Team des Teams devient-il empruntable, et pour sa table seulement ?
+23. Conditions d'un échange entre personnages (01/01/2027, à voir plus tard) : même zone, PC ou Centre, GTS, ou demander au PNJ de venir par les contacts du Smartphone ? Déjà décidé le 25/12 entre joueurs : même zone pour un Pokémon de l'équipe et un objet, n'importe où pour un Pokémon du PC ou du Centre Ranger.
 
 <a id="o2-rappels"></a>
 ## O.2 — Rappels promis

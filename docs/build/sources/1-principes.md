@@ -406,6 +406,7 @@ Chaque étage s'appuie sur le précédent. Une slice n'est commencée que lorsqu
 - **Illustrations** : séparer les illustrations qui contiennent plusieurs éléments distincts (dresseurs en duo, Spinda, Macronium, etc.).
 - **Scènes** : mode diaporama pour certaines scènes.
 - **Porte-clé au curseur** : un emoji (éventuellement une illustration) suit le curseur de la souris ; choisi dans le menu d'apparence du site. À trancher : porte-clés débloqués au fil de l'aventure ou tous disponibles dès le début.
+- **PC** (demande du 01/01/2027) : améliorer son ergonomie et son affichage.
 - **Tableurs** (demande du 31/12/2026) : un bouton qui met à jour les tableurs à partir du site. À trancher à ce moment-là : quels tableurs et quelles données, qui a le bouton, et comment écrire dans Google Sheets (il faudra l'API Google, écartée jusqu'ici pour l'export `.xlsx`).
 - **Outils** : se renseigner sur les serveurs MCP gratuits (dont Higgsfield ?) pour les graphismes.
 - **Plus tard que la V1.1** : pourcentage et/ou barre de progression du Pokédex du personnage. Dans une version plus lointaine : remplacer le diaporama d'une scène par une cinématique YouTube.
