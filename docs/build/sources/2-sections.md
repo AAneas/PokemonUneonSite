@@ -652,13 +652,16 @@ Utiliser un `localeKey` technique, jamais du texte français comme clé.
 
 - Objets (onglet 🎁Objets, colonnes A à G) ; pour la case B4, ne garder que « Bracelet Téra-Méga ».
 - PtdR (Points de réputation) : monnaie du jeu. Ils montent avec les victoires, ventes, publications et bonnes actions ; ils baissent avec les défaites, achats et méfaits (vol, parasitage, missions de Team).
-- Le solde de PtdR peut toujours devenir négatif, achats compris (réponse du 24/12/2026).
-- Prix d'achat et de revente identiques ; la revente d'un trésor fossile au musée ou d'un trésor végétal au jardin rapporte davantage (S29).
+- Le solde de PtdR peut toujours devenir négatif, achats compris (réponse du 24/12/2026). Une seule limite (31/12/2026) : un achat est refusé s'il fait passer le solde sous −5 000 PtdR.
+- Prix d'achat et de revente identiques, sauf (31/12/2026) : une CT se revend à la moitié de son prix d'achat ; un objet fabriqué à l'atelier se revend au prix de ses ingrédients. La revente d'un trésor fossile au musée ou d'un trésor végétal au jardin rapporte davantage (S29).
+- Objets fabriqués (31/12/2026) : le sac compte à part les exemplaires d'un objet fabriqués à l'atelier. À la revente, ils ont leur ligne, juste sous l'objet au prix complet ; quand l'objet sert, ce sont eux qui partent en premier.
 - Journal des achats avec retour arrière en cas de mauvais clic.
-- Magasins (onglets « Magasin [IDZone] ») : au-dessus du M blanc, les lieux de la zone (le panneau liste les zones alentour et le chemin pour les rejoindre) ; en dessous, les objets achetables. Inutile de citer « CT (diverses) » si les CT sont listées.
-- Drops (onglets « Drops [IDZone] ») : objet obtenu après un combat gagné, selon la plage du dé.
+- Magasins (onglets « Magasin [IDZone] ») : au-dessus du M blanc, les lieux de la zone (le panneau liste les zones alentour et le chemin pour les rejoindre) ; en dessous, les objets achetables. « CT (diverses) » ne servait qu'au tableur, pour rappeler que la zone vend des CT : ce n'est une ligne nulle part, ni au magasin ni dans les drops (31/12/2026).
+- Au magasin (31/12/2026) : on n'achète et ne vend qu'en s'y rendant, donc hors combat pour le personnage. Une visite se termine en fermant la fenêtre du magasin, sans limite de durée. Tant qu'elle est ouverte, la page du dessous ne défile plus. Les objets suivent l'ordre de la liste des objets à donner, puis viennent les Leurres, puis les CT en dernier ; la poche « Trésors » s'y appelle « Exploration », dans le magasin seulement.
+- Le Motisma de Uneon (Pokémon U479), niveau 25, est en vente à la Métropole Igone (31/12/2026) ; son prix reste à fixer ([O.1](#o1-questions)).
+- Drops (onglets « Drops [IDZone] ») : objet obtenu après un combat gagné, selon la plage du dé. Sans « CT (diverses) », le dé a 309 faces en V1, 333 en V2, 113 en V3 et 117 en V4 ; les autres objets gardent leur nombre de faces (31/12/2026).
 - Prix des CT (onglet « Prix (tmp) », indicatif) : 400 + Puissance × (Puissance − 30), plus cher si l'effet est positif, moins cher s'il est négatif (S28).
-- Atelier (bricolage), hors combat, au Regroupement Chantier ou avec l'atelier portable : recettes de l'onglet 🎁Objets (colonne G : « | » = ou, « + » = et, prioritaire, nombre = quantité) et liste de `a_coder.pdf` :
+- Atelier (bricolage), hors combat, au Regroupement Chantier ou avec l'atelier portable (l'objet « Atelier Pokéball » du sac : un clic dessus ouvre l'atelier, sans menu « Utiliser… »). Les recettes sont cachées aux joueurs dont le sac n'a pas cet objet ; un meneur les voit toujours (31/12/2026). Recettes de l'onglet 🎁Objets (colonne G : « | » = ou, « + » = et, prioritaire, nombre = quantité) et liste de `a_coder.pdf` :
 
 | Objet créé | Ingrédients |
 |---|---|
@@ -684,6 +687,10 @@ Utiliser un `localeKey` technique, jamais du texte français comme clé.
 
 - « Baie Oran | Potion + Baie Sitrus » se lit Baie Oran OU (Potion ET Baie Sitrus).
 - Annuler le dernier achat rend l'objet au magasin et les PtdR au joueur.
+- Un achat qui ferait passer le solde sous −5 000 PtdR est refusé.
+- Une CT se revend à la moitié de son prix d'achat ; un objet fabriqué se revend au prix de ses ingrédients, et il part du sac avant les autres.
+- Un personnage en combat n'entre pas dans un magasin.
+- Un joueur dont le sac n'a pas l'Atelier Pokéball ne lit pas les recettes ; un meneur les lit toujours.
 - Un vol entre joueurs déplace l'objet et retire des PtdR au voleur.
 - Le Miel n'apparaît pas dans les recettes de l'atelier du Regroupement Chantier.
 
@@ -695,7 +702,7 @@ Utiliser un `localeKey` technique, jamais du texte français comme clé.
 <a id="s29-revente"></a>
 #### S29 — Revente des trésors
 
-**Suggestion** : un fossile revendu au musée ou un trésor végétal revendu au jardin rapporte 1,5 fois son prix ; ailleurs, le prix normal. **Réponse (25/12/2026) : Modifiée** : les prix déjà écrits dans le tableur font foi ; la règle du × 1,5 ne sert qu'à compléter les objets sans prix de revente.
+**Suggestion** : un fossile revendu au musée ou un trésor végétal revendu au jardin rapporte 1,5 fois son prix ; ailleurs, le prix normal. **Réponse (25/12/2026) : Modifiée** : les prix déjà écrits dans le tableur font foi ; la règle du × 1,5 ne sert qu'à compléter les objets sans prix de revente. **Précisions (31/12/2026)** : le Musée paie 1,5 fois leur prix les fossiles, la Pépite, la Maxi Pépite, la Perle, l'Os Rare, la Grande Perle, le Morceau d'Étoile, la Perle Triple et le Morceau de Comète ; aucun jardin n'existe encore dans le site, donc rien de plus pour un trésor végétal. Une CT se revend à la moitié de son prix d'achat ; un objet fabriqué à l'atelier, au prix de ses ingrédients.
 
 <a id="s30-journal-ptdr"></a>
 #### S30 — Journal des PtdR

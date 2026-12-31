@@ -30,12 +30,23 @@ Afficher magasins, prix PtdR, synthèse des recettes, achats et ventes.
 - Atelier : recettes de l'onglet 🎁Objets et de `a_coder.pdf` (tableau du §17), au Regroupement Chantier ou avec l'atelier portable.
 - Drops : objet tiré dans « Drops [IDZone] » après un combat gagné ; le titre Dénicheur lance deux fois le dé et garde l'objet le plus rare.
 - Précisions (30/12) : la boutique s'ouvre d'un clic sur le magasin du terrain. Achat par panier : quantités réglables ou saisies, puis validation de l'ensemble ; quitter le magasin avec un panier non vide ouvre une fenêtre Oui/Non qui propose d'acheter ou d'annuler. Revente : tout sauf les objets uniques. Drop : ajouté directement au sac, sans bouton d'annulation ; au besoin, le meneur corrige sur la fiche du personnage.
+- Précisions (31/12, décisions de l'utilisateur codées par « Code », migration 0022) : on n'achète et ne vend qu'en se rendant au magasin, donc hors combat pour le personnage ; une visite se termine en fermant la fenêtre du magasin (la limite d'une heure n'existe plus) ; magasin ouvert, la page du dessous ne défile plus.
+- Ordre du magasin (31/12) : celui de la liste des objets à donner, puis les Leurres, puis les CT en dernier. La poche « Trésors » s'y appelle « Exploration », dans le magasin seulement.
+- Solde (31/12) : un achat est refusé s'il fait passer le solde sous −5 000 PtdR.
+- Revente (31/12) : une CT à la moitié de son prix d'achat ; un objet fabriqué au prix de ses ingrédients, sur une ligne à part juste sous l'objet au prix complet, et les exemplaires fabriqués sont consommés en premier. Musée (×1,5) : fossiles, Pépite, Maxi Pépite, Perle, Os Rare, Grande Perle, Morceau d'Étoile, Perle Triple, Morceau de Comète.
+- Motisma de Uneon (U479), niveau 25 : en vente à la Métropole Igone (31/12) ; prix à définir par l'utilisateur ([O.1](#o1-questions)). En attendant, un meneur tape le prix dans le magasin, pour sa table.
+- « CT (diverses) » (31/12) : ne servait qu'au tableur ; aucune ligne nulle part, drops compris. Dés des drops : 309 faces en V1, 333 en V2, 113 en V3, 117 en V4 ; les autres objets gardent leur nombre de faces.
+- Atelier (31/12) : un clic sur l'objet « Atelier Pokéball » du sac ouvre l'atelier, sans menu « Utiliser… ». Les recettes sont cachées aux joueurs dont le sac n'a pas cet objet ; un meneur les voit toujours.
 
 **Tests supplémentaires**
 
 - Un achat débite les PtdR et ajoute l'objet au sac ; l'annulation fait l'inverse.
 - Un drop tiré avec la même graine donne toujours le même objet.
 - Le titre Dénicheur garde le plus rare des deux tirages.
+- Un achat qui ferait passer le solde sous −5 000 PtdR est refusé.
+- Une CT se revend à la moitié de son prix d'achat ; un objet fabriqué, au prix de ses ingrédients.
+- Un personnage en combat n'entre pas dans un magasin.
+- Aucun drop ne donne « CT (diverses) ».
 <!--/docx-->
 
 ## Slice 6 — Rencontre complète
@@ -955,7 +966,7 @@ Questions posées après la relecture complète de `a_coder.pdf`, des deux class
 12. **« En recherche de partie ».** Comment un joueur sans groupe en rejoint-il un ? Proposition : une liste d'attente visible des meneurs, qui invitent les joueurs. **R : Le meneur donne un code, déjà codé dans la page « Mes tables ».**
 13. **Football.** Temps réel ou tour par tour ? Proposition : tour par tour simultané (S40). **R : Tour par tour pour commencer, évolution possible ensuite.**
 14. **Colonnes de 📊Stats.** Lesquelles des colonnes B, C et K à T garder ? Proposition : voir l'annexe A.7. **R : B et K à M : me demander case par case pendant l'import ; C : utilisée à l'import ; O à T : ignorer « Étreinte ».**
-15. **PtdR négatifs.** Les PtdR peuvent-ils passer sous zéro (défaite, vol, parasitage) ? Proposition : oui pour les pertes ; un achat plus cher que le solde est refusé. **R : Toujours, achats compris.**
+15. **PtdR négatifs.** Les PtdR peuvent-ils passer sous zéro (défaite, vol, parasitage) ? Proposition : oui pour les pertes ; un achat plus cher que le solde est refusé. **R : Toujours, achats compris.** Précision du 31/12/2026 : un achat est refusé s'il fait passer le solde sous −5 000 PtdR.
 
 <a id="questionnaire-complet"></a>
 # Décisions du questionnaire complet (24/12/2026)
