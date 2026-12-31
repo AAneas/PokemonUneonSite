@@ -196,6 +196,7 @@ Inscription, performance, juges, récompense, costume et accessoires.
 
 - Étape 1 : vêtements et accessoires pour le dresseur et son Pokémon (dessin ou collage sur l'illustration, import d'image, ressources de la base), coupe de cheveux (coiffeuse-maquilleuse Élise). Les accessoires des Pokémon sont conservés et ajoutés à la fiche. Les photos des tenues se publient sur le réseau social (PtdR). On rencontre les concurrentes : Ingrid et Chaglam, Béatrice et Picassaut, Paula et Baudrive ; entre les deux étapes, la peintre Actale propose un portrait.
 - Étape 2 : utiliser des capacités avec élégance pour impressionner les juges Geneviève, Penny, Severina et Kurt ; le dresseur peut participer. Au dôme de Commune Hiver, deux Pokémon font une attaque combinée. Les PNJ concourent aussi (notes de référence de `Mecaniques.docx`, costume + performance sur 10 : Ingrid 7 + 9, Béatrice 7 + 4, Paula 4 + 5, Rose 8 + 7).
+- Participation (31/12) : sans limite, mais chaque récompense ne se gagne qu'une fois.
 - Récompenses : Métropole Igone, Charme Ovale ; Commune Hiver, Charme Chroma à la première victoire, puis Charme Stabilité, puis Charme Exp. D'autres concours dans la métropole opposent d'autres coordinateurs (illustrations dans le dossier Drive). La Boîte à costumes permet ensuite de se déguiser n'importe où. Le titre Star donne un bonus en concours.
 - Précisions (questionnaire 125) : la note du costume est donnée par le meneur seul (pas de proposition du site) ; la performance est une attaque combinée, notée une fois (proposition du site, validée par le meneur) ; titres Star (note du concours) et Athlète (score du Pokéathlon) : ×1,2 pour commencer, à régler par simulation ; participation du dresseur en V1 : bonus de mise en scène donné par le meneur (0 à +2), mini-jeu de rythme étudié plus tard.
 
@@ -407,13 +408,16 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - Mini-jeux inspirés des casinos et des bornes d'arcade, surtout celles des jeux Pokémon, qui rapportent des jetons, une monnaie distincte des PtdR.
-- Prix uniquement au Casino, sans vente (onglet 🎰Casino : objets au-dessus de la ligne de Motisma, Pokémon en dessous) ; prix des Pokémon à fixer par simulation.
+- Jeux en V1 (31/12) : machine à sous, « plus ou moins », grille de cases à retourner, plus roulette et dés, blackjack et course de Pokémon (mise sur un Pokémon ; Vitesse + Attaque ou Attaque Spé + dé, d'après `Scenario.docx`).
+- Vendre un Pokémon au Casino (31/12) : contre des jetons, au quart du prix auquel le Casino le vendrait ; c'est le moyen de retrouver des jetons. Le Pokémon vendu devient empruntable au Repère φ2 (slice 26). Les objets ne s'y vendent pas.
+- Prix uniquement au Casino, sans vente d'objets (onglet 🎰Casino : objets au-dessus de la ligne de Motisma, Pokémon en dessous) ; prix des Pokémon à fixer par simulation.
 - Le repaire caché de la Team des Teams est dans le Casino (slice 26).
 - Précision (questionnaire 132, 27/12) : les premiers jetons sont donnés au guichet du Casino, la première fois qu'on lui parle ; leur nombre sera fixé par simulation, une fois les jeux du Casino décidés.
 
 **Tests**
 
-- Aucune vente n'est possible au Casino.
+- Aucune vente d'objet n'est possible au Casino.
+- Un Pokémon vendu rapporte le quart de son prix au Casino et apparaît dans les Pokémon empruntables du Repère φ2.
 - Les jetons ne se convertissent pas en PtdR.
 - Sur une simulation, chaque jeu rend en moyenne moins de jetons qu'il n'en coûte.
 
@@ -427,6 +431,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - Lieu de combats spéciaux et difficiles, inspiré des Zones de Combat des jeux officiels ; réutilise le moteur de combat (S16).
+- On monte seul ou à deux, en combats duo (31/12) ; plusieurs séries peuvent avancer en même temps à la table.
 - Précision (questionnaire 132, 27/12) : une série gagnée rapporte des PtdR, croissants à chaque série consécutive, plus un objet rare tiré d'une liste (Pierres, Charmes…), validé par le meneur.
 - Précision (questionnaire 134, 27/12) : pour l'instant, récompense par étage (petit gain de PtdR) et par série (PtdR croissants et objet rare) ; des simulations départageront plus tard les deux formules.
 
@@ -447,11 +452,12 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Les personnages aident à braquer le musée ou à le protéger, dans une scène d'infiltration ou de course-poursuite.
 - Braquer est un méfait (perte de PtdR) ; protéger rapporte des PtdR. Le résultat pose un drapeau de scénario.
+- Alerte (31/12) : un braqueur repéré par un garde ou par un joueur du camp d'en face est poursuivi ; il doit sortir avec le butin ; rattrapé, un combat de dresseur décide de la suite.
 - Précision (questionnaire 133, 27/12) : le site propose les PtdR perdus ou gagnés selon le résultat, le meneur valide.
 
 **Tests**
 
-- Être vu par un garde déclenche l'alerte.
+- Être vu par un garde déclenche l'alerte et la poursuite ; être rattrapé lance un combat de dresseur.
 - Protéger rapporte des PtdR, braquer en retire.
 
 <a id="s44-moteur-action"></a>
@@ -497,6 +503,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - Rejoindre la Team des Teams est un choix. Il faut faire des missions déguisé pour monter en rang, ce qui fait perdre des PtdR et lance la police aux trousses du joueur (titre Policier pour l'autre camp). Montée en rang : selon le scénario, par des missions précises (questionnaire 133, 27/12). Un personnage peut quitter la Team quand il veut : il perd son rang et rend ses emprunts. La police est jouée par le meneur seul en V1, rien d'automatique (questionnaire 158, 28/12).
+- Un Pokémon vendu au Casino par un joueur devient empruntable ici (31/12).
 - Accès au repaire caché du Casino et emprunt gratuit de Pokémon au Repère φ2 selon le rang : listes « Empruntable Nv 1 », « Nv 2 », « Nv 3 » et « Nv Max » de `a_coder.pdf`, plus Mew de Uneon pour un scénario précis (extraites en données, annexe G). Le Pokémon emprunté est rendu quand le joueur le rend ; autant d'emprunts que souhaité ; le meneur peut demander de rendre chaque Pokémon (réponse déjà donnée, la proposition « rendu à la fin de la mission » est abandonnée).
 - Dès le rang 2 : Métamorph de Uneon vole le Pokémon adverse en le paralysant, comme un symbiote. L'hybride garde un des types du Pokémon parasité, plus le type Poison si ce n'est pas déjà son seul type ; le possesseur du Métamorph le contrôle. Certains hybrides ont déjà une illustration et des types dans le dossier Drive ; ils ne sont pas recherchables dans le Pokédex, mais restent scannables tant qu'ils sont visibles. Le parasitage fait aussi perdre des PtdR. Précisions (31/12) : il réussit dès que la capacité touche ; le joueur relâche le Pokémon parasité quand il veut, ce qui rend au Métamorph sa forme de base ; il peut parasiter autant de fois qu'il veut, tant qu'il est en forme de base.
 
@@ -752,6 +759,8 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 **Travail**
 
 - Poké-tactiques (S51), Dynamax et Gigamax (et peut-être les capacités Z), EV et IV, nouvelles langues d'interface, recoloration des chromatiques (S32), Pokémon assist pour la pêche, améliorations permanentes du Tower Defense.
+- Échanges entre tables, façon GTS des jeux officiels (31/12) : après la V1, au centre d'échange de la Métropole Igone, ouverts à tous les personnages du site, sans la condition de Hoopa notée le 27/12. En V1, pas de centre d'échange : Crystal et les PNJ suffisent.
+- Difficulté des mini-jeux d'adresse (31/12) : la même pour tous en V1 ; plus tard, un réglage par joueur (les réglages du meneur déjà prévus pour la pêche et le Capture Styler restent).
 - Mode spectateur (regarder une table sans y jouer) et résumé de la séance précédente au début d'une séance (« Précédemment… ») : après la V1 (questionnaire 160, 28/12). Pas de sondage dans le site : les votes se font à l'oral. Dés animés : après la V1 (résultat direct en V1). Après la V1 aussi (questionnaire 162) : faiblesses et résistances de l'équipe entière par type sur la fiche ; comparaison de deux Pokémon côte à côte, pour le meneur. Entraînement d'un joueur hors séance (questionnaire 163, 28/12) : après la V1, à une machine de simulation dans le jeu (par exemple au Casino, à la Cité ou dans une zone créée au Hameau de lait). Pas d'équipes types enregistrées : on change ses Pokémon un par un. Indicateur de présence (qui est connecté à la table) : après la V1 (questionnaire 164, 28/12). Pas d'échange de Pokémon entre tables différentes, ni de recherche globale : chaque écran garde sa propre recherche. Pas de réactions emoji en séance ni de galerie des moments forts : les joueurs publient eux-mêmes sur le réseau social du jeu (questionnaire 161, 28/12).
 - Après-jeu (post-game), éventuellement, dans une version finale du site : combats contre les fusions de Necrozma et/ou de Zygarde (27/12).
 
