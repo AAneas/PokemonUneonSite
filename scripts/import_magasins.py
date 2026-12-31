@@ -13,7 +13,7 @@ l'utilisateur le 29/12/2026 : la règle S28 (400 + P × (P − 30), P étant la 
 d'après les prix que le classeur donne aux capacités semblables ; sinon la règle S28 telle quelle, et elle est alors
 marquée « estimated », et le classeur l'emporte dès qu'il donne un prix.
 
-« Motisma » (Magasin V4) est le Pokémon Motisma de Uneon, sous sa forme de base, pas un objet : POKEMON.
+« Motisma » (Magasin V4) est le Pokémon Motisma de Uneon, niveau 25, sous sa forme de base, pas un objet : POKEMON.
 
 Vérifie que chaque objet est dans src/data/items.json et chaque CT dans les capacités du site.
 """
@@ -34,8 +34,9 @@ FIRST_ROW = 4
 RENAMED = {"Baie Citrus": "Baie Sitrus"}
 
 
-# Les Pokémon vendus par un magasin (réponse du 29/12/2026) : leur nom dans l'onglet, leur identifiant du Pokédex.
-POKEMON = {"Motisma": "U479"}
+# Les Pokémon vendus par un magasin (réponse du 29/12/2026) : leur nom dans l'onglet, leur identifiant du Pokédex, leur niveau
+# (décision du 31/12/2026).
+POKEMON = {"Motisma": {"pokemonId": "U479", "level": 25}}
 # Le prix des CT que le classeur laisse sans prix, validé par l'utilisateur (29/12/2026).
 PRICES = {
     # Statut : une statistique.
@@ -137,7 +138,7 @@ def read_town(sheet, items, moves):
                 print(f"  (ligne {number} : « {name} » lu « {RENAMED[name]} »)")
                 name = RENAMED[name]
             if name in POKEMON:
-                shops[-1]["entries"].append({"emoji": emoji, "item": name, "price": price, "pokemonId": POKEMON[name]})
+                shops[-1]["entries"].append({"emoji": emoji, "item": name, "price": price, **POKEMON[name]})
                 continue
             item = name
             known = items.get(name.lower())

@@ -1,12 +1,20 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { ItemInfo } from "../data/itemsData";
+import { resalePrices, type PricedMove } from "../data/shopPrices";
 import { tellShopStory } from "../data/shopTesting";
 import { SupabaseAdapter, type TokenStorage } from "../data/supabaseAdapter";
+import type { DropTable, ZoneShops } from "../data/zoneGoods";
+import moves from "../data/capacites.json";
+import officialMoves from "../data/capacitesOfficiels.json";
+import drops from "../data/drops.json";
+import items from "../data/items.json";
+import shops from "../data/shops.json";
 import { openTestDatabase, type TestDatabase } from "./testDatabase";
 
 /**
- * Migration 0021: the shops, the zone of a table, the journal of the PtdR. The story is the one the local adapter is told
- * (src/data/shopTesting.ts), through the adapter of the site, with the role of the public key only; then what the migration
- * does to a database of before it.
+ * Migrations 0021 and 0022: the shops, the zone of a table, the journal of the PtdR, the objects made at the workshop. The story
+ * is the one the local adapter is told (src/data/shopTesting.ts), through the adapter of the site, with the role of the public
+ * key only; then what the migrations do to a database of before them.
  */
 
 class Browser implements TokenStorage {
@@ -31,20 +39,39 @@ tellShopStory("the shops of the base", async () => {
     async seenAgo(pseudonyme, minutes) {
       await base.admin("update public.sessions s set seen_at = now() - make_interval(mins => $2) from public.profiles p where p.id = s.user_id and p.pseudonyme = $1", [pseudonyme, minutes]);
     },
-    async visitAgo(visitId, minutes) {
-      await base.admin("update public.shop_visits set seen_at = now() - make_interval(mins => $2) where id = $1", [visitId, minutes]);
-    },
     close: () => base.close(),
   };
 });
 
-describe("the migration 0021 on a database of before it", () => {
+describe("the migrations 0021 and 0022 on a database of before them", () => {
   let base: TestDatabase;
   beforeAll(async () => {
     base = await openTestDatabase();
   });
   afterAll(async () => {
     await base.close();
+  });
+  /** What the shops sell and give, and what the wild Pokémon leave: in the base, then in the files the site reads. */
+  const inBase = async () => ({
+    goods: (await base.admin("select zone, shop, rank, item, price, pokemon_id, level from public.shop_items")).map((row) => Object.values(row)),
+    resale: (await base.admin("select item, price, bonus_at, crafted_price from public.resale_prices")).map((row) => Object.values(row)),
+    drops: (await base.admin("select zone, first, last, item from public.zone_drops")).map((row) => Object.values(row)),
+  });
+  const inFiles = () => {
+    const zones = shops as unknown as Record<string, ZoneShops>;
+    const priced = [officialMoves, moves].flatMap((file) => (file as unknown as { moves: PricedMove[] }).moves);
+    return {
+      goods: Object.entries(zones).flatMap(([zone, { shops: list }]) => list.flatMap(({ name, entries }) =>
+        entries.map((one, index) => [zone, name, index + 1, one.item, one.price, one.pokemonId ?? null, one.level ?? null]))),
+      resale: resalePrices(items.items as unknown as ItemInfo[], zones, priced).map((one) => [one.item, one.price, one.bonusAt, one.craftedPrice]),
+      drops: Object.entries(drops as unknown as Record<string, DropTable>).flatMap(([zone, { entries }]) => entries.map((one) => [zone, one.min, one.max, one.item])),
+    };
+  };
+  const sorted = (lists: Record<string, unknown[][]>) => Object.fromEntries(Object.entries(lists).map(([name, rows]) => [name, rows.map((row) => JSON.stringify(row)).sort()]));
+
+  it("holds the goods, the prices and the objects left that the site shows", async () => {
+    // Not the same any more: put the difference in a new migration (src/data/shopSql.ts writes the lines).
+    expect(sorted(await inBase())).toEqual(sorted(inFiles()));
   });
 
   it("opens the journal of the PtdR of each character on its balance, and puts each table where it met its last wild Pokémon", async () => {
@@ -63,6 +90,25 @@ describe("the migration 0021 on a database of before it", () => {
     }
     const listed = (await base.call("list_tables", master.token)) as { tables: Array<{ name: string; zone: string }> };
     expect(Object.fromEntries(listed.tables.map((table) => [table.name, table.zone]))).toEqual({ Une: "R1", Deux: "V1" });
+  });
+
+  it("goes from what the 0021 left to the 0022: the goods and the prices, no object made yet, only the visits without news over", async () => {
+    // The test before put the 0021 back: the base is as it was before the 0022, but for its columns.
+    expect(sorted(await inBase()).drops.some((row) => row.includes("CT (diverses)"))).toBe(true);
+    const [table] = await base.admin("select id from public.tables where name = 'Une'");
+    const [iris] = await base.admin("select id, user_id from public.characters");
+    const [noe] = await base.admin("insert into public.characters (user_id, npc, draft, sheet) values ($1, true, false, '{\"name\":\"Noé\"}') returning id", [iris.user_id]);
+    await base.admin("insert into public.character_items (character_id, item, quantity) values ($1, 'Potion', 3)", [iris.id]);
+    for (const [character, shop, minutes] of [[iris.id, "Marché", 120], [noe.id, "Boutique", 5]]) {
+      await base.admin("insert into public.shop_visits (table_id, character_id, user_id, zone, shop, seen_at) values ($1, $2, $3, 'V1', $4, now() - make_interval(mins => $5))",
+        [table.id, character, iris.user_id, shop, minutes]);
+    }
+    for (let turn = 0; turn < 2; turn += 1) {
+      await base.reapply("0022_magasin_et_objets_fabriques.sql");
+      expect(sorted(await inBase())).toEqual(sorted(inFiles()));
+      expect(await base.admin("select item, quantity, crafted from public.character_items")).toEqual([{ item: "Potion", quantity: 3, crafted: 0 }]);
+      expect(await base.admin("select shop, closed_at is null as open from public.shop_visits order by shop")).toEqual([{ shop: "Boutique", open: true }, { shop: "Marché", open: false }]);
+    }
   });
 
   it("keeps the journal and the shops out of reach of the public key", async () => {

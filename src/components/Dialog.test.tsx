@@ -30,6 +30,18 @@ describe("a window over the page", () => {
     expect(onClose).toHaveBeenCalledTimes(3);
   });
 
+  it("keeps the page under it still, and the room of its scroll bar empty", () => {
+    const { documentElement: page, body } = document;
+    vi.spyOn(page, "clientWidth", "get").mockReturnValue(window.innerWidth - 15);
+    body.style.paddingRight = "3px";
+    const { unmount } = render(<Dialog className="essai" titleId="essai" title="Essai" onClose={vi.fn()}>Contenu</Dialog>);
+    expect([page.style.overflow, body.style.paddingRight]).toEqual(["hidden", "15px"]);
+    unmount();
+    expect([page.style.overflow, body.style.paddingRight]).toEqual(["", "3px"]);
+    body.style.paddingRight = "";
+    vi.restoreAllMocks();
+  });
+
   it("names its cross as asked, and keeps it off while something is under way", () => {
     render(<Dialog className="essai" titleId="essai" title="Essai" closeLabel="Quitter le magasin" busy onClose={vi.fn()}>Contenu</Dialog>);
     expect(screen.getByRole("button", { name: "Quitter le magasin" })).toBeDisabled();

@@ -12,8 +12,10 @@
 // between the same markers, while it is not.
 //
 // What the shops sell and give for the objects of a bag (src/data/shops.json, items.json and the moves), and the objects the wild
-// Pokémon of a zone leave (src/data/drops.json), go into the 0021, between « -- <magasins> » and « -- </magasins> », « -- <objets
-// laissés> » and « -- </objets laissés> », through src/data/shopPrices.test.ts, while it is not applied.
+// Pokémon of a zone leave (src/data/drops.json), went into the 0021, which is applied, and a few changes into the 0022. When
+// src/db/shop.db.test.ts says that the base no longer holds them, put « -- <magasins> » and « -- </magasins> », « -- <objets
+// laissés> » and « -- </objets laissés> » into the migration that is not applied yet, and point src/data/shopPrices.test.ts at it:
+// this command writes them between these markers.
 //
 //   npm run rules:sql
 import { spawnSync } from "node:child_process";

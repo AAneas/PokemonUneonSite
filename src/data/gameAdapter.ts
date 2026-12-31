@@ -1,12 +1,12 @@
 import type {
   AppUser, BagItem, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, ChosenEncounter, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
   LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, PtdrLine, RestorePoint, RestorePointView, Scenario, SharedBattle, ShopGood, ShopOperation, ShopVisit,
-  SpeciesChanges, Suggestion,
+  SpeciesChanges, Suggestion, TableShopping,
   SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
 import type { PlayerChoice } from "../domain/combat/sharedBattle";
 import type { Trader } from "../domain/rules/barter";
-import type { BasketLine, TradeKind } from "../domain/rules/shop";
+import type { TradeKind, TradeLine } from "../domain/rules/shop";
 
 /** The longest proposal, and the longest answer of a game master, in characters. */
 export const SUGGESTION_MAX_LENGTH = 2000;
@@ -327,7 +327,8 @@ export interface GameAdapter {
   chooseInBattle(battleId: string, characterId: string, step: string, choice: PlayerChoice | null): Promise<number | null>;
   /**
    * A character enters a shop of the zone of its table (migration 0021), for its player or a game master of the table: the
-   * visit, and what the shop sells. A page loaded again finds the same visit; another one of the character ends.
+   * visit, and what the shop sells. The visit lasts while the window of the shop is open (0022); another one of the character
+   * ends. Not in a fight.
    */
   enterShop(tableId: string, characterId: string, zone: string, shop: string): Promise<ShopVisit & { goods: ShopGood[] }>;
   /** The visit read again: what a game master changed since. */
@@ -335,14 +336,17 @@ export interface GameAdapter {
   /** Out of the shop: only a game master cancels what was bought and sold there. */
   leaveShop(visitId: string): Promise<void>;
   /**
-   * Buys or sells a basket, a restore point coming first; refused while no game master of the table is connected.
-   * `total`: what the screen showed; the base counts again, and refuses another total.
+   * Buys or sells a basket, a restore point coming first; refused while no game master of the table is connected, in a fight, or
+   * when a purchase would take the PtdR under −5 000. `total`: what the screen showed; the base counts again, and refuses
+   * another total.
    */
-  tradeInShop(visitId: string, kind: TradeKind, lines: BasketLine[], total: number): Promise<ShopVisit>;
+  tradeInShop(visitId: string, kind: TradeKind, lines: TradeLine[], total: number): Promise<ShopVisit>;
+  /** A game master sets, for their table, the price of what the workbook sells without one (migration 0022): « Motisma ». */
+  setShopPrice(tableId: string, item: string, price: number): Promise<Record<string, number>>;
   /** Undoes a purchase or a sale: the player while still in the shop, a game master of the table at any time. */
   cancelShopOperation(operationId: number): Promise<ShopOperation>;
   /** The last 100 purchases and sales of the table (all for a game master, else those of the characters of the account). */
-  tableShopping(tableId: string): Promise<{ masterOnline: boolean; operations: ShopOperation[] }>;
+  tableShopping(tableId: string): Promise<TableShopping>;
   /** The journal of the PtdR of a character, for its player or a game master: 50 lines, the latest first, before `before`. */
   listPtdr(characterId: string, before: number | null): Promise<PtdrLine[]>;
   /** A game master of the table gives PtdR, or takes some (`amount` < 0): by hand, or at the end of a fight. */

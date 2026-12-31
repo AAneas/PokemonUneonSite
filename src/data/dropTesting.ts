@@ -1,5 +1,5 @@
 /**
- * The story of what the wild Pokémon leave and of the workshop of the Regroupement Chantier (migration 0021), told once to
+ * The story of what the wild Pokémon leave and of the workshop of the Regroupement Chantier (migrations 0021 and 0022), told once to
  * both adapters: that of the browser (localAdapter.drops.test.ts) and that of the base, on the migrations kept in memory
  * (src/db/drops.db.test.ts). The same rights, the same objects, the same messages.
  */
@@ -10,7 +10,6 @@ import { mon, plain } from "../domain/combat/fightTesting";
 import { shownOf, stepOf } from "../domain/combat/shownBattle";
 import type { Character, ChosenEncounter, Encounter, Table } from "../types";
 import type { GameAdapter } from "./gameAdapter";
-import { ANY_CT } from "./zoneGoods";
 
 export interface DropStage {
   /** The adapter of an account, created the first time it is called for, signed in. */
@@ -160,16 +159,6 @@ export function tellDropStory(name: string, open: () => Promise<DropStage>): voi
       expect(await drops()).toHaveLength(told);
     });
 
-    it("gives one of the CT the zone sells in place of « CT (diverses) »", async () => {
-      await stage.dropsOf("V1", [[ANY_CT, 1]]);
-      const sold = (await (await as(MASTER)).enterShop(table.id, iris.id, "V1", "Marché")).goods.map((one) => one.item).filter((item) => item.startsWith("CT "));
-      expect(sold.length).toBeGreaterThan(1);
-      const got = new Set<string>();
-      for (let turn = 1; turn <= 6; turn += 1) got.add((await give(await beat(await meet(iris)), iris)).loot!.item!);
-      expect([...got].every((item) => sold.includes(item)), [...got].join(", ")).toBe(true);
-      expect(await bag(iris)).not.toHaveProperty(ANY_CT);
-    });
-
     it("keeps the rarest of the two draws of a Dénicheur", async () => {
       // 1 face in 2: a Dénicheur misses the rarest once in 4, the others once in 2.
       await stage.dropsOf("V1", [["Baie Ceriz", 50], ["Baie Oran", 49]]);
@@ -186,9 +175,11 @@ export function tellDropStory(name: string, open: () => Promise<DropStage>): voi
       await (await as(MASTER)).setTableZone(table.id, "V3");
       const before = await bag(iris);
       const made = await (await as(IRIS)).craftItem(table.id, iris.id, "Potion", 1);
-      expect(made.items?.find((line) => line.item === "Potion")?.quantity).toBe((before.Potion ?? 0) + 1);
+      const potions = (items = made.items) => items?.find((line) => line.item === "Potion");
+      // Made there, unlike those the bag had.
+      expect(potions()).toEqual({ item: "Potion", quantity: (before.Potion ?? 0) + 1, crafted: 1 });
       // From the sheet, without saying which table: one of those of the character is there.
-      await (await as(IRIS)).craftItem(null, iris.id, "Potion", 1);
+      expect(potions((await (await as(IRIS)).craftItem(null, iris.id, "Potion", 1)).items)).toMatchObject({ crafted: 2 });
       await (await as(MASTER)).addItem(table.id, iris.id, "Baie Nanab", 1);
       await expect((await as(IRIS)).craftItem(table.id, iris.id, "Miel", 1))
         .rejects.toThrow("Le Miel ne se fait qu'avec l'Atelier Pokéball, pas à l'atelier du Regroupement Chantier.");

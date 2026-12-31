@@ -7,12 +7,15 @@ export function operationText({ kind, lines }: ShopOperation): string {
   return `${kind === "purchase" ? "l'achat" : "la vente"} de ${basketText(lines, 4)}`;
 }
 
-/** Purchases and sales, the latest first, with « Annuler » for who may; `everywhere`: those of the table, so who, when and where too. */
+/**
+ * Purchases and sales, the latest first, with « Annuler » for who may (`onCancel` null: nobody here); `everywhere`: those of the
+ * table, so who, when and where too.
+ */
 export function ShopOperations({ operations, everywhere = false, busy, onCancel }: {
   operations: readonly ShopOperation[];
   everywhere?: boolean;
   busy: boolean;
-  onCancel: (operation: ShopOperation) => void;
+  onCancel: ((operation: ShopOperation) => void) | null;
 }) {
   return (
     <ul className="shop-operations">
@@ -26,7 +29,7 @@ export function ShopOperations({ operations, everywhere = false, busy, onCancel 
           </span>
           <b>{signedPtdr(operation.kind === "purchase" ? -operation.total : operation.total)}</b>
           {operation.cancelledAt !== null && <small className="shop-cancelled">{operation.cancelReason === "restore" ? "défait par un retour de la table" : "annulé"}</small>}
-          {operation.cancellable && (
+          {onCancel && operation.cancellable && (
             <button type="button" className="link-button" disabled={busy} aria-label={`Annuler ${operationText(operation)}`} onClick={() => onCancel(operation)}>Annuler</button>
           )}
         </li>

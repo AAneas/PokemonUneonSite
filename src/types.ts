@@ -167,6 +167,8 @@ export interface ItemChoice {
 export interface BagItem {
   item: string;
   quantity: number;
+  /** How many of them were made at the workshop (migration 0022), when some were: used first, and sold back for less. */
+  crafted?: number;
   /** The pocket a game master chose for an object of no list (demand of 27/12/2026). */
   category?: string;
 }
@@ -361,12 +363,14 @@ export interface RestorePointView {
   now: TableState;
 }
 
-/** An object a shop sells (migration 0021); null price: the workbook gives none, it is not sold yet. */
+/** An object a shop sells (migration 0021); null price: the workbook gives none, a game master sets it for the table. */
 export interface ShopGood {
   item: string;
   price: number | null;
   /** A Pokémon sold, not an object: « Motisma », at the Métropole Igone. */
   pokemonId: string | null;
+  /** Its level (migration 0022). */
+  level: number | null;
 }
 
 /** An object of the bag, as a shop buys it back. */
@@ -377,6 +381,8 @@ export interface ShopBagItem extends BagItem {
   price: number | null;
   /** This shop gives more than its price for it (S29). */
   bonus: boolean;
+  /** What it gives for one made at the workshop, when some were (migration 0022). */
+  craftedPrice?: number | null;
 }
 
 /** A basket bought or sold (migration 0021). */
@@ -388,8 +394,8 @@ export interface ShopOperation {
   zone: string;
   shop: string;
   kind: "purchase" | "sale";
-  /** `price`: that of one. */
-  lines: Array<{ item: string; quantity: number; price: number }>;
+  /** `price`: that of one; `crafted`: made at the workshop; `level`: a Pokémon. */
+  lines: Array<{ item: string; quantity: number; price: number; crafted?: boolean; level?: number }>;
   total: number;
   createdAt: string;
   cancelledAt: string | null;
@@ -407,14 +413,26 @@ export interface ShopVisit {
   characterName: string;
   zone: string;
   shop: string;
-  /** Still in the shop: not left, nor the table gone to another zone. */
+  /** Still in the shop: its window not closed, nor the table gone to another zone. */
   open: boolean;
+  /** In a fight of the table: nothing is bought nor sold until its end (migration 0022). */
+  fighting: boolean;
   ptdr: number;
   /** Nobody buys nor sells while no game master of the table is connected: seen on the site less than an hour ago. */
   masterOnline: boolean;
+  /** The prices the game masters of the table set for what the workbook leaves without one (migration 0022). */
+  prices: Readonly<Record<string, number>>;
   bag: ShopBagItem[];
   /** What was bought and sold since the character came in, the latest first. */
   operations: ShopOperation[];
+}
+
+/** What was bought and sold at a table, as the reader may know it: all of it for a game master, their own for a player. */
+export interface TableShopping {
+  masterOnline: boolean;
+  operations: ShopOperation[];
+  /** The characters in a fight of the table, who enter no shop (migration 0022). */
+  fighting: string[];
 }
 
 /** Why the PtdR of a character changed. */

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CHARACTERS_KEY, LocalAdapter } from "./localAdapter";
 import { tellShopStory } from "./shopTesting";
 
-// The shops and the journal of the PtdR, in the browser: the same rules and messages as the migration 0021
+// The shops and the journal of the PtdR, in the browser: the same rules and messages as the migrations 0021 and 0022
 // (src/db/shop.db.test.ts tells the same story to the base).
 
 const read = <T>(key: string, fallback: T) => JSON.parse(localStorage.getItem(key) ?? JSON.stringify(fallback)) as T;
@@ -21,11 +21,6 @@ tellShopStory("the shops of the local adapter", async () => {
     async seenAgo(pseudonyme, minutes) {
       const user = read<Array<{ id: string; pseudonyme: string }>>("capture-styler.users", []).find((one) => one.pseudonyme === pseudonyme)!;
       localStorage.setItem("capture-styler.presence", JSON.stringify({ ...read("capture-styler.presence", {}), [user.id]: ago(minutes) }));
-    },
-    async visitAgo(visitId, minutes) {
-      const visits = read<Array<{ id: string; seenAt: string }>>("capture-styler.shop-visits", []);
-      visits.find((one) => one.id === visitId)!.seenAt = ago(minutes);
-      localStorage.setItem("capture-styler.shop-visits", JSON.stringify(visits));
     },
     close: async () => localStorage.clear(),
   };

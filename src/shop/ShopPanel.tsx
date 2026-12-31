@@ -8,15 +8,15 @@ import { characterName } from "../characters/CharacterPrompts";
 import { basketText, ptdrText } from "../domain/rules/shop";
 import { log, logError } from "../logger";
 import { repeat, type Repeated } from "../polling";
-import type { Character, ShopOperation, Table, TableCharacter } from "../types";
+import type { Character, ShopOperation, Table, TableCharacter, TableShopping } from "../types";
 import { operationText, ShopOperations } from "./ShopOperations";
 import "./shop.css";
 
 /**
  * The shops of the zone of the table, on its page until the « terrain » opens them (DOCUMENT_CODAGE.md, decision of
- * 30/12/2026): a click on a merchant takes a character in. Beside them, the workshop: that of the Regroupement Chantier, the
- * Atelier Pokéball of the bag, else its recipes to read. A game master moves the table to another zone here, and takes back
- * what was bought or sold.
+ * 30/12/2026): a click on a merchant takes a character in, out of any fight. Beside them, the workshop: that of the
+ * Regroupement Chantier, the Atelier Pokéball of the bag, else its recipes to read, for a game master or who has that object
+ * (31/12/2026). A game master moves the table to another zone here, and takes back what was bought or sold.
  */
 
 // Loaded once a shop, or the workshop, is entered.
@@ -48,7 +48,7 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
 }) {
   const { zone } = table;
   const [shops, setShops] = useState<Record<string, ZoneShops> | null>(null);
-  const [shopping, setShopping] = useState<{ masterOnline: boolean; operations: ShopOperation[] } | null>(null);
+  const [shopping, setShopping] = useState<TableShopping | null>(null);
   const [chosenShopper, setShopper] = useState("");
   const [chosenZone, setChosenZone] = useState("");
   const [visiting, setVisiting] = useState<{ zone: string; shop: string; characterId: string } | null>(null);
@@ -88,6 +88,11 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
   const operations = shopping?.operations ?? [];
   const workshopHere = zone === WORKSHOP_ZONE;
   const portable = (one: Character | undefined) => one?.items?.some((line) => line.item === WORKSHOP_ITEM) === true;
+  const fighting = shopper !== undefined && shopping?.fighting.includes(shopper.id) === true;
+  /** A game master reads every recipe of the workshop, and so does a player who has the Atelier Pokéball. */
+  const readable = master || candidates.some(portable);
+  /** What the button of the workshop opens; null: nothing for this player here. */
+  const workshop = shopper && workshopHere ? "Atelier" : portable(shopper) ? WORKSHOP_ITEM : readable ? "Recettes de l'atelier" : null;
 
   async function act(action: () => Promise<void>, failure: string) {
     setError("");
@@ -144,11 +149,9 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
         <>
           <div className="shop-merchants">
             {merchants.map(({ name }) => (
-              <button key={name} type="button" className="secondary" disabled={!shopper} onClick={() => { if (shopper) setVisiting({ zone, shop: name, characterId: shopper.id }); }}>{shopLabel(name)}</button>
+              <button key={name} type="button" className="secondary" disabled={!shopper || fighting} onClick={() => { if (shopper) setVisiting({ zone, shop: name, characterId: shopper.id }); }}>{shopLabel(name)}</button>
             ))}
-            <button type="button" className="secondary" onClick={() => setCrafting(true)}>
-              🛠️ {shopper && workshopHere ? "Atelier" : portable(shopper) ? WORKSHOP_ITEM : "Recettes de l'atelier"}
-            </button>
+            {workshop && <button type="button" className="secondary" onClick={() => setCrafting(true)}>🛠️ {workshop}</button>}
             {candidates.length > 1 && (merchants.length > 0 || workshopHere || candidates.some(portable)) && (
               <label>
                 avec{" "}
@@ -159,26 +162,28 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
             )}
           </div>
           {!shopper && merchants.length > 0 && <p className="hint">Il faut un personnage à cette table pour entrer dans un magasin.</p>}
+          {merchants.length > 0 && fighting && <p className="hint">{characterName(shopper)} est en combat : ce personnage ira au magasin après.</p>}
           {merchants.length > 0 && shopping?.masterOnline === false && <p className="hint">Aucun meneur connecté : on peut regarder, les achats et les ventes attendent son retour.</p>}
         </>
       )}
       {operations.length > 0 && (
         <details className="shop-journal">
           <summary>🧾 Journal des achats ({operations.length})</summary>
-          <ShopOperations operations={operations} everywhere busy={busy} onCancel={cancel} />
+          {/* A player cancels in the shop, as long as its window is open. */}
+          <ShopOperations operations={operations} everywhere busy={busy} onCancel={master ? cancel : null} />
         </details>
       )}
       {visiting && (
         <Suspense fallback={<div className="account-overlay"><p className="panel empty" role="status">Entrée dans le magasin…</p></div>}>
           <ShopWindow
-            key={`${visiting.shop} ${visiting.characterId}`} adapter={adapter} tableId={table.id} {...visiting} version={version} onTraded={onTraded}
+            key={`${visiting.shop} ${visiting.characterId}`} adapter={adapter} tableId={table.id} master={master} {...visiting} version={version} onTraded={onTraded}
             onClose={() => { setVisiting(null); reading.current?.again(); }}
           />
         </Suspense>
       )}
       {crafting && (
         <Suspense fallback={<div className="account-overlay"><p className="panel empty" role="status">Chargement de l'atelier…</p></div>}>
-          <WorkshopWindow adapter={adapter} tableId={table.id} character={shopper ?? null} here={workshopHere} onCrafted={onTraded} onClose={() => setCrafting(false)} />
+          <WorkshopWindow adapter={adapter} tableId={table.id} character={shopper ?? null} readable={readable} here={workshopHere} onCrafted={onTraded} onClose={() => setCrafting(false)} />
         </Suspense>
       )}
     </section>

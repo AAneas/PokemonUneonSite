@@ -1,7 +1,7 @@
 import type {
   AppUser, BagItem, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, ChosenEncounter, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
   LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, PtdrLine, RestorePoint, RestorePointView, Scenario, SharedBattle, ShopGood, ShopOperation, ShopVisit,
-  SpeciesChanges, Suggestion,
+  SpeciesChanges, Suggestion, TableShopping,
   SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
@@ -13,7 +13,7 @@ import { isMissingFunction, RpcError, SESSION_REQUIRED, TEMPORARY_PASSWORD, type
 import { cleanAttachments, cleanCategory } from "../suggestions/attachments";
 import type { PlayerChoice } from "../domain/combat/sharedBattle";
 import type { Trader } from "../domain/rules/barter";
-import type { BasketLine, TradeKind } from "../domain/rules/shop";
+import type { TradeKind, TradeLine } from "../domain/rules/shop";
 
 /**
  * Where this browser keeps the token of the session. With it the user stays signed in on this device until they
@@ -93,6 +93,11 @@ function toTableCharacter(row: TableCharacter): TableCharacter {
   return row.full
     ? { ...toCharacter(row), full: true, active: row.active === true }
     : { ...row, capstick: row.capstick === true, items: row.items ?? [], active: row.active === true };
+}
+
+/** What a base still at the migration 0021 does not say. */
+function toVisit(row: ShopVisit): ShopVisit {
+  return { ...row, fighting: row.fighting === true, prices: row.prices ?? {} };
 }
 
 function toSuggestion({ up, down, mine, ...suggestion }: SuggestionRow): Suggestion {
@@ -797,37 +802,43 @@ export class SupabaseAdapter implements GameAdapter {
   // ---------------------------------------------------------------------------------------------------------
   // The shops and the PtdR (migration 0021)
 
-  private async callShop(name: string, parameters: Record<string, unknown>): Promise<unknown> {
+  private async callShop(name: string, parameters: Record<string, unknown>, waiting = "la boutique et le journal des PtdR attendent la migration 0021"): Promise<unknown> {
     try {
       return await this.call(name, parameters);
     } catch (caught) {
-      if (isMissingFunction(caught)) throw new Error("La base n'est pas encore à jour : la boutique et le journal des PtdR attendent la migration 0021.");
+      if (isMissingFunction(caught)) throw new Error(`La base n'est pas encore à jour : ${waiting}.`);
       throw caught;
     }
   }
 
   async enterShop(tableId: string, characterId: string, zone: string, shop: string): Promise<ShopVisit & { goods: ShopGood[] }> {
-    return (await this.callShop("enter_shop", { p_table: tableId, p_character: characterId, p_zone: zone, p_shop: shop })) as ShopVisit & { goods: ShopGood[] };
+    const { goods, ...visit } = (await this.callShop("enter_shop", { p_table: tableId, p_character: characterId, p_zone: zone, p_shop: shop })) as ShopVisit & { goods: ShopGood[] };
+    return { ...toVisit(visit), goods: goods.map((good) => ({ ...good, level: good.level ?? null })) };
   }
 
   async readShop(visitId: string): Promise<ShopVisit> {
-    return (await this.callShop("read_shop", { p_visit: visitId })) as ShopVisit;
+    return toVisit((await this.callShop("read_shop", { p_visit: visitId })) as ShopVisit);
   }
 
   async leaveShop(visitId: string): Promise<void> {
     await this.callShop("leave_shop", { p_visit: visitId });
   }
 
-  async tradeInShop(visitId: string, kind: TradeKind, lines: BasketLine[], total: number): Promise<ShopVisit> {
-    return (await this.callShop("trade_in_shop", { p_visit: visitId, p_kind: kind, p_lines: lines, p_total: total })) as ShopVisit;
+  async tradeInShop(visitId: string, kind: TradeKind, lines: TradeLine[], total: number): Promise<ShopVisit> {
+    return toVisit((await this.callShop("trade_in_shop", { p_visit: visitId, p_kind: kind, p_lines: lines, p_total: total })) as ShopVisit);
+  }
+
+  async setShopPrice(tableId: string, item: string, price: number): Promise<Record<string, number>> {
+    return (await this.callShop("set_shop_price", { p_table: tableId, p_item: item, p_price: price }, "ce prix attend la migration 0022")) as Record<string, number>;
   }
 
   async cancelShopOperation(operationId: number): Promise<ShopOperation> {
     return (await this.callShop("cancel_shop_operation", { p_operation: operationId })) as ShopOperation;
   }
 
-  async tableShopping(tableId: string): Promise<{ masterOnline: boolean; operations: ShopOperation[] }> {
-    return (await this.callShop("table_shopping", { p_table: tableId })) as { masterOnline: boolean; operations: ShopOperation[] };
+  async tableShopping(tableId: string): Promise<TableShopping> {
+    const found = (await this.callShop("table_shopping", { p_table: tableId })) as TableShopping;
+    return { ...found, fighting: found.fighting ?? [] };
   }
 
   async listPtdr(characterId: string, before: number | null): Promise<PtdrLine[]> {

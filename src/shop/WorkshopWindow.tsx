@@ -11,12 +11,15 @@ import "./shop.css";
 
 /**
  * The workshop, over the page of the table (DOCUMENT_CODAGE.md, slice 5): that of the Regroupement Chantier when the table is
- * there, else the Atelier Pokéball of the bag of the character. Without either, its recipes are only read.
+ * there, else the Atelier Pokéball of the bag of the character. Without either, its recipes are only read. A player who does not
+ * have the Atelier Pokéball reads only those the bag allows (demand of 31/12/2026).
  */
-export default function WorkshopWindow({ adapter, tableId, character, here, onCrafted, onClose }: {
+export default function WorkshopWindow({ adapter, tableId, character, readable, here, onCrafted, onClose }: {
   adapter: GameAdapter;
   tableId: string;
   character: Character | null;
+  /** The viewer may read every recipe. */
+  readable: boolean;
   /** The table is at the Regroupement Chantier. */
   here: boolean;
   /** The bag of the character changed. */
@@ -59,14 +62,14 @@ export default function WorkshopWindow({ adapter, tableId, character, here, onCr
         {notice && <p className="success" role="status">{notice}</p>}
         {character && place ? (
           <WorkshopForm
-            bag={bag} label={`Fabriquer : ${place}`} portable={portable} busy={busy}
+            bag={bag} label={`Fabriquer : ${place}`} portable={portable} readable={readable} busy={busy}
             hint={`Hors combat, avec les ingrédients du sac.${portable ? "" : " Le Miel demande l'Atelier Pokéball."}`}
             onCraft={(result, option) => { void craft(character, result, option); }}
           />
         ) : (
           <>
             <p className="hint">Pour fabriquer, hors combat : l'atelier du Regroupement Chantier (sauf le Miel), ou l'Atelier Pokéball n'importe où.</p>
-            <RecipeTable />
+            {readable && <RecipeTable />}
           </>
         )}
       </section>

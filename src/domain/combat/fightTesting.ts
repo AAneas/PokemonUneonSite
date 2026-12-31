@@ -3,12 +3,14 @@
  * whose results are chosen by what they are rolled for, and short ways to write a turn.
  */
 import capacitesData from "../../data/capacites.json";
+import type { BattleDraft } from "../../types";
 import type { Dice, DiceRoll } from "../dice";
 import { computeDamage, type Weather } from "../rules/damage";
 import type { Stats } from "../rules/stats";
 import { createBattle, type BattleAction, type BattleState, type Combatant, type CombatantInput, type Move, type Season, type Side } from "./battle";
 import type { MoveData } from "./moveData";
 import { moveOf } from "./moveEffects";
+import { shownOf, stepOf } from "./shownBattle";
 
 const { moves } = capacitesData as unknown as { moves: MoveData[] };
 const BY_NAME = new Map(moves.map((move) => [move.name, move]));
@@ -76,6 +78,16 @@ export function mon(id: string, moveNames: ReadonlyArray<string | Move>, extra: 
 
 export function fight(combatants: CombatantInput[], options: { weather?: Weather; night?: boolean; season?: Season } = {}): BattleState {
   return createBattle({ combatants, seed: "essai", ...options });
+}
+
+/** A fight of a character against a trainer, as a game master starts it: for what goes on around a fight. */
+export function trainerFight(character: { id: string; sheet: { name: string } }): BattleDraft {
+  const state = fight([
+    { ...mon("i1", [plain("Charge")], { side: "joueurs", owner: character.id }), name: "Bulbi" },
+    { ...mon("w1", [plain("Charge")], { side: "adversaires" }), name: "Rival" },
+  ]);
+  const shown = shownOf(state, { characterOf: (one) => one.owner, speciesOf: () => "U1", trainers: { [character.id]: character.sheet.name } });
+  return { kind: "dresseur", title: "Rival", encounterId: null, characters: [character.id], save: { step: stepOf(state), state, writer: "écran 1", orders: {}, shown } };
 }
 
 /** The action of a turn: the move at that place (the first one by default), at that Pokémon. */

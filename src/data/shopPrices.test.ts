@@ -3,18 +3,19 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ctName, type ItemInfo } from "./itemsData";
 import { loadResalePrices, resalePrices, type PricedMove } from "./shopPrices";
-import { DROPS_END, DROPS_START, dropSql, SHOPS_END, SHOPS_START, shopSql, withShops } from "./shopSql";
+import { dropSql, SHOPS_START, shopSql, withShops } from "./shopSql";
+import { WORKSHOP_RECIPES } from "./workshop";
 import type { DropTable, ZoneShops } from "./zoneGoods";
 import { startZone, ZONES, zoneLabel } from "./zoneNames";
-import { generatedBlock } from "./baseRules";
 import moves from "./capacites.json";
 import officialMoves from "./capacitesOfficiels.json";
 import dropsFile from "./drops.json";
 import items from "./items.json";
 import shopsFile from "./shops.json";
 
-/** The migration the shops go into, while it is not applied (scripts/update-rules-sql.mjs). */
-const MIGRATION = resolve(process.cwd(), "supabase/migrations/0021_boutique.sql");
+const migration = (name: string) => resolve(process.cwd(), `supabase/migrations/${name}.sql`);
+/** The migration that is not applied yet: the shops go into it when they change (scripts/update-rules-sql.mjs). */
+const PENDING = migration("0022_magasin_et_objets_fabriques");
 const SHOPS = shopsFile as unknown as Record<string, ZoneShops>;
 const DROPS = dropsFile as unknown as Record<string, DropTable>;
 const ITEMS = items.items as unknown as ItemInfo[];
@@ -43,7 +44,7 @@ describe("The prices of the shops", () => {
     }
   });
 
-  it("give back the price of a purchase, never more, but at the museum for a fossil or a nugget", async () => {
+  it("give back no more than the price of a purchase, but at the museum for what no shop sells", async () => {
     const resale = await loadResalePrices();
     expect(resale.size).toBe(RESALE.length);
     const unsold = new Set<string>();
@@ -54,8 +55,12 @@ describe("The prices of the shops", () => {
     }
     // The unique objects are bought, never sold back; Motisma is a Pokémon.
     expect([...unsold].every((item) => /^Leurre /.test(item) || ["Cartouche de jeu vidéo", "Motisma"].includes(item)), [...unsold].join(", ")).toBe(true);
-    expect(RESALE.filter((one) => one.bonusAt).every((one) => one.bonusAt === "Musée")).toBe(true);
-    expect(resale.get("pépite")?.bonusAt).toBe("Musée");
+    // What the museum pays more for is found, never bought: nobody gets richer by going there.
+    const museum = RESALE.filter((one) => one.bonusAt);
+    expect(museum.every((one) => one.bonusAt === "Musée")).toBe(true);
+    expect(museum.filter((one) => goods.some((entry) => entry.item === one.item))).toEqual([]);
+    expect(museum).toHaveLength(ITEMS.filter((item) => item.category === "Fossiles").length + 8);
+    for (const item of ["pépite", "perle", "os rare", "grande perle", "morceau d'étoile", "perle triple", "morceau de comète"]) expect(resale.get(item)?.bonusAt, item).toBe("Musée");
     expect(resale.get("poké ball")?.bonusAt).toBeNull();
     expect(resale.has("tente")).toBe(false);
   });
@@ -72,20 +77,33 @@ describe("The prices of the shops", () => {
     }
   });
 
-  // Written there while the migration is not applied (npm run rules:sql); once it is, into a new one.
-  it("are written in the migration 0021, with the objects the wild Pokémon leave", () => {
-    const migration = readFileSync(MIGRATION, "utf8");
-    const expected = withShops(migration, shopSql(SHOPS, RESALE), dropSql(DROPS));
-    if (process.env.WRITE_RULES === "1" && expected !== migration) writeFileSync(MIGRATION, expected);
-    else expect(expected === migration, `Les magasins et les objets laissés de la 0021 ne sont plus ceux de src/data/shops.json, items.json et drops.json : npm run rules:sql (entre « ${SHOPS_START} » et « ${SHOPS_END} », « ${DROPS_START} » et « ${DROPS_END} »).`).toBe(true);
-    if (process.env.WRITE_RULES !== "1") {
-      expect(generatedBlock(migration, SHOPS_START, SHOPS_END).match(/^\('/gm)).toHaveLength(goods.length + RESALE.length);
-      expect(generatedBlock(migration, DROPS_START, DROPS_END).match(/^\('/gm)).toHaveLength(Object.values(DROPS).flatMap((table) => table.entries).length);
+  it("give what an object made at the workshop is worth: what it is made of, so that making never pays by itself", () => {
+    const prices = new Map(RESALE.map((one) => [one.item, one]));
+    const crafted = Object.fromEntries(RESALE.flatMap((one) => (one.craftedPrice === null ? [] : [[one.item, one.craftedPrice]])));
+    expect(crafted).toEqual({
+      Potion: 100, "Super Potion": 400, "Hyper Potion": 1500, "Guérison": 3000, Rappel: 2000, "Rappel Max": 4000, Repousse: 200, Miel: 150, "Poké Ball": 200,
+      "Super Ball": 300, "Hyper Ball": 350, "Faiblo Ball": 150, "Soin Ball": 100, "Filet Ball": 200, "Chrono Ball": 600, "Rapide Ball": 1000,
+    });
+    for (const { result, options } of WORKSHOP_RECIPES) {
+      const made = prices.get(result)!;
+      expect(made.craftedPrice, result).toBeLessThanOrEqual(made.price);
+      // Whatever its ingredients were, bought or made too, they brought back as much.
+      for (const option of options.filter((ingredients) => ingredients.every((one) => one.item !== "Leurre"))) {
+        const ingredients = option.reduce((sum, one) => sum + Math.min(prices.get(one.item)!.price, prices.get(one.item)!.craftedPrice ?? Infinity) * one.quantity, 0);
+        expect(made.craftedPrice, `${result} : ${option.map((one) => one.item).join(" + ")}`).toBeLessThanOrEqual(ingredients);
+      }
     }
   });
 
+  // The base holds them already: src/db/shop.db.test.ts says when it no longer does. The markers of src/data/shopSql.ts then go
+  // into the migration that is not applied yet, and this writes the shops and the objects left between them.
+  it.runIf(process.env.WRITE_RULES === "1")("go into the migration that is not applied yet, where it has their markers (npm run rules:sql)", () => {
+    const written = readFileSync(PENDING, "utf8");
+    if (written.includes(SHOPS_START)) writeFileSync(PENDING, withShops(written, shopSql(SHOPS, RESALE), dropSql(DROPS)));
+  });
+
   it("know the zones of the journey as the base does, and where a table begins", () => {
-    const check = /add constraint tables_zone_check\s+check \(zone in \(([^)]*)\)\)/.exec(readFileSync(MIGRATION, "utf8"))![1];
+    const check = /add constraint tables_zone_check\s+check \(zone in \(([^)]*)\)\)/.exec(readFileSync(migration("0021_boutique"), "utf8"))![1];
     expect([...check.matchAll(/'([^']+)'/g)].map((found) => found[1])).toEqual(ZONES.map((zone) => zone.id));
     expect([undefined, "campagne", "prologue1", "prologue2"].map((scenario) => startZone(scenario as never))).toEqual(["V1", "V1", "V8", "V9"]);
     expect(zoneLabel("V1")).toMatch(/ Bourg Saint Fines-Herbes$/);

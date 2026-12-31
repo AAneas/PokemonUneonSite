@@ -1,14 +1,17 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { useCallback, useEffect, useState } from "react";
+import { StrictMode, useCallback, useEffect, useState } from "react";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { startingMoves } from "../characters/pokemonInfo";
 import { loadItems } from "../data/itemsData";
 import { localAccounts, tableOf, type TestAccount } from "../data/localTesting";
 import { ZONES } from "../data/zoneNames";
+import { trainerFight } from "../domain/combat/fightTesting";
 import type { Character, Table, TableCharacter } from "../types";
 import { ShopPanel } from "./ShopPanel";
 
-// The shops on the page of the table (slice 5; decisions of 30/12/2026), on the local adapter: a basket validated at once, the
-// question of a shop left with something in its basket, what is cancelled, the zone of the table, the workshop.
+// The shops on the page of the table (slice 5; decisions of 30 and 31/12/2026), on the local adapter: a basket validated at once,
+// the question of a shop left with something in its basket, what is cancelled, the zone of the table, the workshop; then the order
+// of the pockets, the objects made at the workshop, the least a balance goes down to, a fight, the Motisma of Uneon.
 
 const SLOW = { timeout: 8000 };
 const PLAYER = "Joueur d'Iris";
@@ -33,6 +36,12 @@ describe("the shops on the page of the table", () => {
   const master = () => accounts[MASTER].adapter;
   const sheet = async (id = iris.id) => (await master().listTableCharacters(tableId)).find((one): one is Character & { full: true; active: boolean } => one.id === id && one.full)!;
   const bag = async () => Object.fromEntries(((await sheet()).items ?? []).map((line) => [line.item, line.quantity]));
+  /** The bag of Iris holds this, and nothing else. */
+  const fill = async (wanted: Record<string, number>) => {
+    for (const line of (await sheet()).items ?? []) await master().addItem(tableId, iris.id, line.item, -line.quantity);
+    for (const [item, quantity] of Object.entries(wanted)) await master().addItem(tableId, iris.id, item, quantity);
+  };
+  const setPtdr = (ptdr: number) => master().updateCharacter(tableId, iris.id, { ptdr });
 
   /** The page of the table: it reads its characters again after each purchase, and the table once it moved. */
   function Page({ who, on, version }: { who: string; on?: Partial<Table>; version: number }) {
@@ -66,6 +75,9 @@ describe("the shops on the page of the table", () => {
   const type = (item: string, value: string) => fireEvent.change(count(item), { target: { value } });
   const basket = () => within(shop().getByRole("region", { name: "Panier" }));
   const more = (item: string) => shop().getByRole("button", { name: `Un de plus : ${item}` });
+  const inBasket = () => basket().getAllByRole("listitem").map((line) => line.textContent!.replace(/\s/g, " "));
+  const cross = () => shop().getByRole("button", { name: "Quitter le magasin" });
+  const CENTRE = "💖 Boutique du Centre Pokémon";
 
   it("buys what is in the basket at once, for the character of the player", async () => {
     await open();
@@ -86,7 +98,7 @@ describe("the shops on the page of the table", () => {
     type("Poké Ball", "5a");
     expect(count("Poké Ball")).toHaveValue("5");
     type("Potion", "2");
-    expect(basket().getAllByRole("listitem").map((line) => line.textContent!.replace(/\s/g, " "))).toEqual(["Poké Ball ×51 000 PtdR✕", "Potion ×2400 PtdR✕"]);
+    expect(inBasket()).toEqual(["Poké Ball ×51 000 PtdR✕", "Potion ×2400 PtdR✕"]);
     fireEvent.click(basket().getByRole("button", { name: "Retirer du panier : Potion" }));
     expect(count("Potion")).toHaveValue("");
     expect(basket().getByText(/^Total/).textContent!.replace(/\s/g, " ")).toBe("Total : 1 000 PtdR. Solde après l'achat : 1 000 PtdR.");
@@ -101,7 +113,7 @@ describe("the shops on the page of the table", () => {
     expect(await sheet()).toMatchObject({ ptdr: 1000, items: [{ item: "Poké Ball", quantity: 5 }] });
 
     // What was bought here is cancelled at once, without a question.
-    const done = within(shop().getByRole("region", { name: "Pendant cette visite" }));
+    const done = within(shop().getByRole("region", { name: "Depuis l'ouverture du magasin" }));
     expect(done.getByRole("listitem").textContent!.replace(/\s/g, " ")).toBe("🛒 Achat : Poké Ball ×5−1 000 PtdRAnnuler");
     fireEvent.click(done.getByRole("button", { name: "Annuler l'achat de Poké Ball ×5" }));
     expect(await shop().findByText("Annulé : l'achat de Poké Ball ×5.", {}, SLOW)).toBeInTheDocument();
@@ -146,7 +158,6 @@ describe("the shops on the page of the table", () => {
   it("asks whether to buy when the character leaves with something in the basket", async () => {
     await open();
     await enter();
-    const cross = () => shop().getByRole("button", { name: "Quitter le magasin" });
     const question = () => screen.queryByRole("alertdialog", { name: "Le panier n'est pas vide" });
     type("Potion", "2");
     fireEvent.click(cross());
@@ -286,12 +297,9 @@ describe("the shops on the page of the table", () => {
     fireEvent.click(await screen.findByRole("button", { name: "🛠️ Atelier" }, SLOW));
     const workshop = within(await screen.findByRole("dialog", { name: "🛠️ Atelier du Regroupement Chantier" }, SLOW));
     expect(workshop.getByText("Hors combat, avec les ingrédients du sac. Le Miel demande l'Atelier Pokéball.")).toBeInTheDocument();
-    const recipes = () => workshop.getAllByRole("listitem").map((one) => one.querySelector("strong")!.textContent!.replace(/^\P{L}+/u, ""));
-    fireEvent.click(workshop.getByRole("checkbox"));
-    expect(recipes()).not.toContain("Miel");
-    expect(recipes()).toContain("Super Potion");
-    expect(workshop.getByRole("button", { name: "Fabriquer Super Potion avec Potion + Baie Sitrus" })).toBeDisabled();
-    fireEvent.click(workshop.getByRole("checkbox"));
+    // Without the Atelier Pokéball, a player never reads the recipes the bag does not allow.
+    expect(workshop.queryByRole("checkbox")).toBeNull();
+    expect(workshop.getAllByRole("listitem").map((one) => one.querySelector("strong")!.textContent!.replace(/^\P{L}+/u, ""))).toEqual(["Soin Ball", "Filet Ball"]);
     // The lure of the bag stands for « Leurre ».
     fireEvent.click(workshop.getByRole("button", { name: "Fabriquer Filet Ball avec Leurre Feu" }));
     expect(await workshop.findByText("Fabriqué : Filet Ball.", {}, SLOW)).toHaveAttribute("role", "status");
@@ -315,15 +323,205 @@ describe("the shops on the page of the table", () => {
     expect(await portable.findByText("Fabriqué : Miel.", {}, SLOW)).toBeInTheDocument();
   }, 20_000);
 
-  it("reads the recipes where nothing can be made, with their prices", async () => {
-    await master().addItem(tableId, iris.id, "Atelier Pokéball", -1);
+  it("reads the recipes where nothing can be made, with their prices, but for a player who does not have the Atelier Pokéball", async () => {
+    await fill({});
     await open();
+    expect(await screen.findByText("Aucun magasin dans cette zone.", {}, SLOW)).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector(".shop-merchants")).toBeInTheDocument(), SLOW);
+    expect(screen.queryByRole("button", { name: /atelier/i })).toBeNull();
+    cleanup();
+    await open(MASTER);
     fireEvent.click(await screen.findByRole("button", { name: "🛠️ Recettes de l'atelier" }, SLOW));
     const recipes = within(await screen.findByRole("dialog", { name: "🛠️ Recettes de l'atelier" }, SLOW));
     expect(recipes.getByText(/^Pour fabriquer, hors combat/)).toBeInTheDocument();
     const row = recipes.getAllByRole("row").find((one) => /Filet Ball/.test(one.querySelector("th")!.textContent!))!;
     expect(row.textContent!.replace(/\s/g, " ")).toMatch(/Filet Ball \(1 000 PtdR\).*Engrais \(200 PtdR\) ou un leurre, au choix$/);
     expect(recipes.queryByRole("button", { name: /^Fabriquer/ })).toBeNull();
+    cleanup();
+
+    // At the Regroupement Chantier, a game master reads them all too: those the bag does not allow are out of reach.
+    await master().setTableZone(tableId, "V3");
+    await open(MASTER);
+    fireEvent.click(await screen.findByRole("button", { name: "🛠️ Atelier" }, SLOW));
+    const workshop = within(await screen.findByRole("dialog", { name: "🛠️ Atelier du Regroupement Chantier" }, SLOW));
+    expect(workshop.getByText("Le sac ne contient les ingrédients d'aucune recette.")).toBeInTheDocument();
+    fireEvent.click(workshop.getByRole("checkbox", { name: "Seulement ce que le sac permet" }));
+    expect(workshop.getByRole("button", { name: "Fabriquer Super Potion avec Potion + Baie Sitrus" })).toBeDisabled();
+    expect(workshop.queryByRole("button", { name: /^Fabriquer Miel/ })).toBeNull();
+  }, 20_000);
+
+  it("puts the lures then the CT last, each pocket in the order of the objects a game master gives, and calls the treasures « Exploration »", async () => {
+    await master().setTableZone(tableId, "V4");
+    await fill({ "CT Charge": 1, "Leurre Feu": 1, Miel: 1, "Baie Oran": 1, Potion: 1, "Poké Ball": 1 });
+    await open();
+    await enter(CENTRE);
+    const pockets = () => within(shop().getByRole("group", { name: "Poche" })).getAllByRole("button").map((one) => one.textContent);
+    const headings = () => within(shop().getByRole("tabpanel")).getAllByRole("heading", { level: 3 }).map((one) => one.textContent);
+    const sold = ["🔴 Balls", "🥤 Soins", "💊 Améliorations", "🪨 Évolution", "💰 Exploration", "🗝️ Objets rares", "Pokémon", "🎣 Leurres", "📀 CT"];
+    expect(pockets()).toEqual(["Tout", ...sold]);
+    expect(headings()).toEqual(sold);
+    const list = (pocket: string) => within(shop().getByRole("list", { name: pocket })).getAllByRole("listitem");
+    const names = (pocket: string) => list(pocket).map((row) => row.querySelector("strong")!.textContent!);
+    const order = (await loadItems()).items.map((item) => item.name);
+    for (const pocket of ["Balls", "Soins", "Améliorations", "Évolution", "Exploration", "Leurres"]) {
+      const found = names(pocket);
+      expect(found, pocket).toEqual(order.filter((name) => found.includes(name)));
+    }
+    expect(names("Balls").slice(0, 3)).toEqual(["Poké Ball", "Super Ball", "Hyper Ball"]);
+    const ct = list("CT").map((row) => within(row).getByRole("textbox").getAttribute("aria-label")!.replace("Quantité : CT ", ""));
+    expect(ct).toHaveLength(112);
+    expect(ct).toEqual([...ct].sort((a, b) => a.localeCompare(b, "fr")));
+
+    // The same to sell; a CT goes back at half its price.
+    fireEvent.click(shop().getByRole("tab", { name: "💰 Vendre" }));
+    expect(headings()).toEqual(["🔴 Balls", "🥤 Soins", "💰 Exploration", "📀 CT"]);
+    expect(names("Soins")).toEqual(["Potion", "Baie Oran"]);
+    expect(list("CT")[0].querySelector(".shop-price")!.textContent!.replace(/\s/g, " ")).toBe("400 PtdR");
+    expect(shop().getByText("Les objets uniques et ceux qui n'ont pas de prix ne se revendent pas. Une CT se revend à la moitié de son prix.")).toBeInTheDocument();
+  }, 20_000);
+
+  it("sells back apart, just under the others, the objects made at the workshop", async () => {
+    await fill({ "Atelier Pokéball": 1, "Baie Oran": 2, Potion: 3, Rappel: 1 });
+    for (let made = 1; made <= 2; made += 1) await accounts[PLAYER].adapter.craftItem(tableId, iris.id, "Potion", 1);
+    await open();
+    await enter(CENTRE);
+    expect(count("Potion").closest("li")).toHaveTextContent(/×5 dans le sac/);
+    fireEvent.click(shop().getByRole("tab", { name: "💰 Vendre" }));
+    const care = () => within(shop().getByRole("list", { name: "Soins" })).getAllByRole("listitem")
+      .map((row) => [row.querySelector("strong"), row.querySelector(".shop-crafted"), row.querySelector(".shop-owned"), row.querySelector(".shop-price")].map((one) => one?.textContent!.trim().replace(/\s/g, " ")));
+    expect(care()).toEqual([
+      ["Potion", undefined, "×3 dans le sac", "200 PtdR"], ["Potion", "Fabriqué", "×2 dans le sac", "100 PtdR"], ["Rappel", undefined, "×1 dans le sac", "2 000 PtdR"],
+    ]);
+    expect(shop().getByText(/Un objet fabriqué se revend au prix de ses ingrédients\.$/)).toBeInTheDocument();
+    type("Potion", "1");
+    type("Potion (fabriqués)", "9");
+    expect(count("Potion (fabriqués)"), "no more than were made").toHaveValue("2");
+    expect(inBasket()).toEqual(["Potion200 PtdR✕", "Potion ×2 (fabriqués)200 PtdR✕"]);
+    fireEvent.click(basket().getByRole("button", { name: "Retirer du panier : Potion (fabriqué)" }));
+    expect(inBasket()).toEqual(["Potion200 PtdR✕"]);
+    fireEvent.click(shop().getByRole("button", { name: "Tout vendre : Potion (fabriqués)" }));
+    fireEvent.click(basket().getByRole("button", { name: /^Vendre pour 400/ }));
+    expect(await shop().findByText(/^Vendu : Potion, Potion ×2 \(fabriqués\), pour 400\sPtdR\.$/, {}, SLOW)).toBeInTheDocument();
+    expect(care().map(([name, mark]) => [name, mark])).toEqual([["Potion", undefined], ["Rappel", undefined]]);
+    expect((await sheet()).items).toContainEqual({ item: "Potion", quantity: 2 });
+  }, 20_000);
+
+  it("does not let a purchase take the balance under −5 000 PtdR", async () => {
+    await fill({ Rappel: 1 });
+    await setPtdr(-4800);
+    await open();
+    await enter(CENTRE);
+    const refused = /^Un achat ne fait pas descendre le solde sous −5\s000\sPtdR\.$/;
+    const buy = () => basket().getByRole("button", { name: /^Acheter pour/ });
+    type("Potion", "1");
+    expect(buy(), "at the floor").toBeEnabled();
+    type("Potion", "2");
+    expect(buy()).toBeDisabled();
+    expect(basket().getByText(refused)).toBeInTheDocument();
+    // The same when leaving, unless what is sold pays for it.
+    fireEvent.click(cross());
+    const question = () => within(screen.getByRole("alertdialog"));
+    expect(question().getByText(refused)).toBeInTheDocument();
+    expect(question().getByRole("button", { name: "Oui" })).toBeDisabled();
+    fireEvent.click(question().getByRole("button", { name: "Rester dans le magasin" }));
+    fireEvent.click(shop().getByRole("tab", { name: "💰 Vendre" }));
+    fireEvent.click(shop().getByRole("button", { name: "Tout vendre : Rappel" }));
+    fireEvent.click(cross());
+    expect(question().queryByText(refused)).toBeNull();
+    fireEvent.click(question().getByRole("button", { name: "Oui" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), SLOW);
+    expect(await sheet()).toMatchObject({ ptdr: -4800 + 2000 - 400, items: [{ item: "Potion", quantity: 2 }] });
+  }, 20_000);
+
+  it("keeps a character in a fight out of the shops, and lets nothing be bought once one starts", async () => {
+    await setPtdr(5000);
+    const { news } = await open();
+    await enter(CENTRE);
+    type("Potion", "1");
+    const [{ id, version }] = await master().startBattles(tableId, [trainerFight(iris)]);
+    news();
+    expect(await shop().findByText("Iris est en combat : les achats et les ventes attendent la fin du combat.", {}, SLOW)).toHaveAttribute("role", "status");
+    expect(basket().getByRole("button", { name: /^Acheter pour/ })).toBeDisabled();
+    fireEvent.click(cross());
+    const question = within(screen.getByRole("alertdialog"));
+    expect(question.getByRole("button", { name: "Oui" })).toBeDisabled();
+    fireEvent.click(question.getByRole("button", { name: "Non" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), SLOW);
+    expect(await screen.findByText("Iris est en combat : ce personnage ira au magasin après.", {}, SLOW)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: CENTRE })).toBeDisabled();
+    await master().closeBattle(id, version);
+    news();
+    await waitFor(() => expect(screen.getByRole("button", { name: CENTRE })).toBeEnabled(), SLOW);
+    expect(screen.queryByText(/est en combat/)).toBeNull();
+  }, 20_000);
+
+  it("sells the Motisma of Uneon, level 25, once a game master sets its price", async () => {
+    await fill({});
+    await setPtdr(9000);
+    const row = () => within(within(shop().getByRole("list", { name: "Pokémon" })).getByRole("listitem"));
+    await open();
+    await enter(CENTRE);
+    expect(row().getByText("Motisma de Uneon")).toBeInTheDocument();
+    expect(row().getByText("niveau 25")).toBeInTheDocument();
+    expect(row().getByText("prix à fixer")).toHaveAttribute("title", "Le meneur le fixe dans ce magasin");
+    expect([row().queryByRole("button"), row().queryByRole("textbox")]).toEqual([null, null]);
+    cleanup();
+
+    await open(MASTER);
+    fireEvent.change(await screen.findByRole("combobox", { name: "Personnage qui y va" }, SLOW), { target: { value: iris.id } });
+    await enter(CENTRE);
+    const typed = () => row().getByRole("textbox", { name: "Prix en PtdR" });
+    expect(row().getByRole("button", { name: "Fixer le prix" })).toBeDisabled();
+    fireEvent.change(typed(), { target: { value: "10 000" } });
+    expect(typed()).toHaveValue("10000");
+    fireEvent.click(row().getByRole("button", { name: "Fixer le prix" }));
+    expect(await shop().findByText(/^Prix fixé pour cette table : Motisma, 10\s000\sPtdR\.$/, {}, SLOW)).toBeInTheDocument();
+    expect(row().getByRole("button", { name: "Changer le prix" })).toBeDisabled();
+    cleanup();
+
+    await open();
+    await enter(CENTRE);
+    fireEvent.click(row().getByRole("button", { name: "Mettre dans le panier : Motisma de Uneon" }));
+    expect(inBasket()).toEqual(["Motisma (niveau 25)10 000 PtdR✕"]);
+    fireEvent.click(basket().getByRole("button", { name: /^Acheter pour/ }));
+    expect(await shop().findByText(/^Acheté : Motisma \(niveau 25\), pour 10\s000\sPtdR\.$/, {}, SLOW)).toBeInTheDocument();
+    const { ptdr, pokemon } = await sheet();
+    expect(ptdr).toBe(-1000);
+    const moves = startingMoves("U479", null, 25);
+    expect(moves.length).toBeGreaterThan(0);
+    expect(pokemon.map((one) => [one.formId, one.level, one.slot])).toEqual([["U1", 5, 1], ["U479", 25, 2]]);
+    expect(pokemon[1].moves).toEqual(moves);
+    fireEvent.click(shop().getByRole("button", { name: "Annuler l'achat de Motisma (niveau 25)" }));
+    expect(await shop().findByText("Annulé : l'achat de Motisma (niveau 25).", {}, SLOW)).toBeInTheDocument();
+    expect(await sheet()).toMatchObject({ ptdr: 9000, pokemon: [{ formId: "U1" }] });
+  }, 30_000);
+
+  it("keeps the page still under the shop, and has the character in it as long as its window is open", async () => {
+    const page = document.documentElement;
+    const visits = () => JSON.parse(localStorage.getItem("capture-styler.shop-visits")!) as Array<{ closed: boolean }>;
+    const inside = () => visits().filter((one) => !one.closed).length;
+    const before = visits().length;
+    expect([page.style.overflow, inside()]).toEqual(["", 0]);
+    // As while the site is developed: React opens each window twice, and the character still enters once.
+    await master().listTableEvents(0, null);
+    render(<StrictMode><Page who={PLAYER} version={0} /></StrictMode>);
+    await enter(CENTRE);
+    expect([page.style.overflow, inside(), visits().length]).toEqual(["hidden", 1, before + 1]);
+    fireEvent.click(cross());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), SLOW);
+    expect([page.style.overflow, inside()]).toEqual(["", 0]);
+    // The page left without the cross of the shop, then before the shop answered.
+    await enter(CENTRE);
+    expect(inside()).toBe(1);
+    cleanup();
+    expect(page.style.overflow).toBe("");
+    await waitFor(() => expect(inside()).toBe(0), SLOW);
+    await open();
+    fireEvent.click(await screen.findByRole("button", { name: CENTRE }, SLOW));
+    await screen.findByText("Entrée dans le magasin…", {}, SLOW);
+    cleanup();
+    await master().listTableEvents(0, null);
+    await waitFor(() => expect(inside()).toBe(0), SLOW);
   }, 20_000);
 
   it("waits for the migration 0021 on a base that has no zone yet: told to a game master only", async () => {

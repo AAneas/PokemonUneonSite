@@ -80,6 +80,10 @@ describe("The text of an event", () => {
     const many = ["Poké Ball", "Potion", "Miel", "Engrais", "Repousse", "Rappel"].map((item) => ({ item, quantity: 1 }));
     expect(plain({ ...basket, action: "purchase", lines: many })).toBe("🛒 Iris achète Poké Ball, Potion, Miel, Engrais et 2 autres objets → −1 400 PtdR (Marché, Coin Plante-au-feu)");
     expect(plain({ action: "purchase", lines: "?" })).toBe("🛒 Un personnage achète un objet → 0 PtdR");
+    // Made at the workshop, or a Pokémon (migration 0022).
+    expect(plain({ ...basket, action: "sale", lines: [{ item: "Potion", quantity: 1 }, { item: "Potion", quantity: 2, crafted: true }] }))
+      .toBe("💰 Iris vend Potion, Potion ×2 (fabriqués) → +1 400 PtdR (Marché, Coin Plante-au-feu)");
+    expect(plain({ ...basket, action: "purchase", lines: [{ item: "Motisma", quantity: 1, level: 25 }] })).toBe("🛒 Iris achète Motisma (niveau 25) → −1 400 PtdR (Marché, Coin Plante-au-feu)");
     expect(plain({ zone: "R1" }, "zone")).toBe("📍 La table est maintenant ici : ⛺️ Plaine Conscience");
     expect(plain({ characterName: "Iris", action: "drop", item: "Baie Oran", quantity: 1, formId: "U16" }, "item")).toBe("🎁 Roucool laisse Baie Oran à Iris");
     expect(eventText(event(31, "item", { characterName: "Iris", action: "drop", item: "Baie Oran", quantity: 1, formId: "U16" }), false)).toBe("🎁 Un Pokémon laisse Baie Oran à Iris");

@@ -471,7 +471,15 @@ describe("the bag of a character", () => {
     const adapter = { ...fakeAdapter(), craftItem: vi.fn(async (): Promise<Character> => character()) };
     const items = [{ item: "Atelier Pokéball", quantity: 1 }, { item: "Baie Oran", quantity: 2 }, { item: "Leurre Feu", quantity: 1 }];
     render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items })} own masterTable={null} contextTable="t1" tables={TABLES} onChanged={vi.fn()} />);
-    openUse("Atelier Pokéball");
+    // A click on it opens the workshop at once, without a menu, and another closes it (demand of 31/12/2026).
+    const opener = screen.getByRole("button", { name: "Atelier Pokéball" });
+    expect(opener).not.toHaveAttribute("aria-haspopup");
+    fireEvent.click(opener);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(opener).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(opener);
+    expect(screen.queryByRole("group", { name: "Fabriquer avec l'Atelier Pokéball" })).toBeNull();
+    fireEvent.click(opener);
     const workshop = within(screen.getByRole("group", { name: "Fabriquer avec l'Atelier Pokéball" }));
     // What the bag allows only, at first, in the order of the recipes: the Potion and the Soin Ball of a Baie Oran, the
     // Filet Ball of the lure.

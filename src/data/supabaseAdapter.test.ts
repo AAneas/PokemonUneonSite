@@ -554,6 +554,23 @@ describe("the adapter of the site for the database", () => {
     ]);
   });
 
+  it("reads the shops of a base still at the migration 0021: nobody in a fight, no level, no price to set", async () => {
+    const visit = { id: "v1", open: true, ptdr: 2000, masterOnline: true, bag: [], operations: [] };
+    const base = database({
+      sign_in: opened,
+      enter_shop: () => ({ ...visit, goods: [{ item: "Motisma", price: null, pokemonId: "U479" }] }),
+      read_shop: () => visit,
+      table_shopping: () => ({ masterOnline: true, operations: [] }),
+      set_shop_price: refuse("PGRST202", "Could not find the function"),
+    });
+    const site = new SupabaseAdapter(base.rpc);
+    await site.signIn("Sacha", "");
+    expect(await site.enterShop("t1", "c1", "V4", "Boutique")).toEqual({ ...visit, fighting: false, prices: {}, goods: [{ item: "Motisma", price: null, pokemonId: "U479", level: null }] });
+    expect(await site.readShop("v1")).toEqual({ ...visit, fighting: false, prices: {} });
+    expect(await site.tableShopping("t1")).toEqual({ masterOnline: true, operations: [], fighting: [] });
+    await expect(site.setShopPrice("t1", "Motisma", 10_000)).rejects.toThrow("La base n'est pas encore à jour : ce prix attend la migration 0022.");
+  });
+
   it("gives the proposals as the screens read them", async () => {
     const row = { id: "s1", text: "Une idée", createdAt: "2026-12-25T10:00:00Z", status: "pending", answer: null, answeredAt: null };
     const base = database({

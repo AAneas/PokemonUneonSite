@@ -31,7 +31,7 @@ describe("the zones for the game master (29/12/2026)", () => {
     const met = () => within(within(screen.getByRole("region", { name: "Pokémon rencontrés" })).getByRole("list")).getAllByRole("listitem");
     expect(met()).toHaveLength(3);
     expect(met()[0]).toHaveTextContent(/Chromaticité : 1000 \/ 1000/);
-    expect(met()[0]).toHaveTextContent(/Objet laissé : .+ 329 \/ 329/);
+    expect(met()[0]).toHaveTextContent(/Objet laissé : .+ 309 \/ 309/);
     expect(within(met()[0]).queryByTitle("Chromatique")).toBeNull();
     expect(met()[0]).not.toHaveTextContent("zone bonus");
 
@@ -44,7 +44,7 @@ describe("the zones for the game master (29/12/2026)", () => {
     expect(met()[0]).toHaveTextContent("zone bonus du Capstick");
     expect(within(met()[0]).getByTitle(/Insecte/)).toBeInTheDocument();
     expect(within(met()[0]).getByTitle("Chromatique")).toBeInTheDocument();
-    expect(met()[0]).toHaveTextContent("329 puis 329 / 329");
+    expect(met()[0]).toHaveTextContent("309 puis 309 / 309");
     // The Pokémon of the place, with their chance; those of the type sought stand out.
     expect(document.querySelectorAll(".zone-table tr[data-sought]").length).toBeGreaterThan(0);
   }, 20000);
@@ -52,12 +52,14 @@ describe("the zones for the game master (29/12/2026)", () => {
   it("lists the objects the Pokémon of a zone leave, and rolls them", async () => {
     await open("🎁 Drops", "Lieu");
     pick("Lieu", "V1");
-    expect(screen.getByRole("row", { name: /^1 à 53 16,1 % 🫐 Baie Oran/ })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /^1 à 53 17,2 % 🫐 Baie Oran/ })).toBeInTheDocument();
+    // The line of the workbook that only told there are CT to buy is no object (31/12/2026).
+    expect(screen.queryByText(/CT \(diverses\)/)).toBeNull();
     vi.spyOn(Math, "random").mockReturnValue(0);
     pick("Nombre", "2");
     fireEvent.click(screen.getByRole("button", { name: "🎲 Lancer" }));
     const drawn = within(screen.getByRole("region", { name: "Objets tirés" })).getAllByRole("listitem");
-    expect(drawn.map((line) => line.textContent)).toEqual(["🫐 Baie Oran 1 / 329", "🫐 Baie Oran 1 / 329"]);
+    expect(drawn.map((line) => line.textContent)).toEqual(["🫐 Baie Oran 1 / 309", "🫐 Baie Oran 1 / 309"]);
   }, 20000);
 
   it("shows the places and the shops of a zone, the prices accepted and what is left to set", async () => {
@@ -73,7 +75,7 @@ describe("the zones for the game master (29/12/2026)", () => {
     // The prices of the CT the workbook leaves out were accepted (29/12/2026): none is an estimate.
     expect(screen.getByRole("row", { name: /CT Soin 3.600 PtdR/ })).toBeInTheDocument();
     expect(screen.queryByText(/^≈/)).toBeNull();
-    expect(screen.getAllByText("à fixer").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("à fixer").map((price) => price.closest("tr")!.textContent)).toEqual([expect.stringMatching(/Motisma.*Un Pokémon de niveau 25/)]);
     pick("Lieu", "V8");
     expect(screen.getByText("Aucun magasin dans le classeur pour ce lieu.")).toBeInTheDocument();
   }, 20000);

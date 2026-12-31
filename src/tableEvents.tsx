@@ -39,7 +39,9 @@ const list = (names: unknown) => {
 };
 /** What a basket of a shop held (migration 0021), its first lines in the journals. */
 export const goodsOf = (lines: unknown, most = 4) => basketText(
-  (Array.isArray(lines) ? lines as Array<Partial<BasketLine> | null> : []).map((line) => ({ item: text(line?.item) || "un objet", quantity: Number(line?.quantity) || 1 })), most,
+  (Array.isArray(lines) ? lines as Array<Partial<BasketLine> | null> : []).map((line) => ({
+    item: text(line?.item) || "un objet", quantity: Number(line?.quantity) || 1, crafted: line?.crafted === true, level: Number(line?.level) || undefined,
+  })), most,
 ) || "un objet";
 /** « (Marché, Coin Plante-au-feu) », after what was bought or sold there. */
 export const shopOf = (payload: Record<string, unknown>) => {

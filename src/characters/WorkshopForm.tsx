@@ -12,18 +12,21 @@ const wayText = (way: readonly Ingredient[], nameOf: (one: Ingredient) => string
  * while the bag holds them. With the Atelier Pokéball of the bag (demand of 27/12/2026), or at the Regroupement Chantier,
  * whose workshop makes everything but what only the first one does (`portable` false).
  */
-export function WorkshopForm({ bag, label, hint, portable, busy, onCraft, onCancel }: {
+export function WorkshopForm({ bag, label, hint, portable, readable = true, busy, onCraft, onCancel }: {
   bag: readonly BagItem[];
   label: string;
   hint: string;
   portable: boolean;
+  /** False: the recipes the bag does not allow stay hidden. */
+  readable?: boolean;
   busy: boolean;
   onCraft: (result: string, option: number) => void;
   /** None: the window around it closes it. */
   onCancel?: () => void;
 }) {
   const data = useItems();
-  const [only, setOnly] = useState(true);
+  const [ready, setReady] = useState(true);
+  const only = ready || !readable;
   const recipes = WORKSHOP_RECIPES
     .filter((recipe) => portable || !PORTABLE_ONLY.includes(recipe.result))
     .map((recipe) => ({ ...recipe, ways: recipe.options.map((option, index) => ({ option, index, ready: canCraft(bag, option) })) }))
@@ -31,10 +34,12 @@ export function WorkshopForm({ bag, label, hint, portable, busy, onCraft, onCanc
   return (
     <div className="bag-use workshop" role="group" aria-label={label}>
       <p className="hint">{hint}</p>
-      <label className="checkbox-line">
-        <input type="checkbox" checked={only} onChange={(event) => setOnly(event.target.checked)} />
-        Seulement ce que le sac permet
-      </label>
+      {readable && (
+        <label className="checkbox-line">
+          <input type="checkbox" checked={ready} onChange={(event) => setReady(event.target.checked)} />
+          Seulement ce que le sac permet
+        </label>
+      )}
       {recipes.length === 0 && <p className="empty">Le sac ne contient les ingrédients d'aucune recette.</p>}
       <ul className="workshop-recipes">
         {recipes.map((recipe) => (

@@ -29,7 +29,8 @@ import "./bag.css";
 /*
  * The bag of a character (migration 0011, questionnaire 79): its objects by category, the effect of each under the
  * pointer; a game master of a table where it plays fills it or takes out of it; its player gives objects to another
- * character of the table. The Capstick is a rare object of the character, given by the box of the sheet.
+ * character of the table. The Capstick is a rare object of the character, given by the box of the sheet. A click on the
+ * Atelier Pokéball opens the workshop at once, without a menu (demand of 31/12/2026).
  *
  * Since 28/12/2026: a click on the emoji of an object shows its picture; a click on its name opens a small menu, to use
  * it (migration 0013; not the Balls, the objects held, the Épice bonus, the treasures but Repousse and Miel, the
@@ -48,19 +49,17 @@ export function bagFailure(caught: unknown, fallback: string, migration = "0011"
 
 /**
  * The bag after a Pokémon holds `item` (null: none) instead of `held`: what the base does, before it is read again.
- * The lines of the bag keep their pocket (that of an object of no list).
+ * The lines of the bag keep the rest: their pocket (that of an object of no list), how many were made at the workshop.
  */
 export function bagAfterHold(bag: readonly BagItem[], item: string | null, held: string | null): BagItem[] {
-  const next = new Map(bag.map((line) => [line.item, line.quantity]));
-  const pockets = new Map(bag.flatMap((line) => (line.category ? [[line.item, line.category] as const] : [])));
-  if (item !== null) next.set(item, (next.get(item) ?? 0) - 1);
-  if (held !== null) next.set(held, (next.get(held) ?? 0) + 1);
-  return [...next].filter(([, quantity]) => quantity > 0)
-    .map(([name, quantity]): BagItem => {
-      const category = pockets.get(name);
-      return category ? { item: name, quantity, category } : { item: name, quantity };
-    })
-    .sort((a, b) => a.item.localeCompare(b.item, "fr"));
+  const next = new Map(bag.map((line) => [line.item, line]));
+  const move = (name: string, by: number) => {
+    const line = next.get(name);
+    next.set(name, { ...line, item: name, quantity: (line?.quantity ?? 0) + by });
+  };
+  if (item !== null) move(item, -1);
+  if (held !== null) move(held, 1);
+  return [...next.values()].filter((line) => line.quantity > 0).sort((a, b) => a.item.localeCompare(b.item, "fr"));
 }
 
 /** What is told at the right of an object: what a berry cures, the type of a stone, the Pokémon of a fossil. */
@@ -618,6 +617,7 @@ export function BagPanel({ adapter, character, own, masterTable, contextTable, t
               const { use, upgrade, holds } = actionsOf(line);
               // A rare object or a lure: one for a character, so no quantity; a cross takes it out (demand of 28/12/2026).
               const unique = line.capstick === true || isUnique(data, line.item, line.category);
+              const atOnce = use !== null && line.item === WORKSHOP_ITEM;
               const name = <>{line.item}<ItemExtra info={info} /></>;
               return (
                 <li key={line.item} className="bag-line" title={itemEffectText(info) || undefined}>
@@ -642,9 +642,17 @@ export function BagPanel({ adapter, character, own, masterTable, contextTable, t
                         <button
                           type="button"
                           className="link-button bag-item-use"
-                          aria-haspopup="menu"
-                          aria-expanded={menu === line.item}
-                          onClick={(event) => { menuAnchor.current = event.currentTarget; setMenu((open) => (open === line.item ? null : line.item)); }}
+                          aria-haspopup={atOnce ? undefined : "menu"}
+                          aria-expanded={(atOnce ? using : menu) === line.item}
+                          onClick={(event) => {
+                            if (atOnce) {
+                              if (using === line.item) setUsing(null);
+                              else openUse(line.item);
+                              return;
+                            }
+                            menuAnchor.current = event.currentTarget;
+                            setMenu((open) => (open === line.item ? null : line.item));
+                          }}
                         >
                           {name}
                         </button>
@@ -673,7 +681,7 @@ export function BagPanel({ adapter, character, own, masterTable, contextTable, t
               );
             })}
           </ul>
-          {/* Under the objects of its pocket, the use of the one chosen in its menu. */}
+          {/* Under the objects of its pocket, the use of the one chosen in its menu; the workshop, with a click on its object. */}
           {lines.filter((line) => line.item === using && !line.capstick).map((line) => {
             const use = mayUse ? itemUse(data, line.item) : null;
             const upgrade = masterTable !== null && line.item === TERA_BRACELET;

@@ -1,8 +1,27 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 /**
+ * The page does not scroll under what is over it (demand of 31/12/2026); the room its scroll bar took stays empty, so that nothing
+ * moves.
+ */
+function useStillPage(): void {
+  useEffect(() => {
+    const { documentElement: page, body } = document;
+    const { overflow } = page.style;
+    const { paddingRight } = body.style;
+    const bar = page.clientWidth > 0 ? window.innerWidth - page.clientWidth : 0;
+    page.style.overflow = "hidden";
+    if (bar > 0) body.style.paddingRight = `${bar}px`;
+    return () => {
+      page.style.overflow = overflow;
+      body.style.paddingRight = paddingRight;
+    };
+  }, []);
+}
+
+/**
  * A window over the page, dressed as « Mon compte »: it takes the focus, and gives it back to the button that opened it;
- * Escape and a click outside close it, as its cross.
+ * Escape and a click outside close it, as its cross. The page under it stays still.
  */
 export function Dialog({ className, titleId, title, aside, closeLabel = "Fermer", busy = false, onClose, over, children }: {
   className: string;
@@ -17,6 +36,7 @@ export function Dialog({ className, titleId, title, aside, closeLabel = "Fermer"
   over?: ReactNode;
   children: ReactNode;
 }) {
+  useStillPage();
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
