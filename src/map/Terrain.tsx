@@ -28,8 +28,9 @@ import "./map.css";
 /*
  * The « terrain » (V0, step 7; DOCUMENT_CODAGE.md, §8 and §10): the map of the zone of the table, with its places and who is there.
  * Each player walks their character by a click or with the arrows: a click on a place leads to its door, which then opens. A game master
- * puts anyone anywhere, gathers the group, sets the weather. On a Route, the first step in the tall grass is an encounter, and who runs
- * away from it is back where they came from; then one searches it with a button. Two wild Pokémon a day are in sight: a character goes to
+ * puts anyone anywhere, gathers the group, sets the weather. On a Route, the first step in the tall grass is an encounter, even on the way
+ * to somewhere else, and whoever moves the character; who runs away from it is back where they came from; then one searches it with a
+ * button. Nobody leaves their encounter before its end (01/01/2027). Two wild Pokémon a day are in sight: a character goes to
  * one and meets it. The map follows the character, or the group; it is smaller during a fight, and shows who fights around the wild
  * Pokémon.
  */
@@ -115,7 +116,8 @@ export default function Terrain({ adapter, table, master, userId, characters, en
   /** The Smartphone opens: its round button is in the corner of the window; during a fight, in that of the map, where it hides nothing. */
   onPhone?: () => void;
 }) {
-  const { state, missing, map, version: mapVersion, broken, again, receive, keepMap, writing } = useTableMap(adapter, table.id, `${version} ${table.zone}`);
+  // The end of an encounter may move who ran away from it: the places are read again at once.
+  const { state, missing, map, version: mapVersion, broken, again, receive, keepMap, writing } = useTableMap(adapter, table.id, `${version} ${table.zone} ${encounter?.id} ${encounter?.state}`);
   /** Where this page put someone, until the base answers. */
   const [moved, setMoved] = useState<ReadonlyMap<string, MapSpot>>(new Map());
   /** Whom a game master moves. */
@@ -141,7 +143,10 @@ export default function Terrain({ adapter, table, master, userId, characters, en
   // ——— Who is where ———
   const people = useMemo(() => peopleOf(characters), [characters]);
   const self = playedBy(people, userId, master);
-  const active = encounter?.state === "active" ? encounter : null;
+  /** The encounter just begun on this page, until its panel reads it. */
+  const [begun, setBegun] = useState<Encounter | null>(null);
+  useEffect(() => setBegun(null), [encounter]);
+  const active = begun ?? (encounter?.state === "active" ? encounter : null);
   const wild = state?.pokemon ?? NOBODY;
   useEffect(() => onPokemon?.(wild), [onPokemon, wild]);
   const sights = useMemo(() => (map ? visibleSpots(map, wild.map(({ id }) => id)) : new Map<string, MapSpot>()), [map, wild]);
@@ -163,6 +168,9 @@ export default function Terrain({ adapter, table, master, userId, characters, en
   const { shown, walking, walk } = useWalkers(map, placed);
 
   const fights = (id: string | undefined) => id !== undefined && state?.fighting.includes(id) === true;
+  /** Why someone stays where it is, whoever moves it: its fight, or its encounter; "": nothing holds it. */
+  const holds = ({ id, name }: Person) => (fights(id) ? `⚔️ ${name} est en combat.`
+    : active?.metBy === id && active.zone === zone ? `🌿 ${name} fait une rencontre : il faut attendre qu'elle se termine.` : "");
   const small = (state?.fighting.length ?? 0) > 0 && (master || fights(self?.id));
   const mover = master ? people.find((one) => one.id === chosen) : self;
   /** A click puts someone, or the group, there at once; else the character of the user walks. */
@@ -207,8 +215,8 @@ export default function Terrain({ adapter, table, master, userId, characters, en
 
   const grassHere = zonesOfScenario(table.scenario ?? "campagne").some((one) => one.id === zone && one.places.includes("herbes"));
   const inGrass = (spot: MapSpot | undefined) => map !== null && spot !== undefined && tileAt(map, spot)?.id === "hautes";
-  /** Why a character stays where it is; "": it may go. A game master moves anyone at any time. */
-  const wait = !state || master || !self ? "" : fights(self.id) ? `⚔️ ${self.name} est en combat.` : self.resting ? `⛺ ${self.name} campe : il faut attendre que le meneur avance l'heure.`
+  /** Why the character of the user stays where it is; "": it may go. The camp and the absence of a game master do not hold that of one. */
+  const wait = !state || !self || putting ? "" : holds(self) || master ? holds(self) : self.resting ? `⛺ ${self.name} campe : il faut attendre que le meneur avance l'heure.`
     : !state.masterOnline ? "Aucun meneur n'est connecté : il faut attendre son retour." : "";
 
   /** An encounter begins: that of a character, where it then stands, or that of the whole table. */
@@ -220,7 +228,7 @@ export default function Terrain({ adapter, table, master, userId, characters, en
     setBusy(true);
     if (who) setMoved((before) => new Map(before).set(who.id, who.spot));
     try {
-      await writing(action);
+      setBegun(await writing(action));
       log("action", `${done} (${zoneName(zone ?? "")})`);
       onMet();
       // The places say where it is now: read before this page forgets where it put it.
@@ -253,9 +261,15 @@ export default function Terrain({ adapter, table, master, userId, characters, en
     mustMeet: (id: string, spot: MapSpot) => zone !== null && isRoute(zone) && grassHere && inGrass(spot) && !active && !busy && !wait
       && people.some((one) => one.id === id && !one.npc && !one.resting && !fights(id))
       && state?.places.some((one) => one.characterId === id && one.zone === zone && one.searched) !== true,
+    held: (id: string) => people.some((one) => one.id === id && holds(one) !== ""),
     arrive(id: string, spot: MapSpot, from: MapSpot, goal?: Goal) {
       const onward = goal ? [] : nextTo(spot, held.current);
       if (rules.mustMeet(id, spot)) void search(id, spot, { from });
+      // An encounter a game master gave it on its way: it stays where the base knows it.
+      else if (rules.held(id)) {
+        unsaved.current = null;
+        forget([id]);
+      }
       else if (onward.length > 0 && !wait) walkAlong(id, spot, onward);
       else {
         setMoved((before) => new Map(before).set(id, spot));
@@ -271,18 +285,19 @@ export default function Terrain({ adapter, table, master, userId, characters, en
   };
   const now = useRef(rules);
   now.current = rules;
+  /** Where a walk came from: its last tile out of the tall grass, else the one before. */
+  const before = (from: MapSpot, last: MapSpot) => (!inGrass(last) || inGrass(from) ? last : from);
   function walkAlong(id: string, here: MapSpot, path: MapSpot[], goal?: Goal) {
     if (path.length === 0) return;
     scroll.follow();
     window.clearTimeout(saving.current);
-    // Where it came from: the last tile of its walk out of the tall grass, else the one before.
     let [from, last] = [here, here];
     walk(id, path, {
       onStep: (spot) => {
-        if (!inGrass(last) || inGrass(from)) from = last;
+        from = before(from, last);
         last = spot;
         unsaved.current = { characterId: id, ...spot };
-        return now.current.mustMeet(id, spot);
+        return now.current.mustMeet(id, spot) || now.current.held(id);
       },
       onEnd: (spot) => now.current.arrive(id, spot, from, goal),
     });
@@ -291,24 +306,41 @@ export default function Terrain({ adapter, table, master, userId, characters, en
   const goTo = (spot: MapSpot, goal?: Goal): boolean => {
     const here = self && shown.get(self.id);
     if (!map || !here || wait || busy) return false;
+    // The tall grass just stopped it: its encounter begins.
+    if (walking.has(self.id) && rules.mustMeet(self.id, here)) return true;
     const path = pathTo(map, here, spot);
     if (path.length > 0) walkAlong(self.id, here, path, goal);
     else if (goal) rules.reach(goal, self.id, here);
     return true;
   };
-  /** A game master puts someone, or the group, where they click. */
-  const put = (spot: MapSpot) => {
-    const ids = chosen === GROUP ? people.filter((one) => !one.npc).map((one) => one.id) : mover ? [mover.id] : [];
-    if (!map || ids.length === 0) return;
+  /** What waits in the tall grass for someone put there, on its way as if it walked; null: nothing. */
+  const caughtOn = (id: string, to: MapSpot): { characterId: string; spot: MapSpot; from: MapSpot } | null => {
+    const here = shown.get(id) ?? to;
+    const path = map ? pathTo(map, here, to) : [];
+    let [from, last] = [here, here];
+    for (const spot of path.length > 0 && sameSpot(path[path.length - 1], to) ? path : [to]) {
+      from = before(from, last);
+      last = spot;
+      if (rules.mustMeet(id, spot)) return { characterId: id, spot, from };
+    }
+    return null;
+  };
+  /** A game master puts someone, or the group, where they click; false: something keeps the one they chose from getting there. */
+  const put = (spot: MapSpot): boolean => {
+    const wanted = chosen === GROUP ? people.filter((one) => !one.npc) : mover ? [mover] : [];
+    const ids = wanted.filter((one) => holds(one) === "").map((one) => one.id);
+    if (wanted.length > 0 && ids.length === 0) setError(holds(wanted[0]));
+    if (!map || ids.length === 0) return wanted.length === 0;
     const spots = ids.length === 1 && isFree(map, spot) ? [spot] : around(map, spot, ids.length);
     const moves = ids.map((characterId, index) => ({ characterId, ...spots[index % spots.length] }));
-    setMoved((before) => new Map([...before, ...moves.map(({ characterId, x, y }) => [characterId, { x, y }] as const)]));
     log("action", `📍 ${mover?.name ?? "Le groupe"} : ${zoneName(zone ?? "")}`);
-    // In the tall grass of a Route, what waits for the first of them begins, as if it had walked there: a table has one encounter at a time.
-    const caught = moves.find(({ characterId, x, y }) => rules.mustMeet(characterId, { x, y }));
-    const others = moves.filter((one) => one !== caught);
+    // What waits for the first of them in the tall grass of a Route begins: a table has one encounter at a time.
+    const caught = moves.reduce<ReturnType<typeof caughtOn>>((found, { characterId, x, y }) => found ?? caughtOn(characterId, { x, y }), null);
+    const others = moves.filter((one) => one.characterId !== caught?.characterId);
+    setMoved((known) => new Map([...known, ...others.map(({ characterId, x, y }) => [characterId, { x, y }] as const)]));
     if (others.length > 0) void send(others);
-    if (caught) void search(caught.characterId, { x: caught.x, y: caught.y }, { from: shown.get(caught.characterId) });
+    if (caught) void search(caught.characterId, caught.spot, { from: caught.from });
+    return !caught || others.length > 0;
   };
   const click = (event: MouseEvent<HTMLDivElement>) => {
     if (scroll.wasDragged() || (event.target as Element).closest("button, .terrain-menu")) return;
@@ -368,8 +400,13 @@ export default function Terrain({ adapter, table, master, userId, characters, en
     setError("");
     if (map && leaving) {
       const entrance = entranceOf(map, place, leaving);
-      if (putting) put(entrance);
-      else if (goTo(entrance, { place })) return;
+      if (putting ? !put(entrance) : goTo(entrance, { place })) return;
+    }
+    // Held by its encounter, it goes into no shop.
+    const opening = openingOf(place);
+    if (self && !putting && holds(self) && !fights(self.id) && opening && opening.kind !== "exit") {
+      setError(holds(self));
+      return;
     }
     enter(place);
   };
@@ -379,7 +416,9 @@ export default function Terrain({ adapter, table, master, userId, characters, en
     setError("");
     if (!map || !spot || !leaving) return;
     const beside = entranceOf(map, { ...spot, w: 1, h: 1, look: "rien", solid: true }, leaving);
+    const caught = mover && caughtOn(mover.id, beside);
     if (self && !putting) goTo(beside, { pokemon });
+    else if (caught) void search(caught.characterId, caught.spot, { from: caught.from });
     else void approach(pokemon, mover ? { id: mover.id, spot: beside } : null);
   };
 

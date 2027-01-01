@@ -282,9 +282,12 @@ describe("the map of the zone on the page of the table", () => {
     fireEvent.click(wild);
     fireEvent.click(screen.getByRole("button", { name: "📱 Scanner" }));
     expect(scanned).toHaveBeenCalledOnce();
-    // One encounter at a time: she may walk, not search.
-    const search = screen.getByRole("button", { name: "🌿 Fouiller les hautes herbes" });
-    expect(search).toBeDisabled();
+    // Until it ends, she neither walks, searches, nor goes to a place.
+    expect(screen.getByRole("button", { name: "🌿 Fouiller les hautes herbes" })).toBeDisabled();
+    expect(screen.getByText("🌿 Iris fait une rencontre : il faut attendre qu'elle se termine.", { selector: ".hint" })).toBeInTheDocument();
+    press("ArrowRight");
+    click({ x: 12, y: 29 });
+    expect(spotOf(token("Iris"))).toEqual({ x: 8, y: 29 });
     await end();
     cleanup();
     await open(IRIS);
@@ -312,10 +315,32 @@ describe("the map of the zone on the page of the table", () => {
     click({ x: 6, y: 29 });
     await met();
     const first = (await going())!;
-    expect(first).toMatchObject({ state: "active", mandatory: true, place: "herbes", metBy: characters.Noé.id, spot: { x: 6, y: 29 } });
-    // He runs away: he is back where the game master took him.
+    expect(first).toMatchObject({ state: "active", mandatory: true, place: "herbes", metBy: characters.Noé.id, spot: { x: 8, y: 29 } });
+    // Nobody takes him out of it, alone or with the group.
+    click({ x: 12, y: 29 });
+    expect(screen.getByRole("alert")).toHaveTextContent("🌿 Noé fait une rencontre : il faut attendre qu'elle se termine.");
+    fireEvent.change(who, { target: { value: "groupe" } });
+    click({ x: 12, y: 30 });
+    await kept(characters.Iris.id, { x: 12, y: 30 });
+    expect(spotOf(token("Noé"))).toEqual({ x: 8, y: 29 });
+    // He runs away: he is back at the edge of the tall grass.
     await master().encounterAction(first.id, "escape");
-    await kept(characters.Noé.id, { x: 12, y: 29 });
+    await kept(characters.Noé.id, { x: 9, y: 29 });
+    cleanup();
+    // Put beyond the tall grass, he does not go over it: what waits there stops him on his way.
+    await put([[characters.Noé, { x: 12, y: 29 }]]);
+    await open(MASTER);
+    await stands("Noé", { x: 12, y: 29 });
+    fireEvent.change(screen.getByLabelText("Déplacer"), { target: { value: characters.Noé.id } });
+    place("Bourg Saint Fines-Herbes");
+    const edge = spotOf(token("Noé"));
+    expect([edge.y - 1, edge.y].map((row) => tileAt(siteMap("R1"), { x: edge.x, y: row })?.id === "hautes")).toEqual([false, true]);
+    await met();
+    const crossing = (await going())!;
+    expect(crossing).toMatchObject({ state: "active", mandatory: true, metBy: characters.Noé.id, spot: edge });
+    expect(screen.queryByRole("group", { name: /Bourg Saint Fines-Herbes/ })).toBeNull();
+    await master().encounterAction(crossing.id, "escape");
+    await put([[characters.Noé, { x: 12, y: 29 }]]);
     await master().moveOnMap(tableId, "R1", [{ characterId: guard.id }]);
     cleanup();
     // On his way to a place, he crosses the tall grass: it stops him there, and the place does not open.

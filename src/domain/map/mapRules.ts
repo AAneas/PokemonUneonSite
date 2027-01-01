@@ -18,6 +18,7 @@ export const MAP_TOO_HEAVY = "Cette carte est trop lourde.";
 export const MOVED_ZONE = "La table a changé de zone.";
 export const NOT_YOUR_CHARACTER = "Un joueur ne déplace que son personnage.";
 export const BAD_MOVE = "Déplacement illisible.";
+export const IN_ENCOUNTER = "Ce personnage fait une rencontre : il bougera après.";
 export const MEETING = "Une rencontre est déjà en cours à cette table : il faut attendre sa fin.";
 export const GONE = "Ce Pokémon n'est plus là.";
 export const OUT_OF_SIGHT = "Ce Pokémon n'est pas visible : le scanner ne le voit pas.";

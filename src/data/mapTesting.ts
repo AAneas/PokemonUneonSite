@@ -8,7 +8,7 @@ import { emptySheet } from "../domain/character";
 import { createBattle, sendIn } from "../domain/combat/battle";
 import { mon, plain } from "../domain/combat/fightTesting";
 import { shownOf, stepOf } from "../domain/combat/shownBattle";
-import { BAD_MOVE, GONE, MAP_CHANGED, MAP_TOO_HEAVY, MAP_WEIGHT_MAX, MEETING, MOVED_ZONE, NOT_YOUR_CHARACTER, OUT_OF_SIGHT } from "../domain/map/mapRules";
+import { BAD_MOVE, GONE, IN_ENCOUNTER, MAP_CHANGED, MAP_TOO_HEAVY, MAP_WEIGHT_MAX, MEETING, MOVED_ZONE, NOT_YOUR_CHARACTER, OUT_OF_SIGHT } from "../domain/map/mapRules";
 import type { ZoneMap } from "../domain/map/zoneMap";
 import { clockAt } from "../domain/rules/clock";
 import type { BattleDraft, Character, MapMove, MapPokemon, MapSpot, MapWeather, Table, TableMap } from "../types";
@@ -166,13 +166,17 @@ export function tellMapStory(name: string, open: () => Promise<MapStage>): void 
       expect((await events("encounter")).at(-1)).toMatchObject({ action: "start", place: "herbes", characterName: "Iris", formId: met.formId });
       // One at a time, for the whole table.
       await expect(search(noe, NOE)).rejects.toThrow(MEETING);
+      // Her player does not take her out of it; a game master may, and the others go on.
+      await expect(move([{ characterId: iris.id, x: 9, y: 9 }], IRIS, "R1")).rejects.toThrow(IN_ENCOUNTER);
+      expect(told(await move([{ characterId: noe.id, x: 2, y: 9 }], NOE, "R1"))).toEqual(["Iris R1 9,8 (a fouillé)", "Noé R1 2,9"]);
+      expect(told(await move([{ characterId: iris.id, x: 9, y: 8 }], MASTER, "R1"))).toContain("Iris R1 9,8 (a fouillé)");
       // Another one instead: still for Iris, still there.
       const again = await (await as(MASTER)).encounterAction(met.id, "reroll");
       expect(again).toMatchObject({ metBy: iris.id, spot: { x: 9, y: 8 }, place: "herbes" });
       expect(again.id).not.toBe(met.id);
       await end();
       // She walks on: what she searched is remembered, until the table leaves the zone.
-      expect(told(await move([{ characterId: iris.id, x: 10, y: 8 }], IRIS, "R1"))).toEqual(["Iris R1 10,8 (a fouillé)"]);
+      expect(told(await move([{ characterId: iris.id, x: 10, y: 8 }], IRIS, "R1"))).toEqual(["Iris R1 10,8 (a fouillé)", "Noé R1 2,9"]);
       // A game master searches for anyone.
       expect(await search(noe, MASTER, "R1", { x: 1, y: 1 })).toMatchObject({ metBy: noe.id, bonus: 0 });
       await end();
@@ -404,12 +408,16 @@ export function tellMapStory(name: string, open: () => Promise<MapStage>): void 
 
       await (await as(MASTER)).addItem(table.id, iris.id, "Master Ball", 1);
       const last = await approach(other.id, iris, IRIS);
-      await (await as(IRIS)).throwBall(last.id, iris.id, "Master Ball", []);
+      const ball = async () => (await as(IRIS)).throwBall(last.id, iris.id, "Master Ball", []);
       // A legendary Pokémon is not caught yet: beaten, then.
       if (last.restricted) {
+        await expect(ball()).rejects.toThrow("Ce Pokémon ne peut pas être capturé avant l'amélioration finale du Capstick.");
         await (await as(MASTER)).updateEncounter(last.id, { hp: 0 });
         await act(last.id, "end");
-      } else expect((await (await as(MASTER)).resolveThrows(last.id, [iris.id])).encounter.state).toBe("captured");
+      } else {
+        await ball();
+        expect((await (await as(MASTER)).resolveThrows(last.id, [iris.id])).encounter.state).toBe("captured");
+      }
       expect(await ids()).toEqual([]);
 
       // Back to the throw: it is caught all the same. Back to before all this: both are there again.

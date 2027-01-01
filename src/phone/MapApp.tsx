@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { besideZone, regionSpot, RegionFigure, ZONE_MAP } from "../components/RegionMap";
 import { siteMap } from "../data/maps";
 import { seasonLetter } from "../data/seasonForms";
@@ -12,9 +12,12 @@ import { peopleOf, placesOf, playedBy, type Person } from "../map/people";
 import { Portrait } from "../map/Portrait";
 import { useTableMap } from "../map/useTableMap";
 import type { PhoneServices } from "./apps";
+import { MapZoom } from "./MapZoom";
 import "../map/map.css";
 
 const ON_MAP = Object.keys(ZONE_MAP.zones);
+/** The region opens at least this wide, in pixels: whole on a phone, its zones are too small for a finger. */
+const REGION_WIDTH = 680;
 /** Where a point is in a width or a height, from 0 to 1. */
 const share = (at: number, size: number) => Math.min(1, Math.max(0, (at + 0.5) / size));
 /** On the map of the zone: at its edge, what stands there shows whole (`phone.css`). */
@@ -25,8 +28,8 @@ interface Logo { person: Person; zone: string; across: number; down: number }
 
 /**
  * The map (DOCUMENT_CODAGE.md, §9; questionnaire 119): the zone of the table with its places, a click on a shop opening it; and the
- * whole region with its names, where a click on a zone opens its menu. Both show who is where: the characters of the players, and the
- * NPCs once their box is ticked.
+ * whole region, where a click on a zone opens its menu. Both show who is where: the characters of the players, and the NPCs once their box
+ * is ticked. A zone of the region shows its frame and its name where someone is, when its menu is open, or under the pointer (01/01/2027).
  */
 export default function MapApp({ places, pokedex }: Pick<PhoneServices, "places" | "pokedex">) {
   const { adapter, table, master, userId, characters, version, enter, changed } = places;
@@ -56,16 +59,6 @@ export default function MapApp({ places, pokedex }: Pick<PhoneServices, "places"
       return [{ person, zone: far.zone, across: share(far.x, width), down: share(far.y, height) }];
     });
   }, [state, map, people, npcs]);
-
-  // The map of the region is wider than a phone: it opens on the zone of the table.
-  const region = useRef<HTMLDivElement>(null);
-  const seen = view === "region" && zone !== null;
-  useEffect(() => {
-    const frame = region.current;
-    const box = zone && ZONE_MAP.zones[zone];
-    if (!seen || !frame || !box) return;
-    frame.scrollTo?.({ left: ((box[0] + box[2] / 2) / ZONE_MAP.width) * frame.scrollWidth - frame.clientWidth / 2, top: ((box[1] + box[3] / 2) / ZONE_MAP.height) * frame.scrollHeight - frame.clientHeight / 2 });
-  }, [seen, zone]);
 
   async function lead(action: () => Promise<unknown>, done: string) {
     setError("");
@@ -119,6 +112,7 @@ export default function MapApp({ places, pokedex }: Pick<PhoneServices, "places"
     );
   };
   // Some zones are kept out of the map of the region: a player knows of them once there.
+  const box = ZONE_MAP.zones[zone];
   const outside = ZONES.filter(({ id }) => !ON_MAP.includes(id) && (master || id === zone || state.visited.includes(id)));
   return (
     <div className="phone-map">
@@ -133,7 +127,7 @@ export default function MapApp({ places, pokedex }: Pick<PhoneServices, "places"
       {view === "zone" ? (
         <>
           <h3>{zoneLabel(zone)}</h3>
-          <div className="phone-zone-room">
+          <MapZoom key={zone} className="phone-zone-room" label="Carte de la zone">
             <div className="phone-zone" style={{ "--w": map.width, "--h": map.height } as CSSProperties}>
               <MapGround map={map} season={seasonLetter()} />
               {table.clock != null && isNight(table.clock) && <div className="terrain-night" aria-hidden="true" />}
@@ -145,20 +139,24 @@ export default function MapApp({ places, pokedex }: Pick<PhoneServices, "places"
               ))}
               {logos.filter((one) => one.zone === zone).map((one) => logo(one, placed(one.across, one.down)))}
             </div>
-          </div>
+          </MapZoom>
           {place && <p className="phone-place-note" role="status"><strong>{place.emoji} {place.name}</strong>{place.note && <span className="terrain-note">{place.note}</span>}</p>}
         </>
       ) : (
         <>
-          <div ref={region} className="phone-region" tabIndex={0} role="group" aria-label="Carte de la région" onClick={(event) => { if (!(event.target as Element).closest("button, .phone-menu")) setPicked(null); }}>
-            <RegionFigure zones={ON_MAP} chosen={picked ?? zone} known={state.visited} onPick={(id) => setPicked((before) => (before === id ? null : id))}>
+          <MapZoom
+            className="phone-region" label="Carte de la région" opening={REGION_WIDTH}
+            focus={box && { x: (box[0] + box[2] / 2) / ZONE_MAP.width, y: (box[1] + box[3] / 2) / ZONE_MAP.height }}
+            onClick={(event) => { if (!(event.target as Element).closest("button, .phone-menu")) setPicked(null); }}
+          >
+            <RegionFigure zones={ON_MAP} chosen={picked ?? zone} known={state.visited} named={[zone, ...(picked ? [picked] : []), ...logos.map((one) => one.zone)]} onPick={(id) => setPicked((before) => (before === id ? null : id))}>
               {logos.map((one) => {
                 const spot = regionSpot(one.zone, one.across, one.down);
                 return spot && logo(one, spot);
               })}
               {picked && ON_MAP.includes(picked) && menu(picked, besideZone(picked))}
             </RegionFigure>
-          </div>
+          </MapZoom>
           {outside.length > 0 && (
             <div className="phone-outside">
               <span>Hors de la carte :</span>

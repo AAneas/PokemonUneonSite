@@ -59,6 +59,8 @@ describe("the map of the Smartphone", () => {
   const button = (name: string | RegExp) => screen.getByRole("button", { name });
   const frames = () => [...document.querySelectorAll<HTMLElement>("button.region-map-zone")];
   const known = () => frames().filter((one) => !one.dataset.unknown).map((one) => one.textContent).sort();
+  /** The zones whose frame and name show without the pointer. */
+  const shown = () => frames().filter((one) => !one.dataset.quiet).map((one) => one.textContent).sort();
   const logos = () => screen.getAllByRole("img").filter((one) => one.classList.contains("phone-logo")).map((one) => one.getAttribute("aria-label"));
   const zoneOf = (id: string) => MAP_ZONES.find((one) => one.id === id)!.name;
   const menu = (id: string) => within(screen.getByRole("group", { name: zoneOf(id) }));
@@ -83,19 +85,22 @@ describe("the map of the Smartphone", () => {
     expect(menu(to.zone).getByText("La table n'y est pas encore allée.")).toBeInTheDocument();
   });
 
-  it("names every zone of the region for a player, who reads the Pokémon of those the table went to", async () => {
+  it("frames every zone of the region for a player, who reads the Pokémon of those the table went to", async () => {
     await open(IRIS);
     const map = await region();
     const framed = MAP_ZONES.filter(({ id }) => ZONE_MAP.zones[id]);
     expect(frames().map((one) => one.textContent).sort()).toEqual(framed.map((one) => one.name).sort());
     expect(framed).toHaveLength(21);
     expect(known()).toEqual([zoneOf("V1")]);
+    // The others wait for the pointer, or for their menu.
+    expect(shown()).toEqual([zoneOf("V1")]);
     fireEvent.click(button(zoneOf("V1")));
     expect(menu("V1").getByText("📍 La table est ici.")).toBeInTheDocument();
     fireEvent.click(menu("V1").getByRole("button", { name: "📕 Pokémon de la zone" }));
     expect(pokedex).toHaveBeenCalledWith({ zone: "Bourg Saint Fines-Herbes" });
     fireEvent.click(button(zoneOf("V8")));
     expect(menu("V8").getByText("La table n'y est pas encore allée.")).toBeInTheDocument();
+    expect(shown()).toEqual(["V1", "V8"].map(zoneOf).sort());
     expect(menu("V8").getAllByRole("button").map((one) => one.textContent)).toEqual(["✕"]);
     // Échap closes the menu alone; so does a click elsewhere on the map.
     fireEvent.keyDown(menu("V8").getByRole("button"), { key: "Escape" });
@@ -141,8 +146,10 @@ describe("the map of the Smartphone", () => {
     await screen.findByRole("heading", { name: /Coin Plante-au-feu/ }, SLOW);
     await region();
     expect(logos().sort()).toEqual(["Iris", "Noé"]);
+    expect(shown()).toEqual([zoneOf("V2")]);
     fireEvent.click(screen.getByRole("checkbox", { name: "PNJ" }));
     expect(logos().sort()).toEqual(["Garde", "Iris", "Noé"]);
+    expect(shown()).toEqual(["R1", "V2"].map(zoneOf).sort());
     fireEvent.click(screen.getByRole("tab", { name: "🏘️ Zone" }));
     expect(logos().sort()).toEqual(["Iris", "Noé"]);
     expect(characters.Iris.id).not.toBe(guard.id);

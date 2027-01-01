@@ -38,14 +38,18 @@
 .scan-art > * { width: 100%; height: 100%; object-fit: contain; }
 .scan-facts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; }
 
-/* The map: that of the zone, whole; that of the region, which a finger or the wheel moves where it is wider than the screen. */
+/* The map: that of the zone, and that of the region. Both start whole; the wheel or two fingers make them up to 6 times larger, a finger or
+   the mouse moves them (MapZoom.tsx). What lies on them keeps its size. */
+.map-zoom { display: grid; flex: 1 1 0; min-height: 200px; overflow: auto; border-radius: 12px; scrollbar-width: none; cursor: grab; touch-action: none; user-select: none; overscroll-behavior: contain; container-type: size; }
+.map-zoom:active { cursor: grabbing; }
+.map-zoom:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.map-zoom > * { margin: auto; }
 .phone-map { display: flex; flex: 1 1 0 !important; flex-direction: column; gap: 8px; min-height: 0; }
 .phone-map-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
 .phone-map-bar .arena-tabs button { padding: 7px 12px; }
 .phone-map-bar .checkbox { margin: 0; }
 .phone-map h3 { color: var(--heading); font-size: calc(15px * var(--font-scale, 1)); }
-.phone-zone-room { flex: 1 1 0; display: grid; place-items: center; min-height: 200px; container-type: size; }
-.phone-zone { --tile: calc(100cqw / var(--w)); position: relative; width: min(100cqw, 100cqh * var(--w) / var(--h)); aspect-ratio: var(--w) / var(--h); overflow: hidden; border-radius: 12px; background: #2f4d38; }
+.phone-zone { --tile: calc(100cqw / var(--w)); position: relative; width: calc(min(100cqw, 100cqh * var(--w) / var(--h)) * var(--zoom)); aspect-ratio: var(--w) / var(--h); overflow: hidden; border-radius: 12px; background: #2f4d38; }
 .phone-zone > :is(.phone-place, .phone-logo) { --half: 12px; top: clamp(var(--half), var(--down), 100% - var(--half)); left: clamp(var(--half), var(--across), 100% - var(--half)); }
 .phone-zone > .phone-place { --half: clamp(12px, 3cqw, 15px); }
 .phone-place { position: absolute; z-index: 1; display: grid; place-items: center; width: calc(2 * var(--half)); height: calc(2 * var(--half)); margin: 0; padding: 0; border: 1px solid rgba(0, 0, 0, .35); border-radius: 50%; background: rgba(255, 252, 244, .93); font-size: 16px; line-height: 1; transform: translate(-50%, -50%); }
@@ -55,23 +59,31 @@
 .phone-logo.is-npc { border-color: #8d6fd1; }
 .phone-logo.is-self { z-index: 4; border-color: var(--accent); box-shadow: 0 0 0 2px #fff, 0 1px 5px 2px rgba(0, 0, 0, .5); }
 .phone-place-note { display: grid; gap: 4px; max-height: 30%; padding: 8px 12px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
-.phone-region { flex: 1 1 0; min-height: 200px; overflow: auto; border-radius: 12px; scrollbar-width: thin; container-type: size; }
-.phone-region:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
-/* Whole where it holds, never so small that its names hide one another. */
-.phone-region .region-map-figure { width: max(720px, min(100cqw, 100cqh * 1023 / 768)); margin: 0 auto; }
+.phone-region .region-map-figure { width: calc(min(100cqw, 100cqh * 1023 / 768) * var(--zoom)); margin: auto; }
 .phone-region .region-map-figure > img { border-radius: 0; box-shadow: none; }
 button.region-map-zone { min-width: 0; margin: 0; padding: 0; color: inherit; font: inherit; }
-.phone-region .region-map-label { padding: 0 4px; font-size: calc(10px * var(--font-scale, 1)); }
-/* A zone the table does not know yet: a lighter frame. Its name stays (answer of 31/12/2026). */
+/* A name never hides from the pointer the small zones it covers. */
+.phone-region .region-map-label { pointer-events: none; padding: 0 4px; font-size: calc(10px * var(--font-scale, 1)); }
+/* Nobody of the table there: the frame and its name show under the pointer, or when the keyboard reaches them (01/01/2027). */
+.region-map-zone[data-quiet] { opacity: 0; }
+.region-map-zone[data-quiet]:focus-visible { z-index: 2; opacity: 1; }
+@media (hover: hover) { .region-map-zone[data-quiet]:hover { z-index: 2; opacity: 1; } }
+/* A zone the table does not know yet: a lighter frame. */
 .region-map-zone[data-unknown] { border-style: dashed; background: transparent; }
 .region-map-zone[data-unknown]:is(.rainbow, .trio)::before { opacity: .6; }
 .region-map-zone[data-name="right"] .region-map-label { top: 50%; bottom: auto; left: calc(100% + 3px); transform: translateY(-50%); }
 .region-map-zone[data-name="below"] .region-map-label { top: calc(100% + 3px); bottom: auto; }
 .region-map-zone[data-name="inside"] .region-map-label { top: 2px; bottom: auto; }
+@container (max-width: 520px) {
+  .region-map-zone[data-edge="left"]:not([data-name]) .region-map-label { left: 0; transform: none; }
+  .region-map-zone[data-edge="right"]:not([data-name]) .region-map-label { right: 0; left: auto; transform: none; }
+}
 /* The Canal Terre goes under the other zones: its name is at its east end, which none of them covers. */
 .phone-region .region-map-zone[data-name="end"] .region-map-label { top: 50%; bottom: auto; left: calc(100% + 3px); transform: translateY(-50%) rotate(calc(-1 * var(--zone-turn))); transform-origin: 0 50%; }
 .phone-menu { display: grid; gap: 6px; width: max-content; max-width: 230px; padding: 8px 12px 10px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel); color: var(--text); box-shadow: 0 8px 24px rgba(0, 0, 0, .4); }
-.phone-region .phone-menu { position: absolute; z-index: 6; margin: 0 6px; }
+.phone-region .phone-menu { position: absolute; z-index: 6; margin: 0 6px; cursor: default; }
+/* On a small map, the menu of a zone would go out at its left or above, where nothing scrolls. */
+@container (max-width: 700px) { .phone-region .phone-menu { inset: 4px auto auto 4px !important; margin: 0; } }
 .phone-menu > * { margin: 0; }
 .phone-menu .link-button { margin: 0; }
 .phone-menu > button { padding: 7px 10px; }

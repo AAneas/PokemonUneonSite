@@ -10,7 +10,7 @@ import type {
   TableCharacter, TableEvent, TableExport, TableItem, TableMap, TableMembership, TableState, ThrowRequest, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
 import { outOfReach, seenBattle, type PlayerChoice } from "../domain/combat/sharedBattle";
-import { BAD_MOVE, GONE, isSpot, MAP_CHANGED, MAP_TOO_HEAVY, MAP_WEATHERS, MAP_WEIGHT_MAX, MEETING, MOVED_ZONE, NOT_YOUR_CHARACTER, OUT_OF_SIGHT } from "../domain/map/mapRules";
+import { BAD_MOVE, GONE, IN_ENCOUNTER, isSpot, MAP_CHANGED, MAP_TOO_HEAVY, MAP_WEATHERS, MAP_WEIGHT_MAX, MEETING, MOVED_ZONE, NOT_YOUR_CHARACTER, OUT_OF_SIGHT } from "../domain/map/mapRules";
 import type { ZoneMap } from "../domain/map/zoneMap";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
 import { BATTLE_MOVED_ON, BATTLE_OVER, NOTE_MOVED_ON, RpcError } from "./rpc";
@@ -1510,6 +1510,7 @@ export class LocalAdapter implements GameAdapter {
     if (!Array.isArray(moves) || moves.length < 1 || moves.length > 100) throw new Error(BAD_MOVE);
     if (zone !== zoneOf(table)) throw new Error(MOVED_ZONE);
     const characters = readCharacters();
+    const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
     let places = read<StoredPlace[]>(MAP_PLACES_KEY, []);
     for (const { characterId, x, y } of moves) {
       const character = characters.find((one) => one.id === characterId && !one.draft && this.tablesOf(one).includes(tableId));
@@ -1518,6 +1519,7 @@ export class LocalAdapter implements GameAdapter {
         if (character.npc || character.userId !== user.id) throw new Error(NOT_YOUR_CHARACTER);
         this.checkPresence(user, tableId, character);
         if (this.fightsAt(tableId, character.id)) throw new Error("Ce personnage est en combat : il bougera après.");
+        if (encounters.some((one) => one.tableId === tableId && one.state === "active" && one.metBy === character.id && one.zone === zone)) throw new Error(IN_ENCOUNTER);
       }
       const before = places.find((place) => place.tableId === tableId && place.characterId === characterId);
       places = places.filter((place) => place !== before);

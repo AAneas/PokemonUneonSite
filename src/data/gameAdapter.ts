@@ -286,7 +286,7 @@ export interface GameAdapter {
   tableMap(tableId: string): Promise<TableMap>;
   /**
    * Moves characters on the map of `zone`, refused once the table left it. A player: their own, while a game master is connected, out
-   * of a fight and of the camp. A game master: anyone, several at once; an NPC without a spot leaves the map.
+   * of a fight, of their encounter (migration 0029) and of the camp. A game master: anyone, several at once; an NPC without a spot leaves the map.
    */
   moveOnMap(tableId: string, zone: string, moves: MapMove[]): Promise<TableMap>;
   /**

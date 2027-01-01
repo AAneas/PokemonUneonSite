@@ -93,6 +93,12 @@ function dwellerSide(box: ZoneBox, { size, columns, rows }: { size: number; colu
   return `max(4px, min(calc(${ofMap(size)}), calc((${ofMap(box[2])} - var(--frame-loss)) / ${columns} - 2px), calc((${ofMap(box[3])} - var(--frame-loss)) / ${rows} - 2px)))`;
 }
 
+/** The side of the map a zone is near, where a name in the middle of its frame would go out of a small map. */
+const edgeOf = ([left, , width]: ZoneBox) => {
+  const middle = (left + width / 2) / ZONE_MAP.width;
+  return middle < 0.25 ? "left" : middle > 0.75 ? "right" : undefined;
+};
+
 const percent = (value: number, total: number) => `${(value / total) * 100}%`;
 
 /** Where a point of a zone is on the map: `across` and `down`, from 0 to 1, say where it is in the frame of the zone. Null: not on the map. */
@@ -127,6 +133,8 @@ interface FigureProps {
   onPick?: (zone: string) => void;
   /** With `onPick`: those the table knows; the others have a lighter frame. */
   known?: readonly string[];
+  /** With `onPick`: those whose frame and name always show; the others show theirs under the pointer, or when the keyboard reaches them. */
+  named?: readonly string[];
   /** What is drawn over the map. */
   children?: ReactNode;
 }
@@ -135,7 +143,7 @@ interface FigureProps {
  * The map of the region, with the zones of `zones` framed in their colour, and the Pokémon of `dwellers` drawn in them.
  * With `grayOthers`, the other zones are greyed. `chosen` is framed more boldly.
  */
-export function RegionFigure({ zones, dwellers, grayOthers = false, chosen, onPick, known, children }: FigureProps) {
+export function RegionFigure({ zones, dwellers, grayOthers = false, chosen, onPick, known, named, children }: FigureProps) {
   const place = (box: ZoneBox): CSSProperties => ({
     left: percent(box[0], ZONE_MAP.width), top: percent(box[1], ZONE_MAP.height),
     width: percent(box[2], ZONE_MAP.width), height: percent(box[3], ZONE_MAP.height),
@@ -180,7 +188,7 @@ export function RegionFigure({ zones, dwellers, grayOthers = false, chosen, onPi
         const label = <span className={zoneLabelClass(color)}><ZoneName name={name} color={color} /></span>;
         if (onPick) {
           return (
-            <button key={id} type="button" {...look} aria-label={name} aria-pressed={id === chosen} data-unknown={(known && !known.includes(id)) || undefined} data-name={NAME_PLACES[id]} onClick={() => onPick(id)}>{label}</button>
+            <button key={id} type="button" {...look} aria-label={name} aria-pressed={id === chosen} data-unknown={(known && !known.includes(id)) || undefined} data-quiet={(named && !named.includes(id)) || undefined} data-name={NAME_PLACES[id]} data-edge={edgeOf(box)} onClick={() => onPick(id)}>{label}</button>
           );
         }
         return (
@@ -214,7 +222,7 @@ export function RegionFigure({ zones, dwellers, grayOthers = false, chosen, onPi
 }
 
 /** The map of the region over the page. A click anywhere, or Échap, closes it. */
-export function RegionMap({ label, onClose, ...figure }: Omit<FigureProps, "onPick" | "known" | "children"> & {
+export function RegionMap({ label, onClose, ...figure }: Omit<FigureProps, "onPick" | "known" | "named" | "children"> & {
   /** What the map shows, for screen readers: « Carte de la région : … ». */
   label: string;
   onClose: () => void;

@@ -7,7 +7,8 @@
 --   1. chaque jour de jeu, deux Pokémon visibles attendent dans la zone où est la table. Un personnage en approche un : c'est une
 --      rencontre, toujours une seule à la fois par table pour l'instant. Battu, capturé ou enfui, il n'est plus là jusqu'au
 --      lendemain ; si c'est le personnage qui s'en va, il reste. Un joueur peut aussi le scanner ;
---   2. la première rencontre des hautes herbes n'est obligatoire que sur une Route (R1 à R9), et jamais pour un PNJ ;
+--   2. la première rencontre des hautes herbes n'est obligatoire que sur une Route (R1 à R9), et jamais pour un PNJ ; un personnage en
+--      pleine rencontre ne bouge plus avant la fin ;
 --   3. quand la table change de zone, la base propose aux meneurs d'avancer l'heure d'une heure.
 --
 -- Tout le fichier passe en une seule transaction : en cas d'erreur, rien n'est changé.
@@ -459,6 +460,64 @@ begin
 end;
 $$;
 
+-- Comme en 0028. Un joueur ne quitte pas non plus la rencontre de son personnage : il bouge quand elle est finie. Un meneur déplace qui il veut.
+create or replace function public.move_on_map(p_token text, p_table uuid, p_zone text, p_moves jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_user uuid := public.session_user_id(p_token);
+  v_master boolean := public.is_master_of(v_user, p_table);
+  v_move jsonb;
+  v_character public.characters%rowtype;
+begin
+  if not exists (select 1 from public.table_memberships where table_id = p_table and user_id = v_user) then
+    raise exception 'Vous n''êtes pas dans cette table.';
+  end if;
+  if jsonb_typeof(p_moves) is distinct from 'array' or jsonb_array_length(p_moves) not between 1 and 100 then
+    raise exception 'Déplacement illisible.';
+  end if;
+  if p_zone is distinct from public.table_zone(p_table) then
+    raise exception 'La table a changé de zone.';
+  end if;
+  for v_move in select m from jsonb_array_elements(p_moves) m loop
+    select c.* into v_character from public.characters c
+    where c.id::text = v_move ->> 'characterId' and not c.draft and p_table in (select public.character_tables(c.id));
+    if v_character.id is null then
+      raise exception 'Ce personnage ne joue pas à cette table.';
+    end if;
+    if not v_master then
+      if v_character.npc or v_character.user_id <> v_user then
+        raise exception 'Un joueur ne déplace que son personnage.';
+      end if;
+      perform public.check_presence(v_user, p_table, v_character.id);
+      if public.fights_at(p_table, v_character.id) then
+        raise exception 'Ce personnage est en combat : il bougera après.';
+      end if;
+      if exists (select 1 from public.table_encounters
+          where table_id = p_table and state = 'active' and met_by = v_character.id and zone = p_zone) then
+        raise exception 'Ce personnage fait une rencontre : il bougera après.';
+      end if;
+    end if;
+    if v_character.npc and coalesce(v_move ->> 'x', v_move ->> 'y') is null then
+      delete from public.map_places where table_id = p_table and character_id = v_character.id;
+      continue;
+    end if;
+    if coalesce(v_move ->> 'x', '') !~ '^[0-9]{1,3}$' or coalesce(v_move ->> 'y', '') !~ '^[0-9]{1,3}$'
+        or greatest((v_move ->> 'x')::integer, (v_move ->> 'y')::integer) > 199 then
+      raise exception 'Déplacement illisible.';
+    end if;
+    insert into public.map_places as m (table_id, character_id, zone, x, y)
+    values (p_table, v_character.id, p_zone, (v_move ->> 'x')::integer, (v_move ->> 'y')::integer)
+    on conflict (table_id, character_id) do update
+      set zone = excluded.zone, x = excluded.x, y = excluded.y, searched = m.searched and m.zone = excluded.zone, moved_at = now();
+  end loop;
+  return public.table_map(p_token, p_table);
+end;
+$$;
+
 -- Comme en 0028. La première fouille n'est une rencontre obligatoire que sur une Route, pour le personnage d'un joueur.
 create or replace function public.search_grass(p_token text, p_table uuid, p_character uuid, p_zone text, p_x integer, p_y integer,
   p_type text, p_from_x integer default null, p_from_y integer default null)
@@ -638,13 +697,13 @@ revoke all on function public.draw_pokemon(uuid, text, text, text, uuid), public
   public.follow_table_day(), public.note_visible_gone(), public.bring_visible_back(), public.knows_species(uuid, uuid, text),
   public.table_map(text, uuid), public.encounter_json(uuid, uuid), public.begin_encounter(uuid, public.table_encounters),
   public.draw_encounter(uuid, uuid, text, text, text, uuid, integer, integer, integer, integer), public.meet_visible(uuid, uuid, uuid),
-  public.approach_pokemon(text, uuid, uuid, uuid, integer, integer), public.scan_pokemon(text, uuid),
+  public.approach_pokemon(text, uuid, uuid, uuid, integer, integer), public.scan_pokemon(text, uuid), public.move_on_map(text, uuid, text, jsonb),
   public.search_grass(text, uuid, uuid, text, integer, integer, text, integer, integer), public.encounter_action(text, uuid, text),
   public.offer_clock(uuid, text), public.move_table(uuid, text)
   from public, anon, authenticated;
 grant execute on function public.table_map(text, uuid), public.approach_pokemon(text, uuid, uuid, uuid, integer, integer),
   public.scan_pokemon(text, uuid), public.search_grass(text, uuid, uuid, text, integer, integer, text, integer, integer),
-  public.encounter_action(text, uuid, text)
+  public.encounter_action(text, uuid, text), public.move_on_map(text, uuid, text, jsonb)
   to anon, authenticated;
 
 notify pgrst, 'reload schema';

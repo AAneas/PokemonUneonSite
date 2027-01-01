@@ -24,6 +24,7 @@ import SuggestionsLayer from "./suggestions/SuggestionsLayer";
 import type { AppUser, Character, FightLaunch, MasterlessTable, PasswordResetRequest, PseudonymeLookup, Scenario, Table, TableMembership } from "./types";
 import { TableEventToasts, useTableEvents } from "./tableEvents";
 import { endUserSession, startUserSession } from "./userData";
+import logo from "./assets/logo.png";
 
 const PokedexScreen = lazy(() => import("./PokedexScreen"));
 const CombatScreen = lazy(() => import("./CombatScreen"));
@@ -242,7 +243,7 @@ function AuthScreen({ notice, onConnected }: {
     <main className="auth-page">
       <div className="corner-controls"><SiteControls className="secondary" /></div>
       <section className="auth-card" aria-labelledby="auth-title">
-        <img className="auth-mark" src="https://drive.google.com/thumbnail?id=1xcDd6hYDELBio1vXQ87slOP8QMU5EAhv&sz=w200" alt="Logo Pokémon Uneon" />
+        <img className="auth-mark" src={logo} alt="Logo Pokémon Uneon" />
         <p className="eyebrow">Jeu de rôle</p>
         <h1 id="auth-title">Pokémon Uneon</h1>
         <p className="subtitle">Prépare tes équipes, rejoins une table et poursuis l'aventure.</p>

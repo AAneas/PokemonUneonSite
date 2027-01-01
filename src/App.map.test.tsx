@@ -37,7 +37,8 @@ describe("the map of the zone and the Smartphone on the page of a table", () => 
   const openTable = async () => {
     render(<App />);
     fireEvent.click(await screen.findByRole("button", { name: "Personnages de la table (Uneon)" }, SLOW));
-    return screen.findByRole("region", { name: TERRAIN }, SLOW);
+    // The first time, the code of the terrain is read as well.
+    return screen.findByRole("region", { name: TERRAIN }, { timeout: 20_000 });
   };
   const phone = () => within(screen.getByRole("dialog", { name: /^Smartphone/ }));
   const press = (name: string | RegExp) => fireEvent.click(phone().getByRole("button", { name }));
