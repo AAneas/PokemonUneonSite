@@ -17,7 +17,7 @@ Finir équipe, surnoms, stockage, niveau, type, talents, objets et PC.
 - Une fois au PC, la Ball d'un Pokémon n'est plus fermée (01/01/2027).
 - Emojis (01/01/2027) : 🏪 pour la boutique du Centre Pokémon, 💖 pour le Centre.
 - L'échange au Capstick exige un meneur connecté, comme au Centre (31/12). Le meneur a lui aussi besoin d'une zone à Centre, sauf si le personnage a le Capstick ; un PNJ déplace ses Pokémon n'importe où (01/01/2027).
-- Promenade et fiches (01/01/2027) : le terrain grandit avec le nombre de Pokémon qui s'y promènent (100 au plus) ; une barre à glisser règle la largeur des deux fiches (pas sur téléphone).
+- Promenade et fiches (01/01/2027) : le terrain grandit avec le nombre de Pokémon qui s'y promènent (100 au plus) ; une barre à glisser règle la largeur des deux fiches, un double-clic la remet au milieu (pas sur téléphone).
 - Formes qui dépendent de l'heure ou de la saison (« De jour »/« De nuit », « Été »/« Hiver »…) : type, illustration et statistiques suivent l'horloge du jeu.
 
 **Tests supplémentaires**
