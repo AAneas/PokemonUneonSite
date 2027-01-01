@@ -56,7 +56,7 @@ describe("the fight of a table on the screen of each player", () => {
   };
   /** The encounter of the table: far above the Pokémon of the players, and asleep. */
   const meet = async () => {
-    const drawn = await master().startEncounter(tableId, "V1", "herbes", "jour");
+    const drawn = await master().startEncounter(tableId, "V1", "herbes");
     return master().updateEncounter(drawn.id, { level: 60, status: "Sommeil" });
   };
   const launch = async (view: View) => {

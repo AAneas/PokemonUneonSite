@@ -5,7 +5,7 @@ import { PictureCaption } from "../components/LargePokemon";
 import { TypeIcon } from "../components/TypeIcon";
 import type { GameAdapter } from "../data/gameAdapter";
 import { badgeTypes } from "../data/badges";
-import type { EvolutionStage } from "../data/evolution";
+import type { StageNow } from "../data/evolution";
 import {
   categoryLabel, CT_CATEGORY, isHoldable, isUnique, itemEffectText, itemExtra, itemInfo, itemLabel, itemUse, lureType, OTHER_CATEGORY, resaleText, sortedBag,
   TERA_BRACELET, TERA_MEGA_BRACELET, useItems, VITAMIN_LABELS, VITAMIN_MOST, VITAMIN_POINTS, vitaminStat,
@@ -23,6 +23,7 @@ import { UNIQUE_POCKETS, uniqueRefusal } from "../domain/rules/uniqueItems";
 import { CampingPanel, CampStatus } from "./CampingPanel";
 import { CtPicker } from "./CtPicker";
 import { MarketBarter } from "./MarketBarter";
+import type { Away } from "./useMasterAway";
 import { WorkshopForm } from "./WorkshopForm";
 import "./bag.css";
 
@@ -92,7 +93,7 @@ function bagGroups(bag: readonly BagItem[], data: ItemsData | null, capstick: bo
 }
 
 /** The evolutions an object gives a Pokémon: those whose condition names it (« Pierre Lune », « Nv30, Protecteur »). */
-export function evolutionsWith(stages: readonly EvolutionStage[], item: string): EvolutionStage[] {
+export function evolutionsWith(stages: readonly StageNow[], item: string): StageNow[] {
   const name = item.toLowerCase();
   return stages.filter((stage) => (stage.condition ?? "").toLowerCase().includes(name));
 }
@@ -110,7 +111,7 @@ function ItemUseForm({ item, info, use, team, labelOf, stagesOf, learnsCt, teraT
   team: OwnedPokemon[];
   labelOf: (pokemon: OwnedPokemon) => string;
   /** What a Pokémon may evolve into, as the Pokédex says. */
-  stagesOf: (pokemon: OwnedPokemon) => EvolutionStage[];
+  stagesOf: (pokemon: OwnedPokemon) => StageNow[];
   /** False when a Pokémon cannot learn the move of a CT. */
   learnsCt: (pokemon: OwnedPokemon, move: string) => boolean;
   /** The types the badges of the character give the Bracelet Téra, and the one chosen. */
@@ -164,7 +165,7 @@ function ItemUseForm({ item, info, use, team, labelOf, stagesOf, learnsCt, teraT
     && (!stone || stage !== null) && (!mustForget || (pokemon?.moves.includes(forget) ?? false))
     && (!bracelet || teraTypes.includes(type)) && (!stat || taken < VITAMIN_MOST);
   const choice = (): ItemChoice => {
-    if (stone && stage) return { to: stage.entry.id, toLabel: stage.entry.nameFr };
+    if (stone && stage) return { to: stage.entry.id, toLabel: stage.becomes.nameFr };
     if (mustForget) return { forget };
     if (bracelet) return { type };
     if (silvally) return { type: newType };
@@ -189,11 +190,11 @@ function ItemUseForm({ item, info, use, team, labelOf, stagesOf, learnsCt, teraT
         <label>
           <span>Évolution</span>
           <select aria-label="Évolution" value={stage?.entry.id ?? ""} onChange={(event) => setTo(event.target.value)}>
-            {stages.map((one) => <option key={one.entry.id} value={one.entry.id}>{one.entry.nameFr}</option>)}
+            {stages.map((one) => <option key={one.entry.id} value={one.entry.id}>{one.becomes.nameFr}</option>)}
           </select>
         </label>
       )}
-      {stages.length === 1 && stage && <p className="hint">{pokemon ? labelOf(pokemon) : ""} évolue en {stage.entry.nameFr}.</p>}
+      {stages.length === 1 && stage && <p className="hint">{pokemon ? labelOf(pokemon) : ""} évolue en {stage.becomes.nameFr}.</p>}
       {forms.length > 0 && (
         <label>
           <span>Forme</span>
@@ -389,14 +390,14 @@ function usedText(item: string, pokemon: string | null, character: string): stri
   return `🎒 ${character} utilise ${item}${pokemon ? ` sur ${pokemon}` : ""}`;
 }
 
-export function BagPanel({ adapter, character, own, away = false, masterTable, contextTable, tables, labelOf = (pokemon) => pokemon.nickname || pokemon.formId,
+export function BagPanel({ adapter, character, own, away = "", masterTable, contextTable, tables, labelOf = (pokemon) => pokemon.nickname || pokemon.formId,
   stagesOf = () => [], learnsCt = () => true, onChanged }: {
   adapter: GameAdapter;
   character: Character;
   /** The viewer is its player. */
   own: boolean;
-  /** Its player waits for a game master: the bag is only read. */
-  away?: boolean;
+  /** Its player waits for a game master: the bag is only read, but for the Tente while it camps. */
+  away?: Away;
   /** A table where the character plays and that the viewer leads: they fill the bag. */
   masterTable: string | null;
   /** The table the sheet was opened from, if any. */
@@ -405,7 +406,7 @@ export function BagPanel({ adapter, character, own, away = false, masterTable, c
   /** The name of a Pokémon of the team, as the sheet tells it. */
   labelOf?: (pokemon: OwnedPokemon) => string;
   /** What a Pokémon may evolve into, for the stones. */
-  stagesOf?: (pokemon: OwnedPokemon) => EvolutionStage[];
+  stagesOf?: (pokemon: OwnedPokemon) => StageNow[];
   /** False when a Pokémon cannot learn the move of a CT. */
   learnsCt?: (pokemon: OwnedPokemon, move: string) => boolean;
   onChanged: (character: Character) => void;
@@ -486,9 +487,12 @@ export function BagPanel({ adapter, character, own, away = false, masterTable, c
   };
   const team = character.pokemon.filter((pokemon) => pokemon.slot !== null && !pokemon.sealed).sort((a, b) => (a.slot ?? 7) - (b.slot ?? 7));
   const mayUse = (own && !away) || masterTable !== null;
+  /** What a click on an object does; who camps still cooks (§17: « sauf le mini-jeu de cuisine »). */
+  const useOf = (item: string) => (mayUse || (own && away === "camping" && item === TENT) ? itemUse(data, item) : null);
+  const campTable = masterTable ?? contextTable ?? character.tableIds[0] ?? null;
   /** What the menu of an object of the bag offers: its use, the change of the Bracelet Téra, a Pokémon that holds it. */
   const actionsOf = (line: BagItem & { capstick?: true }) => ({
-    use: line.capstick || !mayUse ? null : itemUse(data, line.item),
+    use: line.capstick ? null : useOf(line.item),
     upgrade: !line.capstick && masterTable !== null && line.item === TERA_BRACELET,
     holds: !line.capstick && mayUse && team.length > 0 && isHoldable(data, line.item, line.category),
   });
@@ -608,9 +612,14 @@ export function BagPanel({ adapter, character, own, away = false, masterTable, c
         )}
       </header>
       {masterTable && bartering && <MarketBarter character={character} busy={stepping !== null} onBarter={marketBarter} onClose={() => setBartering(false)} />}
-      <CampStatus character={character} master={masterTable !== null} busy={stepping !== null} onAnswer={(accept) => { void answerCamp(accept); }} />
+      <CampStatus character={character} tableId={campTable} master={masterTable !== null} busy={stepping !== null} onAnswer={(accept) => { void answerCamp(accept); }} />
       {empty && <p className="empty">Le sac est vide.</p>}
-      {away && !empty && <p className="hint">Aucun meneur n'est connecté : le sac se lit, ses objets attendent son retour.</p>}
+      {away && !empty && (
+        <p className="hint">
+          {away === "alone" ? "Aucun meneur n'est connecté : le sac se lit, ses objets attendent son retour."
+            : `⛺ Ce personnage campe : ${bag.some((line) => line.item === TENT) ? "il peut cuisiner, mais " : ""}les objets du sac attendent que le meneur avance l'heure.`}
+        </p>
+      )}
       {groups.map(([category, lines]) => (
         <div key={category} className="bag-group">
           <h3>{categoryLabel(category)}</h3>
@@ -686,12 +695,12 @@ export function BagPanel({ adapter, character, own, away = false, masterTable, c
           </ul>
           {/* Under the objects of its pocket, the use of the one chosen in its menu; the workshop, with a click on its object. */}
           {lines.filter((line) => line.item === using && !line.capstick).map((line) => {
-            const use = mayUse ? itemUse(data, line.item) : null;
+            const use = useOf(line.item);
             const upgrade = masterTable !== null && line.item === TERA_BRACELET;
             // The game of camping has its own window, over the page.
             if (use && line.item === TENT) {
               return (
-                <CampingPanel key={line.item} adapter={adapter} character={character} tableId={masterTable ?? contextTable ?? character.tableIds[0] ?? null}
+                <CampingPanel key={line.item} adapter={adapter} character={character} tableId={campTable}
                   master={masterTable !== null} team={team} onChanged={onChanged} onClose={() => setUsing(null)} />
               );
             }

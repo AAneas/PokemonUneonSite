@@ -244,6 +244,27 @@ describe("the camping of the Tente", () => {
     expect(closed).toHaveBeenCalledTimes(1);
   });
 
+  it("gives the HP back once a game day: says so before the game, in its result and once validated (V0, step 5)", async () => {
+    // At another table, the meal of the day is still to come.
+    expect(open({ mealIn: ["t2"] }).dialog).not.toHaveTextContent("Un repas a déjà rendu des PV aujourd'hui");
+    cleanup();
+    const { adapter, dialog } = open({ mealIn: ["t1"] }, { master: true });
+    expect(dialog).toHaveTextContent("Un repas a déjà rendu des PV aujourd'hui : celui-ci n'en rendra pas.");
+    fireEvent.click(food("Baie Oran"));
+    cook();
+    expect(dialog).not.toHaveTextContent("Un repas a déjà rendu des PV aujourd'hui");
+    for (let tick = 0; tick < 300; tick += 1) {
+      if (tick % 3 === 0) key("Space");
+      wait(100);
+    }
+    expect(result().slice(1)).toEqual(["🌶️ Épice : aucune", "❤️ PV rendus : aucun (déjà un repas aujourd'hui)"]);
+    wait(1000);
+    vi.useRealTimers();
+    fireEvent.click(screen.getByRole("button", { name: "Valider le repas" }));
+    expect(await screen.findByText("Repas validé, sans PV ni épice.")).toBeInTheDocument();
+    expect(adapter.answerCamp).toHaveBeenCalledWith("t1", "iris", true);
+  });
+
   it("puts an Épice bonus of the bag in a box of the pot for each effect; without a Pokémon that heats the player fans the fire, without one that cools nothing cools", async () => {
     const { adapter, dialog } = open({
       items: [{ item: "Tente", quantity: 1 }, { item: "Miel", quantity: 1 }, { item: "Épice bonus", quantity: 2 }],
@@ -414,7 +435,7 @@ describe("the camping of the Tente", () => {
     const answered = vi.fn();
     const status = (request: CampRequest | null, extra: Partial<Character> = {}, master = false) => {
       cleanup();
-      render(<CampStatus character={character({ campRequest: request, ...extra })} master={master} busy={false} onAnswer={answered} />);
+      render(<CampStatus character={character({ campRequest: request, ...extra })} tableId="t1" master={master} busy={false} onAnswer={answered} />);
       return document.querySelector(".camp-status");
     };
     // The player waits for the game master.
@@ -426,6 +447,9 @@ describe("the camping of the Tente", () => {
       .toHaveTextContent("Miel, épice tout, score 50 / 100.");
     // A meal proposed before the boxes of the pot: one text for its effect.
     expect(status({ food: "Miel", effect: "Tout", bonusSpice: true, score: 50, at: "" } as unknown as CampRequest)).toHaveTextContent("Miel, épice tout, score 50 / 100.");
+    // A meal already gave HP back at this table today (migration 0026).
+    expect(status({ food: "Miel", effects: [], score: 50, at: "" }, { mealIn: ["t1"] })).toHaveTextContent("Miel, sans épice, score 50 / 100, sans PV (déjà un repas aujourd'hui).");
+    expect(status({ food: "Miel", effects: [], score: 50, at: "" }, { mealIn: ["t2"] })).toHaveTextContent("Miel, sans épice, score 50 / 100. Le meneur");
     // The spice of the last camping.
     expect(status(null, { spice: { effect: "Attaque, Vitesse", effects: ["Attaque", "Vitesse"], bonus: 20, food: "Miel", score: 50, at: "" } }))
       .toHaveTextContent("🌶️ Épice : Attaque et Vitesse +20 % pour tous ses Pokémon, jusqu'au prochain camping.");

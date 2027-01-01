@@ -78,9 +78,14 @@ function useKeyLabels() {
   return { labels, learn };
 }
 
+/** A meal already gave its Pokémon HP back at this table, this game day (migration 0026): another one gives none. */
+const ateToday = (character: Character, tableId: string | null) => tableId !== null && character.mealIn?.includes(tableId) === true;
+
 /** The meal waiting for a game master, and the spice of the Pokémon until the next camping, shown on the bag. */
-export function CampStatus({ character, master, busy, onAnswer }: {
+export function CampStatus({ character, tableId, master, busy, onAnswer }: {
   character: Character;
+  /** The table of the camping. */
+  tableId: string | null;
   /** The viewer leads a table where the character plays: they validate or refuse. */
   master: boolean;
   busy: boolean;
@@ -94,7 +99,8 @@ export function CampStatus({ character, master, busy, onAnswer }: {
     <div className="camp-status">
       {request && (
         <p>
-          ⛺ Repas de camping proposé : {request.food}, {effects.length > 0 ? `épice ${effectsText(effects)}` : "sans épice"}, score {request.score} / 100.
+          ⛺ Repas de camping proposé : {request.food}, {effects.length > 0 ? `épice ${effectsText(effects)}` : "sans épice"}, score {request.score} / 100
+          {ateToday(character, tableId) ? ", sans PV (déjà un repas aujourd'hui)" : ""}.
           {master
             ? (
               <span className="camp-status-actions">
@@ -339,7 +345,8 @@ export function CampingPanel({ adapter, character, tableId, master, team, onChan
   const chosen = SPICE_EFFECTS.filter((one) => effects.includes(one));
   const left = spices - chosen.length;
   const foodEmoji = food ? itemInfo(items, food)?.emoji || "🍽️" : "";
-  const foodHeals = food ? foodHealText(food, character.title === COOK_TITLE) : null;
+  const again = ateToday(character, tableId);
+  const foodHeals = food && !again ? foodHealText(food, character.title === COOK_TITLE) : null;
   const foodCures = food ? foodCureText(food) : null;
   const seconds = Math.ceil(COOKING_SECONDS - shown.elapsed - 1e-9);
   const spent = (100 * shown.elapsed) / COOKING_SECONDS;
@@ -354,7 +361,7 @@ export function CampingPanel({ adapter, character, tableId, master, team, onChan
       onChanged(changed);
       setSent(!master ? "Repas proposé au meneur : il le valide ou le refuse."
         : chosen.length > 0 ? `Repas validé : épice ${spiceText({ effects: chosen, bonus: spiceBonus(score) })} pour les Pokémon de ${name}.`
-        : `Repas validé : les Pokémon de ${name} regagnent des PV, sans épice.`);
+        : again ? "Repas validé, sans PV ni épice." : `Repas validé : les Pokémon de ${name} regagnent des PV, sans épice.`);
     } catch (caught) {
       // The adapter tells when the base still waits for the migration 0015.
       setError(caught instanceof Error ? caught.message : "Camping impossible.");
@@ -581,7 +588,7 @@ export function CampingPanel({ adapter, character, tableId, master, team, onChan
             {chosen.length > 0
               ? <li>🌶️ Épice : <strong>{spiceText({ effects: chosen, bonus: spiceBonus(score) })}</strong> pour tous ses Pokémon, jusqu'au prochain camping</li>
               : <li>🌶️ Épice : aucune{character.spice ? ` (celle du dernier camping, ${spiceText(character.spice)}, prend fin)` : ""}</li>}
-            <li>❤️ PV rendus : <strong>{campHealShare(score, character.title === CAMPER_TITLE)} %</strong> des PV max de chaque Pokémon</li>
+            <li>❤️ PV rendus : {again ? <><strong>aucun</strong> (déjà un repas aujourd'hui)</> : <><strong>{campHealShare(score, character.title === CAMPER_TITLE)} %</strong> des PV max de chaque Pokémon</>}</li>
             {foodHeals && <li>{foodEmoji} {food} : <strong>{foodHeals} PV</strong> de plus pour chaque Pokémon</li>}
             {foodCures && <li>{foodEmoji} {food} : {foodCures}</li>}
           </ul>
@@ -608,6 +615,7 @@ export function CampingPanel({ adapter, character, tableId, master, team, onChan
           : (
             <>
               {!launched && character.campRequest && <p className="hint">Un repas attend déjà le meneur : le nouveau le remplacera.</p>}
+              {!launched && again && <p className="hint">Un repas a déjà rendu des PV aujourd'hui : celui-ci n'en rendra pas.</p>}
               {game}
             </>
           )}

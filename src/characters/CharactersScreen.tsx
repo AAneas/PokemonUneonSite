@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { ClockBar } from "../clock/ClockBar";
 import { PokemonArtwork } from "../components/PokemonArtwork";
 import { useFitLevel } from "../components/useFitLevel";
 import { orderedBadges } from "../data/badges";
@@ -10,6 +11,7 @@ import type { GameAdapter } from "../data/gameAdapter";
 import { charactersEmoji, genderOf, pokemonName } from "../domain/character";
 import { isMissingFunction } from "../data/rpc";
 import { log } from "../logger";
+import { ScenePanel } from "../scene/ScenePanel";
 import { ShopPanel } from "../shop/ShopPanel";
 import { eventText, isShinyRoll } from "../tableEvents";
 import type { AppUser, Character, FightLaunch, Table, TableCharacter, TableEvent, TableEventType, TableMembership } from "../types";
@@ -213,6 +215,10 @@ const EVENT_KINDS: ReadonlyArray<{ label: string; types: TableEventType[] }> = [
   // What goes to the PC and comes back from it (migration 0024).
   { label: "💻 PC", types: ["pc"] },
   { label: "📍 Zones", types: ["zone"] },
+  // The hours its game masters set (migration 0026).
+  { label: "🕒 Heure", types: ["clock"] },
+  // What a game master sends of a scene note (migration 0028).
+  { label: "📜 Scènes", types: ["scene"] },
   { label: "📕 Pokédex", types: ["pokedex"] },
   // The meals of the camping, proposed, validated or refused (migration 0015).
   { label: "⛺ Camping", types: ["camp"] },
@@ -315,7 +321,7 @@ function TableJournal({ adapter, tableId, master, version }: { adapter: GameAdap
       {shown.length > 0 && (
         <ol className="table-journal-list">
           {[...shown].reverse().map((event) => (
-            <li key={event.id} className={isShinyRoll(event) ? "rainbow" : undefined}>
+            <li key={event.id} className={isShinyRoll(event) ? "rainbow" : event.type === "scene" ? "scene" : undefined}>
               <time dateTime={event.createdAt}>{new Date(event.createdAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</time>
               <span className="table-journal-author">{event.authorName}</span>
               <span>{eventText(event, master, nameOf)}</span>
@@ -411,6 +417,7 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
 
   return (
     <>
+    {table && <ClockBar adapter={adapter} table={table} master={master} onChanged={async () => { setReloads((count) => count + 1); await onTablesChanged?.(); }} />}
     {/* A fight going on comes first: each player chooses there what their character does. */}
     <PlayerBattle adapter={adapter} tableId={tableId} master={master} version={journalVersion + readied} />
     <section className="panel" aria-labelledby="table-characters-title">
@@ -439,13 +446,14 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
           const name = character.full ? characterName(character) : character.name || "Personnage sans nom";
           const gender = genderOf(character.full ? character.sheet.gender : character.gender);
           const bag = character.items ?? [];
+          const camp = character.resting && <span title="Ce personnage campe : il agira quand le meneur aura avancé l'heure."> · ⛺ au camp</span>;
           return (
             <li key={character.id} className="character-card">
               {/* A sheet that may be read opens with a click on its line. */}
               {character.full ? (
                 <button type="button" className="character-card-head character-card-open" title="Ouvrir la fiche" onClick={() => onView({ kind: "sheet", characterId: character.id, tableId })}>
                   <strong>{gender.emoji} {name}{character.npc ? " (PNJ)" : ""}</strong>
-                  <span>{character.npc ? "PNJ de" : "Joué par"} {character.ownerName}{character.active ? " · personnage actif" : ""}</span>
+                  <span>{character.npc ? "PNJ de" : "Joué par"} {character.ownerName}{character.active ? " · personnage actif" : ""}{camp}</span>
                   <CardBadges badges={character.badges} />
                   <FirstPokemon character={character} />
                   {bag.length > 0 && <BagLine lines={bag} />}
@@ -453,7 +461,7 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
               ) : (
                 <div className="character-card-head">
                   <strong>{gender.emoji} {name}{character.npc ? " (PNJ)" : ""}</strong>
-                  <span>{character.npc ? "PNJ de" : "Joué par"} {character.ownerName}{character.active ? " · personnage actif" : ""}</span>
+                  <span>{character.npc ? "PNJ de" : "Joué par"} {character.ownerName}{character.active ? " · personnage actif" : ""}{camp}</span>
                   {bag.length > 0 && <BagLine lines={bag} />}
                 </div>
               )}
@@ -469,6 +477,8 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
       <ShopPanel adapter={adapter} table={table} master={master} userId={user.id} characters={list} version={journalVersion}
         onMoved={async () => { await onTablesChanged?.(); }} onTraded={readBags} />
     )}
+    {/* The texts of the scenario, which the players never receive. */}
+    {master && table && <ScenePanel adapter={adapter} table={table} userId={user.id} />}
     <TableJournal adapter={adapter} tableId={tableId} master={master} version={journalVersion} />
     </>
   );
@@ -488,7 +498,7 @@ function SheetPage({ adapter, user, tables, memberships, characters, characterId
     if (own || tableId === null) return;
     const found = (await adapter.listTableCharacters(tableId)).find((character) => character.id === characterId);
     if (found?.full) {
-      const { full: _full, active: _active, ...character } = found;
+      const { full: _full, active: _active, resting: _resting, ...character } = found;
       setRead(character);
     } else setError("Cette fiche n'est pas visible.");
   }, [adapter, own, tableId, characterId, journalVersion]);

@@ -271,13 +271,15 @@ describe("migration 0011", () => {
     expect(view.now).toMatchObject({ scenario: "prologue1", discoveries: ["sinnoh"] });
     // A character as the site reads one everywhere else, with its bag and its Pokédex.
     const irisNow = view.now.characters.find((character) => character.id === hero.id)!;
-    const { campRequest: _camp, spice: _spice, pcOrder: _pcOrder, updatedAt: _updated, ...read } = (await charactersOf(player))[0] as unknown as Record<string, unknown>;
+    const { campRequest: _camp, spice: _spice, pcOrder: _pcOrder, updatedAt: _updated, moment: _moment, restingIn: _resting, mealIn: _meal, ...read } = (await charactersOf(player))[0] as unknown as Record<string, unknown>;
     expect(irisNow).toMatchObject(read);
     expect(irisNow.pokedex).toContainEqual({ pokemonId: "U2", seen: false, owned: true, shiny: false });
     expect(pointChanges(view, (formId) => formId).map((change) => change.text)).toEqual([
       "Scénario : Campagne (niveau 5) → Prologue 1 (niveau 2)",
       // The table never moved: it is where its scenario begins (migration 0021).
       "Zone : 🌿 Bourg Saint Fines-Herbes → 🌃 Cité Les Viseurs",
+      // Nor did its clock: it is the hour its scenario begins at (migration 0026).
+      "Heure : Jour 1, 7 h → Jour 1, 14 h",
       "La table est allée à Sinnoh (formes de Sinnoh) : coché",
       "Zoé : ne joue plus à la table",
       "Tardif : joue à la table depuis",

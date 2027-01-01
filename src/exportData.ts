@@ -335,13 +335,5 @@ export function exportFile(format: ExportFormat, data: AccountExport): ExportFil
     : { name: `${name}.xlsx`, type: XLSX_TYPE, content: buildXlsx(accountSheets(data), new Date(data.exporteLe)) };
 }
 
-/** Has the browser save the file, as a download. */
-export function saveFile(file: ExportFile): void {
-  const url = URL.createObjectURL(new Blob([file.content], { type: file.type }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = file.name;
-  link.click();
-  // Not at once: some browsers only start the download after the click has returned.
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+// Has the browser save the file, as a download: in a file of its own, for what saves a file without the rest of this one.
+export { saveFile } from "./saveFile";

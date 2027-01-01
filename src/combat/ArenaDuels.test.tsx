@@ -1,14 +1,17 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import CombatScreen from "../CombatScreen";
 import { loadItems } from "../data/itemsData";
 import { CHARACTERS_KEY, LocalAdapter } from "../data/localAdapter";
 import { resetOfficials } from "../data/pokemonData";
 import { emptySheet } from "../domain/character";
+import { clockAt } from "../domain/rules/clock";
 import { statsAtLevel } from "../domain/rules/stats";
 import type { BattleState } from "../domain/combat/state";
 import type { AppUser, Character, OwnedPokemon, Table, TableMembership } from "../types";
 import workbook from "../data/pokedex.json";
+import { FIGHTERS_BY_ID } from "./combatData";
 
 // The duels of an arena (questionnaires 144 to 146, demands of 28/12/2026), in the browser (local mode): Iris challenges
 // the champions one by one, each chosen by its frame. In an official fight, she sends her Pokémon as it goes, those of
@@ -67,8 +70,13 @@ describe("the duels of an arena", () => {
     resetOfficials();
   });
 
+  /** The page reads the tables again once the hour changed, as the site does. */
+  function Page() {
+    const [found, setFound] = useState({ tables, memberships });
+    return <CombatScreen onBack={() => undefined} adapter={adapter} user={master} {...found} onTablesChanged={async () => { setFound(await adapter.listTables(master.id)); }} />;
+  }
   const show = () => {
-    render(<CombatScreen onBack={() => undefined} adapter={adapter} user={master} tables={tables} memberships={memberships} />);
+    render(<Page />);
     fireEvent.click(screen.getByRole("tab", { name: "🏟️ Duels d'arène" }));
   };
   const open = async () => {
@@ -384,4 +392,54 @@ describe("the duels of an arena", () => {
     expect(screen.getByRole("group", { name: `${hidden} (joué par le site)` })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Le champion choisit le Pokémon qui entre en combat" })).not.toBeInTheDocument();
   });
+
+  it("is fought at the hour of the table, the champion with its forms of the night, and who camps stays aside (V0, step 5)", async () => {
+    const nameOf = (id: string) => FIGHTERS_BY_ID.get(id)!.nameFr;
+    const clock = (label: string) => within(screen.getByRole("region", { name: "Heure de la table" })).getByRole("button", { name: `🕒 ${label}` });
+    /** Lévy et Tatia with their whole team, in a simulation: their Roublenard changes with the hour. */
+    const fightThem = async () => {
+      cleanup();
+      ({ tables, memberships } = await adapter.listTables(master.id));
+      const challengers = await open();
+      choose(/^Lévy et Tatia,/);
+      fireEvent.change(challengers.getByRole("spinbutton", { name: "Badges pris en compte pour Iris" }), { target: { value: "8" } });
+      const count = challengers.getByRole("spinbutton", { name: "Nombre de Pokémon de Iris" });
+      fireEvent.change(count, { target: { value: count.getAttribute("max") } });
+      await launch();
+    };
+    await adapter.setTableClock(tableId, clockAt(1, 14));
+    await fightThem();
+    expect(clock("Jour 1, 14 h")).toBeInTheDocument();
+    expect(foes()).toHaveLength(6);
+    expect(foes()).toContain(nameOf("U828P"));
+    expect(screen.getByText(/ · Jour · /)).toBeInTheDocument();
+
+    // The night falls during the duel: they change there too.
+    fireEvent.click(within(screen.getByRole("region", { name: "Heure de la table" })).getByRole("button", { name: "20 h" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mettre à cette heure" }));
+    await waitFor(() => expect(screen.getByText(/ · Nuit · /)).toBeInTheDocument(), { timeout: 5000 });
+    expect(logText()).toContain("La nuit tombe.");
+    expect(foes()).toContain(nameOf("U828T"));
+    expect(foes()).not.toContain(nameOf("U828P"));
+
+    await fightThem();
+    expect(clock("Jour 1, 20 h")).toBeInTheDocument();
+    expect(foes()).toContain(nameOf("U828T"));
+    expect(foes()).not.toContain(nameOf("U828P"));
+    expect(screen.getByText(/ · Nuit · /)).toBeInTheDocument();
+
+    // Iris eats at the camp: she takes part only if the game master ticks her.
+    await adapter.addItem(tableId, irisId, "Miel", 1);
+    await adapter.signIn("Joueur", "");
+    await adapter.proposeCamp(tableId, irisId, { food: "Miel", effects: [], score: 50 });
+    await adapter.signIn("Meneuse", "");
+    await adapter.answerCamp(tableId, irisId, true);
+    cleanup();
+    const challengers = await open();
+    const iris = challengers.getByRole("checkbox", { name: /^Iris · ⛺ au camp/ });
+    expect(iris).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Lancer le duel" })).toBeDisabled();
+    fireEvent.click(iris);
+    expect(screen.getByRole("button", { name: "Lancer le duel" })).toBeEnabled();
+  }, 30_000);
 });

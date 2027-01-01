@@ -4,6 +4,7 @@ import type { GameAdapter } from "../data/gameAdapter";
 import { loadItems } from "../data/itemsData";
 import { zoneLabel } from "../data/zoneNames";
 import { emptySheet } from "../domain/character";
+import { clockAt } from "../domain/rules/clock";
 import type { OwnedPokemon, PointCharacter, RestorePoint, RestorePointView } from "../types";
 import { pointChanges, reversedTexts } from "./changes";
 import RestorePointExplorer from "./RestorePointExplorer";
@@ -31,6 +32,7 @@ function everything(): RestorePointView {
     pokemon: [
       pokemon("a"), pokemon("b", { slot: 2, formId: "U4", nickname: "Flamme" }), pokemon("c", { slot: null, formId: "U7" }),
       pokemon("season", { slot: 3, formId: "U540A" }), pokemon("gift", { slot: 4, formId: "U16" }),
+      pokemon("hour", { slot: 5, formId: "U133J", nickname: "Évo" }), pokemon("grown", { slot: 6, formId: "U971J", nickname: "Tombe" }),
     ],
     items: [{ item: "Potion", quantity: 3 }, { item: "Poké Ball", quantity: 5 }, { item: "Baie Oran", quantity: 1 }],
     pokedex: [{ pokemonId: "U1", seen: true, owned: true, shiny: false }, { pokemonId: "U4", seen: true, owned: false, shiny: false }],
@@ -45,13 +47,14 @@ function everything(): RestorePointView {
         vitamins: { attack: 2 }, mainType: "Feu",
       }),
       pokemon("c", { slot: 1, formId: "U7" }), pokemon("season", { slot: 3, formId: "U540H" }), pokemon("new", { slot: null, formId: "U25", nickname: "Pika" }),
+      pokemon("hour", { slot: 5, formId: "U133N", nickname: "Évo" }), pokemon("grown", { slot: 6, formId: "U972N", nickname: "Tombe" }),
     ],
     items: [{ item: "Potion", quantity: 1 }, { item: "Poké Ball", quantity: 5 }, { item: "Super Bonbon", quantity: 2 }],
     pokedex: [{ pokemonId: "U1", seen: true, owned: true, shiny: true }, { pokemonId: "U4", seen: true, owned: true, shiny: false }, { pokemonId: "U25", seen: true, owned: true, shiny: false }],
   });
   return {
-    before: { scenario: "prologue1", zone: "V8", discoveries: ["S704"], characters: [iris, character("noe", "Noé"), character("zoe", "Zoé")] },
-    now: { scenario: "campagne", zone: "V1", discoveries: ["sinnoh"], characters: [now, character("zoe", "Zoé", { pokemon: [pokemon("gift", { formId: "U16" })] }), character("lea", "Léa")] },
+    before: { scenario: "prologue1", zone: "V8", clock: clockAt(1, 15), dayStart: 0, discoveries: ["S704"], characters: [iris, character("noe", "Noé"), character("zoe", "Zoé")] },
+    now: { scenario: "campagne", zone: "V1", clock: clockAt(2, 20), dayStart: 6, discoveries: ["sinnoh"], characters: [now, character("zoe", "Zoé", { pokemon: [pokemon("gift", { formId: "U16" })] }), character("lea", "Léa")] },
   };
 }
 
@@ -71,10 +74,11 @@ describe("what changed since a restore point", () => {
     expect(text({ before, now: structuredClone(before) })).toEqual([]);
   });
 
-  it("tells the table, the sheet, the Pokémon, the bag and the Pokédex, but not a form that follows the season", () => {
+  it("tells the table, the sheet, the Pokémon, the bag and the Pokédex, but not a form that follows the season nor the hour", () => {
     const told = text(everything());
-    expect(told.slice(0, 6)).toEqual([
-      "Scénario : Prologue 1 (niveau 2) → Campagne (niveau 5)", `Zone : ${zoneLabel("V8")} → ${zoneLabel("V1")}`, "La table est allée à Sinnoh (formes de Sinnoh) : coché",
+    expect(told.slice(0, 8)).toEqual([
+      "Scénario : Prologue 1 (niveau 2) → Campagne (niveau 5)", `Zone : ${zoneLabel("V8")} → ${zoneLabel("V1")}`, "Heure : Jour 1, 15 h → Jour 2, 20 h", "Changement du jour de jeu : Minuit → Début de la journée (6 h)",
+      "La table est allée à Sinnoh (formes de Sinnoh) : coché",
       "Mucuscule de Sinnoh éclos ou rencontré : décoché", "Noé : ne joue plus à la table", "Léa : joue à la table depuis",
     ]);
     for (const line of [
@@ -83,18 +87,18 @@ describe("what changed since a restore point", () => {
       "U1 : place équipe, place 1 → équipe, place 2", "U1 : vitamines — → Attaque ×2",
       "Flamme : parti", "U7 : place PC → équipe, place 1", "U16 : passé à Zoé", "U16 : reçu de Iris (équipe, place 1)", "Pika : arrivé (PC)",
       "Potion : 3 → 1", "Baie Oran : 1 → 0", "Super Bonbon : 0 → 2",
-      "Pokédex, U1 : possédé → possédé ✨", "Pokédex, U4 : vu → possédé", "Pokédex, U25 : inconnu → possédé",
+      "Tombe : espèce U971J → U972N", "Pokédex, U1 : possédé → possédé ✨", "Pokédex, U4 : vu → possédé", "Pokédex, U25 : inconnu → possédé",
     ]) expect(told).toContain(line);
-    expect(told.join("\n")).not.toMatch(/U540|Poké Ball/);
+    expect(told.join("\n")).not.toMatch(/U540|U133|Poké Ball/);
   });
 
   it("does not compare what the point is too old to know", () => {
     const { before, now } = everything();
     const [iris] = before.characters;
     const { badges: _badges, capstickUpgrades: _upgrades, teraType: _tera, ...old } = iris;
-    const { zone: _zone, ...table } = before;
+    const { zone: _zone, clock: _clock, dayStart: _dayStart, ...table } = before;
     const told = text({ before: { ...table, characters: [{ ...old, items: null, pokedex: null }] }, now });
-    expect(told.join("\n")).not.toMatch(/Badges|Améliorations|Téra|Potion|Pokédex|Zone/);
+    expect(told.join("\n")).not.toMatch(/Badges|Améliorations|Téra|Potion|Pokédex|Zone|Heure|jour de jeu/);
   });
 });
 

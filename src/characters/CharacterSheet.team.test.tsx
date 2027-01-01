@@ -4,7 +4,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { loadItems } from "../data/itemsData";
 import { CHARACTERS_KEY, LocalAdapter } from "../data/localAdapter";
 import { resetOfficials } from "../data/pokemonData";
+import { giveLocalPokemon } from "../data/localTesting";
 import { emptySheet } from "../domain/character";
+import { clockAt } from "../domain/rules/clock";
 import type { Character, OwnedPokemon, Table } from "../types";
 import { currentUserSettings, setTeamCard, setTeamStats, setTeamStrip } from "../userData";
 import { CharacterSheetView } from "./CharacterSheet";
@@ -164,6 +166,35 @@ describe("the team on the sheet of a character", () => {
     cleanup();
     await adapter.setTeamLevelUp(tableId, playerId, true);
   }, 30000);
+
+  it("makes an evolution of the night wait for it, and shows the one of two forms the hour gives (V0, step 5)", async () => {
+    const before = localStorage.getItem(CHARACTERS_KEY)!;
+    giveLocalPokemon(irisId, { formId: "U203", slot: 3, level: 40, nickname: "Gira" });
+    giveLocalPokemon(irisId, { formId: "U827", slot: 4, level: 40, nickname: "Goupi" });
+    const evolutions = (name: string) => card(name).getAllByRole("button", { name: /^Faire évoluer/ }).map((button) => `${button.textContent}${(button as HTMLButtonElement).disabled ? " : attend" : ""}`);
+    await show("Joueur");
+    await card("Gira").findByRole("button", { name: /Nirikirin/ }, SLOW);
+    expect(evolutions("Gira")).toEqual(["Faire évoluer en Nirikirin", "Faire évoluer en Kirinirik (la nuit) : attend"]);
+    expect(evolutions("Goupi")).toEqual(["Faire évoluer en Roublenard de jour"]);
+    cleanup();
+    // A game master does not wait.
+    await show("Meneuse");
+    await card("Gira").findByRole("button", { name: /Nirikirin/ }, SLOW);
+    expect(evolutions("Gira")).toEqual(["Faire évoluer en Nirikirin", "Faire évoluer en Kirinirik (la nuit)"]);
+    cleanup();
+    await adapter.setTableClock(tableId, clockAt(1, 21));
+    await show("Joueur");
+    await card("Gira").findByRole("button", { name: /Nirikirin/ }, SLOW);
+    expect(evolutions("Gira")).toEqual(["Faire évoluer en Nirikirin (le jour) : attend", "Faire évoluer en Kirinirik"]);
+    expect(evolutions("Goupi")).toEqual(["Faire évoluer en Roublenard de nuit"]);
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    fireEvent.click(card("Goupi").getByRole("button", { name: /^Faire évoluer/ }));
+    await waitFor(async () => expect((await characterOf()).pokemon.find((one) => one.nickname === "Goupi")!.formId).toBe("U828T"), SLOW);
+    await as("Meneuse");
+    await adapter.setTableClock(tableId, clockAt(2, 9));
+    expect((await characterOf()).pokemon.find((one) => one.nickname === "Goupi")!.formId).toBe("U828P");
+    localStorage.setItem(CHARACTERS_KEY, before);
+  }, 30_000);
 
   it("chooses the view and the strip in two lists, each on its own, and keeps them with the settings", async () => {
     await as("Meneuse");

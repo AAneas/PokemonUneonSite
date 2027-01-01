@@ -7,8 +7,7 @@ import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerE
  */
 
 const KEY = "uneon.pc.partage";
-/** The part of the sheet of the team, until the user chooses: that of its list, above. */
-const SHARE = 0.4;
+/** The part of the sheet of the team: the middle, until the user chooses (01/01/2027). */
 const MIDDLE = 0.5;
 /** Neither gets narrower than this, in pixels (`.pc-chosen`). */
 const LEAST = 260;
@@ -24,9 +23,9 @@ export function fittedShare(share: number, width: number): number {
 function read(): number {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    return typeof saved === "number" && saved > 0 && saved < 1 ? saved : SHARE;
+    return typeof saved === "number" && saved > 0 && saved < 1 ? saved : MIDDLE;
   } catch {
-    return SHARE;
+    return MIDDLE;
   }
 }
 

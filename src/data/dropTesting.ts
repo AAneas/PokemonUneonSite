@@ -47,8 +47,8 @@ export function tellDropStory(name: string, open: () => Promise<DropStage>): voi
     /** A wild Pokémon of the zone, met by a character the game master chose, or drawn for the whole table. */
     const meet = async (metBy: Character | null, zone = "V1"): Promise<Encounter> => {
       const master = await as(MASTER);
-      if (!metBy) return master.startEncounter(table.id, zone, "herbes", "jour");
-      const chosen: ChosenEncounter = { characterId: metBy.id, zone, place: "herbes", period: "jour", formId: "U19", level: 4, sex: "m", shiny: false, types: ["Normal"], restricted: false };
+      if (!metBy) return master.startEncounter(table.id, zone, "herbes");
+      const chosen: ChosenEncounter = { characterId: metBy.id, zone, place: "herbes", formId: "U19", level: 4, sex: "m", shiny: false, types: ["Normal"], restricted: false };
       return master.startChosenEncounter(table.id, chosen);
     };
     /** Caught at once: it wants to join them. */

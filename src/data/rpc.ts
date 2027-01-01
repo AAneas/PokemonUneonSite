@@ -15,6 +15,8 @@ export const TEMPORARY_PASSWORD = "UN002";
 export const BATTLE_MOVED_ON = "UN003";
 /** The fight is over, or no longer shared (migration 0018). */
 export const BATTLE_OVER = "UN004";
+/** Another game master wrote the scene note since this screen read it (migration 0027). */
+export const NOTE_MOVED_ON = "UN005";
 /** The server could not be reached at all. */
 export const UNREACHABLE = "unreachable";
 /**

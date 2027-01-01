@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import type { EvolutionStage } from "../data/evolution";
+import type { StageNow } from "../data/evolution";
 import type { GameAdapter } from "../data/gameAdapter";
 import { loadItems } from "../data/itemsData";
 import { RpcError } from "../data/rpc";
@@ -351,7 +351,7 @@ describe("the bag of a character", () => {
     const adapter = { ...fakeAdapter(), applyItem: vi.fn(async (): Promise<Character> => character()) };
     const nido = { id: "p1", formId: "0030", nickname: "Nini", slot: 1, sealed: false, moves: [], vitamins: { attack: 3 } } as unknown as OwnedPokemon;
     const bulbi = { id: "p2", formId: "U1", nickname: "Bubu", slot: 2, sealed: false, moves: [] } as unknown as OwnedPokemon;
-    const stage = (id: string, nameFr: string, condition: string) => ({ entry: { id, nameFr }, condition, level: null }) as unknown as EvolutionStage;
+    const stage = (id: string, nameFr: string, condition: string) => ({ entry: { id, nameFr }, becomes: { id, nameFr }, condition, level: null, waits: null }) as unknown as StageNow;
     const items = [{ item: "Pierre Lune", quantity: 1 }, { item: "Protéine", quantity: 1 }, { item: "Leurre Eau", quantity: 1 }];
     render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items, pokemon: [nido, bulbi] })} own masterTable={null} contextTable="t1"
       tables={TABLES} labelOf={(one) => one.nickname} onChanged={vi.fn()}

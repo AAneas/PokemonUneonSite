@@ -65,7 +65,7 @@ describe("the trade in the encounter of a table", () => {
     irisId = (await adapter.completeCharacter(draft.id, { 5: ["Charge"] })).id;
     await as("Meneuse");
     await adapter.addItem(tableId, irisId, "Baie Nanab", 3);
-    encounterId = (await adapter.startEncounter(tableId, "V1", "herbes", "jour")).id;
+    encounterId = (await adapter.startEncounter(tableId, "V1", "herbes")).id;
   });
   afterEach(() => cleanup());
   afterAll(async () => {
@@ -100,7 +100,7 @@ describe("the trade in the encounter of a table", () => {
   it("offers the trade in the encounter: the player trades, the game master says it flees on a refusal", async () => {
     await as("Meneuse");
     await adapter.addItem(tableId, irisId, "Baie Nanab", 1);
-    encounterId = (await adapter.startEncounter(tableId, "V1", "herbes", "jour")).id;
+    encounterId = (await adapter.startEncounter(tableId, "V1", "herbes")).id;
     meet("U659");
     await as("Joueur");
     const characters = await adapter.listTableCharacters(tableId);
@@ -118,8 +118,19 @@ describe("the trade in the encounter of a table", () => {
     expect(screen.queryByRole("button", { name: "Refus : il s'enfuit" })).not.toBeInTheDocument();
     cleanup();
 
+    // Who camps trades nothing until a game master moves the clock (V0, step 5).
     await as("Meneuse");
-    encounterId = (await adapter.startEncounter(tableId, "V1", "herbes", "jour")).id;
+    await adapter.addItem(tableId, irisId, "Baie Nanab", 1);
+    await as("Joueur");
+    const camping = (await adapter.listTableCharacters(tableId)).map((one) => (one.full ? { ...one, restingIn: [tableId] } : one));
+    render(<EncounterPanel adapter={adapter} tableId={tableId} master={false} userId={me.id} characters={camping} onThrown={vi.fn()} />);
+    const waiting = within(await screen.findByRole("form", { name: "Troc" }, SLOW));
+    expect(waiting.getByText("⛺ Ce personnage campe jusqu'à ce que le meneur avance l'heure.")).toBeInTheDocument();
+    expect(waiting.getByRole("button", { name: "Échanger une Baie Nanab" })).toBeDisabled();
+    cleanup();
+
+    await as("Meneuse");
+    encounterId = (await adapter.startEncounter(tableId, "V1", "herbes")).id;
     meet("U660");
     const master = (await adapter.currentUser())!;
     render(<EncounterPanel adapter={adapter} tableId={tableId} master userId={master.id} characters={await adapter.listTableCharacters(tableId)} onThrown={vi.fn()} />);

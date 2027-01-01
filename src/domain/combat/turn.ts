@@ -10,7 +10,7 @@ import {
   CONFUSION_MAX_TURNS, FREEZE_MAX_TURNS, PARALYSIS_CHANCE, THAW_CHANCE, confusionDamage, hpFraction, isMajorStatus, parityOf,
   rollSleepTurns, statusDamage, weatherDamage, type Parity, type StatusName,
 } from "../rules/status";
-import { clampStage, stageMultiplier } from "../rules/stats";
+import { clampStage, stageMultiplier, type StatName } from "../rules/stats";
 import { turnOrder } from "../rules/turnOrder";
 import { typeMultiplier, typeMultiplierAgainst } from "../../data/typeEffectiveness";
 import {
@@ -164,14 +164,17 @@ export function release(state: BattleState, gone: Combatant) {
   }
 }
 
-/** A Pokémon goes back in reserve: it loses what only lasts in the fight (DOCUMENT_CODAGE.md, section 6). */
+/**
+ * A Pokémon goes back in reserve: it loses what only lasts on the field (DOCUMENT_CODAGE.md, section 6). The types and the statistics
+ * a move changed stay until the end of the fight (decision of 01/01/2027); its stages do not.
+ */
 export function withdraw(state: BattleState, actor: Combatant) {
-  const before = actor.conditions.before;
-  if (before?.types) actor.types = before.types;
-  if (before?.stats) actor.stats = before.stats;
+  const { lasting, landed } = actor.conditions;
+  // The type lost until the end of the turn only.
+  if (landed) actor.types = landed;
   actor.volatile = {};
   actor.stages = { ...NO_STAGES };
-  actor.conditions = {};
+  actor.conditions = lasting ? { lasting } : {};
   actor.waiting = true;
   release(state, actor);
 }
@@ -713,11 +716,20 @@ class Turn {
 
   private changeTypes(one: Combatant, effect: Extract<MoveEffect, { kind: "types" }>) {
     const c = one.conditions;
+    const change = (types: string[]) => {
+      if (effect.rule === "lose") return types.filter((type) => type !== effect.type);
+      return effect.second ? [...types.slice(0, 1), effect.type] : [...types, effect.type];
+    };
+    // Until the end of the fight: those a type lost for this turn only gives back change too.
+    const lasts = () => {
+      (c.lasting ??= {}).types ??= [...(c.landed ?? one.types)];
+      if (c.landed) c.landed = change(c.landed);
+    };
     if (effect.rule === "lose") {
       if (!one.types.includes(effect.type)) return;
       if (effect.turn) c.landed ??= [...one.types];
-      else (c.before ??= {}).types ??= [...one.types];
-      one.types = one.types.filter((type) => type !== effect.type);
+      else lasts();
+      one.types = change(one.types);
       this.tell("effect", `${one.name} perd le type ${effect.type}${effect.turn ? " jusqu'à la fin du tour" : ""}.`, { target: one.id });
       return;
     }
@@ -725,8 +737,8 @@ class Turn {
       this.tell("no-effect", `${one.name} a déjà le type ${effect.type}.`, { target: one.id });
       return;
     }
-    (c.before ??= {}).types ??= [...one.types];
-    one.types = effect.second ? [...one.types.slice(0, 1), effect.type] : [...one.types, effect.type];
+    lasts();
+    one.types = change(one.types);
     this.tell("effect", `${one.name} prend le type ${effect.type}.`, { target: one.id });
   }
 
@@ -1622,21 +1634,25 @@ class Turn {
     }
   }
 
+  /** A move sets a statistic itself, until the end of the fight: what it won or lost is noted, for another form to keep it. */
+  private setStat(one: Combatant, name: StatName, value: number) {
+    const gains = ((one.conditions.lasting ??= {}).stats ??= {});
+    gains[name] = (gains[name] ?? 0) + value - one.stats[name];
+    one.stats[name] = value;
+  }
+
   /** What a move changes in the statistics of its user and of its target, or in their stages. */
   private shareStats(use: Use, target: Combatant, rule: Extract<MoveEffect, { kind: "stats" }>["rule"]) {
     const { actor, move } = use;
     const details = { actor: actor.id, target: target.id, move: move.name };
-    const keep = (one: Combatant) => { (one.conditions.before ??= {}).stats ??= { ...one.stats }; };
     const swap = (names: StageName[]) => {
       for (const name of names) [actor.stages[name], target.stages[name]] = [target.stages[name], actor.stages[name]];
     };
     const average = (first: "attack" | "defense", second: "specialAttack" | "specialDefense") => {
-      keep(actor);
-      keep(target);
       for (const name of [first, second] as const) {
         const even = Math.floor((actor.stats[name] + target.stats[name]) / 2);
-        actor.stats[name] = even;
-        target.stats[name] = even;
+        this.setStat(actor, name, even);
+        this.setStat(target, name, even);
       }
     };
     switch (rule) {
@@ -1660,12 +1676,13 @@ class Turn {
         swap(["defense", "specialDefense"]);
         this.tell("effect", `${actor.name} et ${target.name} échangent leurs changements de Défense et de Défense Spéciale.`, details);
         break;
-      case "swap-speed":
-        keep(actor);
-        keep(target);
-        [actor.stats.speed, target.stats.speed] = [target.stats.speed, actor.stats.speed];
+      case "swap-speed": {
+        const { speed } = actor.stats;
+        this.setStat(actor, "speed", target.stats.speed);
+        this.setStat(target, "speed", speed);
         this.tell("effect", `${actor.name} et ${target.name} échangent leur Vitesse.`, details);
         break;
+      }
       case "copy-stages":
         actor.stages = { ...target.stages };
         this.tell("effect", `${actor.name} copie les changements de statistiques de ${target.name}.`, details);
@@ -1771,8 +1788,9 @@ class Turn {
         break;
       case "stats":
         if (effect.rule === "swap-own") {
-          (c.before ??= {}).stats ??= { ...actor.stats };
-          [actor.stats.attack, actor.stats.defense] = [actor.stats.defense, actor.stats.attack];
+          const { attack, defense } = actor.stats;
+          this.setStat(actor, "attack", defense);
+          this.setStat(actor, "defense", attack);
           this.tell("effect", `${actor.name} échange son Attaque et sa Défense.`, details);
         } else if (effect.rule === "reset-all") {
           for (const other of state.combatants) if (isActive(other)) other.stages = { ...NO_STAGES };

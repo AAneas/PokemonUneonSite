@@ -9,12 +9,13 @@ import { MoveParts } from "../components/MoveSummary";
 import { getTypeColor, TypeIcon } from "../components/TypeIcon";
 import { PcSection } from "../center/PcSection";
 import { BADGES, badgeImage, orderedBadges } from "../data/badges";
-import { stagesFinder, type EvolutionStage } from "../data/evolution";
+import { stagesFinder, stagesNow, type StageNow } from "../data/evolution";
 import type { GameAdapter } from "../data/gameAdapter";
 import { isHoldable, itemInfo, itemLabel, sortedBag, useItems, type ItemsData } from "../data/itemsData";
 import { usePokedex } from "../data/pokemonData";
 import { SCALPION_LINE, shownTypes } from "../data/workshop";
 import { cleanHeight, EXPERTISES, expertiseLabel, genderOf, GENDERS, pokemonName, SEX_LABELS, SHEET_LIMITS, showsStats } from "../domain/character";
+import type { Moment } from "../domain/rules/clock";
 import { spiceEffects } from "../domain/rules/camping";
 import { CAPSTICK_FINAL_LEVEL, capstickUpgradeLabel } from "../domain/rules/capture";
 import { BREEDER_TITLE, levelAdvice, levelAdviceText } from "../domain/rules/levelAdvice";
@@ -33,7 +34,7 @@ import type { DragBinding } from "./dragOrder";
 import { HoldSelect } from "./HoldSelect";
 import { DragGrip, EditPokemonButton, LevelUpButton, Matchups, showsMatchups, StatusPicker } from "./teamPieces";
 import { useSheetFrame } from "./sheetFrame";
-import { useMasterAway } from "./useMasterAway";
+import { useMasterAway, type Away } from "./useMasterAway";
 import { TitlePicker } from "./TitlePicker";
 import { titleShown, titleTooltip } from "./titles";
 import { ctLearnable, learnableMoves, moveData, starterOf, starterVariant, talentOf, usePokemonEntries } from "./pokemonInfo";
@@ -101,14 +102,14 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, away, stage
   /** Its player, or such a game master. */
   mayChange: boolean;
   /** Its player waits for a game master: only its nickname changes. */
-  away: boolean;
+  away: Away;
   /** What it may evolve into. */
-  stages: EvolutionStage[];
+  stages: StageNow[];
   editing: boolean;
   onEditing: (editing: boolean) => void;
   onSave: (save: PokemonSave) => Promise<void>;
   onSetHp: (hp: number | null) => Promise<void>;
-  onEvolve: (stage: EvolutionStage) => void;
+  onEvolve: (stage: StageNow) => void;
   /** The bag of its trainer, whose objects it may hold (migration 0011); undefined: the base gives none yet. */
   bag: readonly BagItem[] | undefined;
   items: ItemsData | null;
@@ -249,8 +250,9 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, away, stage
     // Its player once the level is reached (nothing is announced without the Capstick); a game master at any time.
     .filter((stage) => master || (stage.level !== null && pokemon.level >= stage.level))
     .map((stage) => (
-      <button key={stage.entry.id} type="button" className="secondary evolve-button" title={stage.condition ?? undefined} onClick={() => onEvolve(stage)}>
-        Faire évoluer en {evolutionName(pokemon, stage)}
+      // One that waits for the night, or for the day (annexe H): a game master does not wait.
+      <button key={stage.entry.id} type="button" className="secondary evolve-button" title={stage.condition ?? undefined} disabled={stage.waits !== null && !master} onClick={() => onEvolve(stage)}>
+        Faire évoluer en {evolutionName(pokemon, stage)}{stage.waits && ` (${halfOfDay(stage.waits)})`}
       </button>
     ));
   const editor = editing && (
@@ -301,15 +303,17 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, away, stage
  * The name of what a Pokémon evolves into, on its button: a Scalpion or a Scalproie becomes brave or coward, one chance
  * in two, drawn at the evolution (demand of 27/12/2026).
  */
-function evolutionName(pokemon: OwnedPokemon, stage: EvolutionStage): string {
-  return SCALPION_LINE.test(pokemon.formId) ? `${stage.entry.nameFr.replace(/\s*(brave|lâche)$/, "")} (brave ou lâche, au hasard)` : stage.entry.nameFr;
+function evolutionName(pokemon: OwnedPokemon, { becomes: { nameFr } }: StageNow): string {
+  return SCALPION_LINE.test(pokemon.formId) ? `${nameFr.replace(/\s*(brave|lâche)$/, "")} (brave ou lâche, au hasard)` : nameFr;
 }
+
+const halfOfDay = (moment: Moment) => (moment === "nuit" ? "la nuit" : "le jour");
 
 function PokemonEditor({ pokemon, master, away, nickname, shiny, level, status, sex, onCancel, onSave, onRelease }: {
   pokemon: OwnedPokemon;
   master: boolean;
   /** Its player waits for a game master: neither its form nor its moves change. */
-  away: boolean;
+  away: Away;
   /** Typed in the title of the card. */
   nickname: string;
   /** Chosen with the button 🌟 of the title. */
@@ -374,16 +378,16 @@ function PokemonEditor({ pokemon, master, away, nickname, shiny, level, status, 
 
   return (
     <form className="pokemon-editor" onSubmit={submit}>
-      {away && <p className="hint">Aucun meneur n'est connecté : seul le surnom change pour l'instant.</p>}
+      {away && <p className="hint">{away === "alone" ? "Aucun meneur n'est connecté" : "⛺ Ce personnage campe"} : seul le surnom change pour l'instant.</p>}
       {rotom && forms.length > 1 && (
         <label>
           Forme (hors combat)
-          <select value={formId} disabled={away} onChange={(event) => changeForm(event.target.value)}>
+          <select value={formId} disabled={away !== ""} onChange={(event) => changeForm(event.target.value)}>
             {forms.map((form) => <option key={form.id} value={form.id}>{form.nameFr}</option>)}
           </select>
         </label>
       )}
-      <fieldset disabled={away}>
+      <fieldset disabled={away !== ""}>
         <legend>Capacités : {chosen.length} / {MAX_MOVES}</legend>
         {offered.length === 0
           ? <p className="empty">Aucune capacité apprenable pour l'instant.</p>
@@ -614,11 +618,12 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
   const entries = usePokemonEntries(character.pokemon.map((pokemon) => pokemon.formId));
   const { pokedex } = usePokedex();
   const finder = useMemo(() => stagesFinder(pokedex), [pokedex]);
-  const stagesOf = useMemo(() => {
-    const found = new Map<string, EvolutionStage[]>();
-    character.pokemon.forEach((pokemon) => found.set(pokemon.id, finder(entries.get(pokemon.formId))));
-    return found;
-  }, [character.pokemon, entries, finder]);
+  const byId = useMemo(() => new Map(pokedex.map((entry) => [entry.id, entry])), [pokedex]);
+  /** What each may evolve into, at the hour of its table. */
+  const stagesOf = useMemo(() => new Map(character.pokemon.map((pokemon) => {
+    const entry = entries.get(pokemon.formId);
+    return [pokemon.id, stagesNow(entry, finder(entry), pokemon.sex, character.moment ?? null, (id) => byId.get(id))] as const;
+  })), [character.pokemon, character.moment, entries, finder, byId]);
   // The Capstick belongs to the character (questionnaire 68): with it, evolutions within reach are announced.
   const capstick = master || character.capstick === true;
   // Where a change comes from, for the journal of the other tables of the character.
@@ -677,7 +682,9 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
       if (capstick) {
         for (const stage of stagesOf.get(pokemon.id) ?? []) {
           if (stage.level !== null && was < stage.level && pokemon.level >= stage.level) {
-            added.push({ text: `${labelOf(pokemon)} peut évoluer en ${stage.entry.nameFr}.`, action: { label: "Faire évoluer", run: () => evolve(pokemon, stage) } });
+            added.push(stage.waits
+              ? { text: `${labelOf(pokemon)} peut évoluer en ${stage.becomes.nameFr}, ${halfOfDay(stage.waits)}.` }
+              : { text: `${labelOf(pokemon)} peut évoluer en ${stage.becomes.nameFr}.`, action: { label: "Faire évoluer", run: () => evolve(pokemon, stage) } });
           }
         }
       }
@@ -747,13 +754,13 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
     }, "Changement impossible.");
   }
 
-  function evolve(pokemon: OwnedPokemon, stage: EvolutionStage) {
+  function evolve(pokemon: OwnedPokemon, stage: StageNow) {
     const from = labelOf(pokemon);
     if (!window.confirm(`Faire évoluer ${from} en ${evolutionName(pokemon, stage)} ?`)) return;
     void act(async () => {
-      const changed = await adapter.evolvePokemon(fromTable, pokemon.id, stage.entry.id, from, stage.entry.nameFr);
+      const changed = await adapter.evolvePokemon(fromTable, pokemon.id, stage.entry.id, from, stage.becomes.nameFr);
       // A Scalpion: the base drew brave or coward.
-      log("action", `✨ ${from} (${name}) évolue en ${entries.get(changed.formId)?.nameFr ?? stage.entry.nameFr}`);
+      log("action", `✨ ${from} (${name}) évolue en ${entries.get(changed.formId)?.nameFr ?? stage.becomes.nameFr}`);
       onChanged({ ...character, pokemon: character.pokemon.map((item) => item.id === changed.id ? changed : item) });
     }, "Évolution impossible.");
   }
@@ -1025,7 +1032,12 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
             {team.length > 0 && <TeamViewChoice />}
           </div>
         </header>
-        {away && <p className="hint">Aucun meneur n'est connecté : les objets, les niveaux, les évolutions, les capacités et les Pokémon à relâcher attendent son retour. L'ordre et les surnoms se changent toujours.</p>}
+        {away && (
+          <p className="hint">
+            {away === "alone" ? "Aucun meneur n'est connecté" : `⛺ ${name} campe`} : les objets, les niveaux, les évolutions, les capacités et les Pokémon à relâcher
+            attendent {away === "alone" ? "son retour" : "que le meneur avance l'heure"}. L'ordre et les surnoms se changent toujours.
+          </p>
+        )}
         {own && !master && locked && <p className="hint">Un meneur de votre table a désactivé la montée de niveau de toute l'équipe.</p>}
         {/* A quiet advice, for who may raise the levels (29/12/2026): the XP of a spice makes it show sooner. */}
         {mayLevelUp && advice && <p className="hint level-advice">{levelAdviceText(advice)}</p>}

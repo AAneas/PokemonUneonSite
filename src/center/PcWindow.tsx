@@ -9,6 +9,7 @@ import { Dialog, Question } from "../components/Dialog";
 import type { GameAdapter } from "../data/gameAdapter";
 import { useItems } from "../data/itemsData";
 import { zoneLabel } from "../data/zoneNames";
+import { restsAt } from "../domain/character";
 import { TEAM_SIZE } from "../domain/rules/capture";
 import { pcAccess } from "../domain/rules/pc";
 import { log, logError } from "../logger";
@@ -30,10 +31,11 @@ import { SheetPair } from "./SheetPair";
  */
 
 /** Away from a Centre Pokémon, why nothing goes to the PC nor comes back for now; "": nothing. */
-function useAwayWait(adapter: GameAdapter, character: Character, tableId: string | null, away: boolean): string {
+function useAwayWait(adapter: GameAdapter, character: Character, tableId: string | null, master: boolean, away: boolean): string {
   const { alone, fighting } = useTableWait(adapter, character, tableId, away);
   if (fighting) return "Ce personnage est en combat : le PC attend la fin du combat.";
-  return alone && !character.npc ? "Aucun meneur n'est connecté : le PC attend son retour." : "";
+  if (alone && !character.npc) return "Aucun meneur n'est connecté : le PC attend son retour.";
+  return !master && restsAt(character, tableId) ? "⛺ Ce personnage campe : le PC attend que le meneur avance l'heure." : "";
 }
 
 interface Leaving {
@@ -101,7 +103,7 @@ export default function PcWindow({ adapter, tableId, character: given, center = 
 
   const name = characterName(character);
   const access = pcAccess(character, center !== null);
-  const awayWait = useAwayWait(adapter, character, tableId, center === null);
+  const awayWait = useAwayWait(adapter, character, tableId, master, center === null);
   const wait = center !== null ? centerWait : awayWait;
   /** Nothing changes for now. */
   const still = busy || wait !== "";
@@ -162,7 +164,9 @@ export default function PcWindow({ adapter, tableId, character: given, center = 
 
   const capstickOnly = "Le Capstick envoie au PC ; pour en ramener un Pokémon, il faut un Centre Pokémon, ou l'amélioration du Centre Ranger 8.";
   /** Why one of the team is not dropped in the PC, or one of the PC in the team; "": it is. */
-  const keptInTeam = wait || (team.length < 2 ? "Il faut garder au moins un Pokémon dans l'équipe." : "");
+  /** A player keeps one Pokémon at least; a game master may empty the team (01/01/2027). */
+  const lastOne = !master && team.length < 2;
+  const keptInTeam = wait || (lastOne ? "Il faut garder au moins un Pokémon dans l'équipe." : "");
   const keptInPc = wait || (!access.take ? capstickOnly : full ? "L'équipe est complète : choisissez aussi le Pokémon qui part au PC, puis « Intervertir »." : "");
   const teamBox = useRef<HTMLElement>(null);
   const storedBox = useRef<HTMLElement>(null);
@@ -215,7 +219,7 @@ export default function PcWindow({ adapter, tableId, character: given, center = 
 
   /** What to do next, or why a button waits. */
   const hint = wait ? ""
-    : out && !back && team.length < 2 ? `Il faut garder au moins un Pokémon dans l'équipe${access.take ? " : choisissez aussi celui du PC qui prend sa place" : ""}.`
+    : out && !back && lastOne ? `Il faut garder au moins un Pokémon dans l'équipe${access.take ? " : choisissez aussi celui du PC qui prend sa place" : ""}.`
     : !access.take ? (access.store ? capstickOnly : "")
     : !out && !back ? "Choisissez un Pokémon de l'équipe, un du PC, ou un de chaque pour les intervertir ; ou faites-les glisser."
     : !out && full ? "L'équipe est complète : choisissez aussi le Pokémon qui part au PC."
@@ -273,7 +277,7 @@ export default function PcWindow({ adapter, tableId, character: given, center = 
           <ClosedBalls members={sealed} busy={still} onStore={access.store ? store : null} />
         </section>
         <div className="panel pc-exchange" role="group" aria-label="Échange">
-          <button type="button" className="secondary" disabled={still || !access.store || !out || team.length < 2} onClick={() => store(out!)}>💻 Envoyer au PC</button>
+          <button type="button" className="secondary" disabled={still || !access.store || !out || lastOne} onClick={() => store(out!)}>💻 Envoyer au PC</button>
           <button type="button" className="primary" disabled={still || !access.take || !out || !back} onClick={() => swap(out!, back!)}>🔁 Intervertir</button>
           <button type="button" className="secondary" disabled={still || !access.take || !back || full} onClick={() => take(back!)}>👥 Prendre dans l'équipe</button>
           {hint && <p className="hint">{hint}</p>}

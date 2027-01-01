@@ -19,6 +19,19 @@ export function hpAtLevel(base: number, level: number): number {
   return Math.floor(((Math.floor((2 * base * level) / 100) + level + 10) * 123) / 100);
 }
 
+/** The HP of a Pokémon whose most HP change with its form: the same share of them, and never K.O. because of it. */
+export function sameShare(hp: number, from: number, to: number): number {
+  return hp <= 0 || from <= 0 ? hp : Math.max(1, Math.min(to, Math.round((hp * to) / from)));
+}
+
+/** The same statistics, with what each one won or lost besides: never under 1. */
+export function withGains(stats: Stats, gains: Partial<Stats> | undefined): Stats {
+  if (!gains) return stats;
+  const changed = { ...stats };
+  for (const name of Object.keys(gains) as StatName[]) changed[name] = Math.max(1, stats[name] + (gains[name] ?? 0));
+  return changed;
+}
+
 /** Any other statistic = ⌊(⌊2 × base × level / 100⌋ + 5) × 1,27⌋. */
 export function statAtLevel(base: number, level: number): number {
   return Math.floor(((Math.floor((2 * base * level) / 100) + 5) * 127) / 100);

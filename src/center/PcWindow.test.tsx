@@ -249,6 +249,38 @@ describe("the Centre Pokémon and the PC", () => {
     await master().setTableZone(tableId, "V1");
   }, 30_000);
 
+  it("waits for a game master to move the clock while the character camps, but not for the game master (V0, step 5)", async () => {
+    await master().updateCharacter(tableId, iris.id, { capstick: true, capstickUpgrades: 4 });
+    for (const item of ["Tente", "Miel"]) await master().addItem(tableId, iris.id, item, 1);
+    const { news } = await enter();
+    const ready = () => ["💻 Envoyer au PC", "🔁 Intervertir", "👥 Prendre dans l'équipe"].filter((name) => !(button(name) as HTMLButtonElement).disabled);
+    fireEvent.click(team().getByRole("button", { name: /Chenille/ }));
+    fireEvent.click(pc().getByRole("button", { name: /Pika/ }));
+    expect(ready()).toHaveLength(3);
+    await accounts[PLAYER].adapter.proposeCamp(tableId, iris.id, { food: "Miel", effects: [], score: 50 });
+    await master().answerCamp(tableId, iris.id, true);
+    news();
+    expect(await said("⛺ Ce personnage campe : les soins et le PC attendent que le meneur avance l'heure.")).toBeInTheDocument();
+    expect(ready()).toEqual([]);
+    fireEvent.click(button("Fermer"));
+    expect(await screen.findByText("⛺ Iris campe : ce personnage y entrera quand le meneur aura avancé l'heure.", {}, SLOW)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "💖 Centre Pokémon" })).toBeDisabled();
+    cleanup();
+
+    // The PC alone, with the Capstick.
+    const alone = (who: string, character: Character) => (
+      <PcWindow adapter={accounts[who].adapter} tableId={tableId} character={character} master={who === MASTER} onChanged={() => undefined} onClose={() => undefined} />
+    );
+    const window = render(alone(PLAYER, await sheet()));
+    expect(await said("⛺ Ce personnage campe : le PC attend que le meneur avance l'heure.")).toBeInTheDocument();
+    window.rerender(alone(MASTER, await sheet()));
+    await waitFor(() => expect(center().queryByText(/campe/)).toBeNull(), SLOW);
+    await master().setTableClock(tableId, null);
+    window.rerender(alone(PLAYER, await sheet()));
+    await waitFor(() => expect(center().queryByText(/campe/)).toBeNull(), SLOW);
+    await master().updateCharacter(tableId, iris.id, { capstick: false, capstickUpgrades: 0 });
+  }, 20_000);
+
   it("lets a game master of the table exchange the Pokémon of a player there", async () => {
     await enter(MASTER);
     // A game master sees the statistics.
@@ -257,6 +289,20 @@ describe("the Centre Pokémon and the PC", () => {
     fireEvent.click(team().getByRole("button", { name: /Chenille/ }));
     fireEvent.click(button("🔁 Intervertir"));
     await said("Pika rejoint l'équipe à la place de Chenille, qui est au PC.");
+    expect((await places()).team).toEqual(["Bulbi", "Pika"]);
+    // They may empty the team, which a player may not; then the character takes one back.
+    for (const name of ["Bulbi", "Pika"]) {
+      fireEvent.click(team().getByRole("button", { name: new RegExp(name) }));
+      expect(button("💻 Envoyer au PC")).toBeEnabled();
+      fireEvent.click(button("💻 Envoyer au PC"));
+      await said(`${name} est au PC.`);
+    }
+    expect((await places()).team).toEqual([]);
+    for (const name of ["Bulbi", "Pika"]) {
+      fireEvent.click(pc().getByRole("button", { name: new RegExp(name) }));
+      fireEvent.click(button("👥 Prendre dans l'équipe"));
+      await said(`${name} rejoint l'équipe.`);
+    }
     expect((await places()).team).toEqual(["Bulbi", "Pika"]);
   }, 20_000);
 
@@ -407,7 +453,7 @@ describe("the Centre Pokémon and the PC", () => {
     // One sheet alone: nothing to share.
     expect(center().queryByRole("separator")).toBeNull();
     fireEvent.click(pc().getAllByRole("button")[0]);
-    expect(bar()).toHaveAttribute("aria-valuetext", "Équipe 40 %, PC 60 %");
+    expect(bar()).toHaveAttribute("aria-valuetext", "Équipe 50 %, PC 50 %");
     vi.spyOn(document.querySelector(".pc-chosen")!, "getBoundingClientRect").mockReturnValue({ left: 100, width: 1000 } as DOMRect);
     vi.spyOn(bar(), "getBoundingClientRect").mockReturnValue({ left: 494, width: 12 } as DOMRect);
     const drag = (to: number) => {

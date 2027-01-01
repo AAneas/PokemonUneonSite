@@ -13,16 +13,20 @@
  * of 29/12/2026).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ClockBar } from "../clock/ClockBar";
 import { HoldButton } from "../components/HoldButton";
 import { Required } from "../components/Required";
 import { ENCOUNTER_ZONES, PLACE_LABELS } from "../data/encounterRules";
 import ChosenEncounterForm from "../characters/ChosenEncounterForm";
+import { hourForm } from "../data/dayForms";
 import type { GameAdapter } from "../data/gameAdapter";
 import { requestOfficials, usePokedex } from "../data/pokemonData";
 import { isMissingFunction } from "../data/rpc";
 import { TYPE_NAMES } from "../data/typeEffectiveness";
 import { FINDER_TITLE } from "../data/zoneGoods";
 import { createBattle, hpOutOfFight, isBattleItem, markCaptured, victorOf, type BattleState, type CombatantInput, type Side, type TrainerKey } from "../domain/combat/battle";
+import { restsAt } from "../domain/character";
+import { momentOf } from "../domain/rules/clock";
 import { WEATHERS, type Weather } from "../domain/rules/damage";
 import { PTDR_BASES, ptdrProposal } from "../domain/rules/gym";
 import { MAJOR_STATUSES, type MajorStatus } from "../domain/rules/status";
@@ -39,6 +43,7 @@ import { FIGHTERS, FIGHTERS_BY_ID, SEASONS, workbookEntry } from "./combatData";
 import { NOT_SHARED_YET, OtherBattles, SharingNote } from "./SharingNotes";
 import { playersOf, saveOf, type PlayedFight } from "./sharedPlay";
 import { newLink, screenId, useSharing, type SharedFight, type SharedLink } from "./sharing";
+import { atHour } from "./fightHour";
 import { braceletOf, characterFighter, fightValues, namesApart, opposingFighter, sheetValues, teamOf, writeFighters, type Written } from "./tableFighters";
 import "./combat.css";
 
@@ -159,7 +164,7 @@ function encounterChanges(fight: TableFight, battle: BattleState, encounter: Enc
   return changes;
 }
 
-export function TableBattle({ adapter, user, tables, memberships, onPokedex, launch }: {
+export function TableBattle({ adapter, user, tables, memberships, onPokedex, launch, onTablesChanged }: {
   adapter: GameAdapter;
   user: AppUser;
   tables: readonly Table[];
@@ -168,6 +173,8 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
   onPokedex: (pokemonId: string, onPick: (pokemonId: string) => void, officials?: boolean) => void;
   /** Started from the encounter of a table: the fight begins as soon as the characters are read. */
   launch?: FightLaunch;
+  /** The hour of the table changed: the tables are to be read again. */
+  onTablesChanged?: () => Promise<void> | void;
 }) {
   const mastered = tables.filter((table) => memberships.some((item) => item.tableId === table.id && item.userId === user.id && item.role === "mj"));
   const [chosenTable, setChosenTable] = useState(launch?.tableId ?? "");
@@ -181,6 +188,9 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
     // The last fight is over: the new one takes its place.
     return launch && saved?.battle.outcome ? null : saved;
   });
+  const table = tables.find((one) => one.id === (fight?.tableId ?? tableId));
+  /** Day or night at the table: the fight follows it, as the forms that change with it (decision of 31/12/2026). */
+  const moment = table?.clock === undefined ? null : momentOf(table.clock);
   const [toLaunch, setToLaunch] = useState(launch);
   useEffect(() => saveFight(user.id, fight), [user.id, fight]);
   const [chosenOpponent, setChosenOpponent] = useState<Opponent | null>(launch ? "rencontre" : null);
@@ -190,7 +200,6 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
   const [foes, setFoes] = useState<FighterChoice[]>(() => [choiceOf(DEFAULT_IDS[0] ?? FIGHTERS[0].id, 10)]);
   const [field, setField] = useState(1);
   const [weather, setWeather] = useState<Weather>("Rien");
-  const [night, setNight] = useState(false);
   const [error, setError] = useState("");
   const [starting, setStarting] = useState(false);
   /** The fight on the page was replaced by what another screen made of it. */
@@ -222,6 +231,11 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
     const entry = byId.get(formId) ?? workbookEntry(formId);
     return entry?.baseStats?.length === 6 ? entry : undefined;
   };
+  const updateFight = useCallback((change: (fight: TableFight) => TableFight) => setFight((current) => (current ? change(current) : current)), []);
+  // A game master moved the clock during the fight: it follows, and the players see it.
+  useEffect(() => {
+    updateFight((current) => atHour(current, moment, fighterOf, (formId) => speciesById.get(formId)));
+  }, [moment, fight?.battle, byId]); // eslint-disable-line react-hooks/exhaustive-deps
   const nameOf = (formId: string) => (byId.get(formId) ?? workbookEntry(formId))?.nameFr ?? formId;
 
   useEffect(() => {
@@ -232,7 +246,7 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
       .then((list) => { if (live) setCharacters(list.flatMap((item) => (item.full && !item.draft ? [item] : []))); })
       .catch((caught: unknown) => { if (live) setError(failure(caught, "Personnages illisibles.")); });
     return () => { live = false; };
-  }, [adapter, tableId, reload]);
+  }, [adapter, tableId, reload, moment]);
 
   // The encounter of the table, before the fight: read again and again, it may start on the page of the table meanwhile.
   const preparing = fight === null;
@@ -252,7 +266,6 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
     return () => { live = false; stop(); };
   }, [adapter, tableId, reload, preparing]);
 
-  const updateFight = useCallback((change: (fight: TableFight) => TableFight) => setFight((current) => (current ? change(current) : current)), []);
 
   /** Runs a writing once the ones before it are done. */
   function queued(task: () => Promise<void>): Promise<void> {
@@ -352,7 +365,7 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
 
   // The HP of the fight are on the screen: the journal of the table does not announce them once more.
   useEffect(() => (followedTable ? showBattleOf(followedTable) : undefined), [followedTable]);
-  const distortion = tables.find((table) => table.id === (fight?.tableId ?? tableId))?.discoveries?.includes("distorsion") ?? false;
+  const distortion = table?.discoveries?.includes("distorsion") ?? false;
   const played = useCallback((of: TableFight): PlayedFight => ({
     battle: of.battle, characters: of.characters, entries: of.entries, link: of.shared, leader: user.id,
     toolsOf: (character): TrainerTools => ({
@@ -467,7 +480,10 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
   };
   /** A Pokémon K.O. stays out of the fight. */
   const fitOf = (character: Character) => teamOf(character).filter((pokemon) => fighterOf(pokemon.formId) && pokemon.hp !== 0);
-  const takesPart = (character: Character) => taking[character.id] ?? (launch?.tableId === tableId ? launch.characters.includes(character.id) : !character.npc || (opponent === "rencontre" && character.id === met?.metBy));
+  const takesPart = (character: Character) => taking[character.id] ?? (launch?.tableId === tableId ? launch.characters.includes(character.id)
+    : (!character.npc && !restsAt(character, tableId)) || (opponent === "rencontre" && character.id === met?.metBy));
+  /** A Pokémon of the trainer, as the hour of the table makes it. */
+  const foeOf = (choice: FighterChoice) => FIGHTERS_BY_ID.get(hourForm(choice.pokemonId, choice.sex ?? null, moment)) ?? FIGHTERS_BY_ID.get(choice.pokemonId)!;
   const team = (characters ?? []).filter(takesPart);
   const meeter = team.find((character) => character.id === chosenMeeter) ?? team.find((character) => character.id === met?.metBy) ?? team[0];
   const metEntry = met ? fighterOf(met.formId) : undefined;
@@ -488,7 +504,7 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
     const mine = team.flatMap((character) => fitOf(character).map((pokemon) => ({ character, pokemon, entry: fighterOf(pokemon.formId)! })));
     const named = namesApart([
       ...mine.map(({ pokemon, entry }) => pokemon.nickname.trim() || entry.nameFr),
-      ...(encounter ? [metEntry!.nameFr] : foes.map((choice) => FIGHTERS_BY_ID.get(choice.pokemonId)!.nameFr)),
+      ...(encounter ? [metEntry!.nameFr] : foes.map((choice) => foeOf(choice).nameFr)),
     ]);
     let made: TableFight;
     try {
@@ -512,7 +528,7 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
         fighters.push({ ...fighter, ...(encounter.hp != null ? { hp: encounter.hp } : {}), status });
       } else {
         foes.forEach((choice, index) => {
-          const entry = FIGHTERS_BY_ID.get(choice.pokemonId)!;
+          const entry = foeOf(choice);
           const id = `s${index + 1}`;
           entries[id] = entry;
           fighters.push(opposingFighter({
@@ -521,7 +537,7 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
         });
       }
       const battle = createBattle({
-        combatants: fighters, weather, night: encounter ? encounter.period === "nuit" : night,
+        combatants: fighters, weather, night: (moment ?? encounter?.period) === "nuit",
         season: SEASONS.find((item) => item.value === encounter?.season)?.season,
         freeFlight: encounter?.restricted === true,
         // Each character has one Pokémon on the field, and sends its own.
@@ -621,7 +637,8 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
   }, "PtdR impossibles à enregistrer.");
 
   const raiseTeam = (of: TableFight, character: Character) => reward(async () => {
-    const labels = Object.fromEntries(teamOf(character).map((pokemon) => [pokemon.id, pokemon.nickname.trim() || nameOf(pokemon.formId)]));
+    // Named by the form of the hour it is: the hour may have changed since the fight read the sheets.
+    const labels = Object.fromEntries(teamOf(character).map((pokemon) => [pokemon.id, pokemon.nickname.trim() || nameOf(hourForm(pokemon.formId, pokemon.sex, moment))]));
     await adapter.levelUpTeam(of.tableId, character.id, 1, labels);
     return { levels: { ...of.end.levels, [character.id]: (of.end.levels[character.id] ?? 0) + 1 } };
   }, "Montée de niveau impossible.");
@@ -703,6 +720,7 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
     return <p className="empty">Le combat de la table se joue avec les personnages d'une table dont vous êtes meneur.</p>;
   }
 
+  const bar = table && <ClockBar adapter={adapter} table={table} master onChanged={() => onTablesChanged?.()} />;
   if (fight) {
     const names = Object.fromEntries(fight.characters.map((character) => [character.id, character.sheet.name]));
     const encounter = fight.encounter;
@@ -714,6 +732,7 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
     if (bracelet) transforms.adversaires = { teraTypes: bracelet.tera, mega: () => bracelet.mega };
     return (
       <section aria-label="Combat de la table">
+        {bar}
         <div className="arena-bar">
           <span className="combat-note">
             {fight.official
@@ -772,7 +791,11 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
     );
   }
 
+  /** Those the hour changes, as they will fight. */
+  const turned = foes.filter((choice) => foeOf(choice).id !== choice.pokemonId).map((choice) => foeOf(choice).nameFr);
   return (
+    <>
+    {bar}
     <section className="panel arena-setup" aria-label="Préparer le combat de la table">
       <OtherBattles
         battles={sharing.battles.filter((one) => !one.closed && one.kind !== "duel")} busy={starting}
@@ -807,7 +830,7 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
               <li key={character.id} className={`arena-challenger${takesPart(character) ? "" : " is-off"}`}>
                 <label className="combat-check">
                   <input type="checkbox" checked={takesPart(character)} onChange={(event) => setTaking((all) => ({ ...all, [character.id]: event.target.checked }))} />
-                  <strong>{character.sheet.name}</strong>{character.npc ? " (PNJ)" : ""} · {fit} Pokémon en état de combattre
+                  <strong>{character.sheet.name}</strong>{character.npc ? " (PNJ)" : ""}{restsAt(character, tableId) ? " · ⛺ au camp" : ""} · {fit} Pokémon en état de combattre
                 </label>
               </li>
             );
@@ -830,7 +853,7 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
         {met && !choosing ? <button type="button" className="secondary encounter-other" onClick={() => setChoosing(true)}>❗ Choisir un autre Pokémon</button> : characters && characters.length > 0 && (
           <ChosenEncounterForm
             characters={characters.map((character) => ({ id: character.id, name: `${character.sheet.name || "Personnage sans nom"}${character.npc ? " (PNJ)" : ""}` }))}
-            scenario={tables.find((table) => table.id === tableId)?.scenario} zone={tables.find((table) => table.id === tableId)?.zone} busy={starting} onStart={(chosen) => void meetChosen(chosen)}
+            scenario={table?.scenario} zone={table?.zone} busy={starting} onStart={(chosen) => void meetChosen(chosen)}
             onPokedex={(pokemonId, onPick) => onPokedex(pokemonId, onPick, true)}
           />
         )}
@@ -843,9 +866,6 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
             </label>
             <label title="Les autres attendent en réserve">Ses Pokémon sur le terrain
               <input type="number" min={1} max={foes.length} value={Math.min(field, foes.length)} onChange={(event) => setField(Math.max(1, Math.min(foes.length, Math.floor(Number(event.target.value) || 1))))} />
-            </label>
-            <label>Moment
-              <select value={night ? "nuit" : "jour"} onChange={(event) => setNight(event.target.value === "nuit")}><option value="jour">Jour</option><option value="nuit">Nuit</option></select>
             </label>
             <label title="Une fois par combat, comme les joueurs">Téracristallisation
               <select value={foeTera} onChange={(event) => setFoeTera(event.target.value)}>
@@ -873,6 +893,7 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
               <button type="button" className="secondary" onClick={() => setFoes((list) => [...list, choiceOf(list.at(-1)!.pokemonId, list.at(-1)!.level)])}>➕ Ajouter un Pokémon au dresseur</button>
             )}
           </div>
+          {turned.length > 0 && <p className="combat-note">{moment === "nuit" ? "🌙 Il fait nuit" : "☀️ Il fait jour"} : {turned.join(", ")}.</p>}
         </>
       )}
       <div className="arena-start">
@@ -884,5 +905,6 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
       </div>
       {error && <p className="error" role="alert">{error}</p>}
     </section>
+    </>
   );
 }

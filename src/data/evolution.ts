@@ -1,5 +1,8 @@
-import evolutionNumbers from "./evolutions.json";
+import type { Moment } from "../domain/rules/clock";
+import type { PokemonSex } from "../types";
 import type { PokemonEntry } from "../types/pokemon";
+import { hourForm } from "./dayForms";
+import evolutionNumbers from "./evolutions.json";
 
 /** The national numbers each species evolves into, in the official games. */
 export const EVOLUTIONS = evolutionNumbers as Record<string, number[]>;
@@ -26,6 +29,19 @@ export function conditionBesidesLevel(condition: string | null): string | null {
   const level = /\bNv\.?\s*\d+/i.test(text) ? /\bNv\.?\s*\d+/i : /\bniveau\s*\d+/i;
   const rest = text.replace(level, "").replace(/\s*,\s*,\s*/g, ", ").replace(/^[\s,;:]+|[\s,;:]+$/g, "");
   return rest || null;
+}
+
+/** Those of Girafarig and Lilliterelle (annexe H), whose half of the day is only told by the description of their evolutions. */
+const DAY_EVOLUTIONS: Readonly<Record<string, Moment>> = { U981F: "jour", U920H: "jour", U981T: "nuit", U920N: "nuit" };
+
+/**
+ * The half of the day an evolution by level waits for, by the clock of the table (« Nv30, Nuit »); null: any hour. `to`: the form it
+ * gives; empty for an evolution a game master or the site wrote, which only says what its text does. « Pierre Nuit » is an object. The
+ * database does the same (`evolution_hour`, migration 0026).
+ */
+export function evolutionHour(to: string, condition: string | null): Moment | null {
+  const text = (condition ?? "").toLowerCase().replace("pierre nuit", "");
+  return DAY_EVOLUTIONS[to] ?? (text.includes("nuit") ? "nuit" : text.includes("jour") ? "jour" : null);
 }
 
 /** How an evolution a game master or the site wrote reads in a chain: « Nv20, Pierre Feu ». */
@@ -118,6 +134,32 @@ export function stagesFinder(pokedex: readonly PokemonEntry[]): (pokemon: Pokemo
       ];
     return targets.map((entry) => ({ entry, condition, level: evolutionLevel(condition) }));
   };
+}
+
+/** An evolution at the hour it is for the trainer. */
+export interface StageNow extends EvolutionStage {
+  /** What the Pokémon becomes: `entry`, which is what is asked of the base, in its form of the hour. */
+  becomes: PokemonEntry;
+  /** The half of the day it waits for; null: it may happen now. */
+  waits: Moment | null;
+}
+
+/**
+ * The evolutions of a Pokémon at this hour (V0, step 5): Goupilou has one Roublenard, that of the hour; one of the two evolutions of
+ * Girafarig waits for the night. `moment`: null when its trainer plays at no table, where nothing is known of the hour.
+ */
+export function stagesNow(
+  pokemon: PokemonEntry | undefined, stages: readonly EvolutionStage[], sex: PokemonSex | null, moment: Moment | null, entryOf: (id: string) => PokemonEntry | undefined,
+): StageNow[] {
+  const shown = new Set<string>();
+  return stages.flatMap((stage) => {
+    const becomes = entryOf(hourForm(stage.entry.id, sex, moment)) ?? stage.entry;
+    const key = `${becomes.id} ${stage.condition}`;
+    if (shown.has(key)) return [];
+    shown.add(key);
+    const hour = evolutionHour(pokemon?.evolutions ? "" : stage.entry.id, stage.condition);
+    return [{ ...stage, becomes, waits: moment !== null && hour !== moment ? hour : null }];
+  });
 }
 
 /** What a Pokémon may evolve into (`stagesFinder`), for one Pokémon. */

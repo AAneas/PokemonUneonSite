@@ -70,7 +70,7 @@ export default function RestorePointsDialog({ adapter, table, onClose, onRestore
 
   async function restore(point: RestorePoint) {
     const question = `Revenir au point du ${restorePointLabel(point, nameOf)} ?\n\n`
-      + `Les données de la table « ${table.name} » redeviennent celles de ce moment : son scénario, sa zone, ses découvertes, les personnages qui y jouent, `
+      + `Les données de la table « ${table.name} » redeviennent celles de ce moment : son scénario, sa zone, son heure, ses découvertes, les personnages qui y jouent, `
       + "le personnage actif et la montée de niveau de chaque membre, ainsi que la fiche, l'équipe et le PC, les PtdR, le sac et le Pokédex "
       + "de chacun de ses personnages (les Pokémon voulus restent). Les achats et les ventes faits depuis sont défaits. Un personnage supprimé depuis "
       + "revient. La rencontre en cours ne change pas.";

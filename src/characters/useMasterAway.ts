@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { GameAdapter } from "../data/gameAdapter";
+import { restsAt } from "../domain/character";
 import { repeat } from "../polling";
 import type { Character } from "../types";
 
@@ -37,7 +38,12 @@ export function useTableWait(adapter: GameAdapter, { id, tableIds }: Pick<Charac
   return wait;
 }
 
-/** Its player changes nothing but the order, the nicknames and the texts while no game master is connected (31/12/2026, migration 0025). */
-export function useMasterAway(adapter: GameAdapter, character: Character, tableId: string | null, player: boolean): boolean {
-  return useTableWait(adapter, character, tableId, player && !character.npc).alone;
+/** Why its player waits: no game master is connected (migration 0025), or it camps until one moves the clock (0026); "": it does not. */
+export type Away = "" | "alone" | "camping";
+
+/** Meanwhile its player changes nothing but the order, the nicknames and the texts (31/12/2026). */
+export function useMasterAway(adapter: GameAdapter, character: Character, tableId: string | null, player: boolean): Away {
+  const waits = player && !character.npc;
+  const { alone } = useTableWait(adapter, character, tableId, waits);
+  return !waits ? "" : alone ? "alone" : restsAt(character, tableId) ? "camping" : "";
 }

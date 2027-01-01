@@ -140,7 +140,7 @@ describe("one Pokémon raised, K.O. and the forms of the season of the local ada
     const sides = Math.max(...block.slots.map((one) => one.max));
     vi.spyOn(Math, "random").mockReturnValue((slot.min - 0.5) / sides);
     await as("Meneuse");
-    const met = await adapter.startEncounter(tableId, "R1", "herbes", "jour");
+    const met = await adapter.startEncounter(tableId, "R1", "herbes");
     expect(met.formId).toBe("U542P");
     expect(met.types).toEqual(["Plante", "Fée"]);
   });

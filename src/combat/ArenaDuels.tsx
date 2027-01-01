@@ -21,14 +21,18 @@
  * own screen (PlayerBattle, migration 0018), as the fights of a table do. A simulation stays on this page.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ClockBar } from "../clock/ClockBar";
 import { HoldButton } from "../components/HoldButton";
 import { orderedBadges } from "../data/badges";
+import { hourForm } from "../data/dayForms";
 import { stagesFinder } from "../data/evolution";
 import type { GameAdapter } from "../data/gameAdapter";
 import { requestOfficials, usePokedex, workbookPokedex } from "../data/pokemonData";
 import { isMissingFunction } from "../data/rpc";
 import { TYPE_NAMES } from "../data/typeEffectiveness";
 import { createBattle, isBattleItem, type BattleState, type CombatantInput, type Side } from "../domain/combat/battle";
+import { restsAt } from "../domain/character";
+import { momentOf } from "../domain/rules/clock";
 import {
   BADGE_LEVELS, CHAMPIONS, PTDR_BASES, TRUE_TEAM_LEVEL, championLevel, championMost, championTeam, championTrueTeam, duelReward, isPair, ptdrProposal,
   type Champion, type EvolveAt,
@@ -45,6 +49,7 @@ import { FIGHTERS_BY_ID, workbookEntry } from "./combatData";
 import { NOT_SHARED_YET, OtherBattles, SharingNote } from "./SharingNotes";
 import { playersOf, saveOf, type PlayedFight } from "./sharedPlay";
 import { newLink, screenId, useSharing, type SharedFight, type SharedLink } from "./sharing";
+import { atHour } from "./fightHour";
 import { braceletOf, characterFighter, fightValues, namesApart, opposingFighter, sheetValues, teamOf, writeFighters, type Written } from "./tableFighters";
 import "./combat.css";
 
@@ -189,11 +194,13 @@ function ptdrOf(duel: Duel): { amount: number; theirs: number; mine: number } | 
   return { amount: ptdrProposal(PTDR_BASES.champion, theirs, mine, outcome), theirs, mine };
 }
 
-export function ArenaDuels({ adapter, user, tables, memberships }: {
+export function ArenaDuels({ adapter, user, tables, memberships, onTablesChanged }: {
   adapter: GameAdapter;
   user: AppUser;
   tables: readonly Table[];
   memberships: readonly TableMembership[];
+  /** The hour of the table changed: the tables are to be read again. */
+  onTablesChanged?: () => Promise<void> | void;
 }) {
   const mastered = tables.filter((table) => memberships.some((item) => item.tableId === table.id && item.userId === user.id && item.role === "mj"));
   const [chosenTable, setChosenTable] = useState("");
@@ -213,7 +220,10 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
   /** The table of the duels on the page, else the one they are prepared for. */
   const played = duels[0]?.tableId;
   // The Monde Distorsion, ticked by the game masters of the table: one transformation of each kind a fight.
-  const distortion = mastered.find((item) => item.id === (duels[0]?.tableId ?? tableId))?.discoveries?.includes("distorsion") ?? false;
+  const table = mastered.find((item) => item.id === (played ?? tableId));
+  const distortion = table?.discoveries?.includes("distorsion") ?? false;
+  /** Day or night at the table: the duels follow it, as the forms that change with it (decision of 31/12/2026). */
+  const moment = table?.clock === undefined ? null : momentOf(table.clock);
   const [error, setError] = useState("");
   const [starting, setStarting] = useState(false);
   /** The duels that what another screen made of them replaced on this page. */
@@ -237,6 +247,14 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
     return entry?.baseStats?.length === 6 ? entry : undefined;
   };
 
+  // A game master moved the clock during the duels: they follow, and the players see it.
+  useEffect(() => {
+    setDuels((all) => {
+      const next = all.map((duel) => atHour(duel, moment, (formId) => byId.get(formId) ?? workbookEntry(formId), (formId) => speciesById.get(formId)));
+      return next.every((duel, index) => duel === all[index]) ? all : next;
+    });
+  }, [moment, duels, byId, speciesById]);
+
   const readTable = played ?? tableId;
   useEffect(() => {
     if (!readTable) return undefined;
@@ -250,7 +268,7 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
         if (live) setError(caught instanceof Error ? caught.message : "Personnages illisibles.");
       });
     return () => { live = false; };
-  }, [adapter, readTable, reload]);
+  }, [adapter, readTable, reload, moment]);
 
   /**
    * What a challenger chose, completed by what the site proposes: the first champion whose badge it lacks, its arena
@@ -270,7 +288,7 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
     const most = championMost(champion, badges, trueTeam);
     const least = duo ? Math.min(2, most) : 1;
     const count = Math.max(least, Math.min(most, stored.count ?? Math.max(least, Math.min(most, fit.length))));
-    return { on: stored.on ?? !character.npc, champion: champion.id, count, trueTeam, duo, badges, fullHp, most, sheetBadges, fit };
+    return { on: stored.on ?? (!character.npc && !restsAt(character, tableId)), champion: champion.id, count, trueTeam, duo, badges, fullHp, most, sheetBadges, fit };
   }
   const changeSetup = (character: Character, change: Partial<Setup>) => setSetups((all) => ({ ...all, [character.id]: { ...all[character.id], ...change } }));
 
@@ -287,6 +305,7 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
     const owned: Record<string, OwnedPokemon> = {};
     const team = teamOf(character).filter((pokemon) => fighterOf(pokemon) && (setup.fullHp || pokemon.hp !== 0));
     const picks = (setup.trueTeam ? championTrueTeam(champion, setup.count) : championTeam(champion, badges, setup.count, evolveAt))
+      .map((pick) => ({ ...pick, pokemonId: hourForm(pick.pokemonId, null, moment) }))
       .filter((pick) => FIGHTERS_BY_ID.has(pick.pokemonId));
     // Two Pokémon of the same name are told apart in the journal: « Wagomine 1 », « Wagomine 2 ».
     const names = [
@@ -318,7 +337,7 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
     // A pair of champions is one team (demand of 28/12/2026): one list of Pokémon, two of them on the field. The
     // champion chooses who enters too: the game master among those proposed, or the site with « Auto ».
     const battle = createBattle({
-      combatants: [...mine, ...theirs],
+      combatants: [...mine, ...theirs], night: moment === "nuit",
       rosters: { joueurs: { most: setup.count, field, chooses: true }, adversaires: { field, chooses: true } },
     });
     return {
@@ -559,9 +578,11 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
   async function raiseTeam(duel: Duel) {
     setRewarding(duel.key);
     try {
-      const labels = Object.fromEntries(teamOf(duel.character).map((pokemon) => [
-        pokemon.id, pokemon.nickname.trim() || (byId.get(pokemon.formId) ?? workbookEntry(pokemon.formId))?.nameFr || pokemon.formId,
-      ]));
+      // Named by the form of the hour it is: the hour may have changed since the duel read the sheet.
+      const labels = Object.fromEntries(teamOf(duel.character).map((pokemon) => {
+        const formId = hourForm(pokemon.formId, pokemon.sex, moment);
+        return [pokemon.id, pokemon.nickname.trim() || (byId.get(formId) ?? workbookEntry(formId))?.nameFr || formId];
+      }));
       await adapter.levelUpTeam(duel.tableId, duel.character.id, 1, labels);
       log("action", "⬆️ Équipe montée d'un niveau après un duel d'arène");
       updateDuel(duel.key, (current) => ({ ...current, end: current.end && { ...current.end, levels: (current.end.levels ?? 0) + 1, rewardError: undefined } }));
@@ -706,10 +727,12 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
     return <p className="empty">Les duels d'arène se jouent avec les personnages d'une table dont vous êtes meneur.</p>;
   }
 
+  const bar = table && <ClockBar adapter={adapter} table={table} master onChanged={() => onTablesChanged?.()} />;
   if (duels.length > 0) {
     const running = duels.some((duel) => !duel.battle.outcome);
     return (
       <section className="arena-duels" aria-label="Duels d'arène">
+        {bar}
         <div className="arena-bar">
           <div className="arena-tabs" role="tablist" aria-label="Duels">
             {duels.map((duel) => (
@@ -770,6 +793,8 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
   }
 
   return (
+    <>
+    {bar}
     <section className="panel arena-setup" aria-label="Préparer les duels d'arène">
       {elsewhere}
       <div className="arena-setup-row">
@@ -804,7 +829,7 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
               <li key={character.id} className={`arena-challenger${setup.on ? "" : " is-off"}`}>
                 <label className="combat-check">
                   <input type="checkbox" checked={setup.on} onChange={(event) => changeSetup(character, { on: event.target.checked })} />
-                  <strong>{name}</strong>{character.npc ? " (PNJ)" : ""} · {setup.sheetBadges} badge{setup.sheetBadges > 1 ? "s" : ""}
+                  <strong>{name}</strong>{character.npc ? " (PNJ)" : ""}{restsAt(character, tableId) ? " · ⛺ au camp" : ""} · {setup.sheetBadges} badge{setup.sheetBadges > 1 ? "s" : ""}
                 </label>
                 {setup.on && (
                   <>
@@ -890,5 +915,6 @@ export function ArenaDuels({ adapter, user, tables, memberships }: {
       </div>
       {error && <p className="error" role="alert">{error}</p>}
     </section>
+    </>
   );
 }

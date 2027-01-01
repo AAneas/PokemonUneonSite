@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanMoves, cleanSheet, diceOutcome, drawSex, emptySheet, hpText, keptNickname, missingFields, movesByLevel, pokemonName, POSSIBLE_STARTING_LEVELS, rollD1000, sexOptions, SHINY_ROLL, showsStats, speciesName, startingLevel, withStarter } from "./character";
+import { cleanMoves, cleanSheet, diceOutcome, drawSex, emptySheet, hpText, keptNickname, missingFields, movesByLevel, pokemonName, POSSIBLE_STARTING_LEVELS, restsAt, rollD1000, sexOptions, SHINY_ROLL, showsStats, speciesName, startingLevel, withStarter } from "./character";
 
 // The rules of the characters (DOCUMENT_CODAGE.md, §14, S14, I.7), as the database applies them too.
 
@@ -142,5 +142,14 @@ describe("the rules of the characters", () => {
     expect(diceOutcome(100, 95, "")).toBeNull();
     // What the journal holds is read as it comes.
     expect(diceOutcome("100", "95", "capture")).toBeNull();
+  });
+
+  it("rests at the table where it camps, at any of its own from its sheet, and never as an NPC (V0, step 5)", () => {
+    const camper = { npc: false, tableIds: ["t1", "t2"], restingIn: ["t1"] };
+    expect([restsAt(camper, "t1"), restsAt(camper, "t2"), restsAt(camper, null)]).toEqual([true, false, true]);
+    // From a table it does not play at, as from its sheet.
+    expect(restsAt(camper, "t3")).toBe(true);
+    expect(restsAt({ ...camper, npc: true }, "t1")).toBe(false);
+    expect([restsAt({ ...camper, restingIn: [] }, null), restsAt({ npc: false, tableIds: ["t1"] }, "t1")]).toEqual([false, false]);
   });
 });

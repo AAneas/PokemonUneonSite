@@ -9,7 +9,7 @@
  */
 import { createDice, type Dice } from "../dice";
 import { withSpice } from "../rules/camping";
-import { statsAtLevel, withVitamins, type StatName } from "../rules/stats";
+import { statsAtLevel, withGains, withVitamins, type StatName } from "../rules/stats";
 import { copyOf, trainerKey, type BattleState, type Combatant, type TrainerKey } from "./state";
 import { withdraw } from "./turn";
 
@@ -88,9 +88,11 @@ export function megaBaseStats(baseStats: readonly number[]): number[] {
 }
 
 /**
- * The Pokémon mega-evolves until the end of the fight or its K.O.: the statistics of its Méga form, or 100 points more
+ * The Pokémon mega-evolves until the end of the fight, in reserve and after a K.O. too (decision of 01/01/2027): the statistics of its Méga form, or 100 points more
  * shared by its own (questionnaire 131), still raised by the vitamins it took. Its maximum HP become those of the
  * Méga form, and its HP follow in proportion, as at a rise of level (demand of 28/12/2026): half its HP stay half.
+ * Its stages stay, and what a move made its statistics win or lose; its types take the place of the old ones, even
+ * changed by a move (answer of 01/01/2027).
  */
 export function megaEvolve(
   previous: BattleState, id: string, baseStats: readonly number[], form: MegaForm | null, distortion = false,
@@ -102,15 +104,20 @@ export function megaEvolve(
   const refusal = transformRefusal(state, trainerKey(combatant), "mega", distortion);
   if (refusal) throw new Error(refusal);
   // The vitamins and the spice of the camping stay (ASSUMPTION).
-  const stats = withSpice(withVitamins(statsAtLevel(form?.baseStats ?? megaBaseStats(baseStats), combatant.level), vitamins), spice);
+  const { lasting } = combatant.conditions;
+  const stats = withGains(withSpice(withVitamins(statsAtLevel(form?.baseStats ?? megaBaseStats(baseStats), combatant.level), vitamins), spice), lasting?.stats);
   const most = combatant.stats.hp;
   combatant.plainHp ??= most;
   if (most > 0 && stats.hp !== most) combatant.hp = Math.max(1, Math.min(stats.hp, Math.round((combatant.hp * stats.hp) / most)));
   combatant.stats = { ...stats };
-  // What comes back when it leaves the field is its Méga form too, not its statistics of before a move changed them.
-  if (combatant.conditions?.before?.stats) combatant.conditions.before.stats = { ...stats };
-  // It becomes its Méga form (demand of 28/12/2026): its types, its talent, its illustration.
-  if (form && !combatant.tera) combatant.types = [...form.types];
+  // It becomes its Méga form (demand of 28/12/2026): its types, its talent, its illustration. Without one, its own types
+  // come back when a move had changed them; terastallized, it keeps the type of the badge.
+  if (combatant.tera) {
+    if (form) combatant.stabTypes = [...new Set([...form.types, combatant.tera])];
+  } else {
+    combatant.types = [...(form?.types ?? lasting?.types ?? combatant.types)];
+    delete lasting?.types;
+  }
   if (form?.talent) combatant.talent = form.talent;
   if (form?.id) combatant.form = form.id;
   combatant.mega = true;

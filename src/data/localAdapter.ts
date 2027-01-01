@@ -4,21 +4,22 @@ import {
 import { cleanSpeciesChanges } from "../speciesChanges";
 import type {
   AppUser, BagItem, BallThrow, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, CharacterSummary, ChosenEncounter, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile,
-  IllustrationList, ItemChoice, LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, PtdrLine, PtdrReason, RestorePoint, RestorePointView, RestoreReason, Scenario, SharedBattle,
+  IllustrationList, ItemChoice, LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, PtdrLine, PtdrReason, RestorePoint, RestorePointView, RestoreReason, Scenario, SceneNote, SceneNoteDraft, SharedBattle,
   ShopGood, ShopOperation, ShopVisit, SpeciesChanges, TableShopping,
   Suggestion, SuggestionAttachment, SuggestionCategory, SuggestionComment, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table,
   TableCharacter, TableEvent, TableExport, TableItem, TableMembership, TableState, ThrowRequest, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
 import { seenBattle, type PlayerChoice } from "../domain/combat/sharedBattle";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
-import { BATTLE_MOVED_ON, BATTLE_OVER, RpcError } from "./rpc";
+import { BATTLE_MOVED_ON, BATTLE_OVER, NOTE_MOVED_ON, RpcError } from "./rpc";
 import { attachmentsFor, cleanAttachments, cleanCategory } from "../suggestions/attachments";
 import { cleanPseudonyme, pseudonymeKey } from "./pseudonyme";
-import { baseHpOf, evolvesByItem, evolvesByLevel } from "./localRules";
+import { baseHpOf, evolutionHourOf, evolvesByItem, evolvesByLevel } from "./localRules";
 import { badgeTypes, orderedBadges, BADGES } from "./badges";
 import TITLE_FORMS_DATA from "./trainerTitleForms.json";
 import TRAINER_TITLES from "./trainerTitles.json";
-import { hpAtLevel } from "../domain/rules/stats";
+import { hpAtLevel, sameShare } from "../domain/rules/stats";
+import { clockDay, DAY, DAY_STARTS, LAST_CLOCK, momentOf, OFFER_MINUTES, startClock, type Moment } from "../domain/rules/clock";
 import { BARTER_PRICE, barterRefusal, TRADER_FORMS, traderOf, type Trader } from "../domain/rules/barter";
 import { isUniqueItem, uniqueRefusal } from "../domain/rules/uniqueItems";
 import {
@@ -27,8 +28,13 @@ import {
 import { BONUS_SPICE, CAMPER_TITLE, campHeal, chosenEffects, COOK_TITLE, effectsLabel, foodCures, foodHeal, isFood, spiceBonus, TENT } from "../domain/rules/camping";
 import { captureScore, CAPTURE_THRESHOLD, TEAM_SIZE, type Ball } from "../domain/rules/capture";
 import { pcAccess } from "../domain/rules/pc";
+import {
+  cleanSceneNote, cleanSceneNotes, NOTE_CHANGED, NOTE_GONE, NOTES_CHANGED, NOTES_FOR_MASTERS, NOTES_MAX, NOTHING_TO_TELL, notePlace, sortSceneNotes, TOO_MANY_NOTES,
+} from "../domain/rules/sceneNotes";
 import { MAJOR_STATUSES, VOLATILE_STATUSES, type StatusName } from "../domain/rules/status";
 import { currentSeason, drawEncounterSlot, encounterBlock, loadEncounters } from "./encounterRules";
+import { hourBaseHp, hourForm, hourTypes, isDayNightForm } from "./dayForms";
+import { evolutionHour } from "./evolution";
 import { seasonalForm, seasonalTypes } from "./seasonForms";
 import { loadResalePrices } from "./shopPrices";
 import { drawDrop, FINDER_TITLE, loadDrops, loadShops, type DropTable } from "./zoneGoods";
@@ -114,6 +120,11 @@ const PTDR_LEDGER_KEY = "capture-styler.ptdr-ledger";
 type StoredPtdrLine = Omit<PtdrLine, "balance" | "tableName" | "authorName"> & { characterId: string; tableId: string | null; authorId: string | null };
 /** As `sessions.seen_at` (0021): by account, when its page last read the journal of its tables, to the minute. */
 const PRESENCE_KEY = "capture-styler.presence";
+/** The scene notes of the tables (migration 0027), each with its table; in the order they came in. */
+const SCENE_NOTES_KEY = "capture-styler.scene-notes";
+type StoredSceneNote = SceneNote & { tableId: string };
+/** The rank of a note that comes in or changes of zone, until they are numbered again: after all the others. */
+const LAST_NOTE = 1_000_000;
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const since = (date: string | undefined) => (date ? Date.now() - Date.parse(date) : Infinity);
@@ -138,7 +149,10 @@ interface TableSnapshot {
   discoveries: string[];
   /** Absent from a point made before the migration 0021. */
   zone?: string;
-  characters: Array<{ id: string; addedAt: string; row?: Omit<StoredCharacter, "tables"> }>;
+  /** Absent from a point made before the migration 0026, as the day of the last meal of its characters. */
+  clock?: number;
+  dayStart?: number;
+  characters: Array<{ id: string; addedAt: string; mealDay?: number; row?: Omit<StoredCharacter, "tables"> }>;
   members: Array<{ userId: string; activeCharacterId: string | null; teamLevelUp: boolean }>;
 }
 
@@ -149,6 +163,8 @@ function snapshotState(tableId: string, snapshot: TableSnapshot): TableState {
   return {
     scenario: snapshot.scenario,
     zone: snapshot.zone ?? null,
+    clock: snapshot.clock ?? null,
+    dayStart: snapshot.dayStart ?? null,
     discoveries: Array.isArray(snapshot.discoveries) ? snapshot.discoveries : [],
     characters: (Array.isArray(snapshot.characters) ? snapshot.characters : []).flatMap(({ row }) => {
       if (!row) return [];
@@ -161,7 +177,8 @@ function snapshotState(tableId: string, snapshot: TableSnapshot): TableState {
         tableIds: [tableId],
         activeIn: member?.activeCharacterId === row.id ? [tableId] : [],
         levelUpLockedIn: member?.teamLevelUp === false ? [tableId] : [],
-        pokemon: (Array.isArray(character.pokemon) ? character.pokemon : []).sort((a, b) => (a.slot ?? Infinity) - (b.slot ?? Infinity) || 0),
+        pokemon: (Array.isArray(character.pokemon) ? character.pokemon : []).sort((a, b) => (a.slot ?? Infinity) - (b.slot ?? Infinity) || 0)
+          .map(({ pcMinutes: _time, ...pokemon }) => pokemon),
         items: character.items ?? null,
         pokedex: character.pokedex?.filter((mark) => mark.seen || mark.owned || mark.shiny)
           .map(({ pokemonId, seen, owned, shiny }) => ({ pokemonId, seen, owned, shiny })) ?? null,
@@ -326,17 +343,37 @@ async function digestPassword(password: string): Promise<string> {
   return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** The table as the site receives it: with the « 🌀 » box, the scenario and the zone, which tables saved before them lack. */
-function toTable(table: Table): Table {
+/** A table as this browser keeps it: with the date its clock last moved (`clock_at`, 0026). */
+interface StoredTable extends Table {
+  clockAt?: string;
+}
+
+/** As `table_clock` (0026): the clock of a table, that of the start of its scenario until a game master moves it. */
+const clockOf = (table: Table | undefined): number => table?.clock ?? startClock(table?.scenario);
+
+/** As `table_day` (0026): its game day. */
+const dayOf = (table: Table | undefined): number => clockDay(clockOf(table), table?.dayStart);
+
+/** The table as the site receives it: with the « 🌀 » box, the scenario, the zone and the clock, which tables saved before them lack. */
+function toTable({ clockAt: _at, ...table }: StoredTable): Table {
   return {
     ...table, capstickObtained: table.capstickObtained === true, scenario: table.scenario ?? DEFAULT_SCENARIO, discoveries: table.discoveries ?? [],
-    zone: table.zone ?? startZone(table.scenario),
+    zone: table.zone ?? startZone(table.scenario), clock: clockOf(table), dayStart: table.dayStart ?? 0, clockOffer: table.clockOffer ?? null,
   };
 }
 
-/** A character as this browser keeps it: its tables with the date it joined each. */
-interface StoredCharacter extends Omit<Character, "ownerName" | "tableIds" | "activeIn"> {
-  tables: Array<{ tableId: string; addedAt: string }>;
+/** A Pokémon as this browser keeps it: with the game time it spent in the PC with its status (`pc_minutes`, 0026). */
+interface StoredPokemon extends OwnedPokemon {
+  pcMinutes?: number;
+}
+
+/**
+ * A character as this browser keeps it: its tables with the date it joined each; « resting »: it camps there until a game master moves the
+ * clock; « mealDay »: the game day of the last meal that gave it HP back there (0026).
+ */
+interface StoredCharacter extends Omit<Character, "ownerName" | "tableIds" | "activeIn" | "moment" | "restingIn" | "mealIn" | "pokemon"> {
+  pokemon: StoredPokemon[];
+  tables: Array<{ tableId: string; addedAt: string; resting?: boolean; mealDay?: number }>;
   /** As `characters.title_bonuses` (0010): the titles whose one-time bonus the character already got (Richard). */
   titleBonuses?: string[];
   /** As `character_pokedex` (0011): its Pokédex, without « current », which its Pokémon tell. */
@@ -474,13 +511,53 @@ function readCharacters(): StoredCharacter[] {
   return characters;
 }
 
-function writeCharacters(characters: StoredCharacter[]): void {
+/**
+ * As `character_night` (0026): the clock a character lives by, that of its table whose clock moved last, or that it joined since; null:
+ * it plays nowhere.
+ */
+function characterMoment(character: Pick<StoredCharacter, "userId" | "tables">): Moment | null {
+  const members = read<TableMembership[]>(MEMBERSHIPS_KEY, []);
+  const tables = read<StoredTable[]>(TABLES_KEY, []);
+  let last: { at: string; id: string; clock: number } | null = null;
+  for (const { tableId, addedAt } of character.tables) {
+    const table = tables.find((one) => one.id === tableId);
+    if (!table || !members.some((one) => one.tableId === tableId && one.userId === character.userId)) continue;
+    const at = table.clockAt !== undefined && table.clockAt > addedAt ? table.clockAt : addedAt;
+    if (last === null || at > last.at || (at === last.at && tableId < last.id)) last = { at, id: tableId, clock: clockOf(table) };
+  }
+  return last && momentOf(last.clock);
+}
+
+/** As `hp_in_form` (0026): the HP of a Pokémon that changes its form: the same share of the most it can have; at its best (null), it stays so. */
+function hpInForm({ hp, level, vitamins, formId }: Pick<OwnedPokemon, "hp" | "level" | "vitamins" | "formId">, to: string): number | null {
+  const [from, base] = [hourFormHp(formId), hourFormHp(to)];
+  if (hp === null || from === undefined || base === undefined) return hp;
+  const most = (one: number) => hpAtLevel(one, level) + 2 * (vitamins?.hp ?? 0);
+  return sameShare(hp, most(from), most(base));
+}
+
+/** The base HP of a form of the hour; undefined: those of its other form. */
+function hourFormHp(form: string): number | undefined {
+  return readSpeciesOverrides()[form]?.baseStats?.[0] ?? hourBaseHp(form);
+}
+
+/** `keepPcTime`: the Pokémon of a restore point come back with the time they had spent in the PC. */
+function writeCharacters(characters: StoredCharacter[], keepPcTime = false): void {
+  const timed = !keepPcTime && characters.some((character) => character.pokemon.some((pokemon) => pokemon.pcMinutes));
+  const before = new Map(timed ? read<StoredCharacter[]>(CHARACTERS_KEY, []).flatMap((character) => character.pokemon.map((pokemon) => [pokemon.id, pokemon] as const)) : []);
   for (const character of characters) {
     // As the trigger of the migration 0015 (demands of 28/12/2026): at 0 HP a Pokémon is K.O. and loses its status;
-    // Larveyette, Couverdure and Manternel take the form of the season.
+    // Larveyette, Couverdure and Manternel take the form of the season, those of day and night that of the hour (0026).
     for (const pokemon of character.pokemon) {
       if (pokemon.hp === 0 && pokemon.status) pokemon.status = null;
       pokemon.formId = seasonalForm(pokemon.formId);
+      if (isDayNightForm(pokemon.formId)) {
+        const form = hourForm(pokemon.formId, pokemon.sex, characterMoment(character));
+        if (form !== pokemon.formId) Object.assign(pokemon, { hp: hpInForm(pokemon, form), formId: form });
+      }
+      // Its time in the PC starts again once it goes there, leaves it or changes its status.
+      const old = before.get(pokemon.id);
+      if (timed && (old?.slot !== pokemon.slot || old?.status !== pokemon.status)) delete pokemon.pcMinutes;
     }
     notePokemonInPokedex(character);
   }
@@ -807,6 +884,7 @@ export class LocalAdapter implements GameAdapter {
     write(MEMBERSHIPS_KEY, memberships);
     write(TABLES_KEY, tables);
     write(SUGGESTIONS_KEY, suggestions);
+    this.forgetLostNotes();
     // Its characters and their Pokémon go with it, and the fights of these.
     const gone = readCharacters().filter((character) => character.userId === user.id).map((character) => character.id);
     writeCharacters(readCharacters().filter((character) => character.userId !== user.id));
@@ -1035,6 +1113,7 @@ export class LocalAdapter implements GameAdapter {
     const empty = !read<TableMembership[]>(MEMBERSHIPS_KEY, []).some((item) => item.tableId === tableId);
     if (empty && this.ownerOf(tableId) === null) {
       write(TABLES_KEY, read<Table[]>(TABLES_KEY, []).filter((item) => item.id !== tableId));
+      this.forgetLostNotes();
     }
   }
 
@@ -1097,6 +1176,8 @@ export class LocalAdapter implements GameAdapter {
     write(ENCOUNTERS_KEY, read<StoredEncounter[]>(ENCOUNTERS_KEY, []).filter((item) => item.tableId !== tableId));
     this.keepBattles((battle) => battle.tableId !== tableId);
     this.keepShopping((one) => one.tableId !== tableId);
+    this.forgetLostNotes();
+    this.followHours();
   }
 
   async regenerateInviteCode(tableId: string): Promise<string> {
@@ -1124,6 +1205,12 @@ export class LocalAdapter implements GameAdapter {
     const kept = memberships.filter((item) => !(item.tableId === tableId && item.userId === userId));
     if (kept.length === memberships.length) throw new Error(missing);
     write(MEMBERSHIPS_KEY, kept);
+    this.followHours();
+  }
+
+  /** As `follow_table_hour` (0026): the characters who no longer play at a table live by the hour of their others. */
+  private followHours(): void {
+    writeCharacters(readCharacters());
   }
 
   /** As the functions of the database do: only a game master of the table goes further. */
@@ -1147,6 +1234,89 @@ export class LocalAdapter implements GameAdapter {
       this.addEvents([{ tableId, authorId: this.actingUser().id, characterId: null, type: "zone", secret: false, payload: { zone } }]);
     }
     return toTable(read<Table[]>(TABLES_KEY, []).find((table) => table.id === tableId)!);
+  }
+
+  /** As `set_table_clock` (0026). */
+  async setTableClock(tableId: string, clock: number | null): Promise<Table> {
+    const user = this.actingUser();
+    this.requireMaster(tableId, "Seul un meneur de la table change l'heure.");
+    if (clock !== null && !(Number.isInteger(clock) && clock >= 0 && clock <= LAST_CLOCK)) throw new Error("L'heure va du jour 1 à 0 h au jour 1000.");
+    const before = read<Table[]>(TABLES_KEY, []).find((table) => table.id === tableId);
+    const from = clockOf(before);
+    const characters = readCharacters();
+    // Whatever the hour, those who rested at the camp are done.
+    const rested = characters.filter((character) => character.tables.some((one) => one.tableId === tableId && one.resting)).sort(byCreation);
+    for (const character of rested) for (const one of character.tables) if (one.tableId === tableId) delete one.resting;
+    if (clock === null || clock === from) {
+      this.updateTable(tableId, (table) => { delete table.clockOffer; });
+      writeCharacters(characters);
+      this.addEvents(rested.map((character) => ({
+        tableId, authorId: user.id, characterId: character.id, type: "camp", secret: false, payload: { action: "end", characterName: character.sheet.name ?? "" },
+      })));
+      return toTable(read<Table[]>(TABLES_KEY, []).find((table) => table.id === tableId)!);
+    }
+    this.updateTable(tableId, (table) => {
+      Object.assign(table, { clock, clockAt: new Date().toISOString() });
+      delete table.clockOffer;
+    });
+    this.addEvents([{ tableId, authorId: user.id, characterId: null, type: "clock", secret: false, payload: { from, to: clock, dayStart: before?.dayStart ?? 0 } }]);
+    // A Pokémon left in the PC for a whole game day has no status any more. An hour set by mistake, then put right, is no time there.
+    for (const character of this.charactersOfTable(tableId, characters)) {
+      let healed = 0;
+      for (const pokemon of character.pokemon) {
+        if (pokemon.slot !== null || pokemon.sealed || pokemon.status === null) continue;
+        pokemon.pcMinutes = Math.max(0, Math.min(DAY, (pokemon.pcMinutes ?? 0) + clock - from));
+        if (pokemon.pcMinutes < DAY) continue;
+        pokemon.status = null;
+        healed += 1;
+      }
+      if (healed === 0) continue;
+      character.updatedAt = new Date().toISOString();
+      this.logCharacterEvent(user.id, character, tableId, "heal", { place: "pc", count: healed });
+    }
+    this.hourToEncounter(user.id, tableId, characters);
+    writeCharacters(characters);
+    return toTable(read<Table[]>(TABLES_KEY, []).find((table) => table.id === tableId)!);
+  }
+
+  /** As `set_table_day_start` (0026). */
+  async setTableDayStart(tableId: string, hour: number): Promise<Table> {
+    this.requireMaster(tableId, "Seul un meneur de la table change l'heure.");
+    if (!Object.hasOwn(DAY_STARTS, hour)) throw new Error("Le jour de jeu change à minuit ou à 6 h.");
+    const table = () => toTable(read<Table[]>(TABLES_KEY, []).find((one) => one.id === tableId)!);
+    if (table().dayStart !== hour) {
+      this.updateTable(tableId, (one) => { one.dayStart = hour; });
+      this.addEvents([{ tableId, authorId: this.actingUser().id, characterId: null, type: "clock", secret: false, payload: { dayStart: hour } }]);
+    }
+    return table();
+  }
+
+  /** As `apply_hour_to_encounter` (0026): a wild Pokémon changes its form with the hour too. */
+  private hourToEncounter(userId: string, tableId: string, characters: StoredCharacter[]): void {
+    const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
+    const encounter = encounters.find((one) => one.tableId === tableId && one.state === "active");
+    if (!encounter) return;
+    const moment = momentOf(clockOf(read<Table[]>(TABLES_KEY, []).find((one) => one.id === tableId)));
+    const form = hourForm(encounter.formId, encounter.sex, moment);
+    encounter.period = moment;
+    if (form !== encounter.formId) {
+      const base = hourFormHp(form);
+      Object.assign(encounter, {
+        formId: form, types: hourTypes(form, encounter.types), hp: hpInForm(encounter, form),
+        maxHp: base === undefined ? encounter.maxHp : Math.max(1, hpAtLevel(base, encounter.level)),
+      });
+      this.markPokedexSeen(userId, tableId, form, characters);
+    }
+    write(ENCOUNTERS_KEY, encounters);
+  }
+
+  /** As `offer_clock` (0026): several fights only propose an hour; a rest at the camp comes before them. */
+  private offerClock(tableId: string, reason: keyof typeof OFFER_MINUTES): void {
+    const tables = read<Table[]>(TABLES_KEY, []);
+    const table = tables.find((one) => one.id === tableId);
+    if (!table || (table.clockOffer?.minutes ?? 0) >= OFFER_MINUTES[reason]) return;
+    table.clockOffer = { reason, minutes: OFFER_MINUTES[reason], at: new Date().toISOString() };
+    write(TABLES_KEY, tables);
   }
 
   /** As `move_table` (0021): a restore point before, and everyone goes out of their shop; false: the table was there already. */
@@ -1195,6 +1365,7 @@ export class LocalAdapter implements GameAdapter {
     const { tables, pokedex: _pokedex, pokedexSeenReward: _seen, pokedexOwnedReward: _owned, ...character } = stored;
     const owner = read<LocalUser[]>(USERS_KEY, []).find((user) => user.id === stored.userId);
     const tableIds = [...tables].sort((a, b) => a.addedAt.localeCompare(b.addedAt) || a.tableId.localeCompare(b.tableId)).map((item) => item.tableId);
+    const all = read<Table[]>(TABLES_KEY, []);
     return {
       ...character,
       capstick: character.capstick === true,
@@ -1208,8 +1379,11 @@ export class LocalAdapter implements GameAdapter {
       ownerName: owner?.displayName ?? "Joueur inconnu",
       tableIds,
       activeIn: tableIds.filter((tableId) => this.activeCharacterOf(tableId, stored.userId, characters) === stored.id).sort(),
+      moment: characterMoment(stored),
+      restingIn: tables.filter((one) => one.resting).map((one) => one.tableId).sort(),
+      mealIn: tables.filter((one) => one.mealDay !== undefined && one.mealDay === dayOf(all.find((table) => table.id === one.tableId))).map((one) => one.tableId).sort(),
       pokemon: [...stored.pokemon].sort((a, b) => (a.slot ?? 7) - (b.slot ?? 7) || byCreation(a, b))
-        .map((pokemon) => ({ ...pokemon, sealed: pokemon.sealed === true, vitamins: pokemon.vitamins ?? {} })),
+        .map(({ pcMinutes: _time, ...pokemon }) => ({ ...pokemon, sealed: pokemon.sealed === true, vitamins: pokemon.vitamins ?? {} })),
       items: withPockets(stored),
     };
   }
@@ -1383,9 +1557,10 @@ export class LocalAdapter implements GameAdapter {
     return this.charactersOfTable(tableId, characters)
       .map((character): TableCharacter => {
         const active = this.activeCharacterOf(tableId, character.userId, characters) === character.id;
+        const resting = character.tables.some((one) => one.tableId === tableId && one.resting === true);
         return master || character.userId === user.id
-          ? { ...this.toCharacter(character, characters), full: true, active }
-          : { ...this.toSummary(character), full: false, active };
+          ? { ...this.toCharacter(character, characters), full: true, active, resting }
+          : { ...this.toSummary(character), full: false, active, resting };
       });
   }
 
@@ -1695,6 +1870,9 @@ export class LocalAdapter implements GameAdapter {
       : await evolvesByLevel(pokemon.formId, formId, pokemon.level))) {
       throw new Error("Ce Pokémon ne peut pas évoluer ainsi : seulement dans sa lignée, une fois le niveau atteint.");
     }
+    // « Nv30, Nuit »: it waits for the right hour (0026). What a game master wrote only follows its text.
+    const hour = master ? null : changed ? evolutionHour("", changed.find((evolution) => evolution.to === formId)?.condition ?? null) : await evolutionHourOf(pokemon.formId, formId);
+    if (hour !== null && characterMoment(character) !== hour) throw new Error(`Cette évolution attend ${hour === "nuit" ? "la nuit" : "le jour"}.`);
     // A Scalpion or a Scalproie: brave or coward, one chance in two, as evolve_pokemon (0013).
     if (SCALPION_LINE.test(pokemon.formId) && /^U(625|983)[BL]$/.test(formId)) {
       const brave = Math.random() < 0.5;
@@ -2122,6 +2300,7 @@ export class LocalAdapter implements GameAdapter {
     if (!character) throw new Error("Ce personnage ne joue pas à cette table.");
     if (character.userId !== user.id && this.roleIn(user.id, tableId) !== "mj") throw new Error("Seul son joueur, ou un meneur de la table, soigne une équipe au Centre Pokémon.");
     this.checkCenter(user.id, tableId);
+    this.checkRest(user.id, tableId, character);
     if (this.fightsAnywhere(character.id)) throw new Error("Ce personnage est en combat : il ira au Centre Pokémon après.");
     const hurt = character.pokemon.filter((pokemon) => pokemon.slot !== null && (pokemon.hp !== null || pokemon.status !== null));
     if (hurt.length > 0) {
@@ -2133,8 +2312,21 @@ export class LocalAdapter implements GameAdapter {
     return this.toCharacter(character, characters);
   }
 
-  /** As `check_presence` (0025): a player changes nothing while no game master is connected. */
+  /** As `check_rest` (0026): the player of a character who camps waits for a game master to move the clock. */
+  private checkRest(userId: string, tableId: string | null, character: StoredCharacter): void {
+    const here = tableId !== null && this.tablesOf(character).includes(tableId) ? character.tables.filter((one) => one.tableId === tableId) : character.tables;
+    if (!here.some((one) => one.resting) || character.npc || this.mastersAnyTableOf(userId, character)) return;
+    throw new Error("Ce personnage campe : il agira quand le meneur aura avancé l'heure.");
+  }
+
+  /** As `check_presence` (0026). */
   private checkPresence(user: LocalUser, tableId: string | null, character: StoredCharacter): void {
+    this.checkMaster(user, tableId, character);
+    this.checkRest(user.id, tableId, character);
+  }
+
+  /** As `check_master` (0026): a player changes nothing while no game master is connected. */
+  private checkMaster(user: LocalUser, tableId: string | null, character: StoredCharacter): void {
     if (character.npc || character.draft || this.mastersAnyTableOf(user.id, character)) return;
     const tables = this.tablesOf(character);
     const here = tableId !== null && tables.includes(tableId) ? [tableId] : tables;
@@ -2147,6 +2339,7 @@ export class LocalAdapter implements GameAdapter {
     const { character } = found;
     if (this.fightsAnywhere(character.id)) throw new Error("Ce personnage est en combat : le PC attend la fin du combat.");
     if (character.npc) return found;
+    this.checkRest(user.id, tableId, character);
     const { store, take } = pcAccess(character);
     if (back ? take : store) {
       // A game master of the table it is done from; of any of its own, from its sheet.
@@ -2194,7 +2387,7 @@ export class LocalAdapter implements GameAdapter {
     // There already: a double click, or another tab.
     if (pokemon.slot === null && !pokemon.sealed) return this.toCharacter(character, characters);
     const team = teamOf(character).filter((one) => one !== pokemon);
-    if (pokemon.slot !== null && team.length === 0) throw new Error("Il faut garder au moins un Pokémon dans l'équipe.");
+    if (pokemon.slot !== null && team.length === 0 && !this.mastersAnyTableOf(user.id, character)) throw new Error("Il faut garder au moins un Pokémon dans l'équipe.");
     this.addDepositPoint(character, pokemon, characters);
     const item = toBag ? this.heldToBag(character, pokemon) : null;
     pokemon.sealed = false;
@@ -2274,13 +2467,12 @@ export class LocalAdapter implements GameAdapter {
     };
   }
 
-  async startEncounter(tableId: string, zone: string, place: EncounterPlace, period: "jour" | "nuit" | null, type: string | null = null): Promise<Encounter> {
-    return this.drawEncounter(tableId, zone, place, period, () => undefined, type);
+  async startEncounter(tableId: string, zone: string, place: EncounterPlace, type: string | null = null): Promise<Encounter> {
+    return this.drawEncounter(tableId, zone, place, () => undefined, type);
   }
 
   /** As `start_encounter`: `beforeWrite` runs once everything was checked, before anything is saved. */
-  private async drawEncounter(tableId: string, zone: string, place: EncounterPlace, period: "jour" | "nuit" | null, beforeWrite: () => void,
-    type: string | null = null): Promise<Encounter> {
+  private async drawEncounter(tableId: string, zone: string, place: EncounterPlace, beforeWrite: () => void, type: string | null = null): Promise<Encounter> {
     const user = this.actingUser();
     if (this.roleIn(user.id, tableId) !== "mj") throw new Error("Seul un meneur de la table lance une rencontre.");
     if (!["herbes", "visible", "eau"].includes(place)) throw new Error("Lieu de rencontre inconnu.");
@@ -2296,19 +2488,21 @@ export class LocalAdapter implements GameAdapter {
     // The flag « Partie terminée » of the table: the blocks of after the end of the game (migration 0015).
     const table = read<Table[]>(TABLES_KEY, []).find((item) => item.id === tableId);
     const ended = (table?.discoveries ?? []).includes("apres-jeu");
-    // The block of the zone: the scenario, the moment, the phase of the game and the season count only when it depends on them.
-    const block = zoneData ? encounterBlock(zoneData, place, period === "jour" || period === "nuit" ? period : null, currentSeason(), ended, table?.scenario ?? DEFAULT_SCENARIO) : null;
+    // The block of the zone: the scenario, the hour of the table (0026), the phase of the game and the season count only when it depends on them.
+    const moment = momentOf(clockOf(table));
+    const block = zoneData ? encounterBlock(zoneData, place, moment, currentSeason(), ended, table?.scenario ?? DEFAULT_SCENARIO) : null;
     if (!block || block.slots.length === 0) throw new Error("Aucun Pokémon ne se rencontre ici à ce moment.");
     const slot = drawEncounterSlot(block, type, Math.max(0, ...seekers.map((character) => character.capstickUpgrades ?? 0)))?.slot;
     if (!slot) throw new Error("Aucun Pokémon ne se rencontre ici à ce moment.");
-    // Larveyette, Couverdure and Manternel are met in the form of the season, with its types, whatever the block says.
-    const formId = seasonalForm(slot.pokemonId);
+    // Larveyette, Couverdure and Manternel are met in the form of the season, with its types, whatever the block says; those of day and
+    // night, in that of the hour.
+    const sex = slot.femaleRatio === null ? null : Math.random() < slot.femaleRatio ? "f" : "m";
+    const formId = hourForm(seasonalForm(slot.pokemonId), sex, moment);
     const base = await formBaseHp(formId);
     beforeWrite();
     return this.beginEncounter(user, {
-      tableId, zone, place, period: block.period ?? "", season: block.season ?? "", formId, level: slot.level,
-      sex: slot.femaleRatio === null ? null : Math.random() < slot.femaleRatio ? "f" : "m",
-      shiny: rollD1000() === SHINY_ROLL, types: seasonalTypes(slot.pokemonId, slot.types), restricted: slot.restricted, metBy: null,
+      tableId, zone, place, period: moment, season: block.season ?? "", formId, level: slot.level, sex,
+      shiny: rollD1000() === SHINY_ROLL, types: hourTypes(formId, seasonalTypes(slot.pokemonId, slot.types)), restricted: slot.restricted, metBy: null,
     }, base);
   }
 
@@ -2320,12 +2514,13 @@ export class LocalAdapter implements GameAdapter {
     if (!Object.hasOwn(await loadEncounters(), chosen.zone)) throw new Error("Zone inconnue.");
     const character = readCharacters().find((one) => one.id === chosen.characterId && !one.draft && one.tables.some((item) => item.tableId === tableId));
     if (!character) throw new Error("Ce personnage ne joue pas à cette table.");
-    if (!/^[A-Za-z0-9-]{1,20}$/.test(chosen.formId) || !["m", "f"].includes(chosen.sex) || chosen.types.length < 1 || chosen.types.length > 2) throw new Error("Pokémon illisible.");
+    if (!/^[A-Za-z0-9+-]{1,20}$/.test(chosen.formId) || !["m", "f"].includes(chosen.sex) || chosen.types.length < 1 || chosen.types.length > 2) throw new Error("Pokémon illisible.");
     if (!Number.isInteger(chosen.level) || chosen.level < 1 || chosen.level > 100) throw new Error("Le niveau doit être un nombre entier de 1 à 100.");
-    const formId = seasonalForm(chosen.formId);
+    const moment = momentOf(clockOf(read<Table[]>(TABLES_KEY, []).find((one) => one.id === tableId)));
+    const formId = hourForm(seasonalForm(chosen.formId), chosen.sex, moment);
     return this.beginEncounter(user, {
-      tableId, zone: chosen.zone, place: chosen.place, period: chosen.period, season: currentSeason(), formId, level: chosen.level, sex: chosen.sex,
-      shiny: chosen.shiny, types: seasonalTypes(chosen.formId, chosen.types), restricted: chosen.restricted, metBy: character.id,
+      tableId, zone: chosen.zone, place: chosen.place, period: moment, season: currentSeason(), formId, level: chosen.level, sex: chosen.sex,
+      shiny: chosen.shiny, types: hourTypes(formId, seasonalTypes(chosen.formId, chosen.types)), restricted: chosen.restricted, metBy: character.id,
     }, await formBaseHp(formId), character.sheet.name ?? "");
   }
 
@@ -2468,9 +2663,8 @@ export class LocalAdapter implements GameAdapter {
         encounter.rerollRequest = null;
         break;
       case "reroll":
-        // Another encounter at the same place, at the same moment.
-        return this.drawEncounter(encounter.tableId, encounter.zone, encounter.place, encounter.period === "jour" || encounter.period === "nuit" ? encounter.period : null,
-          () => { note({ action: "reroll", formId: encounter.formId }); });
+        // Another encounter at the same place.
+        return this.drawEncounter(encounter.tableId, encounter.zone, encounter.place, () => { note({ action: "reroll", formId: encounter.formId }); });
       default:
         throw new Error("Action inconnue.");
     }
@@ -2539,7 +2733,7 @@ export class LocalAdapter implements GameAdapter {
     const character = characters.find((one) => one.id === characterId && !one.draft);
     if (!character || !this.tablesOf(character).includes(tableId)) throw new Error("Ce personnage ne joue pas à cette table.");
     if (character.userId !== user.id && this.roleIn(user.id, tableId) !== "mj") throw new Error("Seul son joueur, ou un meneur de la table, fait camper un personnage.");
-    this.checkPresence(user, tableId, character);
+    this.checkMaster(user, tableId, character);
     const has = (item: string, quantity = 1) => (character.items ?? []).some((line) => line.item === item && line.quantity >= quantity);
     if (!has(TENT)) throw new Error("Il faut une Tente dans le sac pour camper.");
     const food = typeof meal?.food === "string" ? meal.food : "";
@@ -2588,12 +2782,16 @@ export class LocalAdapter implements GameAdapter {
       const base = readSpeciesOverrides()[pokemon.formId]?.baseStats?.[0] ?? await baseHpOf(pokemon.formId);
       return base === undefined ? null : hpAtLevel(base, pokemon.level) + 2 * (pokemon.vitamins?.hp ?? 0);
     }));
+    // The HP come back once a game day only; the spice and the statuses, at each meal (0026).
+    const here = character.tables.find((one) => one.tableId === tableId);
+    const day = dayOf(read<Table[]>(TABLES_KEY, []).find((one) => one.id === tableId));
+    const again = here?.mealDay === day;
     bagAdd(character, request.food, -1);
     if (effects.length > 0) bagAdd(character, BONUS_SPICE, -effects.length);
     let healed = 0;
     team.forEach((pokemon, index) => {
       const max = maxima[index];
-      const heal = max === null ? 0 : campHeal(max, score, character.title === CAMPER_TITLE) + foodHeal(request.food, Math.random(), character.title === COOK_TITLE);
+      const heal = max === null || again ? 0 : campHeal(max, score, character.title === CAMPER_TITLE) + foodHeal(request.food, Math.random(), character.title === COOK_TITLE);
       if (pokemon.hp !== null && max !== null) {
         if (heal > 0) healed += 1;
         pokemon.hp = pokemon.hp + heal >= max ? null : pokemon.hp + heal;
@@ -2605,10 +2803,14 @@ export class LocalAdapter implements GameAdapter {
     character.campRequest = null;
     character.spice = bonus === null ? null : { effect: effectsLabel(effects), effects, bonus, food: request.food, score, at: now };
     character.updatedAt = now;
+    // Its player waits for a game master to move the clock: eight hours are proposed.
+    if (here && !character.npc) here.resting = true;
+    if (here && healed > 0) here.mealDay = day;
     writeCharacters(characters);
+    this.offerClock(tableId, "camp");
     this.addEvents([{
       tableId, authorId: user.id, characterId, type: "camp", secret: false,
-      payload: { action: "accept", characterName: name, food: request.food, effects, effect: effectsLabel(effects), bonus, score, healed },
+      payload: { action: "accept", characterName: name, food: request.food, effects, effect: effectsLabel(effects), bonus, score, healed, again },
     }]);
     return this.toCharacter(character, characters);
   }
@@ -2623,6 +2825,7 @@ export class LocalAdapter implements GameAdapter {
     if (!character || !this.tablesOf(character).includes(encounter.tableId)) throw new Error("Ce personnage ne joue pas à cette table.");
     const master = this.roleIn(user.id, encounter.tableId) === "mj";
     if (character.userId !== user.id && !master) throw new Error("Seul son joueur, ou un meneur de la table, lance les Balls d'un personnage.");
+    this.checkRest(user.id, encounter.tableId, character);
     if (encounter.state === "captured") throw new Error("Ce Pokémon a déjà été capturé.");
     if (encounter.state !== "active") throw new Error("Cette rencontre est terminée.");
     const name = character.sheet.name ?? "";
@@ -2819,6 +3022,7 @@ export class LocalAdapter implements GameAdapter {
         || ((battle.closed || battle.endedAt !== null) && Date.parse(battle.updatedAt) < dayAgo))),
       ...started,
     ]);
+    if (started.some((battle) => battle.endedAt !== null)) this.offerClock(tableId, "battle");
     return started.map(({ id, version }) => ({ id, version }));
   }
 
@@ -2851,6 +3055,7 @@ export class LocalAdapter implements GameAdapter {
     writeCharacters(characters);
     if (ends) this.noteBattle(userId, battle, "end", characters);
     write(BATTLES_KEY, battles);
+    if (ends) this.offerClock(battle.tableId, "battle");
     return battle.version;
   }
 
@@ -3029,6 +3234,7 @@ export class LocalAdapter implements GameAdapter {
     const character = characters.find((one) => one.id === characterId && !one.draft && this.tablesOf(one).includes(tableId));
     if (!character) throw new Error("Ce personnage ne joue pas à cette table.");
     if (role !== "mj" && character.userId !== userId) throw new Error("Seul son joueur, ou un meneur de la table, achète et vend pour un personnage.");
+    this.checkRest(userId, tableId, character);
     return character;
   }
 
@@ -3277,6 +3483,101 @@ export class LocalAdapter implements GameAdapter {
     character.updatedAt = new Date().toISOString();
     writeCharacters(characters);
     return this.toCharacter(character, characters);
+  }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // The scene notes of a table: as supabase/migrations/0027_notes_de_scene.sql, with its messages.
+
+  /** As `scene_notes_master`: a game master of the table, and nobody else. */
+  private notesMaster(tableId: string): void {
+    this.actingUser();
+    this.requireMaster(tableId, NOTES_FOR_MASTERS);
+  }
+
+  /** As `scene_notes_json`. */
+  private notesOf(tableId: string, notes = read<StoredSceneNote[]>(SCENE_NOTES_KEY, [])): SceneNote[] {
+    return sortSceneNotes(notes.filter((note) => note.tableId === tableId).map(({ tableId: _table, ...note }) => note));
+  }
+
+  /** As `number_scene_notes`: the ranks of each scenario and each zone follow one another from 1. Writes the notes, and gives those of the table. */
+  private writeNotes(tableId: string, notes: StoredSceneNote[]): SceneNote[] {
+    const ranks = new Map<string, number>();
+    // They are kept in the order they came in, which a sort leaves to those of the same rank.
+    for (const note of notes.filter((one) => one.tableId === tableId).sort((a, b) => a.position - b.position)) {
+      const rank = (ranks.get(notePlace(note)) ?? 0) + 1;
+      ranks.set(notePlace(note), rank);
+      note.position = rank;
+    }
+    write(SCENE_NOTES_KEY, notes);
+    return this.notesOf(tableId, notes);
+  }
+
+  /** As `on delete cascade`: the notes of a table go with it. */
+  private forgetLostNotes(): void {
+    const tables = new Set(read<Table[]>(TABLES_KEY, []).map((table) => table.id));
+    const notes = read<StoredSceneNote[]>(SCENE_NOTES_KEY, []);
+    if (notes.some((note) => !tables.has(note.tableId))) write(SCENE_NOTES_KEY, notes.filter((note) => tables.has(note.tableId)));
+  }
+
+  async listSceneNotes(tableId: string): Promise<SceneNote[]> {
+    this.notesMaster(tableId);
+    return this.notesOf(tableId);
+  }
+
+  async saveSceneNote(tableId: string, id: string | null, draft: SceneNoteDraft, version: number | null): Promise<SceneNote[]> {
+    this.notesMaster(tableId);
+    const clean = cleanSceneNote(draft);
+    const notes = read<StoredSceneNote[]>(SCENE_NOTES_KEY, []);
+    if (id === null) {
+      if (notes.filter((note) => note.tableId === tableId).length >= NOTES_MAX) throw new Error(TOO_MANY_NOTES);
+      notes.push({ id: crypto.randomUUID(), tableId, ...clean, position: LAST_NOTE, version: 1 });
+      return this.writeNotes(tableId, notes);
+    }
+    const note = notes.find((one) => one.id === id && one.tableId === tableId);
+    if (!note) throw new Error(NOTE_GONE);
+    if (version !== null && note.version !== version) throw new RpcError(NOTE_CHANGED, NOTE_MOVED_ON);
+    const here = note.scenario === clean.scenario && note.zone === clean.zone;
+    // Nothing is written when nothing changes.
+    if (here && note.title === clean.title && note.spoken === clean.spoken && note.secret === clean.secret) return this.notesOf(tableId, notes);
+    Object.assign(note, clean, { version: note.version + 1, position: here ? note.position : LAST_NOTE });
+    return this.writeNotes(tableId, notes);
+  }
+
+  async tellSceneNote(tableId: string, id: string, version: number): Promise<SceneNote[]> {
+    this.notesMaster(tableId);
+    const note = this.notesOf(tableId).find((one) => one.id === id);
+    if (!note) throw new Error(NOTE_GONE);
+    if (note.version !== version) throw new RpcError(NOTE_CHANGED, NOTE_MOVED_ON);
+    if (!note.spoken) throw new Error(NOTHING_TO_TELL);
+    this.addEvents([{ tableId, authorId: this.actingUser().id, characterId: null, type: "scene", secret: false, payload: { spoken: note.spoken } }]);
+    return this.notesOf(tableId);
+  }
+
+  async deleteSceneNote(tableId: string, id: string): Promise<SceneNote[]> {
+    this.notesMaster(tableId);
+    return this.writeNotes(tableId, read<StoredSceneNote[]>(SCENE_NOTES_KEY, []).filter((note) => !(note.id === id && note.tableId === tableId)));
+  }
+
+  async orderSceneNotes(tableId: string, order: readonly string[]): Promise<SceneNote[]> {
+    this.notesMaster(tableId);
+    const notes = read<StoredSceneNote[]>(SCENE_NOTES_KEY, []);
+    const first = notes.find((note) => note.id === order[0] && note.tableId === tableId);
+    const there = first ? notes.filter((note) => note.tableId === tableId && notePlace(note) === notePlace(first)) : [];
+    if (!first || there.length !== order.length || new Set(order).size !== order.length || !there.every((note) => order.includes(note.id))) {
+      throw new Error(NOTES_CHANGED);
+    }
+    for (const note of there) note.position = order.indexOf(note.id) + 1;
+    return this.writeNotes(tableId, notes);
+  }
+
+  async importSceneNotes(tableId: string, drafts: readonly SceneNoteDraft[], replace: boolean): Promise<SceneNote[]> {
+    this.notesMaster(tableId);
+    const clean = cleanSceneNotes(drafts);
+    const places = new Set(clean.map(notePlace));
+    const notes = read<StoredSceneNote[]>(SCENE_NOTES_KEY, []).filter((note) => !(replace && note.tableId === tableId && places.has(notePlace(note))));
+    if (notes.filter((note) => note.tableId === tableId).length + clean.length > NOTES_MAX) throw new Error(TOO_MANY_NOTES);
+    clean.forEach((note, index) => notes.push({ id: crypto.randomUUID(), tableId, ...note, position: LAST_NOTE + index + 1, version: 1 }));
+    return this.writeNotes(tableId, notes);
   }
 
   async setTeamLevelUp(tableId: string, userId: string, allowed: boolean): Promise<void> {
@@ -3790,12 +4091,14 @@ export class LocalAdapter implements GameAdapter {
       scenario: table.scenario ?? DEFAULT_SCENARIO,
       discoveries: [...(table.discoveries ?? [])],
       zone: toTable(table).zone,
+      clock: clockOf(table),
+      dayStart: table.dayStart ?? 0,
       characters: characters
         .flatMap((character) => character.tables.filter((item) => item.tableId === table.id).map((item) => {
           const { tables: _tables, ptdrChanges: _changes, ...row } = structuredClone(character);
           // As the database (0011): the bag and the Pokédex always, even empty; a point made before has neither, and a
           // return to it leaves them as they are.
-          return { id: character.id, addedAt: item.addedAt, row: { ...row, items: row.items ?? [], pokedex: row.pokedex ?? [] } };
+          return { id: character.id, addedAt: item.addedAt, ...(item.mealDay === undefined ? {} : { mealDay: item.mealDay }), row: { ...row, items: row.items ?? [], pokedex: row.pokedex ?? [] } };
         }))
         .sort((a, b) => a.addedAt.localeCompare(b.addedAt) || a.id.localeCompare(b.id)),
       members: read<TableMembership[]>(MEMBERSHIPS_KEY, []).filter((item) => item.tableId === table.id)
@@ -3859,7 +4162,7 @@ export class LocalAdapter implements GameAdapter {
     this.addRestorePoint(tableId, "restore", { pointAt: point.createdAt }, characters);
 
     const { snapshot } = point;
-    const tables = read<Table[]>(TABLES_KEY, []);
+    const tables = read<StoredTable[]>(TABLES_KEY, []);
     const table = tables.find((item) => item.id === tableId);
     if (!table) throw new Error("Table introuvable.");
     const roleAt = (userId: string) => read<TableMembership[]>(MEMBERSHIPS_KEY, []).find((item) => item.tableId === tableId && item.userId === userId)?.role ?? null;
@@ -3900,6 +4203,10 @@ export class LocalAdapter implements GameAdapter {
     write(SHOP_OPERATIONS_KEY, operations);
     this.closeShops(tableId);
     if (snapshot.zone !== undefined) table.zone = snapshot.zone;
+    if (snapshot.clock !== undefined) table.clock = snapshot.clock;
+    if (snapshot.dayStart !== undefined) table.dayStart = snapshot.dayStart;
+    table.clockAt = new Date().toISOString();
+    delete table.clockOffer;
     if (SCENARIOS.some((item) => item.value === snapshot.scenario)) table.scenario = snapshot.scenario;
     table.discoveries = (Array.isArray(snapshot.discoveries) ? snapshot.discoveries : []).filter((key) => DISCOVERIES.includes(key)).sort();
     table.updatedAt = new Date().toISOString();
@@ -3909,15 +4216,16 @@ export class LocalAdapter implements GameAdapter {
     // game master, for an NPC). Those of a player who left stay as they are: they no longer show.
     const memberships = read<TableMembership[]>(MEMBERSHIPS_KEY, []);
     const roleOf = (userId: string) => memberships.find((item) => item.tableId === tableId && item.userId === userId)?.role ?? null;
-    const then = new Map((Array.isArray(snapshot.characters) ? snapshot.characters : []).map((item) => [item.id, item.addedAt]));
+    const then = new Map((Array.isArray(snapshot.characters) ? snapshot.characters : []).map(({ id, addedAt, mealDay }) => [id, { addedAt, ...(mealDay === undefined ? {} : { mealDay }) }]));
     for (const character of characters) {
       const role = roleOf(character.userId);
       if (role === null) continue;
       character.tables = character.tables.filter((item) => item.tableId !== tableId);
-      const addedAt = then.get(character.id);
-      if (addedAt !== undefined && !character.draft && (!character.npc || role === "mj")) character.tables.push({ tableId, addedAt });
+      const played = then.get(character.id);
+      if (played !== undefined && !character.draft && (!character.npc || role === "mj")) character.tables.push({ tableId, ...played });
     }
-    writeCharacters(characters);
+    this.hourToEncounter(user.id, tableId, characters);
+    writeCharacters(characters, true);
 
     // Each member finds again the character they played then, and whether they may raise their whole team; a member
     // who came since has no active character (theirs did not play at the table yet).

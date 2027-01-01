@@ -21,17 +21,17 @@ type Listed = { tables: TableRow[]; memberships: Array<{ tableId: string; userId
 const SITE_FUNCTIONS = [
   "add_item", "add_suggestion", "add_suggestion_comment", "add_trainer_title", "answer_camp", "answer_suggestion", "apply_season", "apply_species_change", "barter", "cancel_password_reset", "cancel_shop_operation", "cancel_throw",
   "change_password", "change_pokemon_form", "change_pseudonyme", "change_ptdr", "choose_in_battle", "complete_character", "craft_item", "create_character", "create_table", "current_account",
-  "delete_account", "delete_character", "delete_restore_point", "delete_suggestion", "delete_table", "demote_to_player", "digitize_pokemon", "edit_my_suggestion", "encounter_action", "enter_shop",
+  "delete_account", "delete_character", "delete_restore_point", "delete_scene_note", "delete_suggestion", "delete_table", "demote_to_player", "digitize_pokemon", "edit_my_suggestion", "encounter_action", "enter_shop",
   "evolve_pokemon", "export_table", "find_pseudonymes", "get_table_encounter", "give_drop", "give_item", "heal_at_center", "heal_table", "heal_team", "hide_illustration", "hide_suggestion_image",
-  "hold_item", "join_table", "leave_shop", "leave_table", "level_up_pokemon", "level_up_team", "list_battles", "list_characters", "list_illustrations", "list_masterless_tables", "list_password_reset_requests", "list_ptdr", "list_restore_points",
+  "hold_item", "import_scene_notes", "join_table", "leave_shop", "leave_table", "level_up_pokemon", "level_up_team", "list_battles", "list_characters", "list_illustrations", "list_masterless_tables", "list_password_reset_requests", "list_ptdr", "list_restore_points", "list_scene_notes",
   "list_suggestions", "list_table_characters", "list_table_events", "list_table_items", "list_tables", "list_trainer_titles",
   "load_artwork_directions", "load_battle", "load_illustration", "load_my_species_changes", "load_pokedex", "load_species_overrides", "load_suggestion_image", "load_user_settings",
-  "market_barter", "master_update_character", "order_pc", "promote_to_master", "propose_camp", "propose_species_change", "react_to_suggestion", "read_shop", "refuse_shiny", "regenerate_invite_code",
+  "market_barter", "master_update_character", "order_pc", "order_scene_notes", "promote_to_master", "propose_camp", "propose_species_change", "react_to_suggestion", "read_shop", "refuse_shiny", "regenerate_invite_code",
   "release_pokemon", "remove_member", "rename_member", "rename_table", "reorder_team", "report_illustration", "report_suggestion_image", "request_password_reset", "resolve_throws", "restore_table", "roll_dice",
-  "save_artwork_direction", "save_battle", "save_character", "save_user_settings", "send_suggestion", "set_active_character", "set_capstick_obtained", "set_character_table",
-  "set_illustration_keywords", "set_item_pocket", "set_master_species_change", "set_pokedex_wanted", "set_pokemon_hp", "set_pokemon_level", "set_table_discovery",
+  "save_artwork_direction", "save_battle", "save_character", "save_scene_note", "save_user_settings", "send_suggestion", "set_active_character", "set_capstick_obtained", "set_character_table",
+  "set_illustration_keywords", "set_item_pocket", "set_master_species_change", "set_pokedex_wanted", "set_pokemon_hp", "set_pokemon_level", "set_table_clock", "set_table_day_start", "set_table_discovery",
   "set_table_scenario", "set_table_zone", "set_team_level_up", "set_temporary_password", "share_illustration", "sign_in", "sign_out", "sign_up", "start_battles", "start_chosen_encounter", "start_encounter", "start_encounter", "store_pokemon",
-  "table_shopping", "table_zones", "take_over_table", "take_pokemon", "throw_ball", "trade_in_shop", "undo_level_up", "update_encounter", "update_pokemon", "upload_illustration", "use_item", "view_restore_point", "withdraw_my_suggestion",
+  "table_shopping", "table_zones", "take_over_table", "take_pokemon", "tell_scene_note", "throw_ball", "trade_in_shop", "undo_level_up", "update_encounter", "update_pokemon", "upload_illustration", "use_item", "view_restore_point", "withdraw_my_suggestion",
 ];
 const TABLES = [
   "profiles", "tables", "table_memberships", "user_settings", "pokemon_artwork_directions", "suggestions",
@@ -39,7 +39,7 @@ const TABLES = [
   "trainer_titles", "illustration_files", "illustration_reports", "hidden_illustrations", "table_events",
   "illustration_keywords", "pokemon_forms", "allowed_evolutions", "species_overrides", "restore_points", "master_species_overrides",
   "character_pokedex", "character_items", "encounter_slots", "table_encounters", "table_custom_items",
-  "table_battles", "battle_choices", "ptdr_ledger", "zone_drops", "shop_items", "resale_prices", "shop_visits", "shop_operations",
+  "table_battles", "battle_choices", "ptdr_ledger", "zone_drops", "shop_items", "resale_prices", "shop_visits", "shop_operations", "scene_notes",
 ];
 const DAY = 24 * 60 * 60 * 1000;
 

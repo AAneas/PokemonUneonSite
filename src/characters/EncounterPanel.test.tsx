@@ -92,16 +92,16 @@ describe("the encounter of a table", () => {
     vi.restoreAllMocks();
   });
 
-  it("lets a game master start an encounter for a zone, a place and a moment", async () => {
+  it("lets a game master start an encounter for a zone and a place, at the hour of the table", async () => {
     const adapter = fakeAdapter(null);
     show(adapter, true);
     const form = within(await screen.findByRole("form", { name: "Lancer une rencontre" }));
     expect(within(form.getByRole("combobox", { name: "Zone" })).getAllByRole("option").map((option) => option.textContent)).toEqual(["Bourg Saint Fines-Herbes", "Plaine Conscience", "Coin Plante-au-feu",
       "Forêt Alizé", "Regroupement Chantier", "Mine de rien", "Métropole Igone", "Cité Les Viseurs"]);
     fireEvent.change(form.getByRole("combobox", { name: "Lieu" }), { target: { value: "eau" } });
-    fireEvent.change(form.getByRole("combobox", { name: "Moment" }), { target: { value: "nuit" } });
+    expect(form.queryByRole("combobox", { name: "Moment" })).not.toBeInTheDocument();
     fireEvent.click(form.getByRole("button", { name: "🌿 Lancer une rencontre" }));
-    await waitFor(() => expect(adapter.startEncounter).toHaveBeenCalledWith("t1", "V1", "eau", "nuit"));
+    await waitFor(() => expect(adapter.startEncounter).toHaveBeenCalledWith("t1", "V1", "eau"));
     expect(await screen.findByRole("heading", { name: /Bulbizarre sauvage/ })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Commandes du meneur" })).toBeInTheDocument();
     // No other encounter while this one lasts.
@@ -277,6 +277,36 @@ describe("the encounter of a table", () => {
     fireEvent.click(form.getByRole("checkbox", { name: "Léo" }));
     fireEvent.click(form.getByRole("button", { name: "⚔️ Lancer le combat" }));
     expect(onFight).toHaveBeenCalledWith(["iris"]);
+  });
+
+  it("keeps the Balls of who camps until a game master moves the clock, and leaves them out of the fight (V0, step 5)", async () => {
+    const iris = { ...CHARACTERS[0], restingIn: ["t1"] } as TableCharacter & { full: true };
+    const adapter = fakeAdapter(encounter());
+    const panel = (master: boolean, characters: TableCharacter[], onFight?: (ids: string[]) => void) =>
+      <EncounterPanel adapter={adapter as unknown as GameAdapter} tableId="t1" master={master} userId="me" characters={characters} onThrown={() => undefined} onFight={onFight} />;
+    const view = render(panel(false, [iris]));
+    const balls = () => within(screen.getByRole("form", { name: "Lancer une Ball" }));
+    await screen.findByRole("form", { name: "Lancer une Ball" });
+    expect(balls().getByText("⛺ Iris campe jusqu'à ce que le meneur avance l'heure.")).toBeInTheDocument();
+    expect(balls().getByRole("button", { name: "Lancer" })).toBeDisabled();
+    // At another table, or for the other character of the same player: nothing waits.
+    view.rerender(panel(false, [{ ...iris, tableIds: ["t1", "t2"], restingIn: ["t2"] }]));
+    expect(balls().getByRole("button", { name: "Lancer" })).toBeEnabled();
+    view.rerender(panel(false, [iris, { ...CHARACTERS[0], id: "leo", active: false, sheet: { ...emptySheet("t1"), name: "Léo" } } as TableCharacter]));
+    expect(balls().getByRole("button", { name: "Lancer" })).toBeEnabled();
+    fireEvent.change(balls().getByRole("combobox", { name: "Personnage qui lance" }), { target: { value: "iris" } });
+    expect(balls().getByRole("button", { name: "Lancer" })).toBeDisabled();
+
+    // A game master throws for anyone; who camps only fights when they say so.
+    const onFight = vi.fn();
+    view.rerender(panel(true, [iris, { ...CHARACTERS[0], id: "leo", active: false, sheet: { ...emptySheet("t1"), name: "Léo" } } as TableCharacter], onFight));
+    expect(balls().getByRole("button", { name: "Lancer" })).toBeEnabled();
+    const fight = within(screen.getByRole("form", { name: "Combat contre ce Pokémon" }));
+    expect(fight.getByRole("checkbox", { name: "Iris (⛺ au camp)" })).not.toBeChecked();
+    fireEvent.click(fight.getByRole("button", { name: "⚔️ Lancer le combat" }));
+    fireEvent.click(fight.getByRole("checkbox", { name: "Iris (⛺ au camp)" }));
+    fireEvent.click(fight.getByRole("button", { name: "⚔️ Lancer le combat" }));
+    expect(onFight.mock.calls).toEqual([[["leo"]], [["iris", "leo"]]]);
   });
 
   it("draws each Ball in its own colour, and tells a player how the fight starts", async () => {

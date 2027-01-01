@@ -10,8 +10,8 @@ import type { PokemonEntry } from "../types/pokemon";
 
 /**
  * A game master chooses who meets which Pokémon, instead of the dice (demand of 30/12/2026, migration 0020): a character
- * of the table and a Pokémon of the Pokédex, which becomes the encounter of the table. On the page of the table, and in
- * « Combat de la table ».
+ * of the table and a Pokémon of the Pokédex, which becomes the encounter of the table, at its hour. On the page of the table,
+ * and in « Combat de la table ».
  */
 
 const labelOf = (pokemon: PokemonEntry) => `${pokemon.nameFr} [${pokemon.id}]`;
@@ -47,7 +47,6 @@ export default function ChosenEncounterForm({ characters, scenario = "campagne",
   const zone = zonesOfScenario(scenario).find((one) => one.id === zoneId) ?? firstZone(scenario, tableZone) ?? ENCOUNTER_ZONES[0];
   const [chosenPlace, setPlace] = useState<EncounterPlace>("herbes");
   const place = zone.places.includes(chosenPlace) ? chosenPlace : zone.places[0];
-  const [period, setPeriod] = useState<"jour" | "nuit">("jour");
 
   // A form whose name tells its sex (« Zigzaton femelle ») has that one only.
   const named: PokemonSex | null = !pokemon ? null : / mâle\b|♂/.test(pokemon.nameFr) ? "m" : / femelle\b|♀/.test(pokemon.nameFr) ? "f" : null;
@@ -60,7 +59,7 @@ export default function ChosenEncounterForm({ characters, scenario = "campagne",
     event.preventDefault();
     if (busy || missing || !pokemon || !character) return;
     onStart({
-      characterId: character.id, zone: zone.id, place, period, formId: pokemon.id, level: levelValue, sex: sexOf(pokemon, pokemon.species, sex || null), shiny,
+      characterId: character.id, zone: zone.id, place, formId: pokemon.id, level: levelValue, sex: sexOf(pokemon, pokemon.species, sex || null), shiny,
       types: pokemon.types.slice(0, 2), restricted: isRestricted(pokemon.species?.legendary === true, parseSourceId(pokemon.sourceId)?.national),
     });
   };
@@ -101,12 +100,6 @@ export default function ChosenEncounterForm({ characters, scenario = "campagne",
       <label>Lieu
         <select value={place} onChange={(event) => setPlace(event.target.value as EncounterPlace)}>
           {zone.places.map((one) => <option key={one} value={one}>{PLACE_LABELS[one]}</option>)}
-        </select>
-      </label>
-      <label>Moment
-        <select value={period} onChange={(event) => setPeriod(event.target.value as "jour" | "nuit")}>
-          <option value="jour">Jour</option>
-          <option value="nuit">Nuit</option>
         </select>
       </label>
       <label className="checkbox"><input type="checkbox" checked={shiny} onChange={(event) => setShiny(event.target.checked)} /> ✨ Chromatique</label>

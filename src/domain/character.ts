@@ -3,7 +3,7 @@
  * adapter, which applies them as the functions of the database do (supabase/migrations/0007_personnages.sql). Nothing
  * here reads the Pokédex: « Mes tables » uses it, and must stay light.
  */
-import type { CharacterGender, CharacterSheet, Expertise, PokemonSex, Scenario, StarterChoice } from "../types";
+import type { Character, CharacterGender, CharacterSheet, Expertise, PokemonSex, Scenario, StarterChoice } from "../types";
 
 /** The starting level given by the scenario of the table (decision of 25/12/2026); the campaign without a table. */
 export const STARTING_LEVELS: Record<Scenario, number> = { prologue2: 1, prologue1: 2, campagne: 5 };
@@ -252,6 +252,14 @@ export function withStarter(sheet: CharacterSheet, change: Partial<StarterChoice
 
 /** A text as kept: without the spaces around it, cut to `max` characters; empty when it is not a text. */
 export const cleanText = text;
+
+/**
+ * The character camps at this table, or at any of its own from its sheet (null): its player does nothing but cook until a game master
+ * moves the clock (`check_rest`, migration 0026). An NPC waits for nobody.
+ */
+export function restsAt({ npc, tableIds, restingIn = [] }: Pick<Character, "npc" | "tableIds" | "restingIn">, tableId: string | null): boolean {
+  return !npc && (tableId !== null && tableIds.includes(tableId) ? restingIn.includes(tableId) : restingIn.length > 0);
+}
 
 /**
  * The emoji of the button « Mes personnages » (decision of 26/12/2026): the gender of the characters of the player

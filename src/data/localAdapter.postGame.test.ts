@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { clockAt } from "../domain/rules/clock";
 import { currentSeason, encounterBlock, type EncounterData } from "./encounterRules";
 import encounters from "./encounters.json";
 import { LocalAdapter } from "./localAdapter";
@@ -25,7 +26,7 @@ describe("the encounters of after the end of the game of the local adapter", () 
   /** The visible Pokémon of the Plaine Conscience met by day when the die of `sides` faces falls on `face`. */
   const meetOn = (face: number, sides: number) => {
     vi.spyOn(Math, "random").mockReturnValue((face - 0.5) / sides);
-    return adapter.startEncounter(tableId, "R1", "visible", "jour");
+    return adapter.startEncounter(tableId, "R1", "visible");
   };
 
   it("meets Ho-Oh among the visible Pokémon of the Plaine Conscience by day only once the game is over", async () => {
@@ -44,14 +45,16 @@ describe("the encounters of after the end of the game of the local adapter", () 
     expect(await meetOn(hoOh.min, sides)).toMatchObject({ formId: "U250", level: 80, restricted: true, state: "active" });
     // The other places and the night do not depend on it.
     vi.restoreAllMocks();
-    const night = await adapter.startEncounter(tableId, "R1", "visible", "nuit");
+    await adapter.setTableClock(tableId, clockAt(1, 22));
+    const night = await adapter.startEncounter(tableId, "R1", "visible");
     expect(encounterBlock(DATA.R1, "visible", "nuit", season)!.slots.map((slot) => slot.pokemonId)).toContain(night.formId);
+    await adapter.setTableClock(tableId, clockAt(2, 8));
 
     await adapter.setTableDiscovery(tableId, "apres-jeu", false);
     expect((await meetOn(hoOh.min, sides)).formId).not.toBe("U250");
   });
 
   it("knows no Pokémon yet in the zones the workbook has not given", async () => {
-    await expect(adapter.startEncounter(tableId, "R4", "herbes", "jour")).rejects.toThrow("Aucun Pokémon ne se rencontre ici à ce moment.");
+    await expect(adapter.startEncounter(tableId, "R4", "herbes")).rejects.toThrow("Aucun Pokémon ne se rencontre ici à ce moment.");
   });
 });

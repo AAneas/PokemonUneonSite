@@ -1,6 +1,6 @@
 import type {
-  AppUser, BagItem, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, ChosenEncounter, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
-  LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, PtdrLine, RestorePoint, RestorePointView, Scenario, SharedBattle, ShopBagItem, ShopGood, ShopOperation, ShopVisit,
+  AppUser, BagItem, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, ChosenEncounter, ClockOffer, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
+  LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, PtdrLine, RestorePoint, RestorePointView, Scenario, SceneNote, SceneNoteDraft, SharedBattle, ShopBagItem, ShopGood, ShopOperation, ShopVisit,
   SpeciesChanges, Suggestion, TableShopping,
   SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
@@ -14,6 +14,7 @@ import { cleanAttachments, cleanCategory } from "../suggestions/attachments";
 import type { PlayerChoice } from "../domain/combat/sharedBattle";
 import type { Trader } from "../domain/rules/barter";
 import type { TradeKind, TradeLine } from "../domain/rules/shop";
+import { cleanSceneNote, cleanSceneNotes, NOTES_MISSING, sortSceneNotes, TELLING_MISSING } from "../domain/rules/sceneNotes";
 
 /**
  * Where this browser keeps the token of the session. With it the user stays signed in on this device until they
@@ -49,6 +50,10 @@ type TableRow = {
   discoveries?: string[];
   /** From migration 0021 on. */
   zone?: string;
+  /** From migration 0026 on. */
+  clock?: number;
+  dayStart?: number;
+  clockOffer?: ClockOffer | null;
 };
 type SuggestionRow = Omit<Suggestion, "reactions"> & { up: number; down: number; mine: SuggestionReaction | null };
 
@@ -75,6 +80,7 @@ function toTable(row: TableRow): Table {
     ...(row.scenario ? { scenario: row.scenario } : {}),
     ...(row.discoveries ? { discoveries: row.discoveries } : {}),
     ...(row.zone ? { zone: row.zone } : {}),
+    ...(typeof row.clock === "number" ? { clock: row.clock, dayStart: row.dayStart ?? 0, clockOffer: row.clockOffer ?? null } : {}),
   };
 }
 
@@ -455,6 +461,23 @@ export class SupabaseAdapter implements GameAdapter {
     return toTable((await this.callShop("set_table_zone", { p_table: tableId, p_zone: zone })) as TableRow);
   }
 
+  async setTableClock(tableId: string, clock: number | null): Promise<Table> {
+    return this.callClock("set_table_clock", { p_table: tableId, p_clock: clock });
+  }
+
+  async setTableDayStart(tableId: string, hour: number): Promise<Table> {
+    return this.callClock("set_table_day_start", { p_table: tableId, p_hour: hour });
+  }
+
+  private async callClock(name: string, params: Record<string, unknown>): Promise<Table> {
+    try {
+      return toTable((await this.call(name, params)) as TableRow);
+    } catch (caught) {
+      if (isMissingFunction(caught)) throw new Error("La base n'est pas encore à jour : l'heure de la table attend la migration 0026.");
+      throw caught;
+    }
+  }
+
   // ---------------------------------------------------------------------------------------------------------
   // Characters (migration 0007)
 
@@ -709,20 +732,21 @@ export class SupabaseAdapter implements GameAdapter {
     return this.callCenter("order_pc", { p_table: tableId, p_character: characterId, p_order: order });
   }
 
-  async startEncounter(tableId: string, zone: string, place: EncounterPlace, period: "jour" | "nuit" | null, type: string | null = null): Promise<Encounter> {
+  async startEncounter(tableId: string, zone: string, place: EncounterPlace, type: string | null = null): Promise<Encounter> {
     try {
+      // The base follows the clock of the table, whatever the period; one before the migration 0026 has no clock: it is day there.
       // The type sought with the Capstick only when there is one: a base before the migration 0016 does not know it.
-      return (await this.call("start_encounter", { p_table: tableId, p_zone: zone, p_place: place, p_period: period, ...(type ? { p_type: type } : {}) })) as Encounter;
+      return (await this.call("start_encounter", { p_table: tableId, p_zone: zone, p_place: place, p_period: "jour", ...(type ? { p_type: type } : {}) })) as Encounter;
     } catch (caught) {
       if (type && isMissingFunction(caught)) throw new Error("La base n'est pas encore à jour (migration 0016) : la recherche d'un type au Capstick l'attend.");
       throw caught;
     }
   }
 
-  async startChosenEncounter(tableId: string, { characterId, zone, place, period, ...pokemon }: ChosenEncounter): Promise<Encounter> {
+  async startChosenEncounter(tableId: string, { characterId, zone, place, ...pokemon }: ChosenEncounter): Promise<Encounter> {
     try {
       return (await this.call("start_chosen_encounter", {
-        p_table: tableId, p_character: characterId, p_zone: zone, p_place: place, p_period: period, p_pokemon: pokemon,
+        p_table: tableId, p_character: characterId, p_zone: zone, p_place: place, p_period: "jour", p_pokemon: pokemon,
       })) as Encounter;
     } catch (caught) {
       if (isMissingFunction(caught)) throw new Error("La base n'est pas encore à jour : choisir le Pokémon rencontré attend la migration 0020.");
@@ -879,6 +903,43 @@ export class SupabaseAdapter implements GameAdapter {
       if (!character?.full) throw new Error("Ce personnage ne joue pas à cette table.");
       return this.updateCharacter(tableId, characterId, { ptdr: character.ptdr + amount });
     }
+  }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // The scene notes of a table (migration 0027)
+
+  /** What is written is cleaned here first: the base refuses half a pair of UTF-16, which a keyboard may leave in a text. */
+  private async callNotes(name: string, parameters: Record<string, unknown>, missing = NOTES_MISSING): Promise<SceneNote[]> {
+    try {
+      return sortSceneNotes(((await this.call(name, parameters)) as SceneNote[] | null) ?? []);
+    } catch (caught) {
+      if (isMissingFunction(caught)) throw new Error(missing);
+      throw caught;
+    }
+  }
+
+  async listSceneNotes(tableId: string): Promise<SceneNote[]> {
+    return this.callNotes("list_scene_notes", { p_table: tableId });
+  }
+
+  async saveSceneNote(tableId: string, id: string | null, draft: SceneNoteDraft, version: number | null): Promise<SceneNote[]> {
+    return this.callNotes("save_scene_note", { p_table: tableId, p_id: id, p_note: cleanSceneNote(draft), p_version: version });
+  }
+
+  async deleteSceneNote(tableId: string, id: string): Promise<SceneNote[]> {
+    return this.callNotes("delete_scene_note", { p_table: tableId, p_id: id });
+  }
+
+  async orderSceneNotes(tableId: string, order: readonly string[]): Promise<SceneNote[]> {
+    return this.callNotes("order_scene_notes", { p_table: tableId, p_ids: order });
+  }
+
+  async importSceneNotes(tableId: string, drafts: readonly SceneNoteDraft[], replace: boolean): Promise<SceneNote[]> {
+    return this.callNotes("import_scene_notes", { p_table: tableId, p_notes: cleanSceneNotes(drafts), p_replace: replace });
+  }
+
+  async tellSceneNote(tableId: string, id: string, version: number): Promise<SceneNote[]> {
+    return this.callNotes("tell_scene_note", { p_table: tableId, p_id: id, p_version: version }, TELLING_MISSING);
   }
 
   // ---------------------------------------------------------------------------------------------------------

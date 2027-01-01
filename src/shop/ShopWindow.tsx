@@ -84,12 +84,14 @@ function Quantity({ item, value, most, disabled, onChange }: { item: string; val
   );
 }
 
-export default function ShopWindow({ adapter, tableId, characterId, zone, shop, version, onTraded, onClose }: {
+export default function ShopWindow({ adapter, tableId, characterId, zone, shop, resting = false, version, onTraded, onClose }: {
   adapter: GameAdapter;
   tableId: string;
   characterId: string;
   zone: string;
   shop: string;
+  /** The character camps since: its player buys and sells once a game master moved the clock (migration 0026). */
+  resting?: boolean;
   /** Grows with the journal of the tables: what changed is read at once. */
   version: number;
   /** The bag and the PtdR of the character changed. */
@@ -203,7 +205,8 @@ export default function ShopWindow({ adapter, tableId, characterId, zone, shop, 
   const who = visit?.characterName || "Ce personnage";
   /** Why nothing is bought nor sold for now. */
   const wait = visit?.fighting ? `${who} est en combat : les achats et les ventes attendent la fin du combat.`
-    : visit?.masterOnline === false ? "Aucun meneur de la table n'est connecté : les achats et les ventes attendent son retour." : "";
+    : visit?.masterOnline === false ? "Aucun meneur de la table n'est connecté : les achats et les ventes attendent son retour."
+    : resting ? `⛺ ${who} campe : les achats et les ventes attendent que le meneur avance l'heure.` : "";
   const mayTrade = visit?.open === true && !wait;
 
   const put = (key: string, quantity: number) => setBaskets((all) => ({ ...all, [kind]: { ...all[kind], [key]: Math.max(0, quantity) } }));

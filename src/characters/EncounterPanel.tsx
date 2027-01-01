@@ -9,7 +9,7 @@ import { ENCOUNTER_ZONES, firstZone, PLACE_LABELS, zonesOfScenario } from "../da
 import type { GameAdapter } from "../data/gameAdapter";
 import { itemLabel, useItems } from "../data/itemsData";
 import { isMissingFunction } from "../data/rpc";
-import { HP_TONES, SEX_LABELS, hpText, keptNickname, pokemonName } from "../domain/character";
+import { HP_TONES, SEX_LABELS, hpText, keptNickname, pokemonName, restsAt } from "../domain/character";
 import { BARTER_PRICE, barterOffer, barterRefusal, traderOf } from "../domain/rules/barter";
 import { MAJOR_STATUSES, VOLATILE_STATUSES } from "../domain/rules/status";
 import { STRENGTH_LABELS, strengthDegree, strengthOf } from "../domain/rules/strength";
@@ -24,7 +24,7 @@ const ChosenEncounterForm = lazy(() => import("./ChosenEncounterForm"));
 
 /*
  * The simple capture (migration 0011, slice 1): a game master of the table starts an encounter, a wild Pokémon that
- * the base draws for the zone, the place and the moment; the players throw the Balls of the bag of their character.
+ * the base draws for the zone, the place and the hour of the table; the players throw the Balls of the bag of their character.
  * Each player who wants makes a Ball ready in the turn; it stays in the bag until the game master throws the Balls
  * ready, in the order they choose (migration 0012): one after the other until the Pokémon is caught. The base rolls the
  * d100, which nobody sees: the Ball shakes one to three times, then closes or opens. After a Ball that failed, the game
@@ -210,8 +210,8 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
     }
   }
 
-  const start = (zone: string, place: EncounterPlace, period: "jour" | "nuit", type: string | null) => run(async () => {
-    const started = await (type ? adapter.startEncounter(tableId, zone, place, period, type) : adapter.startEncounter(tableId, zone, place, period));
+  const start = (zone: string, place: EncounterPlace, type: string | null) => run(async () => {
+    const started = await (type ? adapter.startEncounter(tableId, zone, place, type) : adapter.startEncounter(tableId, zone, place));
     log("action", `🌿 Rencontre lancée (${PLACE_LABELS[place]})`);
     setEncounter(started);
   }, "Impossible de lancer une rencontre.");
@@ -313,7 +313,7 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
           onScan={() => act("scan")}
         />
       )}
-      {active && master && onFight && <FightForm characters={choices} metBy={active.metBy} disabled={busy || shaking !== null} onFight={onFight} />}
+      {active && master && onFight && <FightForm characters={choices} tableId={tableId} metBy={active.metBy} disabled={busy || shaking !== null} onFight={onFight} />}
       {active && !master && (
         <p className="hint">⚔️ Pour l'affronter : le meneur lance le combat, qui s'affiche alors sur cette page ; vous y choisissez vos actions.</p>
       )}
@@ -627,7 +627,10 @@ function ThrowForm({ encounter, throwers: choices, busy, master, onThrow, onRequ
   const items = useItems();
   // The choices stand while they are offered; otherwise the first one (the character the user plays here, its first Ball).
   const [chosenThrower, setThrowerId] = useState("");
-  const thrower = choices.find((one) => one.id === chosenThrower) ?? choices[0] ?? null;
+  /** Who camps throws nothing until a game master moves the clock (migration 0026); a game master throws for anyone. */
+  const camps = (one: Parameters<typeof restsAt>[0]) => !master && restsAt(one, encounter.tableId);
+  const thrower = choices.find((one) => one.id === chosenThrower) ?? choices.find((one) => !camps(one)) ?? choices[0] ?? null;
+  const resting = thrower !== null && camps(thrower);
   const throwerId = thrower?.id ?? "";
   const balls = useMemo(
     () => (thrower?.items ?? []).filter((line) => WILD_BALLS.includes(line.item) && line.quantity > 0),
@@ -637,7 +640,7 @@ function ThrowForm({ encounter, throwers: choices, busy, master, onThrow, onRequ
   const ball = balls.some((line) => line.item === chosenBall) ? chosenBall : balls[0]?.item ?? "";
   if (choices.length === 0) return null;
   // Every character may make a Ball ready, in any turn: the game master throws them in the order they choose.
-  const blocked = encounter.restricted;
+  const blocked = encounter.restricted || resting;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -661,6 +664,7 @@ function ThrowForm({ encounter, throwers: choices, busy, master, onThrow, onRequ
       <button type="submit" className="secondary" disabled={busy || !ball || blocked || !thrower}>
         <img src={captureIcon} alt="" className="dice-pokeball" /> Lancer
       </button>
+      {resting && <span className="hint">⛺ {thrower.sheet.name || "Ce personnage"} campe jusqu'à ce que le meneur avance l'heure.</span>}
       {!master && !encounter.rerollRequest && (
         <button type="button" className="secondary" disabled={busy} onClick={onRequestReroll}>Demander une autre rencontre</button>
       )}
@@ -695,7 +699,8 @@ function BarterForm({ encounter, throwers: choices, busy, master, name, onBarter
   const [chosenItem, setItem] = useState("");
   const item = offer.includes(chosenItem) ? chosenItem : offer[0] ?? "";
   const nanabs = trader?.items?.find((line) => line.item === BARTER_PRICE)?.quantity ?? 0;
-  const refusal = trader ? barterRefusal(encounter.formId, bartered, item, nanabs) : null;
+  const refusal = !trader ? null : !master && restsAt(trader, encounter.tableId) ? "⛺ Ce personnage campe jusqu'à ce que le meneur avance l'heure."
+    : barterRefusal(encounter.formId, bartered, item, nanabs);
   const traded = bartered.length > 0;
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -729,22 +734,23 @@ function BarterForm({ encounter, throwers: choices, busy, master, name, onBarter
 }
 
 /** The game master starts the fight: the characters who take part, all the players' at first; one alone needs no choice. */
-function FightForm({ characters, metBy, disabled, onFight }: {
+function FightForm({ characters, tableId, metBy, disabled, onFight }: {
   characters: ReturnType<typeof throwers>;
+  tableId: string;
   metBy?: string | null;
   disabled: boolean;
   onFight: (characters: string[]) => void;
 }) {
   const [taking, setTaking] = useState<Record<string, boolean>>({});
   if (characters.length === 0) return null;
-  const takesPart = (one: (typeof characters)[number]) => characters.length === 1 || (taking[one.id] ?? (!one.npc || one.id === metBy));
+  const takesPart = (one: (typeof characters)[number]) => characters.length === 1 || (taking[one.id] ?? ((!one.npc && !restsAt(one, tableId)) || one.id === metBy));
   const team = characters.filter(takesPart).map((one) => one.id);
   return (
     <form className="encounter-start" aria-label="Combat contre ce Pokémon" onSubmit={(event) => { event.preventDefault(); if (team.length > 0) onFight(team); }}>
       {characters.length > 1 && characters.map((one) => (
         <label key={one.id} className="checkbox">
           <input type="checkbox" checked={takesPart(one)} onChange={(event) => setTaking((all) => ({ ...all, [one.id]: event.target.checked }))} />
-          {one.sheet.name || "Personnage sans nom"}{one.npc ? " (PNJ)" : ""}
+          {one.sheet.name || "Personnage sans nom"}{one.npc ? " (PNJ)" : ""}{restsAt(one, tableId) ? " (⛺ au camp)" : ""}
         </label>
       ))}
       <button type="submit" className="primary encounter-fight" disabled={disabled || team.length === 0}>⚔️ Lancer le combat</button>
@@ -758,14 +764,14 @@ function soughtTypes(characters: TableCharacter[] | null): string[] {
   return [...new Set(types)].sort((a, b) => a.localeCompare(b, "fr"));
 }
 
-/** A game master starts an encounter: the zone, the place, and whether it is day or night there. */
+/** A game master starts an encounter: the zone and the place; it is the hour of the table there (decision of 31/12/2026). */
 function StartForm({ busy, scenario, tableZone, types, onStart }: {
   busy: boolean;
   scenario: Scenario;
   tableZone?: string;
   /** The types that can be sought with the Capstick; none: the choice is not shown. */
   types: readonly string[];
-  onStart: (zone: string, place: EncounterPlace, period: "jour" | "nuit", type: string | null) => void;
+  onStart: (zone: string, place: EncounterPlace, type: string | null) => void;
 }) {
   const [sought, setSought] = useState("");
   const type = types.includes(sought) ? sought : null;
@@ -775,12 +781,11 @@ function StartForm({ busy, scenario, tableZone, types, onStart }: {
   useEffect(() => setZoneId(""), [tableZone]);
   const zone = zones.find((one) => one.id === zoneId) ?? firstZone(scenario, tableZone);
   const [place, setPlace] = useState<EncounterPlace>(zone?.places[0] ?? "herbes");
-  const [period, setPeriod] = useState<"jour" | "nuit">("jour");
   useEffect(() => {
     if (zone && !zone.places.includes(place)) setPlace(zone.places[0]);
   }, [zone, place]);
   if (!zone) return null;
-  const submit = (event: FormEvent) => { event.preventDefault(); onStart(zone.id, place, period, type); };
+  const submit = (event: FormEvent) => { event.preventDefault(); onStart(zone.id, place, type); };
   return (
     <form className="encounter-start" aria-label="Lancer une rencontre" onSubmit={submit}>
       <select aria-label="Zone" value={zone.id} onChange={(event) => setZoneId(event.target.value)}>
@@ -788,10 +793,6 @@ function StartForm({ busy, scenario, tableZone, types, onStart }: {
       </select>
       <select aria-label="Lieu" value={place} onChange={(event) => setPlace(event.target.value as EncounterPlace)}>
         {zone.places.map((one) => <option key={one} value={one}>{PLACE_LABELS[one]}</option>)}
-      </select>
-      <select aria-label="Moment" value={period} onChange={(event) => setPeriod(event.target.value as "jour" | "nuit")}>
-        <option value="jour">Jour</option>
-        <option value="nuit">Nuit</option>
       </select>
       {types.length > 0 && (
         <select

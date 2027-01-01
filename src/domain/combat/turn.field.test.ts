@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  STRUGGLE, cannotLeave, forcedAction, playTurn, refusalOf, suggestAction, targetChoices, throwBall, withCombatant,
+  STRUGGLE, cannotLeave, forcedAction, playTurn, refusalOf, suggestAction, swapIn, targetChoices, throwBall, withCombatant,
   type BattleState, type CombatantInput,
 } from "./battle";
 import { act, dmg, fight, get, hits, loaded, mon, plain, told } from "./fightTesting";
+import { applyBattleItem } from "./transform";
 
 /** The effects of the moves (DOCUMENT_CODAGE.md, annexe I, « Effets des capacités »): the field, and what a Pokémon may no longer do. */
 
@@ -428,18 +429,39 @@ describe("what a move does for its user and its side", () => {
     expect([get(next, "a").hp, get(next, "b").hp]).toEqual([200, 200]);
   });
 
-  it("goes back in reserve after « Demi-Tour », and loses what the fight gave it", () => {
+  it("goes back in reserve after « Demi-Tour »: it loses its stages and its confusion, not the statistics a move changed (01/01/2027)", () => {
     const team: CombatantInput[] = [mon("a", ["Demi-Tour", "Danse Lames", "Astuce Force"], { stats: { attack: 150 } }), mon("r", [charge], { waiting: true }), mon("b", ["Onde Folie"])];
     const changed = after(fight(team), [act("a", "a", 1)], [act("a", "a", 2), act("b", "a")]);
     expect(get(changed, "a")).toMatchObject({ stats: { attack: 100, defense: 150 }, stages: { attack: 2 }, volatile: { Confusion: 0 } });
     const switched = playTurn(changed, [act("a", "b")], loaded());
     expect(told(switched)).toEqual(expect.arrayContaining(["Alpha revient en réserve.", "Réserve entre en combat."]));
-    expect(get(switched, "a")).toMatchObject({ waiting: true, stats: { attack: 150, defense: 100 }, stages: { attack: 0 }, volatile: {} });
+    expect(get(switched, "a")).toMatchObject({ waiting: true, stats: { attack: 100, defense: 150 }, stages: { attack: 0 }, volatile: {}, conditions: { lasting: { stats: { attack: -50, defense: 50 } } } });
+    // Back on the field, it still has them; a second « Astuce Force » puts them as they were.
+    const back = swapIn(switched, "r", "a");
+    expect(get(back, "a")).toMatchObject({ stats: { attack: 100, defense: 150 } });
+    expect(get(playTurn(back, [act("a", "a", 2)], loaded()), "a")).toMatchObject({ stats: { attack: 150, defense: 100 } });
     expect(get(switched, "r").waiting).toBeUndefined();
     expect(switched.outcome).toBeNull();
     // Nobody in reserve: it stays.
     const alone = playTurn(fight([mon("a", ["Demi-Tour"]), mon("b", ["Rugissement"])]), [act("a", "b")], loaded());
     expect(get(alone, "a").waiting).toBeUndefined();
+  });
+
+  it("keeps until the end of the fight the types a move changed, in reserve, and after a K.O. and a Rappel (01/01/2027)", () => {
+    const start = fight([mon("a", ["Détrempage"]), mon("b", ["Rugissement"], { types: ["Roche", "Vol"] }), mon("s", [charge], { waiting: true, side: "adversaires" })]);
+    const soaked = playTurn(start, [act("a", "b")], loaded());
+    const swapped = swapIn(soaked, "b", "s");
+    expect(get(swapped, "b")).toMatchObject({ waiting: true, types: ["Roche", "Eau"] });
+    expect(get(swapIn(swapped, "s", "b"), "b").types).toEqual(["Roche", "Eau"]);
+    const fainted = withCombatant(swapped, "b", (one) => { one.hp = 0; });
+    expect(get(applyBattleItem(fainted, "Rappel", "b"), "b").types).toEqual(["Roche", "Eau"]);
+  });
+
+  it("keeps a type that a move gives to a Pokémon on the ground for this turn only: it takes off with it", () => {
+    const start = fight([mon("a", ["Détrempage"], { stats: { speed: 10 } }), mon("b", ["Atterrissage"], { types: ["Normal", "Vol"], stats: { speed: 90 } })]);
+    const soaked = playTurn(start, [act("a", "b"), act("b", "b")], loaded());
+    expect(told(soaked)).toEqual(expect.arrayContaining(["Bêta perd le type Vol jusqu'à la fin du tour.", "Bêta prend le type Eau."]));
+    expect(get(soaked, "b")).toMatchObject({ types: ["Normal", "Eau"], conditions: { lasting: { types: ["Normal", "Vol"] } } });
   });
 
   it("uses the move of another: « Copie » for the fight, « Photocopie » at once, « Blabla Dodo » asleep", () => {

@@ -1,11 +1,14 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import CombatScreen from "../CombatScreen";
 import { loadItems } from "../data/itemsData";
 import { CHARACTERS_KEY, LocalAdapter } from "../data/localAdapter";
 import { resetOfficials, workbookPokedex } from "../data/pokemonData";
 import { emptySheet } from "../domain/character";
+import { clockAt } from "../domain/rules/clock";
 import type { AppUser, Character, OwnedPokemon, Table, TableMembership } from "../types";
+import { FIGHTERS_BY_ID, labelOf } from "./combatData";
 
 // The fight of a table (step 2 of the V0), in the browser (local mode): two characters against the current encounter or a
 // trainer; what the fight does reaches their sheets and the encounter at once.
@@ -77,7 +80,7 @@ describe("the fight of a table", () => {
   const wildName = () => document.querySelector(".combat-side-adversaires article")!.getAttribute("aria-label")!;
   /** The encounter of the table, of level 5. */
   const meet = async () => {
-    const drawn = await adapter.startEncounter(tableId, "V1", "herbes", "jour");
+    const drawn = await adapter.startEncounter(tableId, "V1", "herbes");
     return adapter.updateEncounter(drawn.id, { level: 5 });
   };
 
@@ -206,13 +209,13 @@ describe("the fight of a table", () => {
     expect(screen.getByRole("combobox", { name: /Personnage qui rencontre/ })).toHaveValue(chars.Noé);
     expect(screen.getByRole("button", { name: "Lancer le combat" })).toBeEnabled();
     // Another one drawn on the page of the table takes its place here by itself.
-    const drawn = await adapter.startEncounter(tableId, "V1", "herbes", "jour");
+    const drawn = await adapter.startEncounter(tableId, "V1", "herbes");
     document.dispatchEvent(new Event("visibilitychange"));
     await waitFor(() => expect(screen.getByText(new RegExp(`niveau ${drawn.level} `))).not.toHaveTextContent("rencontré par"), SLOW);
   }, 20_000);
 
   it("starts at once the fight asked for from the page of the table, with its characters; a second time, it says it goes on", async () => {
-    const met = await adapter.startEncounter(tableId, "V1", "herbes", "jour");
+    const met = await adapter.startEncounter(tableId, "V1", "herbes");
     const launch = { tableId, characters: [chars.Noé] };
     const { unmount } = render(<CombatScreen onBack={() => undefined} adapter={adapter} user={master} tables={tables} memberships={memberships} launch={launch} />);
     await screen.findByRole("region", { name: "Combat de la table" }, SLOW);
@@ -247,4 +250,78 @@ describe("the fight of a table", () => {
     expect(await screen.findByText(/Fin de l'essai/)).toBeInTheDocument();
     expect((await sheet("Iris")).pokemon.map((pokemon) => pokemon.hp)).toEqual(before);
   });
+
+  it("follows the hour of the table: the night of the clock, the forms of the night for a trainer, and who camps stays aside (V0, step 5)", async () => {
+    /** The page reads the tables again once the hour changed, as the site does. */
+    function Page() {
+      const [found, setFound] = useState({ tables, memberships });
+      return <CombatScreen onBack={() => undefined} adapter={adapter} user={master} {...found} onTablesChanged={async () => { setFound(await adapter.listTables(master.id)); }} />;
+    }
+    const show = async () => {
+      render(<Page />);
+      fireEvent.click(screen.getByRole("tab", { name: "⚔️ Combat de la table" }));
+      return within(await screen.findByRole("list", { name: "Personnages qui combattent" }, SLOW));
+    };
+    const [day, night] = ["U877J", "U877N"].map((id) => FIGHTERS_BY_ID.get(id)!);
+    // Met by day, then the night falls and Noé rests at the camp.
+    await adapter.setTableClock(tableId, clockAt(1, 14));
+    const met = await meet();
+    expect(met.period).toBe("jour");
+    await adapter.setTableClock(tableId, clockAt(1, 20));
+    for (const item of ["Tente", "Miel"]) await adapter.addItem(tableId, chars.Noé, item, 1);
+    await adapter.signIn("Joueur Noé", "");
+    await adapter.proposeCamp(tableId, chars.Noé, { food: "Miel", effects: [], score: 50 });
+    await adapter.signIn("Meneuse", "");
+    await adapter.answerCamp(tableId, chars.Noé, true);
+    ({ tables, memberships } = await adapter.listTables(master.id));
+
+    const fighters = await show();
+    const clock = () => within(screen.getByRole("region", { name: "Heure de la table" }));
+    expect(clock().getByRole("button", { name: "🕒 Jour 1, 20 h" })).toBeInTheDocument();
+    expect(fighters.getByRole("checkbox", { name: /^Iris · \d+ Pokémon/ })).toBeChecked();
+    expect(fighters.getByRole("checkbox", { name: /^Noé · ⛺ au camp · \d+ Pokémon/ })).not.toBeChecked();
+    // The encounter is fought at the hour it is, whenever it began.
+    await launch();
+    expect(view().getByText(/ · Nuit · /)).toBeInTheDocument();
+    cleanup();
+    localStorage.removeItem(`uneon.combat-table.v1.${master.id}`);
+    await adapter.encounterAction(met.id, "end");
+
+    // A trainer: no moment to choose any more, and its Pokémon have the form of the hour.
+    await show();
+    await waitFor(() => expect(screen.getByRole("radio", { name: "🧑 Dresseur" })).toBeChecked(), SLOW);
+    const setup = within(screen.getByRole("region", { name: "Préparer le combat de la table" }));
+    expect(setup.queryByText("Moment")).toBeNull();
+    expect(setup.queryByText(/Il fait nuit/)).toBeNull();
+    fireEvent.change(setup.getByRole("textbox", { name: "Nom du dresseur" }), { target: { value: "Gamin Léo" } });
+    fireEvent.change(setup.getByRole("combobox", { name: "Pokémon" }), { target: { value: labelOf(day) } });
+    // The workbook does not say yet what it learns.
+    fireEvent.change(setup.getByRole("combobox", { name: "Pokémon du dresseur 1 : autre capacité" }), { target: { value: "Charge" } });
+    expect(setup.getByText(`🌙 Il fait nuit : ${night.nameFr}.`)).toBeInTheDocument();
+    fireEvent.click(setup.getByRole("checkbox", { name: "Reporter sur les fiches" }));
+    await launch();
+    expect(wildName()).toBe(night.nameFr);
+    expect(view().getByText(/ · Nuit · /)).toBeInTheDocument();
+
+    // The bar stays over the fight: the hour changes there, and the Pokémon change their form in the fight (01/01/2027).
+    fireEvent.click(clock().getByRole("button", { name: "6 h : le jour se lève" }));
+    fireEvent.click(clock().getByRole("button", { name: "Mettre à cette heure" }));
+    expect(await screen.findByRole("button", { name: "🕒 Jour 2, 6 h" }, SLOW)).toBeInTheDocument();
+    await waitFor(() => expect(wildName()).toBe(day.nameFr), SLOW);
+    expect(view().getByText(/ · Jour · /)).toBeInTheDocument();
+
+    // The next one is prepared by day: who camped is back, and the Pokémon keeps its form of the day.
+    cleanup();
+    localStorage.removeItem(`uneon.combat-table.v1.${master.id}`);
+    ({ tables, memberships } = await adapter.listTables(master.id));
+    expect((await show()).getByRole("checkbox", { name: /^Noé · \d+ Pokémon/ })).toBeChecked();
+    fireEvent.change(screen.getByRole("textbox", { name: "Nom du dresseur" }), { target: { value: "Gamin Léo" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Pokémon" }), { target: { value: labelOf(night) } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Pokémon du dresseur 1 : autre capacité" }), { target: { value: "Charge" } });
+    expect(screen.getByText(`☀️ Il fait jour : ${day.nameFr}.`)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Reporter sur les fiches" }));
+    await launch();
+    expect(wildName()).toBe(day.nameFr);
+    expect(view().getByText(/ · Jour · /)).toBeInTheDocument();
+  }, 30_000);
 });

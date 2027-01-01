@@ -1,0 +1,59 @@
+/* The bar of the hour of a table (ClockBar.tsx): the day at the left half, the night at the right one. */
+.clock-bar { display: grid; gap: 6px; padding: 12px 16px; }
+.clock-track {
+  height: 34px;
+  /* Half a cursor at each end. */
+  padding: 0 15px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: linear-gradient(90deg,
+    #f5a25d 0%, #ffdf85 7%, #a4dbff 20%, #7cc9ff 30%, #a4dbff 40%, #ffd277 46%, #ee7f57 50.5%,
+    #4a4a94 56%, #1a2259 66%, #0c1138 75%, #1a2259 87%, #57508f 95%, #b97c83 100%);
+}
+.clock-hours { position: relative; height: 100%; }
+.clock-point {
+  position: absolute;
+  inset: 0 auto 0 calc(var(--at) * 100%);
+  display: grid;
+  place-items: center;
+  width: calc(100% / 24);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+  transform: translateX(-50%);
+}
+/* An hour without a picture: a point, which grows under the pointer. */
+.clock-point:empty::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .5); }
+button.clock-point { overflow: visible; }
+button.clock-point:is(:hover, :focus-visible):empty::before { width: 11px; height: 11px; }
+button.clock-point:is(:hover, :focus-visible):not(:empty) { font-size: 23px; }
+/* A ring around the hour it is; a dashed one around the hour being chosen. */
+.clock-cursor {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--at) * 100%);
+  width: 28px;
+  height: 28px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #1c1c1c, inset 0 0 0 1.5px #1c1c1c;
+  transform: translate(-50%, -50%);
+  transition: left .6s ease;
+  pointer-events: none;
+}
+.clock-cursor.is-chosen { border-style: dashed; box-shadow: 0 0 0 1.5px #1c1c1c; transition: none; }
+@media (prefers-reduced-motion: reduce) { .clock-cursor { transition: none; } }
+
+.clock-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.clock-now { margin: 0; color: var(--heading); font-size: calc(15px * var(--font-scale, 1)); font-weight: 800; font-variant-numeric: tabular-nums; }
+.clock-offer { display: inline-flex; align-items: center; gap: 2px; }
+.clock-offer .secondary { margin: 0; padding: 4px 10px; border-color: var(--accent); }
+.clock-offer-no { margin: 0; padding: 4px 8px; text-decoration: none; }
+.clock-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+:is(.clock-choice label, .clock-day-start) { margin: 0; }
+:is(.clock-choice, .clock-day-start) :is(input, select) { width: auto; margin: 0; padding: 7px 9px; }
+.clock-choice input { max-width: 6.5em; }
+.clock-choice button { margin: 0; padding: 8px 12px; }

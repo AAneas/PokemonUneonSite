@@ -55,7 +55,7 @@ export type Stages = Record<StageName, number>;
 export type CombatantSex = "m" | "f";
 export type Season = "printemps" | "été" | "automne" | "hiver";
 
-/** What holds for a Pokémon in a fight besides its statuses: all of it ends when it leaves the fight. */
+/** What holds for a Pokémon in a fight besides its statuses: all of it but `lasting` ends when it goes back in reserve. */
 export interface Conditions {
   // ——— This turn only ———
   /** It played, or lost its turn. */
@@ -94,8 +94,11 @@ export interface Conditions {
   repeats?: number;
   /** The type its next move takes. */
   retyped?: string;
-  /** Its types and its statistics before a move changed them: it gets them back when it leaves the fight. */
-  before?: { types?: string[]; stats?: Stats };
+  /**
+   * What a move changed until the end of the fight, in reserve too (decision of 01/01/2027). `types`: those it had before;
+   * `stats`: what its statistics themselves won or lost, which another form of the Pokémon keeps.
+   */
+  lasting?: { types?: string[]; stats?: Partial<Stats> };
   /** How many times in a row it protected itself. */
   protectStreak?: number;
   /** The names of the moves it used since it entered. */
@@ -210,7 +213,7 @@ export interface Combatant {
   tera?: string;
   /** The types whose moves get the STAB, when they are not its types: its own and its Téra type. */
   stabTypes?: string[];
-  /** Mega-evolved until the end of the fight or its K.O. */
+  /** Mega-evolved until the end of the fight, in reserve and after a K.O. too. */
   mega?: boolean;
   /**
    * Its maximum HP before it mega-evolved (demand of 28/12/2026: a Méga-evolution changes them): out of the fight, its

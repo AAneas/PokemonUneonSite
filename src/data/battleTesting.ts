@@ -91,7 +91,7 @@ export function tellBattleStory(name: string, open: () => Promise<Stage>): void 
       const again = await as("Meneuse");
       await again.updateCharacter(tableId, iris.id, { expertise: "confirme" });
       await again.updateCharacter(tableId, zoe.id, { expertise: "avance" });
-      encounter = await again.startEncounter(tableId, "V1", "herbes", "jour");
+      encounter = await again.startEncounter(tableId, "V1", "herbes");
       state = createBattle({ combatants: fighters(), seed: "essai", rosters: { joueurs: { field: 2, chooses: true }, adversaires: { field: 1 } } });
     });
     afterAll(() => stage.close());

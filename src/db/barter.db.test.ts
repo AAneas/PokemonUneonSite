@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import itemsData from "../data/items.json";
+import { clockAt } from "../domain/rules/clock";
 import { RARE_ITEMS } from "../domain/rules/uniqueItems";
 import { openTestDatabase, type TestDatabase } from "./testDatabase";
 
@@ -180,6 +181,8 @@ describe("migration 0015: the Monde Distorsion, the trade of Sapereau and Excava
     // Its key of the encounters has no scenario (migration 0017): two blocks of the Cité Les Viseurs would share one.
     await base.admin("delete from public.encounter_slots");
     await base.reapply("0015_distorsion_et_troc.sql");
+    // It wrote again the encounters and the kinds of events, which follow the hour of the table since.
+    await base.reapply("0026_horloge.sql");
     expect(await bag()).toMatchObject({ "Leurre Eau": 1, "Clé du phare": 1, Potion: 1 });
     await call("restore_table", master.token, point.id);
     expect(await bag()).toMatchObject({ "Leurre Eau": 1, "Clé du phare": 1, Potion: 2 });
@@ -198,13 +201,14 @@ describe("migration 0015: the Monde Distorsion, the trade of Sapereau and Excava
       await base.admin(`delete from public.encounter_slots where ${block} and phase = $1 and form_id <> $2`, [phase, kept]);
       await base.admin(`update public.encounter_slots set roll_min = 1 where ${block} and phase = $1`, [phase]);
     }
-    const draw = () => call("start_encounter", master.token, table.id, "R1", "visible", "jour") as Promise<Encounter>;
+    const draw = () => call("start_encounter", master.token, table.id, "R1", "visible", "jour", null) as Promise<Encounter>;
     expect((await draw()).formId).toBe("U380");
     await call("set_table_discovery", master.token, table.id, "apres-jeu", true);
     expect(await draw()).toMatchObject({ formId: "U250", level: 80, restricted: true });
     // The night does not depend on it.
-    const night = (await call("start_encounter", master.token, table.id, "R1", "visible", "nuit")) as Encounter;
-    expect(night.formId).not.toBe("U250");
+    await call("set_table_clock", master.token, table.id, clockAt(1, 22));
+    expect((await draw()).formId).not.toBe("U250");
+    await call("set_table_clock", master.token, table.id, clockAt(2, 8));
     await call("set_table_discovery", master.token, table.id, "apres-jeu", false);
     expect((await draw()).formId).toBe("U380");
     // A zone without encounters yet.

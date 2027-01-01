@@ -10,6 +10,7 @@ import { itemLabel, sortedBag, useItems, type ItemsData } from "../data/itemsDat
 import { isMissingFunction } from "../data/rpc";
 import { zoneLabel } from "../data/zoneNames";
 import { genderOf, SCENARIOS } from "../domain/character";
+import { clockLabel, DAY_STARTS } from "../domain/rules/clock";
 import type { OwnedPokemon, PointCharacter, RestorePoint, RestorePointView, TableState } from "../types";
 import type { PokemonEntry } from "../types/pokemon";
 import {
@@ -58,6 +59,8 @@ function TablePage({ before, now }: { before: TableState; now?: TableState }) {
         <dt>Scénario</dt>
         <dd><Spot id={spots.scenario}>{SCENARIOS.find((scenario) => scenario.value === before.scenario)?.label ?? before.scenario}</Spot></dd>
         {before.zone && <><dt>Zone</dt><dd><Spot id={spots.zone}>{zoneLabel(before.zone)}</Spot></dd></>}
+        {before.clock != null && <><dt>Heure</dt><dd><Spot id={spots.clock}>{clockLabel(before.clock, before.dayStart ?? 0)}</Spot></dd></>}
+        {before.dayStart != null && <><dt>Changement du jour</dt><dd><Spot id={spots.dayStart}>{DAY_STARTS[before.dayStart]}</Spot></dd></>}
       </dl>
       <h3>Découvertes</h3>
       <ul className="point-lines">

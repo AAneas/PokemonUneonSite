@@ -169,11 +169,15 @@ export function tellCenterStory(name: string, open: () => Promise<CenterStage>):
       expect(await events("pc")).toHaveLength(2);
     });
 
-    it("sends a Pokémon of the team to the PC and closes up the others, but never the last one", async () => {
+    it("sends a Pokémon of the team to the PC and closes up the others, but never the last one, unless a game master does it", async () => {
       expect(places(await store("Un"))).toEqual({ team: ["1 Bulbi", "2 Six", "3 Trois", "4 Quatre", "5 Cinq"], pc: ["Deux", "Un"], balls: ["Sept"] });
       expect(places(await store("Un"))).toMatchObject({ pc: ["Deux", "Un"] });
       for (const one of ["Six", "Trois", "Quatre", "Cinq"]) await store(one);
       await expect(store("Bulbi")).rejects.toThrow("Il faut garder au moins un Pokémon dans l'équipe.");
+      // A game master may empty the team; a player then takes one back.
+      expect(places(await store("Bulbi", false, MASTER)).team).toEqual([]);
+      await heal();
+      expect(places(await take("Bulbi")).team).toEqual(["1 Bulbi"]);
       // It comes last in the team.
       await take("Deux");
       expect(places(await take("Un"))).toEqual({ team: ["1 Bulbi", "2 Deux", "3 Un"], pc: ["Cinq", "Quatre", "Six", "Trois"], balls: ["Sept"] });

@@ -463,6 +463,38 @@ describe("the shops on the page of the table", () => {
     expect(screen.queryByText(/est en combat/)).toBeNull();
   }, 20_000);
 
+  it("keeps a character who camps out of the shops until a game master moves the clock, but for the game master (V0, step 5)", async () => {
+    await setPtdr(5000);
+    for (const item of ["Tente", "Miel"]) await master().addItem(tableId, iris.id, item, 1);
+    const { news } = await open();
+    await enter(CENTRE);
+    type("Potion", "1");
+    await accounts[PLAYER].adapter.proposeCamp(tableId, iris.id, { food: "Miel", effects: [], score: 50 });
+    await master().answerCamp(tableId, iris.id, true);
+    news();
+    expect(await shop().findByText("⛺ Iris campe : les achats et les ventes attendent que le meneur avance l'heure.", {}, SLOW)).toHaveAttribute("role", "status");
+    expect(basket().getByRole("button", { name: /^Acheter pour/ })).toBeDisabled();
+    fireEvent.click(cross());
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Non" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), SLOW);
+    expect(await screen.findByText("⛺ Iris campe : ce personnage y entrera quand le meneur aura avancé l'heure.", {}, SLOW)).toBeInTheDocument();
+    for (const name of [CENTRE, "💖 Centre Pokémon"]) expect(screen.getByRole("button", { name })).toBeDisabled();
+    // The others of the table go on, and a game master takes whom they want.
+    cleanup();
+    await open("Joueur de Noé");
+    await waitFor(() => expect(screen.getByRole("button", { name: CENTRE })).toBeEnabled(), SLOW);
+    cleanup();
+    const leader = await open(MASTER);
+    fireEvent.change(await screen.findByRole("combobox", { name: /Personnage/ }, SLOW), { target: { value: iris.id } });
+    expect(screen.getByRole("button", { name: CENTRE })).toBeEnabled();
+    expect(screen.queryByText(/campe :/)).toBeNull();
+    leader.news();
+    cleanup();
+    await master().setTableClock(tableId, null);
+    await open();
+    await waitFor(() => expect(screen.getByRole("button", { name: CENTRE })).toBeEnabled(), SLOW);
+  }, 20_000);
+
   it("sells the Motisma of Uneon, level 25, as many as wanted, and its shiny version", async () => {
     await fill({});
     await setPtdr(65_000);
@@ -519,7 +551,8 @@ describe("the shops on the page of the table", () => {
     expect([page.style.overflow, inside(), visits().length]).toEqual(["hidden", 1, before + 1]);
     fireEvent.click(cross());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), SLOW);
-    expect([page.style.overflow, inside()]).toEqual(["", 0]);
+    // The page moves again once React has cleaned after the window: a moment later on a busy computer.
+    await waitFor(() => expect([page.style.overflow, inside()]).toEqual(["", 0]), SLOW);
     // The page left without the cross of the shop, then before the shop answered.
     await enter(CENTRE);
     expect(inside()).toBe(1);

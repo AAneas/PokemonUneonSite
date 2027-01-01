@@ -2,11 +2,13 @@ import { formatHeight } from "../characters/HeightField";
 import { titleShown } from "../characters/titles";
 import { DISCOVERIES } from "../characters/discoveries";
 import { orderedBadges } from "../data/badges";
+import { hourForm, isDayNightForm } from "../data/dayForms";
 import { VITAMIN_LABELS } from "../data/itemsData";
 import { isSeasonalForm } from "../data/seasonForms";
 import { zoneLabel } from "../data/zoneNames";
 import { cleanHeight, expertiseLabel, genderOf, pokemonName, SCENARIOS, SEX_LABELS } from "../domain/character";
 import { capstickUpgradeLabel } from "../domain/rules/capture";
+import { clockLabel, DAY_STARTS } from "../domain/rules/clock";
 import type { OwnedPokemon, PointCharacter, TableState } from "../types";
 
 /**
@@ -120,6 +122,8 @@ export function markText(mark: Mark | undefined): string {
 export const spots = {
   scenario: "table/scenario",
   zone: "table/zone",
+  clock: "table/heure",
+  dayStart: "table/jour",
   discovery: (key: string) => `table/decouverte/${key}`,
   character: (id: string) => `table/personnage/${id}`,
   fact: (id: string, key: string) => `${id}/fiche/${key}`,
@@ -148,8 +152,9 @@ function pokemonChanges(character: string, before: OwnedPokemon, now: OwnedPokem
   return pokemonFacts(before, nameOf).flatMap((fact) => {
     const after = facts.get(fact.key)!;
     if (after.value === fact.value) return [];
-    // Larveyette and its line take the form of the season by themselves: nothing happened to them.
+    // Larveyette and its line take the form of the season by themselves, others that of the hour: nothing happened to them.
     if (fact.key === "espece" && isSeasonalForm(before.formId) && isSeasonalForm(now.formId) && before.formId.slice(0, 4) === now.formId.slice(0, 4)) return [];
+    if (fact.key === "espece" && isDayNightForm(before.formId) && hourForm(before.formId, null, "jour") === hourForm(now.formId, null, "jour")) return [];
     const what = fact.key === "capacites" ? movesText(before.moves, now.moves) : `${fact.value} → ${after.value}`;
     return [{ spot: spots.pokemonFact(character, before.id, fact.key), character, page, emoji: POKEMON_EMOJIS[fact.key], text: `${label(before, nameOf)} : ${fact.label} ${what}` }];
   });
@@ -210,6 +215,9 @@ export function pointChanges(view: { before: TableState; now: TableState }, name
   if (before.scenario !== now.scenario) changes.push(table(spots.scenario, "📜", `Scénario : ${scenarioLabel(before.scenario)} → ${scenarioLabel(now.scenario)}`));
   // A point older than the migration 0021 does not know the zone.
   if (before.zone && now.zone && before.zone !== now.zone) changes.push(table(spots.zone, "📍", `Zone : ${zoneLabel(before.zone)} → ${zoneLabel(now.zone)}`));
+  // Nor one older than the migration 0026, the clock.
+  if (before.clock != null && now.clock != null && before.clock !== now.clock) changes.push(table(spots.clock, "🕒", `Heure : ${clockLabel(before.clock, before.dayStart ?? 0)} → ${clockLabel(now.clock, now.dayStart ?? 0)}`));
+  if (before.dayStart != null && now.dayStart != null && before.dayStart !== now.dayStart) changes.push(table(spots.dayStart, "🕒", `Changement du jour de jeu : ${DAY_STARTS[before.dayStart]} → ${DAY_STARTS[now.dayStart]}`));
   for (const { key, label: discovery } of DISCOVERIES) {
     const [was, is] = [before.discoveries.includes(key), now.discoveries.includes(key)];
     if (was !== is) changes.push(table(spots.discovery(key), "🧭", `${discovery} : ${is ? "coché" : "décoché"}`));

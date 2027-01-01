@@ -56,7 +56,7 @@ describe("migration 0011: the Pokédex of each character, the bag and the simple
   const bagSeenBy = async (who: Opened, character: string) =>
     ((await call("list_table_characters", who.token, table.id)) as Array<{ id: string; items: Item[] }>).find((one) => one.id === character)!.items;
   const encounterOf = async (who: Opened) => (await call("get_table_encounter", who.token, table.id)) as Encounter | null;
-  const start = async (place = "herbes", period: string | null = "jour") => (await call("start_encounter", master.token, table.id, "V1", place, period)) as Encounter;
+  const start = async (place = "herbes") => (await call("start_encounter", master.token, table.id, "V1", place, "jour", null)) as Encounter;
   const change = async (encounter: Encounter, changes: Record<string, unknown>) => (await call("update_encounter", master.token, encounter.id, changes)) as Encounter;
   /** A Ball of the bag made ready (migration 0012): it leaves the bag only when the game master throws it. */
   const ready = async (who: Opened, encounter: Encounter, character: Character, ball: string, moves: unknown = []) =>
@@ -180,8 +180,8 @@ describe("migration 0011: the Pokédex of each character, the bag and the simple
     await base.admin("insert into public.custom_items (item, category) values ('Plume dorée', 'Trésors'), ('Personne ne l''a', 'Rien')");
     await call("add_item", master.token, table.id, iris.id, "Plume dorée", 1);
     await base.reapply(base.migrations.find((file) => file.startsWith("0012_"))!);
-    // It wrote again functions that these ones changed since: the HP a player receives, who met the Pokémon, what it leaves.
-    for (const later of ["0019_", "0020_", "0021_"]) await base.reapply(base.migrations.find((file) => file.startsWith(later))!);
+    // It wrote again functions that these ones changed since: the HP a player receives, who met the Pokémon, what it leaves, its hour.
+    for (const later of ["0019_", "0020_", "0021_", "0026_"]) await base.reapply(base.migrations.find((file) => file.startsWith(later))!);
     await base.admin("delete from public.zone_drops");
     expect(await call("list_table_items", other.token, table.id)).toEqual([
       { item: "Carte au trésor", category: "Cartes" }, { item: "Plume dorée", category: "Trésors" },
@@ -423,14 +423,14 @@ describe("migration 0011: the Pokédex of each character, the bag and the simple
 
   it("heals with the Soin Ball, catches anyway a Pokémon that wants to join or with a Master Ball, then keeps the Ball closed beyond six", async () => {
     // In the water, day and night alike.
-    const water = await start("eau", null);
-    expect(water).toMatchObject({ place: "eau", period: "" });
+    const water = await start("eau");
+    expect(water).toMatchObject({ place: "eau", period: "jour" });
     await call("add_item", master.token, table.id, iris.id, "Soin Ball", 1);
     await change(water, { hp: 1, status: "Brûlure", level: 100, bonus: -100, wantsToJoin: true });
     const healed = await throwBall(player, water, iris, "Soin Ball");
     expect(healed).toMatchObject({ outcome: "captured", destination: "team", pokemon: { hp: null, status: null, slot: 3 } });
 
-    const third = await start("visible", "nuit");
+    const third = await start("visible");
     // Latias, Latios or Chongjian may come: not this time.
     await base.admin("update public.table_encounters set restricted = false where id = $1", [third.id]);
     await change(third, { level: 100, bonus: -100 });
@@ -540,7 +540,7 @@ describe("migration 0011: the Pokédex of each character, the bag and the simple
     await expect(start(master.token, iris.id, { ...pokemon, sex: null })).rejects.toThrow("Pokémon illisible.");
     await expect(start(master.token, iris.id, { ...pokemon, types: [] })).rejects.toThrow("Pokémon illisible.");
     const met = (await start(master.token, iris.id, pokemon)) as Encounter;
-    expect(met).toMatchObject({ formId: "U1", level: 12, sex: "f", shiny: true, types: ["Plante"], period: "nuit", state: "active", metBy: iris.id, metByName: "Iris" });
+    expect(met).toMatchObject({ formId: "U1", level: 12, sex: "f", shiny: true, types: ["Plante"], period: "jour", state: "active", metBy: iris.id, metByName: "Iris" });
     expect(met.maxHp).toBeGreaterThan(0);
     expect(await encounterOf(player)).toMatchObject({ id: met.id, metByName: "Iris" });
     expect((await events(player)).filter((event) => event.type === "encounter").at(-1)).toMatchObject({ payload: { action: "start", formId: "U1", characterName: "Iris" } });

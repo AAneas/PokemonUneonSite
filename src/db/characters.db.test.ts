@@ -140,7 +140,7 @@ describe("the characters (migration 0007)", () => {
     expect(seenByOther).toEqual([{
       id: hero.id, userId: player.user.id, ownerName: "Joueur", npc: false, draft: false, title: null, name: "Sacha", gender: "garcon",
       // The bag and the Capstick, that the whole table sees (migration 0011, questionnaire 79).
-      illustration: "", capstick: false, items: [], full: false, active: true,
+      illustration: "", capstick: false, items: [], full: false, active: true, resting: false,
     }]);
   });
 

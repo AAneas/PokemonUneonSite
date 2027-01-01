@@ -540,8 +540,8 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
             <button
               type="button" className="secondary" disabled={Boolean(megaRefusal)}
               title={megaRefusal ?? (form
-                ? `${combatant.name} devient ${form.form.name} jusqu'à la fin du combat ou son K.O. : ses PV max deviennent ceux de cette forme, ses PV suivent en proportion.`
-                : `${combatant.name} gagne 100 points de statistiques de base, répartis comme les siennes (PV compris : ses PV suivent en proportion), jusqu'à la fin du combat ou son K.O.`)}
+                ? `${combatant.name} devient ${form.form.name} jusqu'à la fin du combat : ses PV max deviennent ceux de cette forme, ses PV suivent en proportion.`
+                : `${combatant.name} gagne 100 points de statistiques de base, répartis comme les siennes (PV compris : ses PV suivent en proportion), jusqu'à la fin du combat`)}
               onClick={() => megaOf(combatant, form)}
             >
               🧬 Méga-évoluer{forms.length === 1 ? ` (${form?.form.name})` : ""}

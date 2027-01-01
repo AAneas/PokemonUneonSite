@@ -1,6 +1,6 @@
 import type {
   AppUser, BagItem, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, ChosenEncounter, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
-  LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, PtdrLine, RestorePoint, RestorePointView, Scenario, SharedBattle, ShopGood, ShopOperation, ShopVisit,
+  LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, PtdrLine, RestorePoint, RestorePointView, Scenario, SceneNote, SceneNoteDraft, SharedBattle, ShopGood, ShopOperation, ShopVisit,
   SpeciesChanges, Suggestion, TableShopping,
   SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
@@ -91,6 +91,13 @@ export interface GameAdapter {
   setTableScenario(tableId: string, scenario: Scenario): Promise<void>;
   /** For a game master of the table: the zone it is in from now on (migration 0021); a restore point comes first. */
   setTableZone(tableId: string, zone: string): Promise<Table>;
+  /**
+   * For a game master of the table: its clock from now on (migration 0026; src/domain/rules/clock.ts). Null: the hour stays, and the time
+   * proposed goes away. Either way, those who rested at the camp are done.
+   */
+  setTableClock(tableId: string, clock: number | null): Promise<Table>;
+  /** For a game master of the table: the hour its game day changes at, 0 (midnight) or 6 (migration 0026). Its clock stays what it is. */
+  setTableDayStart(tableId: string, hour: number): Promise<Table>;
   /**
    * For a game master of the table (migration 0011): the table and the characters playing in it, whole, for the export
    * to the spreadsheet. The button is hidden behind the Konami code; the refusal of anyone else is here.
@@ -264,11 +271,11 @@ export interface GameAdapter {
   orderPc(tableId: string | null, characterId: string, order: readonly string[]): Promise<Character>;
   // The simple capture (migration 0011, slice 1).
   /**
-   * A game master of the table starts an encounter: a wild Pokémon drawn by the database for the place and moment. With
-   * `type`, the Capstick makes the Pokémon of this type more likely (migration 0016): one of the types of the badges of a
-   * character of the table who has the Capstick.
+   * A game master of the table starts an encounter: a wild Pokémon drawn by the database for the place and the hour of the table
+   * (migration 0026). With `type`, the Capstick makes the Pokémon of this type more likely (migration 0016): one of the types of the
+   * badges of a character of the table who has the Capstick.
    */
-  startEncounter(tableId: string, zone: string, place: EncounterPlace, period: "jour" | "nuit" | null, type?: string | null): Promise<Encounter>;
+  startEncounter(tableId: string, zone: string, place: EncounterPlace, type?: string | null): Promise<Encounter>;
   /** A game master chooses the Pokémon met and the character who meets it (migration 0020): the encounter of the table from then on. */
   startChosenEncounter(tableId: string, chosen: ChosenEncounter): Promise<Encounter>;
   /** The zones the table already met wild Pokémon in (migration 0017). */
@@ -368,6 +375,29 @@ export interface GameAdapter {
   listPtdr(characterId: string, before: number | null): Promise<PtdrLine[]>;
   /** A game master of the table gives PtdR, or takes some (`amount` < 0): by hand, or at the end of a fight. */
   changePtdr(tableId: string, characterId: string, amount: number, reason: "master" | "battle", note: string): Promise<Character>;
+  // The scene notes of a table (migration 0027; src/domain/rules/sceneNotes.ts): for its game masters only, whatever is asked. Each
+  // of these gives all the notes of the table, in the order of `sortSceneNotes`.
+  listSceneNotes(tableId: string): Promise<SceneNote[]>;
+  /**
+   * Writes a note; `id` null: a new one, the last of its scenario and its zone, where a note that changes of them goes too.
+   * `version`: that of the note as this screen read it; refused (NOTE_MOVED_ON) when another game master wrote it since. Null:
+   * written whatever it became.
+   */
+  saveSceneNote(tableId: string, id: string | null, draft: SceneNoteDraft, version: number | null): Promise<SceneNote[]>;
+  /** Which the page confirms first. A note already gone: nothing to do. */
+  deleteSceneNote(tableId: string, id: string): Promise<SceneNote[]>;
+  /** Puts the notes of a scenario and a zone in another order: `order` gives them all, the first first. */
+  orderSceneNotes(tableId: string, order: readonly string[]): Promise<SceneNote[]>;
+  /**
+   * Adds the notes of a file after those of the table, in its order; `replace`: those of the same scenarios and zones go first.
+   * All of them, or none: what is wrong in one names it (« Note 3 : … »).
+   */
+  importSceneNotes(tableId: string, drafts: readonly SceneNoteDraft[], replace: boolean): Promise<SceneNote[]>;
+  /**
+   * Writes what a note says to the players in the journal of the table, for all its members: never its title, nor the text of the
+   * game master. `version`: that of the note on this screen, refused (NOTE_MOVED_ON) when it is no longer that one (migration 0028).
+   */
+  tellSceneNote(tableId: string, id: string, version: number): Promise<SceneNote[]>;
   /** The settings and captured Pokémon of a user; null when nothing was saved yet. */
   loadUserSettings(userId: string): Promise<UserSettings | null>;
   saveUserSettings(userId: string, settings: UserSettings): Promise<void>;

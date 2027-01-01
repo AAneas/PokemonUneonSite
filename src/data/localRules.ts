@@ -1,4 +1,6 @@
+import type { Moment } from "../domain/rules/clock";
 import type { PokemonEntry } from "../types/pokemon";
+import { evolutionHour } from "./evolution";
 
 /**
  * The rules of the Pokédex that the local adapter applies as the database does (migration 0010): the base HP of the
@@ -30,6 +32,11 @@ export async function baseHpOf(formId: string): Promise<number | undefined> {
 export async function evolvesByLevel(from: string, to: string, level: number): Promise<boolean> {
   const found = (await rules()).evolutions.get(`${from}→${to}`);
   return found !== undefined && found.level !== null && found.level <= level;
+}
+
+/** The half of the day this evolution waits for (`evolution_hour`, 0026); null: any hour. */
+export async function evolutionHourOf(from: string, to: string): Promise<Moment | null> {
+  return evolutionHour(to, (await rules()).evolutions.get(`${from}→${to}`)?.condition ?? null);
 }
 
 /** As use_item (0013): `from` evolves into `to` with the object `item`, its level (if any) reached at `level`. */

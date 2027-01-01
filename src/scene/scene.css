@@ -1,0 +1,56 @@
+/* The scene notes of a table, on its page, for its game masters only (ScenePanel.tsx, SceneNotes.tsx). */
+
+.scene-panel h2 small { color: var(--muted); font-weight: 400; font-size: .75em; }
+.scene-panel > p, .scene-panel .scene-message { margin: 8px 0 0; }
+.scene-panel .hint, .scene-panel .empty, .scene-panel .error { margin: 10px 0 0; }
+
+/* Which notes are shown, and what is done with all of them. */
+.scene-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.scene-bar label { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; }
+.scene-bar select { width: auto; min-width: 0; max-width: 100%; margin: 0; padding: 8px 10px; }
+.scene-bar .secondary { margin: 0; padding: 8px 12px; }
+.scene-bar-end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.scene-message { color: var(--success); font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; }
+
+/* The notes of a zone: a title that unfolds on its two texts. */
+.scene-notes { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.scene-notes:empty { display: none; }
+.scene-note { min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
+.scene-note h3 { margin: 0; font-size: calc(15px * var(--font-scale, 1)); }
+.scene-note-title { display: flex; align-items: baseline; gap: 8px; width: 100%; margin: 0; padding: 10px 12px; border: 0; border-radius: 12px; background: none; color: var(--heading); font: inherit; font-weight: 800; text-align: left; overflow-wrap: anywhere; }
+.scene-note-title:hover { background: var(--hover); }
+.scene-note-title span { flex: none; color: var(--muted); }
+.scene-note-body { display: grid; gap: 10px; padding: 2px 12px 12px; }
+.scene-part { min-width: 0; padding: 10px 12px; border-radius: 10px; }
+.scene-part h4 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); font-weight: 800; }
+.scene-part h4 > span { display: inline-flex; gap: 6px; }
+/* Large enough for a finger, in a line of small letters. */
+.scene-part h4 button { min-width: 32px; min-height: 28px; margin: 0; padding: 2px 8px; font-size: calc(14px * var(--font-scale, 1)); }
+/* What is said aloud stands out from what is kept for the game master. */
+.scene-spoken { border-left: 4px solid var(--accent); background: var(--soft); }
+.scene-secret { border: 1px dashed var(--line-strong); }
+/* A text as it was typed (DOCUMENT_CODAGE.md, annexe P): its lines and its lists, whatever the direction it is written in. */
+.scene-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; line-height: 1.5; }
+.scene-note-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.scene-note-actions button { margin: 0; padding: 6px 10px; }
+
+/* A note being written, in the place of the list. Its column is never wider than the panel, whatever the longest name of a zone. */
+.scene-form { grid-template-columns: minmax(0, 1fr); margin-top: 4px; }
+.scene-form h3 { margin: 0; color: var(--heading); font-size: calc(16px * var(--font-scale, 1)); }
+.scene-form textarea { min-height: 6em; }
+.scene-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.scene-form-actions button { margin-top: 4px; }
+.scene-count { margin: -4px 0 0; color: var(--muted); font-size: calc(12px * var(--font-scale, 1)); text-align: right; font-variant-numeric: tabular-nums; }
+.scene-count[data-over] { color: var(--error); font-weight: 800; }
+.scene-theirs { display: grid; gap: 8px; margin-top: 8px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 12px; }
+.scene-theirs > h4, .scene-theirs > p { margin: 0; }
+.scene-theirs > p { overflow-wrap: anywhere; }
+
+/* The notes of a file, before they come in. */
+.scene-import { width: min(560px, 100%); }
+.scene-import-body { display: grid; gap: 10px; }
+.scene-import-body p { margin: 0; overflow-wrap: anywhere; }
+.scene-import-places { max-height: 14rem; margin: 0; padding-left: 1.2em; overflow-y: auto; }
+.scene-import-mode { display: grid; gap: 6px; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.scene-import-mode legend { padding: 0 4px; color: var(--heading); font-size: calc(13px * var(--font-scale, 1)); font-weight: 800; }
+.scene-import-mode .checkbox { margin: 0; font-weight: 400; }

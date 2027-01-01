@@ -58,7 +58,7 @@ const ZONE_TOOLS: ReadonlyArray<{ tool: ZoneTool; label: string }> = [
  * proposes the game master to end the game of their tables (demand of 28/12/2026). The damage calculator too
  * (questionnaire 162): the page is opened by game masters alone (App.tsx).
  */
-export default function CombatScreen({ onBack, adapter, user, tables = [], memberships = [], launch }: {
+export default function CombatScreen({ onBack, adapter, user, tables = [], memberships = [], launch, onTablesChanged }: {
   onBack: () => void;
   adapter?: GameAdapter;
   user?: AppUser;
@@ -66,6 +66,8 @@ export default function CombatScreen({ onBack, adapter, user, tables = [], membe
   memberships?: readonly TableMembership[];
   /** The fight started from the encounter of a table: the page opens on it. */
   launch?: FightLaunch;
+  /** The hour of a table changed: the tables are to be read again. */
+  onTablesChanged?: () => Promise<void> | void;
 }) {
   const [mode, setMode] = useState<Mode>(launch ? "table" : "libre");
   // Once opened, the duels stay on the page while the free fight is shown: nothing of them is lost.
@@ -299,7 +301,7 @@ export default function CombatScreen({ onBack, adapter, user, tables = [], membe
             le site propose au meneur l'objet laissé, des PtdR et une montée de niveau.
           </p>
           <TableBattle
-            adapter={adapter} user={user} tables={tables} memberships={memberships} launch={launch}
+            adapter={adapter} user={user} tables={tables} memberships={memberships} launch={launch} onTablesChanged={onTablesChanged}
             onPokedex={(pokemonId, onPick, officials) => setPicking({ pokemonId, backLabel: "Retour au combat de la table", onPick, officials })}
           />
         </div>
@@ -315,7 +317,7 @@ export default function CombatScreen({ onBack, adapter, user, tables = [], membe
             entrée, chaque changement de PV ou de statut est reporté aussitôt sur la fiche, le vainqueur reçoit le badge
             et le site propose des PtdR et une montée de niveau au meneur.
           </p>
-          <ArenaDuels adapter={adapter} user={user} tables={tables} memberships={memberships} />
+          <ArenaDuels adapter={adapter} user={user} tables={tables} memberships={memberships} onTablesChanged={onTablesChanged} />
         </div>
       )}
       {/* Once opened, the calculator stays on the page as the duels do: what was chosen in it is kept. */}

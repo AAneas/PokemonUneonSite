@@ -29,6 +29,8 @@ def clean(value):
 # Les fautes de frappe corrigées à l'import, le classeur restant tel quel : la zone s'écrit « Cimetière Rance »
 # (src/data/zones.json, DOCUMENT_CODAGE.md), et le classeur écrit « Cimetierre Rance » chez Osselait et Ossatué.
 TEXT_FIXES = {"Cimetierre Rance": "Cimetière Rance"}
+# Les évolutions que le classeur n'écrit pas : Opermine de nuit évolue comme celui de jour (décision du 01/01/2027).
+MISSING_EVOLUTIONS = {"688N": "Nv39, Roche Royale"}
 
 
 def fixed_text(value):
@@ -899,7 +901,7 @@ def main():
             "types": types,
             "ability": ability,
             "starterAbility": starter_ability,
-            "evolution": fixed_text(sheet.cell(row_number, 10).value),
+            "evolution": fixed_text(sheet.cell(row_number, 10).value) or MISSING_EVOLUTIONS.get(source_id),
             "movement": fixed_text(sheet.cell(row_number, 11).value),
             "description": fixed_text(sheet.cell(row_number, 12).value),
             "habitat": clean(sheet.cell(row_number, 13).value),

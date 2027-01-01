@@ -66,6 +66,8 @@ const adapter: GameAdapter = withLogging<GameAdapter>(
     reactToSuggestion: "Réaction à une proposition",
     deleteSuggestion: "Suppression d'une proposition",
     setTableScenario: "Choix du scénario d'une table",
+    setTableClock: "Changement de l'heure d'une table",
+    setTableDayStart: "Heure où change le jour de jeu d'une table",
     exportTable: "Export d'une table vers le tableur",
     restoreTable: "Retour d'une table à un point de restauration",
     proposeSpeciesChange: "Proposition d'une modification d'espèce",
@@ -88,6 +90,11 @@ const adapter: GameAdapter = withLogging<GameAdapter>(
     closeBattle: "Arrêt du partage d'un combat",
     loadBattle: "Reprise d'un combat",
     chooseInBattle: "Choix dans un combat",
+    saveSceneNote: "Enregistrement d'une note de scène",
+    deleteSceneNote: "Suppression d'une note de scène",
+    orderSceneNotes: "Rangement des notes de scène",
+    importSceneNotes: "Import de notes de scène",
+    tellSceneNote: "Envoi d'un texte de scène dans le journal",
   },
 );
 
@@ -371,6 +378,10 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
   useEffect(() => {
     if (journal.version > 0) void readCharacters().catch(() => undefined);
   }, [journal.version]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Its hour, its zone, the time proposed to its game masters: a table changed.
+  useEffect(() => {
+    if (journal.tablesVersion > 0) void readTables().catch(() => undefined);
+  }, [journal.tablesVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   // Once signed in, the site may send proposals for the user (another phobia to create).
   useEffect(() => {
     setSuggestionProposer((text) => adapter.addSuggestion(text));
@@ -387,15 +398,26 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
     };
   }, [user.id]);
 
+  /** Counts the readings of the tables: one begun before another does not take its place. */
+  const tablesRead = useRef(0);
+  async function readTables() {
+    tablesRead.current += 1;
+    const turn = tablesRead.current;
+    const result = await adapter.listTables(user.id);
+    if (turn === tablesRead.current) {
+      setTables(result.tables);
+      setMemberships(result.memberships);
+    }
+    return result;
+  }
+
   /** Reads the tables again, and the account: it may have been renamed, or asked for a password, elsewhere. */
   async function refresh() {
-    const [result, account] = await Promise.all([adapter.listTables(user.id), adapter.currentUser()]);
+    const [result, account] = await Promise.all([readTables(), adapter.currentUser()]);
     if (!account) {
       onSessionEnd();
       return;
     }
-    setTables(result.tables);
-    setMemberships(result.memberships);
     onUser(account);
     // Only a game master has passwords to give back, and tables without a game master to take over.
     const masters = result.memberships.some((membership) => membership.userId === account.id && membership.role === "mj");
@@ -737,7 +759,7 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
     return (
       <>
         <Suspense fallback={<main className="loading">Chargement du combat…</main>}>
-          <CombatScreen onBack={() => setPage(launch ? "characters" : "tables")} adapter={adapter} user={user} tables={tables} memberships={memberships} launch={launch} />
+          <CombatScreen onBack={() => setPage(launch ? "characters" : "tables")} adapter={adapter} user={user} tables={tables} memberships={memberships} launch={launch} onTablesChanged={refresh} />
         </Suspense>
         {suggestionsWindow}
       {eventToasts}

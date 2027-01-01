@@ -290,9 +290,9 @@ export function tellShopStory(name: string, open: () => Promise<ShopStage>): voi
     });
 
     it("follows the wild Pokémon a game master meets elsewhere", async () => {
-      await (await as(MASTER)).startEncounter(table.id, "V3", "herbes", "jour");
+      await (await as(MASTER)).startEncounter(table.id, "V3", "herbes");
       const kept = (await points()).length;
-      await (await as(MASTER)).startEncounter(table.id, "V4", "herbes", "jour");
+      await (await as(MASTER)).startEncounter(table.id, "V4", "herbes");
       expect(await zone()).toBe("V4");
       expect((await points())[0]).toMatchObject({ reason: "zone", payload: { from: "V3", to: "V4" } });
       expect(await points()).toHaveLength(kept + 1);

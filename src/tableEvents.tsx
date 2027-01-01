@@ -7,6 +7,7 @@ import { loadSpeciesNames, type NameOf } from "./data/speciesNames";
 import { shopName, zoneLabel, zoneName } from "./data/zoneNames";
 import { diceOutcome } from "./domain/character";
 import { effectsText, spiceEffects } from "./domain/rules/camping";
+import { clockLabel, durationLabel, isNight } from "./domain/rules/clock";
 import { basketText, signedPtdr, type BasketLine } from "./domain/rules/shop";
 import { isBattleShown } from "./liveBattles";
 import { log } from "./logger";
@@ -222,13 +223,29 @@ function campText(payload: Record<string, unknown>, who: string): string {
       return `⛺ ${who} propose un repas de camping : ${food}, ${effects ? `épice ${effects}` : "sans épice"}, score ${String(payload.score ?? "?")} / 100`;
     case "accept": {
       const healed = typeof payload.healed === "number" ? payload.healed : 0;
-      return `⛺ Repas de ${who} validé : ${food}, ${effects ? `épice ${effects} +${String(payload.bonus ?? "?")} %` : "sans épice"}${healed ? `, ${healed} Pokémon soigné${healed > 1 ? "s" : ""}` : ""}`;
+      return `⛺ Repas de ${who} validé : ${food}, ${effects ? `épice ${effects} +${String(payload.bonus ?? "?")} %` : "sans épice"}${
+        healed ? `, ${healed} Pokémon soigné${healed > 1 ? "s" : ""}` : payload.again === true ? ", sans PV : un repas en a déjà rendu aujourd'hui" : ""}`;
     }
     case "refuse":
       return `⛺ Repas de ${who} refusé (${food})`;
+    // A game master moved nothing but put the end of the rest (migration 0026).
+    case "end":
+      return `⛺ Fin du camping de ${who}`;
     default:
       return `⛺ Camping de ${who}`;
   }
+}
+
+/** What the journal says of the clock of the table (migration 0026): how long went by, and the hour it is; then whether night falls.
+ * Or the hour its game day changes at from now on. */
+function clockText(payload: Record<string, unknown>): string {
+  const [from, to] = [Number(payload.from), Number(payload.to)];
+  const dayStart = typeof payload.dayStart === "number" ? payload.dayStart : 0;
+  if (payload.to === undefined && payload.dayStart !== undefined) return `🕒 Le jour de jeu change désormais à ${dayStart === 0 ? "minuit" : `${dayStart} h, au début de la journée`}`;
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return "🕒 L'heure de la table a changé";
+  if (to < from) return `🕒 L'heure de la table recule : ${clockLabel(to, dayStart)}`;
+  const change = isNight(from) === isNight(to) ? "" : isNight(to) ? " — la nuit tombe 🌙" : " — le jour se lève ☀️";
+  return `🕒 ${durationLabel(to - from)} plus tard : ${clockLabel(to, dayStart)}${change}`;
 }
 
 /** What the journal says of a fight (migration 0018): who fights whom, then how it ended. */
@@ -301,6 +318,11 @@ export function eventText(event: TableEvent, master: boolean, nameOf?: NameOf): 
     case "evolution":
       return `✨ ${text(payload.from) || "Un Pokémon"} (${who}) évolue en ${text(payload.to) || "?"}${from}`;
     case "heal":
+      // A whole game day in the PC (migration 0026).
+      if (payload.place === "pc") {
+        return Number(payload.count) > 1 ? `💖 Après un jour au PC, ${String(payload.count)} Pokémon de ${who} n'ont plus leur statut${from}`
+          : `💖 Après un jour au PC, un Pokémon de ${who} n'a plus son statut${from}`;
+      }
       // By its player or a game master there (migration 0024), else by a game master.
       return `💖 L'équipe de ${who} est soignée${payload.place === "center" ? " au Centre Pokémon" : ""}${from}`;
     case "heal_table": {
@@ -333,9 +355,24 @@ export function eventText(event: TableEvent, master: boolean, nameOf?: NameOf): 
       return `📍 La table est maintenant ici : ${zoneLabel(text(payload.zone)) || "?"}`;
     case "pc":
       return pcText(payload, who, from, nameOf);
+    case "clock":
+      return clockText(payload);
+    // A text of the scenario, as it was typed (migration 0028).
+    case "scene":
+      return `📜 ${text(payload.spoken)}`;
     default:
       return "Événement inconnu";
   }
+}
+
+/** The most characters of a text of the scenario that its announcement shows: the rest is read in the journal of the table. */
+const SCENE_TOAST_MAX = 240;
+
+/** What an announcement says of an event: as the journal, but for a long text of the scenario. */
+export function toastText(event: TableEvent, master: boolean, nameOf?: NameOf): string {
+  const said = eventText(event, master, nameOf);
+  const letters = Array.from(said);
+  return event.type === "scene" && letters.length > SCENE_TOAST_MAX ? `${letters.slice(0, SCENE_TOAST_MAX).join("").trimEnd()}… (la suite est dans le journal de la table)` : said;
 }
 
 /** A roll of the 🌟 of a sheet that came out shiny (777): it is announced on a rainbow (decision of 26/12/2026). */
@@ -349,16 +386,23 @@ export interface EventToast {
   text: string;
   /** A shiny rolled on a sheet: on a rainbow. */
   rainbow?: boolean;
+  /** A text of the scenario: its lines stay. */
+  scene?: boolean;
 }
+
+/** The events after which the table itself, or what its game masters are proposed, is no longer the same. */
+const TABLE_CHANGES: ReadonlySet<TableEvent["type"]> = new Set(["clock", "zone", "restore", "battle", "camp", "encounter"]);
 
 /**
  * Reads the journal of the tables of the user again and again while the page is shown. The first reading only notes
  * where the journal is; what comes after from others is announced and noted in the journal of the site. `version`
- * grows with each new event, for the pages that show what changed. Stops quietly when the base has no journal yet.
+ * grows with each new event, for the pages that show what changed; `tablesVersion`, with those that change the table
+ * itself. Stops quietly when the base has no journal yet.
  */
 export function useTableEvents(adapter: GameAdapter, userId: string, tables: Table[], masterOf: (tableId: string) => boolean, enabled: boolean) {
   const [toasts, setToasts] = useState<EventToast[]>([]);
   const [version, setVersion] = useState(0);
+  const [tablesVersion, setTablesVersion] = useState(0);
   const [missing, setMissing] = useState(false);
   const context = useRef({ tables, masterOf });
   context.current = { tables, masterOf };
@@ -384,14 +428,17 @@ export function useTableEvents(adapter: GameAdapter, userId: string, tables: Tab
           const shown = fromOthers.map((event) => ({
             key: event.id as number,
             tableName: known.find((table) => table.id === event.tableId)?.name ?? "Table",
-            text: eventText(event, event.tableId !== null && leads(event.tableId), nameOf),
+            text: toastText(event, event.tableId !== null && leads(event.tableId), nameOf),
             rainbow: isShinyRoll(event),
+            scene: event.type === "scene",
           }));
-          shown.forEach((toast) => log("info", `${toast.tableName} — ${toast.text}`));
+          // The texts of the scenario stay out of the journal of the site, which a proposal may carry away.
+          shown.forEach((toast) => log("info", `${toast.tableName} — ${toast.scene ? "📜 Texte de scène" : toast.text}`));
           // The HP of a fight that is on the screen are already seen there.
           const told = shown.filter((_, index) => fromOthers[index].type !== "hp" || !isBattleShown(fromOthers[index].tableId));
           if (told.length) setToasts((current) => [...current, ...told].slice(-5));
           setVersion((count) => count + 1);
+          if (events.some((event) => TABLE_CHANGES.has(event.type))) setTablesVersion((count) => count + 1);
         }
         after = last;
       } catch (caught) {
@@ -410,7 +457,7 @@ export function useTableEvents(adapter: GameAdapter, userId: string, tables: Tab
     return () => window.clearTimeout(timer);
   }, [toasts]);
 
-  return { toasts, version, missing, dismiss: (key: number) => setToasts((current) => current.filter((toast) => toast.key !== key)) };
+  return { toasts, version, tablesVersion, missing, dismiss: (key: number) => setToasts((current) => current.filter((toast) => toast.key !== key)) };
 }
 
 /** The announcements, in a corner, read out by screen readers without taking the focus. */
@@ -418,7 +465,7 @@ export function TableEventToasts({ toasts, onDismiss }: { toasts: EventToast[]; 
   return (
     <div className="event-toasts" role="status" aria-live="polite" aria-label="Annonces des tables">
       {toasts.map((toast) => (
-        <div key={toast.key} className={`event-toast${toast.rainbow ? " rainbow" : ""}`}>
+        <div key={toast.key} className={`event-toast${toast.rainbow ? " rainbow" : ""}${toast.scene ? " scene" : ""}`}>
           <span className="event-toast-table">{toast.tableName}</span>
           <span>{toast.text}</span>
           <button type="button" className="event-toast-close" aria-label="Fermer l'annonce" onClick={() => onDismiss(toast.key)}><CloseIcon /></button>

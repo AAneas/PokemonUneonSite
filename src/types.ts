@@ -70,10 +70,49 @@ export interface Table {
    * master says or meets a wild Pokémon in. Absent before migration 0021.
    */
   zone?: string;
+  /**
+   * Its clock: the minutes since midnight of its first game day (src/domain/rules/clock.ts), which its game masters set.
+   * Absent before migration 0026.
+   */
+  clock?: number;
+  /** The hour its game day changes at, which they set too: 0, midnight, unless they said otherwise. Absent before migration 0026. */
+  dayStart?: number;
+  /** The time its game masters are asked to let go by, after a fight or a rest at the camp (migration 0026); null: none. */
+  clockOffer?: ClockOffer | null;
+}
+
+/** « ⏩ +1 h » after a fight, « +8 h » after a rest at the camp: the base proposes it, a game master decides. */
+export interface ClockOffer {
+  reason: "battle" | "camp";
+  minutes: number;
+  at: string;
 }
 
 /** The scenario of a table: prologue 2 (starting level 1), prologue 1 (level 2) or the campaign (level 5). */
 export type Scenario = "prologue2" | "prologue1" | "campagne";
+
+/**
+ * A scene note of a table (migration 0027; src/domain/rules/sceneNotes.ts): a text of the scenario that only its game masters
+ * read, with a part to say to the players.
+ */
+export interface SceneNote {
+  id: string;
+  scenario: Scenario;
+  /** The zone it is read in (src/data/zones.json); empty: a general note, of no zone. */
+  zone: string;
+  /** Its rank among the notes of its scenario and its zone, from 1. */
+  position: number;
+  title: string;
+  /** What a game master says to the players; may be empty. */
+  spoken: string;
+  /** What only the game masters read; may be empty. */
+  secret: string;
+  /** Grows each time it is written: a game master does not overwrite what another one just wrote without knowing it. */
+  version: number;
+}
+
+/** What a game master writes of a scene note. */
+export type SceneNoteDraft = Pick<SceneNote, "scenario" | "zone" | "title" | "spoken" | "secret">;
 
 export type CharacterGender = "fille" | "garcon" | "indetermine";
 /** How much a trainer knows (DOCUMENT_CODAGE.md, S14): chosen by the game master. */
@@ -224,6 +263,11 @@ export interface Character {
   /** The tables it plays in, and those where it is the active character of its player. */
   tableIds: string[];
   activeIn: string[];
+  /** Day or night for it (migration 0026): at its table whose clock moved last; null: it plays at none. Absent on an older base. */
+  moment?: "jour" | "nuit" | null;
+  /** The tables where it camps until a game master moves the clock, and those where a meal already gave it HP back this game day (0026). */
+  restingIn?: string[];
+  mealIn?: string[];
   /** The team in order, then the PC. */
   pokemon: OwnedPokemon[];
   /** The order of the PC (migration 0024), by the ids of its Pokémon: those not in it come first; ids gone from the PC may stay. */
@@ -250,18 +294,21 @@ export interface CharacterSummary {
   items?: BagItem[];
 }
 
-/** A character of a table: whole for its game masters and its player, the summary for the others. */
-export type TableCharacter = (Character & { full: true; active: boolean }) | (CharacterSummary & { full: false; active: boolean });
+/**
+ * A character of a table: whole for its game masters and its player, the summary for the others. « resting » (migration 0026): it
+ * camps at this table, until a game master moves the clock.
+ */
+export type TableCharacter = ((Character & { full: true }) | (CharacterSummary & { full: false })) & { active: boolean; resting?: boolean };
 
 /**
  * What the journal of a table notes (migration 0010); « restore »: a return to a restore point; « item »: an object
  * added to a bag, given or held; « release »: a Pokémon released; « pokedex »: a tier of the Pokédex rewarded;
  * « encounter » and « capture »: the simple capture (migration 0011); « camp »: a meal of the camping proposed,
  * validated or refused (migration 0015); « battle »: a fight that starts or ends (migration 0018); « pc »: a Pokémon sent to the
- * PC, or taken from it (migration 0024).
+ * PC, or taken from it (migration 0024); « clock »: a game master moved the clock (migration 0026).
  */
 export type TableEventType = "dice" | "level_up" | "level" | "evolution" | "heal" | "heal_table" | "hp" | "restore"
-  | "item" | "release" | "pokedex" | "encounter" | "capture" | "camp" | "battle" | "shop" | "zone" | "pc";
+  | "item" | "release" | "pokedex" | "encounter" | "capture" | "camp" | "battle" | "shop" | "zone" | "pc" | "clock" | "scene";
 
 /**
  * An event of the journal of a table: a die of a sheet, a rise of level, an evolution, a heal, HP given by a game
@@ -285,8 +332,8 @@ export interface TableEvent {
    * (the characters who fight), opponent (the trainer faced), formId (the wild Pokémon), outcome; shop: action (purchase,
    * sale, purchase_cancelled, sale_cancelled), zone, shop, lines [{ item, quantity }], total; zone: zone; heal: place (center,
    * at the Centre Pokémon); pc: action (store, take, swap), formId and nickname, outFormId and outNickname (the one a swap sends to
-   * the PC), item (what the one sent there gave back to the bag). All but heal_table,
-   * restore, battle, zone and most of encounter: characterName, and fromTable when it comes from another table of the character.
+   * the PC), item (what the one sent there gave back to the bag); scene: spoken (what a note says to
+   * the players, sent by a game master). All but heal_table, restore, battle, zone, scene and most of encounter: characterName, and fromTable when it comes from another table of the character.
    */
   payload: Record<string, unknown>;
   createdAt: string;
@@ -361,6 +408,9 @@ export interface TableState {
   discoveries: string[];
   /** Null: the point is older than the migration 0021, which gives a table its zone. */
   zone?: string | null;
+  /** Null: the point is older than the migration 0026, which gives a table its clock. */
+  clock?: number | null;
+  dayStart?: number | null;
   characters: PointCharacter[];
 }
 
@@ -555,7 +605,6 @@ export interface ChosenEncounter {
   characterId: string;
   zone: string;
   place: EncounterPlace;
-  period: "jour" | "nuit";
   formId: string;
   level: number;
   sex: PokemonSex;

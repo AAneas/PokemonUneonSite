@@ -5,6 +5,7 @@ import { loadShops, type ZoneShops } from "../data/zoneGoods";
 import { CENTER_ZONES, shopLabel, ZONES, zoneLabel } from "../data/zoneNames";
 import { WORKSHOP_ITEM, WORKSHOP_ZONE } from "../data/workshop";
 import { characterName } from "../characters/CharacterPrompts";
+import { restsAt } from "../domain/character";
 import { basketText, ptdrText } from "../domain/rules/shop";
 import { log, logError } from "../logger";
 import { repeat, type Repeated } from "../polling";
@@ -93,6 +94,9 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
   const centerHere = CENTER_ZONES.includes(zone);
   const inFight = (one: Character | undefined) => one !== undefined && shopping?.fighting.includes(one.id) === true;
   const fighting = inFight(shopper);
+  /** Who camps goes nowhere until a game master moves the clock, unless a game master takes them there. */
+  const camps = (one: Character | undefined) => one !== undefined && !master && restsAt(one, table.id);
+  const resting = camps(shopper);
   /** Something here waits for a character, for the end of its fight, for a game master. */
   const places = merchants.length > 0 || centerHere;
   /** A game master reads every recipe of the workshop, and so does a player who has the Atelier Pokéball. */
@@ -126,7 +130,8 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
   /** Why the Centre Pokémon entered does not serve for now. */
   const wait = !healing ? "" : healing.zone !== zone ? "La table a quitté cette zone."
     : inFight(patient ?? undefined) ? "Ce personnage est en combat : les soins et le PC attendent la fin du combat."
-    : shopping?.masterOnline === false ? "Aucun meneur de la table n'est connecté : les soins et le PC attendent son retour." : "";
+    : shopping?.masterOnline === false ? "Aucun meneur de la table n'est connecté : les soins et le PC attendent son retour."
+    : camps(patient ?? undefined) ? "⛺ Ce personnage campe : les soins et le PC attendent que le meneur avance l'heure." : "";
 
   const cancel = (operation: ShopOperation) => {
     const who = operation.characterName || "ce personnage";
@@ -161,10 +166,10 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
         <>
           <div className="shop-merchants">
             {centerHere && (
-              <button type="button" className="secondary" disabled={!shopper || fighting} onClick={() => { if (shopper) setHealing({ zone, characterId: shopper.id }); }}>💖 Centre Pokémon</button>
+              <button type="button" className="secondary" disabled={!shopper || fighting || resting} onClick={() => { if (shopper) setHealing({ zone, characterId: shopper.id }); }}>💖 Centre Pokémon</button>
             )}
             {merchants.map(({ name }) => (
-              <button key={name} type="button" className="secondary" disabled={!shopper || fighting} onClick={() => { if (shopper) setVisiting({ zone, shop: name, characterId: shopper.id }); }}>{shopLabel(name)}</button>
+              <button key={name} type="button" className="secondary" disabled={!shopper || fighting || resting} onClick={() => { if (shopper) setVisiting({ zone, shop: name, characterId: shopper.id }); }}>{shopLabel(name)}</button>
             ))}
             {workshop && <button type="button" className="secondary" onClick={() => setCrafting(true)}>🛠️ {workshop}</button>}
             {candidates.length > 1 && (places || workshopHere || candidates.some(portable)) && (
@@ -178,6 +183,7 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
           </div>
           {!shopper && places && <p className="hint">Il faut un personnage à cette table pour y entrer.</p>}
           {places && fighting && <p className="hint">{characterName(shopper)} est en combat : ce personnage y entrera après.</p>}
+          {places && resting && !fighting && <p className="hint">⛺ {characterName(shopper)} campe : ce personnage y entrera quand le meneur aura avancé l'heure.</p>}
           {places && shopping?.masterOnline === false && (
             <p className="hint">Aucun meneur connecté : on peut regarder ; {centerHere ? "les achats, les ventes, les soins et le PC" : "les achats et les ventes"} attendent son retour.</p>
           )}
@@ -194,6 +200,7 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
         <Suspense fallback={<div className="account-overlay"><p className="panel empty" role="status">Entrée dans le magasin…</p></div>}>
           <ShopWindow
             key={`${visiting.shop} ${visiting.characterId}`} adapter={adapter} tableId={table.id} {...visiting} version={version} onTraded={onTraded}
+            resting={camps(candidates.find((one) => one.id === visiting.characterId))}
             onClose={() => { setVisiting(null); reading.current?.again(); }}
           />
         </Suspense>
@@ -209,7 +216,8 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
       {crafting && (
         <Suspense fallback={<div className="account-overlay"><p className="panel empty" role="status">Chargement de l'atelier…</p></div>}>
           <WorkshopWindow adapter={adapter} tableId={table.id} character={shopper ?? null} readable={readable} here={workshopHere}
-            wait={!master && shopping?.masterOnline === false ? "Aucun meneur de la table n'est connecté : l'atelier attend son retour." : ""} onCrafted={onTraded} onClose={() => setCrafting(false)} />
+            wait={!master && shopping?.masterOnline === false ? "Aucun meneur de la table n'est connecté : l'atelier attend son retour."
+              : resting ? "⛺ Ce personnage campe : l'atelier attend que le meneur avance l'heure." : ""} onCrafted={onTraded} onClose={() => setCrafting(false)} />
         </Suspense>
       )}
     </section>

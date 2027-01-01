@@ -4,6 +4,7 @@ import type { GameAdapter } from "./data/gameAdapter";
 import { RpcError } from "./data/rpc";
 import { showBattleOf } from "./liveBattles";
 import { clearLogs, getLogs } from "./logger";
+import { clockAt, DAY } from "./domain/rules/clock";
 import { eventText, isShinyRoll, JOURNAL_POLL_MS, restorePointDate, restoreReasonText, TableEventToasts, TOAST_MS, useTableEvents } from "./tableEvents";
 import type { Table, TableEvent } from "./types";
 
@@ -124,6 +125,28 @@ describe("The text of an event", () => {
       .toBe("⛺ Iris propose un repas de camping : Baie Oran, sans épice, score 50 / 100");
     expect(eventText(event(22, "camp", { action: "accept", characterName: "Iris", food: "Baie Oran", effects: [], effect: "", bonus: null, score: 50, healed: 3 }), false))
       .toBe("⛺ Repas de Iris validé : Baie Oran, sans épice, 3 Pokémon soignés");
+    // A second meal the same game day, then the end of the rest without moving the clock (migration 0026).
+    expect(eventText(event(23, "camp", { action: "accept", characterName: "Iris", food: "Miel", effects: [], effect: "", bonus: null, score: 50, healed: 0, again: true }), false))
+      .toBe("⛺ Repas de Iris validé : Miel, sans épice, sans PV : un repas en a déjà rendu aujourd'hui");
+    expect(eventText(event(24, "camp", { action: "end", characterName: "Iris" }), false)).toBe("⛺ Fin du camping de Iris");
+  });
+
+  it("says how long the clock of the table went on, the hour it is, and whether night fell (migration 0026)", () => {
+    const moved = (from: number, to: number) => eventText(event(50, "clock", { from, to }), false);
+    expect(moved(clockAt(1, 14), clockAt(1, 15))).toBe("🕒 1 h plus tard : Jour 1, 15 h");
+    expect(moved(clockAt(1, 14), clockAt(1, 22))).toBe("🕒 8 h plus tard : Jour 1, 22 h — la nuit tombe 🌙");
+    expect(moved(clockAt(1, 22), clockAt(2, 6))).toBe("🕒 8 h plus tard : Jour 2, 6 h — le jour se lève ☀️");
+    expect(moved(clockAt(1, 14), clockAt(1, 14) + 2 * DAY)).toBe("🕒 2 jours plus tard : Jour 3, 14 h");
+    expect(moved(clockAt(2, 6), clockAt(1, 22))).toBe("🕒 L'heure de la table recule : Jour 1, 22 h");
+    // The game day changes at the hour a game master chose.
+    expect(eventText(event(50, "clock", { from: clockAt(2, 1), to: clockAt(2, 2), dayStart: 6 }), false)).toBe("🕒 1 h plus tard : Jour 1, 2 h");
+    expect(eventText(event(50, "clock", { dayStart: 6 }), false)).toBe("🕒 Le jour de jeu change désormais à 6 h, au début de la journée");
+    expect(eventText(event(50, "clock", { dayStart: 0 }), false)).toBe("🕒 Le jour de jeu change désormais à minuit");
+    expect(eventText(event(50, "clock", {}), false)).toBe("🕒 L'heure de la table a changé");
+    // A whole game day in the PC.
+    expect(eventText(event(51, "heal", { characterName: "Iris", place: "pc", count: 1 }), false)).toBe("💖 Après un jour au PC, un Pokémon de Iris n'a plus son statut");
+    expect(eventText(event(51, "heal", { characterName: "Iris", place: "pc", count: 3, fromTable: "Ailleurs" }), false))
+      .toBe("💖 Après un jour au PC, 3 Pokémon de Iris n'ont plus leur statut (depuis « Ailleurs »)");
   });
 });
 
@@ -219,6 +242,45 @@ describe("The journal of the tables, live", () => {
     expect(listTableEvents).toHaveBeenLastCalledWith(5, null);
     await act(async () => { await vi.advanceTimersByTimeAsync(TOAST_MS); });
     expect(toasts).toBeEmptyDOMElement();
+  });
+
+  it("tells apart the events that change the table itself: its hour, its zone, its fights, its camps (migration 0026)", async () => {
+    const answers: TableEvent[][] = [
+      [event(1, "clock", { from: 0, to: 60 })],
+      [event(2, "dice", { sides: 20, value: 14, label: "", characterName: "Ondine" })],
+      [event(3, "clock", { from: 60, to: 120 }, "iris")],
+      [event(4, "camp", { action: "accept" }), event(5, "battle", { action: "end" })],
+    ];
+    function Versions({ adapter }: { adapter: GameAdapter }) {
+      const { version, tablesVersion } = useTableEvents(adapter, "iris", [TABLE], () => false, true);
+      return <output>{`${version} ${tablesVersion}`}</output>;
+    }
+    const adapter = { listTableEvents: vi.fn(async () => answers.shift() ?? []) } as unknown as GameAdapter;
+    render(<Versions adapter={adapter} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    const seen = [screen.getByRole("status").textContent];
+    for (let turn = 0; turn < 3; turn += 1) {
+      await act(async () => { await vi.advanceTimersByTimeAsync(JOURNAL_POLL_MS); });
+      seen.push(screen.getByRole("status").textContent);
+    }
+    // The first reading changes nothing; a die rolled does not read the tables again; what the user did does, as the rest.
+    expect(seen).toEqual(["0 0", "1 0", "2 1", "3 2"]);
+  });
+
+  it("announces a text of the scenario, cut when it is long, and keeps it out of the journal of the site (migration 0028)", async () => {
+    const long = `Il était une fois\n${"🌲".repeat(400)}`;
+    expect(eventText(event(1, "scene", { spoken: long }), false)).toBe(`📜 ${long}`);
+    const answers: TableEvent[][] = [[], [event(1, "scene", { spoken: "Bonjour !\nBienvenue." }), event(2, "scene", { spoken: long })]];
+    render(<Feed adapter={{ listTableEvents: vi.fn(async () => answers.shift() ?? []) } as unknown as GameAdapter} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(JOURNAL_POLL_MS); });
+    const shown = [...document.querySelectorAll(".event-toast.scene > span:nth-child(2)")].map((one) => one.textContent!);
+    expect(shown[0]).toBe("📜 Bonjour !\nBienvenue.");
+    expect(shown[1]).toMatch(/^📜 Il était une fois\n🌲+… \(la suite est dans le journal de la table\)$/u);
+    expect(Array.from(shown[1]).length).toBeLessThan(300);
+    const logged = getLogs().map((entry) => entry.message).join("\n");
+    expect(logged).toContain("📜 Texte de scène");
+    expect(logged).not.toMatch(/Bienvenue|Il était/);
   });
 
   it("does not announce the HP of a table whose fight is on the screen", async () => {

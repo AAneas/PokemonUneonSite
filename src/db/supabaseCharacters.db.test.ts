@@ -80,7 +80,7 @@ describe("the characters through the adapter of the site", () => {
     expect(seen).toEqual([{
       id: iris.id, userId: iris.userId, ownerName: "Iris", npc: false, draft: false, title: null, name: "Iris", gender: "indetermine", illustration: "",
       // The bag and the Capstick, that the whole table sees (migration 0011, questionnaire 79).
-      capstick: false, items: [], full: false, active: true,
+      capstick: false, items: [], full: false, active: true, resting: false,
     }]);
 
     const changed = await master.updateCharacter(table.id, iris.id, { ptdr: 2500, expertise: "expert", title: "Gamine", nuzlocke: true, sheet: { ...iris.sheet, age: "12 ans" } });

@@ -3,6 +3,7 @@ import { statsAtLevel } from "../rules/stats";
 import { playTurn } from "./battle";
 import { act, dmg, fight, get, hits, loaded, mon, plain, told } from "./fightTesting";
 import { applyBattleItem, battleItemRefusal, hpOutOfFight, isBattleItem, megaBaseStats, megaEvolve, terastallize, transformRefusal } from "./transform";
+import { withdraw } from "./turn";
 
 describe("the Bracelet Téra and Téra-Méga in a fight", () => {
   it("terastallizes a Pokémon: it defends with the type of the badge alone, and its moves of that type get the STAB", () => {
@@ -53,6 +54,42 @@ describe("the Bracelet Téra and Téra-Méga in a fight", () => {
     expect(get(form, "a").types).toEqual(["Dragon", "Feu"]);
     expect(told(form, 1)).toEqual(["Alpha méga-évolue en Méga-Alpha."]);
     expect(() => megaEvolve(form, "a", [50, 100, 50, 50, 50, 50], null, true)).toThrow(/déjà méga-évolué/);
+  });
+
+  it("lasts until the end of the fight: in reserve, after a K.O. and whatever a move had changed before (01/01/2027)", () => {
+    const soaked = () => {
+      const start = fight([mon("a", [plain("Coup")]), mon("b", [plain("Coup")])]);
+      Object.assign(get(start, "a"), { types: ["Eau"], conditions: { lasting: { types: ["Neutre"] } } });
+      return start;
+    };
+    const tera = terastallize(soaked(), "a", "Feu");
+    withdraw(tera, get(tera, "a"));
+    expect(get(tera, "a")).toMatchObject({ tera: "Feu", types: ["Feu"], waiting: true });
+    const mega = megaEvolve(soaked(), "a", [50, 100, 50, 50, 50, 50], { name: "Méga-Alpha", types: ["Dragon"], baseStats: [50, 150, 60, 60, 60, 60] });
+    const { stats } = get(mega, "a");
+    withdraw(mega, get(mega, "a"));
+    get(mega, "a").hp = 0;
+    expect(get(applyBattleItem(mega, "Rappel", "a"), "a")).toMatchObject({ mega: true, types: ["Dragon"], stats });
+  });
+
+  it("keeps as a Méga what its statistics won, stages or points, and takes the types of its Méga form, even changed by a move (answer of 01/01/2027)", () => {
+    const base = [50, 100, 50, 50, 50, 50];
+    const form = { name: "Méga-Alpha", types: ["Dragon"], baseStats: [50, 150, 60, 60, 60, 60] };
+    const start = fight([mon("a", [plain("Coup")], { types: ["Roche", "Vol"] }), mon("b", [plain("Coup")])]);
+    const raised = get(start, "a");
+    raised.stages = { ...raised.stages, attack: 1, speed: -1 };
+    raised.types = ["Roche", "Eau"];
+    raised.conditions = { lasting: { types: ["Roche", "Vol"], stats: { attack: 30, defense: -500 } } };
+    const own = statsAtLevel(form.baseStats, raised.level);
+    const mega = get(megaEvolve(start, "a", base, form), "a");
+    expect(mega).toMatchObject({ types: ["Dragon"], stages: { attack: 1, speed: -1 }, stats: { ...own, attack: own.attack + 30, defense: 1 } });
+    expect(mega.conditions).toEqual({ lasting: { stats: { attack: 30, defense: -500 } } });
+    // Without a Méga form, its types are its own: those a move had changed come back.
+    expect(get(megaEvolve(start, "a", base, null), "a")).toMatchObject({ types: ["Roche", "Vol"], stages: { attack: 1, speed: -1 } });
+    // Terastallized before (after the Monde Distorsion), it keeps the type of the badge; its STAB become those of its Méga form.
+    const both = get(megaEvolve(terastallize(start, "a", "Feu"), "a", base, form, true), "a");
+    expect(both).toMatchObject({ types: ["Feu"], stabTypes: ["Dragon", "Feu"], stages: { attack: 1 } });
+    expect(get(terastallize(megaEvolve(start, "a", base, form), "a", "Feu", true), "a")).toMatchObject({ types: ["Feu"], stabTypes: ["Dragon", "Feu"] });
   });
 
   it("changes the maximum HP with the Méga-evolution, and the HP with them, in proportion (28/12/2026)", () => {

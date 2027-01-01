@@ -64,7 +64,7 @@ describe("the Pokédex of each character, the bag and the simple capture of the 
   const bagSeen = async (id: string) => (await adapter.listTableCharacters(tableId)).find((one) => one.id === id)!.items;
   const events = () => adapter.listTableEvents(0, tableId);
   const points = () => adapter.listRestorePoints(tableId);
-  const start = (place = "herbes", period: "jour" | "nuit" | null = "jour") => adapter.startEncounter(tableId, "V1", place as never, period);
+  const start = (place = "herbes") => adapter.startEncounter(tableId, "V1", place as never);
   /** A Ball made ready by `player`, thrown at once by the game master; `player` signed in again after (unless `stay`). */
   const throwNow = async (player: string, encounterId: string, characterId: string, ball: string, moves: string[] = [], stay = false): Promise<Thrown> => {
     await as(player);
@@ -240,7 +240,7 @@ describe("the Pokédex of each character, the bag and the simple capture of the 
     expect(await adapter.getTableEncounter(tableId)).toBeNull();
     await as("Meneuse");
     await expect(start("lave")).rejects.toThrow("Lieu de rencontre inconnu.");
-    await expect(adapter.startEncounter(tableId, "R4", "herbes", "jour")).rejects.toThrow("Aucun Pokémon ne se rencontre ici à ce moment.");
+    await expect(adapter.startEncounter(tableId, "R4", "herbes")).rejects.toThrow("Aucun Pokémon ne se rencontre ici à ce moment.");
     // Zoé reached the level Confirmé: what she meets becomes « seen ». Iris is a beginner: nothing does.
     await adapter.updateCharacter(tableId, zoe.id, { expertise: "confirme" });
 
@@ -248,7 +248,7 @@ describe("the Pokédex of each character, the bag and the simple capture of the 
     const block = encounterBlock(DATA.V1, "herbes", "jour", currentSeason())!;
     const slot = block.slots.find((one) => one.pokemonId === met.formId)!;
     expect(slot).toBeDefined();
-    expect(met).toMatchObject({ zone: "V1", place: "herbes", period: block.period ?? "", season: block.season ?? "", level: slot.level, state: "active",
+    expect(met).toMatchObject({ zone: "V1", place: "herbes", period: "jour", season: block.season ?? "", level: slot.level, state: "active",
       hp: null, turns: 0, bonus: 0, wantsToJoin: false, awaiting: false, throws: 0, hpPercent: 100, lastThrow: null });
     expect(met.maxHp).toBe(hpAtLevel((await baseHpOf(met.formId))!, slot.level));
     expect(slot.femaleRatio === null ? met.sex === null : ["m", "f"].includes(met.sex ?? "")).toBe(true);
@@ -414,14 +414,14 @@ describe("the Pokédex of each character, the bag and the simple capture of the 
   it("heals with the Soin Ball, catches anyway a Pokémon that wants to join or with a Master Ball, then keeps the Ball closed beyond six", async () => {
     // In the water, day and night alike.
     await as("Meneuse");
-    const water = await start("eau", null);
-    expect(water).toMatchObject({ place: "eau", period: "" });
+    const water = await start("eau");
+    expect(water).toMatchObject({ place: "eau", period: "jour" });
     await adapter.addItem(tableId, iris.id, "Soin Ball", 1);
     await adapter.updateEncounter(water.id, { hp: 1, status: "Brûlure", level: 100, bonus: -100, wantsToJoin: true });
     expect(await throwNow("Joueur", water.id, iris.id, "Soin Ball")).toMatchObject({ outcome: "captured", destination: "team", pokemon: { hp: null, status: null, slot: 3 } });
 
     await as("Meneuse");
-    const third = await start("visible", "nuit");
+    const third = await start("visible");
     // Latias, Latios or Chongjian may come: not this time.
     patch(ENCOUNTERS_KEY, third.id, (row) => { row.restricted = false; });
     await adapter.updateEncounter(third.id, { level: 100, bonus: -100 });

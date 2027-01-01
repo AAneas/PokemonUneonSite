@@ -260,6 +260,49 @@ describe("the bag on the sheet of a character", () => {
     expect(screen.queryByText(waiting)).toBeNull();
   }, 20_000);
 
+  it("leaves to its player the order, the nicknames and the cooking while it camps, until a game master moves the clock (V0, step 5)", async () => {
+    await as("Meneuse");
+    for (const item of ["Tente", "Miel"]) await adapter.addItem(tableId, irisId, item, 1);
+    await adapter.setPokemonHp(tableId, (await characterOf()).pokemon[0].id, 1, "Bulbizarre");
+    await as("Joueur");
+    await adapter.proposeCamp(tableId, irisId, { food: "Miel", effects: [], score: 50 });
+    await as("Meneuse");
+    await adapter.answerCamp(tableId, irisId, true);
+    await adapter.addItem(tableId, irisId, "Miel", 1);
+    const waiting = /^⛺ Iris campe : les objets, les niveaux.*attendent que le meneur avance l'heure/;
+    await as("Joueur");
+    const sheet = async (own = true) => render(<Sheet adapter={adapter} initial={await characterOf()} own={own} masterTable={own ? null : tableId} tableId={tableId} tables={tables} />);
+    await sheet();
+    expect(await screen.findByText(waiting, {}, SLOW)).toBeInTheDocument();
+    expect(screen.getByText("⛺ Ce personnage campe : il peut cuisiner, mais les objets du sac attendent que le meneur avance l'heure.")).toBeInTheDocument();
+    for (const name of [/Monter toute l'équipe/, /^Faire monter/, "🎁 Donner…"]) expect(screen.queryByRole("button", { name })).toBeNull();
+    const card = () => within(screen.getByRole("article", { name: "Bulbizarre" }));
+    fireEvent.click(card().getByRole("button", { name: /Modifier/ }));
+    expect(card().getByText("⛺ Ce personnage campe : seul le surnom change pour l'instant.")).toBeInTheDocument();
+    expect(card().getByRole("group", { name: /^Capacités/ })).toBeDisabled();
+    fireEvent.click(card().getByRole("button", { name: "Annuler" }));
+    // It cooks again, and nothing else of its bag is used.
+    expect(screen.queryByRole("button", { name: "Miel" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Tente" }));
+    expect(screen.getAllByRole("menuitem").map((one) => one.textContent)).toEqual(["Utiliser…"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Utiliser…" }));
+    expect(await screen.findByRole("dialog", {}, SLOW)).toHaveTextContent("Un repas a déjà rendu des PV aujourd'hui : celui-ci n'en rendra pas.");
+    cleanup();
+
+    // A game master does what they want with it.
+    await as("Meneuse");
+    await sheet(false);
+    expect(await screen.findByRole("button", { name: "Miel" }, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText(/campe :/)).toBeNull();
+    cleanup();
+
+    await adapter.setTableClock(tableId, null);
+    await as("Joueur");
+    await sheet();
+    expect(await screen.findByRole("button", { name: "🎁 Donner…" }, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText(/campe :/)).toBeNull();
+  }, 20_000);
+
   it("shows the moves of a Pokémon in tiles, all each is under the pointer, never an empty tile", async () => {
     await as("Joueur");
     render(<Sheet adapter={adapter} initial={await characterOf()} own masterTable={null} tableId={tableId} tables={tables} />);

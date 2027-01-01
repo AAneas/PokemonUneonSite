@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { encounterBlock, type EncounterData } from "../data/encounterRules";
 import encounters from "../data/encounters.json";
+import { clockAt } from "../domain/rules/clock";
 import { openTestDatabase, type TestDatabase } from "./testDatabase";
 
 /**
@@ -58,12 +59,15 @@ describe("migration 0016: the zones up to the Métropole Igone and the Capstick"
   });
 
   it("draws the wild Pokémon of the zones up to the Métropole Igone", async () => {
+    await call("set_table_clock", master.token, table.id, clockAt(1, 23));
     for (const [zone, place] of [["V2", "visible"], ["R2", "eau"], ["V3", "eau"], ["R3", "herbes"], ["V4", "visible"]] as const) {
-      const met = (await call("start_encounter", master.token, table.id, zone, place, "nuit")) as Encounter;
-      expect(met.zone).toBe(zone);
+      // The hour of the table counts, not the moment an older page would send (migration 0026).
+      const met = (await call("start_encounter", master.token, table.id, zone, place, "jour")) as Encounter;
+      expect(met).toMatchObject({ zone, period: "nuit" });
       const block = encounterBlock(DATA[zone], place, "nuit", met.season === "" ? "automne-hiver" : met.season as "automne-hiver")!;
       expect(block.slots.length).toBeGreaterThan(0);
     }
+    await call("set_table_clock", master.token, table.id, clockAt(2, 9));
     await expect(call("start_encounter", master.token, table.id, "R3", "eau", "jour")).rejects.toThrow("Aucun Pokémon ne se rencontre ici à ce moment.");
   });
 
