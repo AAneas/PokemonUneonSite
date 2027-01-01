@@ -389,12 +389,14 @@ function usedText(item: string, pokemon: string | null, character: string): stri
   return `🎒 ${character} utilise ${item}${pokemon ? ` sur ${pokemon}` : ""}`;
 }
 
-export function BagPanel({ adapter, character, own, masterTable, contextTable, tables, labelOf = (pokemon) => pokemon.nickname || pokemon.formId,
+export function BagPanel({ adapter, character, own, away = false, masterTable, contextTable, tables, labelOf = (pokemon) => pokemon.nickname || pokemon.formId,
   stagesOf = () => [], learnsCt = () => true, onChanged }: {
   adapter: GameAdapter;
   character: Character;
   /** The viewer is its player. */
   own: boolean;
+  /** Its player waits for a game master: the bag is only read. */
+  away?: boolean;
   /** A table where the character plays and that the viewer leads: they fill the bag. */
   masterTable: string | null;
   /** The table the sheet was opened from, if any. */
@@ -483,7 +485,7 @@ export function BagPanel({ adapter, character, own, masterTable, contextTable, t
     }
   };
   const team = character.pokemon.filter((pokemon) => pokemon.slot !== null && !pokemon.sealed).sort((a, b) => (a.slot ?? 7) - (b.slot ?? 7));
-  const mayUse = own || masterTable !== null;
+  const mayUse = (own && !away) || masterTable !== null;
   /** What the menu of an object of the bag offers: its use, the change of the Bracelet Téra, a Pokémon that holds it. */
   const actionsOf = (line: BagItem & { capstick?: true }) => ({
     use: line.capstick || !mayUse ? null : itemUse(data, line.item),
@@ -608,6 +610,7 @@ export function BagPanel({ adapter, character, own, masterTable, contextTable, t
       {masterTable && bartering && <MarketBarter character={character} busy={stepping !== null} onBarter={marketBarter} onClose={() => setBartering(false)} />}
       <CampStatus character={character} master={masterTable !== null} busy={stepping !== null} onAnswer={(accept) => { void answerCamp(accept); }} />
       {empty && <p className="empty">Le sac est vide.</p>}
+      {away && !empty && <p className="hint">Aucun meneur n'est connecté : le sac se lit, ses objets attendent son retour.</p>}
       {groups.map(([category, lines]) => (
         <div key={category} className="bag-group">
           <h3>{categoryLabel(category)}</h3>
@@ -742,7 +745,7 @@ export function BagPanel({ adapter, character, own, masterTable, contextTable, t
       {stepError && <p className="error" role="alert">{stepError}</p>}
       {masterTable && <BagFiller adapter={adapter} character={character} tableId={masterTable} data={data} onChanged={onChanged} />}
       {/* Its player gives; so does the game master who made an NPC (a shopkeeper, a professor…). */}
-      {own && bag.length > 0 && (
+      {own && !away && bag.length > 0 && (
         <BagGift adapter={adapter} character={character} contextTable={contextTable} tables={tables} data={data} onChanged={onChanged} />
       )}
     </section>

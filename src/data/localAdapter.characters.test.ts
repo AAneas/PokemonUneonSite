@@ -11,15 +11,12 @@ async function setUp() {
   const adapter = new LocalAdapter();
   const master = await adapter.signUp("Meneuse", "");
   const table = await adapter.createTable(master.id, "La Table");
-  await adapter.signOut();
   const player = await adapter.signUp("Joueur", "");
   await adapter.joinTable(player.id, table.inviteCode);
-  await adapter.signOut();
   const other = await adapter.signUp("Autre", "");
   await adapter.joinTable(other.id, table.inviteCode);
   await adapter.signOut();
   const as = async (pseudonyme: string) => {
-    await adapter.signOut();
     return adapter.signIn(pseudonyme, "");
   };
   return { adapter, master, player, other, table, as };
@@ -185,7 +182,6 @@ describe("the titles of trainers of the local adapter", () => {
     expect((await adapter.listTrainerTitles())[0]).toBe("Combattant");
     expect(await adapter.addTrainerTitle(" Gamine  des bois ")).toBe("Gamine des bois");
     expect(await adapter.addTrainerTitle("combattant")).toBe("Combattant");
-    await adapter.signOut();
     const player = await adapter.signUp("Joueur", "");
     await adapter.joinTable(player.id, table.inviteCode);
     await expect(adapter.addTrainerTitle("Autre")).rejects.toThrow("Seul un meneur ajoute un titre.");

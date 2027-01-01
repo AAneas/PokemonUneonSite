@@ -14,7 +14,7 @@ import "./shop.css";
  * there, else the Atelier Pokéball of the bag of the character. Without either, its recipes are only read. A player who does not
  * have the Atelier Pokéball reads only those the bag allows (demand of 31/12/2026).
  */
-export default function WorkshopWindow({ adapter, tableId, character, readable, here, onCrafted, onClose }: {
+export default function WorkshopWindow({ adapter, tableId, character, readable, here, wait, onCrafted, onClose }: {
   adapter: GameAdapter;
   tableId: string;
   character: Character | null;
@@ -22,6 +22,8 @@ export default function WorkshopWindow({ adapter, tableId, character, readable, 
   readable: boolean;
   /** The table is at the Regroupement Chantier. */
   here: boolean;
+  /** Why nothing is made for now; "": nothing. */
+  wait: string;
   /** The bag of the character changed. */
   onCrafted: () => void;
   onClose: () => void;
@@ -59,10 +61,11 @@ export default function WorkshopWindow({ adapter, tableId, character, readable, 
     >
       <section className="panel">
         {error && <p className="error" role="alert">{error}</p>}
+        {wait && character && place && <p className="hint">{wait}</p>}
         {notice && <p className="success" role="status">{notice}</p>}
         {character && place ? (
           <WorkshopForm
-            bag={bag} label={`Fabriquer : ${place}`} portable={portable} readable={readable} busy={busy}
+            bag={bag} label={`Fabriquer : ${place}`} portable={portable} readable={readable} busy={busy || wait !== ""}
             hint={`Hors combat, avec les ingrédients du sac.${portable ? "" : " Le Miel demande l'Atelier Pokéball."}`}
             onCraft={(result, option) => { void craft(character, result, option); }}
           />

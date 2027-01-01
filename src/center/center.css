@@ -11,15 +11,20 @@
 .pc-habit { margin: 0; padding-block: 8px; color: var(--muted); font-size: calc(13px * var(--font-scale, 1)); }
 .pc-habit .link-button { margin: 0; font-size: inherit; }
 
-/* The team on the left, the PC on the right; under both, the buttons, then the sheet of each one chosen under its list. */
-.pc-board { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-areas: "team stored" "exchange exchange" "out back"; align-items: start; gap: 12px; }
+/* The team on the left, the PC on the right; under both, the buttons, then the sheet of each one chosen (SheetPair.tsx). */
+.pc-board { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-areas: "team stored" "exchange exchange"; align-items: start; gap: 12px; }
 .pc-team { grid-area: team; }
 .pc-stored { grid-area: stored; }
 .pc-exchange { position: sticky; bottom: -24px; z-index: 2; display: flex; flex-wrap: wrap; grid-area: exchange; justify-content: center; gap: 8px; padding-block: 10px; box-shadow: 0 -8px 20px var(--shadow); }
 .pc-exchange button { margin: 0; }
 .pc-exchange .hint { flex-basis: 100%; text-align: center; }
-.pc-chosen-team { grid-area: out; min-width: 0; }
-.pc-chosen-stored { grid-area: back; min-width: 0; }
+.pc-chosen { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(260px, var(--pc-team)) 12px minmax(260px, var(--pc-stored)); align-items: start; min-width: 0; }
+.pc-chosen-team { grid-column: 1; min-width: 0; }
+.pc-chosen-stored { grid-column: 3; min-width: 0; }
+.pc-split { position: relative; grid-column: 2; align-self: stretch; cursor: ew-resize; touch-action: none; }
+.pc-split::after { content: ""; position: absolute; inset: 0 4px; border-radius: 999px; background: var(--text); opacity: .3; transition: opacity .12s; }
+.pc-split:is(:hover, :focus-visible)::after, body.resizing-frames .pc-split::after { opacity: .75; }
+.pc-split:focus-visible { outline: none; }
 .pc-chosen-both { grid-column: 1 / -1; min-width: 0; }
 
 /* One dragged from a list to the other: where it may go, and its picture under the pointer. */
@@ -76,7 +81,10 @@
 .pc-card-actions button { margin: 0; }
 
 @media (max-width: 760px) {
-  .pc-board { grid-template-columns: minmax(0, 1fr); grid-template-areas: "team" "stored" "exchange" "out" "back"; }
+  .pc-board { grid-template-columns: minmax(0, 1fr); grid-template-areas: "team" "stored" "exchange"; }
+  .pc-chosen { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .pc-chosen > * { grid-column: 1; }
+  .pc-split { display: none; }
   /* The three buttons on one line, their words on two: the bar leaves room for the lists. */
   .pc-exchange { flex-wrap: wrap; gap: 6px; padding: 8px; }
   .pc-exchange button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 6px 4px; font-size: calc(13px * var(--font-scale, 1)); line-height: 1.25; }

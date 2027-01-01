@@ -399,6 +399,47 @@ describe("the Centre Pokémon and the PC", () => {
     expect(order().pc).toEqual(sorted);
   }, 30_000);
 
+  it("shares the width between the two sheets with the bar between them, and keeps the choice", async () => {
+    vi.stubGlobal("PointerEvent", TestPointerEvent);
+    await enter();
+    const bar = () => center().getByRole("separator", { name: "Largeur des deux fiches" });
+    fireEvent.click(team().getAllByRole("button")[0]);
+    // One sheet alone: nothing to share.
+    expect(center().queryByRole("separator")).toBeNull();
+    fireEvent.click(pc().getAllByRole("button")[0]);
+    expect(bar()).toHaveAttribute("aria-valuetext", "Équipe 40 %, PC 60 %");
+    vi.spyOn(document.querySelector(".pc-chosen")!, "getBoundingClientRect").mockReturnValue({ left: 100, width: 1000 } as DOMRect);
+    vi.spyOn(bar(), "getBoundingClientRect").mockReturnValue({ left: 494, width: 12 } as DOMRect);
+    const drag = (to: number) => {
+      fireEvent.pointerDown(bar(), { pointerId: 1, button: 0, clientX: 502 });
+      fireEvent.pointerMove(bar(), { pointerId: 1, clientX: to });
+      fireEvent.pointerUp(bar(), { pointerId: 1, clientX: to });
+      fireEvent.pointerMove(bar(), { pointerId: 1, clientX: 0 });
+      return bar().getAttribute("aria-valuenow");
+    };
+    expect(drag(702)).toBe("60");
+    expect(document.querySelector<HTMLElement>(".pc-chosen")!.style.getPropertyValue("--pc-team")).toBe("60.00fr");
+    // Each keeps room enough to be read.
+    expect(drag(0)).toBe("26");
+    expect(drag(2000)).toBe("74");
+    fireEvent.keyDown(bar(), { key: "ArrowLeft" });
+    expect(bar()).toHaveAttribute("aria-valuenow", "72");
+    // Kept from one Pokémon to the next.
+    fireEvent.click(team().getAllByRole("button")[0]);
+    fireEvent.click(team().getAllByRole("button")[1]);
+    expect(bar()).toHaveAttribute("aria-valuenow", "72");
+    cleanup();
+    await enter();
+    fireEvent.click(team().getAllByRole("button")[0]);
+    fireEvent.click(pc().getAllByRole("button")[0]);
+    expect(bar()).toHaveAttribute("aria-valuenow", "72");
+    fireEvent.doubleClick(bar());
+    // Right in the middle.
+    expect(bar()).toHaveAttribute("aria-valuetext", "Équipe 50 %, PC 50 %");
+    expect(localStorage.getItem("uneon.pc.partage")).toBe("0.5");
+    localStorage.removeItem("uneon.pc.partage");
+  }, 20_000);
+
   it("shows the Pokémon chosen in the look of the PC, whatever that of the sheets of the characters", async () => {
     setTeamCard("D");
     await enter(MASTER);

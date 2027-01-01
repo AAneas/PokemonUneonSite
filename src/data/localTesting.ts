@@ -27,7 +27,7 @@ export async function localAccounts(...pseudonymes: string[]): Promise<Record<st
   const accounts: Record<string, TestAccount> = {};
   let last: Promise<unknown> = Promise.resolve();
   for (const pseudonyme of pseudonymes) {
-    await local.signOut();
+    // Another tab: the one before stays signed in, so its account counts as connected.
     const user = await local.signUp(pseudonyme, "");
     const session = sessionStorage.getItem(SESSION_KEY)!;
     accounts[pseudonyme] = {

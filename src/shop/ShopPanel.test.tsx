@@ -313,7 +313,7 @@ describe("the shops on the page of the table", () => {
     await master().addItem(tableId, iris.id, "Atelier Pokéball", 1);
     await master().addItem(tableId, iris.id, "Baie Nanab", 1);
     cleanup();
-    await open();
+    const { news } = await open();
     fireEvent.click(await screen.findByRole("button", { name: "🛠️ Atelier Pokéball" }, SLOW));
     const portable = within(await screen.findByRole("dialog", { name: "🛠️ Atelier Pokéball" }, SLOW));
     vi.spyOn(accounts[PLAYER].adapter, "craftItem").mockRejectedValueOnce(new Error("Le serveur ne répond pas."));
@@ -321,6 +321,14 @@ describe("the shops on the page of the table", () => {
     expect(await portable.findByText("Le serveur ne répond pas.", {}, SLOW)).toHaveAttribute("role", "alert");
     fireEvent.click(portable.getByRole("button", { name: "Fabriquer Miel avec Baie Nanab" }));
     expect(await portable.findByText("Fabriqué : Miel.", {}, SLOW)).toBeInTheDocument();
+
+    // Nothing is made without a game master (migration 0025).
+    await master().addItem(tableId, iris.id, "Baie Nanab", 1);
+    const presence = JSON.parse(localStorage.getItem("capture-styler.presence")!) as Record<string, string>;
+    localStorage.setItem("capture-styler.presence", JSON.stringify({ ...presence, [accounts[MASTER].user.id]: new Date(Date.now() - 61 * 60_000).toISOString() }));
+    news();
+    expect(await portable.findByText("Aucun meneur de la table n'est connecté : l'atelier attend son retour.", {}, SLOW)).toBeInTheDocument();
+    expect(await portable.findByRole("button", { name: "Fabriquer Miel avec Baie Nanab" }, SLOW)).toBeDisabled();
   }, 20_000);
 
   it("reads the recipes where nothing can be made, with their prices, but for a player who does not have the Atelier Pokéball", async () => {

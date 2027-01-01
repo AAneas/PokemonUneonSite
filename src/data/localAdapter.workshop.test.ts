@@ -24,10 +24,8 @@ describe("the workshop, the objects of the forms and the Scalpion of the local a
   let iris: Character;
   const bag = (character: Character) => Object.fromEntries((character.items ?? []).map((line) => [line.item, line.quantity]));
   const add = async (item: string, quantity: number) => {
-    await adapter.signOut();
     await adapter.signIn("Meneuse", "");
     await adapter.addItem(tableId, iris.id, item, quantity);
-    await adapter.signOut();
     await adapter.signIn("Joueur", "");
   };
 
@@ -36,7 +34,6 @@ describe("the workshop, the objects of the forms and the Scalpion of the local a
     const master = await adapter.signUp("Meneuse", "");
     const table = await adapter.createTable(master.id, "Uneon");
     tableId = table.id;
-    await adapter.signOut();
     const player = await adapter.signUp("Joueur", "");
     await adapter.joinTable(player.id, table.inviteCode);
     const draft = await adapter.createCharacter({ npc: false, tableId });

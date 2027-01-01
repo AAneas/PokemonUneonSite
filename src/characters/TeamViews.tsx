@@ -488,8 +488,10 @@ export function MoveList({ moves, stab, className = "" }: { moves: readonly stri
 /** What the views may do, as the usual cards do. */
 export interface TeamActions {
   master: boolean;
-  /** Its player, or a game master of the table: « Modifier le Pokémon », what it holds. */
+  /** Its player, or a game master of the table: « Modifier le Pokémon ». */
   mayChange: boolean;
+  /** Those too choose what it holds, but its player while no game master is connected. */
+  mayHold: boolean;
   editingId: string | null;
   onEdit: (pokemon: OwnedPokemon) => void;
   /** null: the viewer may not raise one Pokémon. */
@@ -517,7 +519,7 @@ function LevelLine({ member, actions, text = `Niv. ${member.pokemon.level}` }: {
 }
 
 function HeldLine({ member, actions, label = true }: { member: TeamMember; actions: TeamActions; label?: boolean }) {
-  const may = actions.mayChange && (actions.holdable.length > 0 || member.held !== null);
+  const may = actions.mayHold && (actions.holdable.length > 0 || member.held !== null);
   if (!member.held && !may) return label ? <span className="team-view-held-line">Objet : —</span> : <span className="team-view-held-line">—</span>;
   return (
     <span className="team-view-held-line">
@@ -611,7 +613,7 @@ function ReadCard({ member, master }: { member: TeamMember; master: boolean }) {
 const none = () => undefined;
 const unmoved: DragBinding = { ref: none, onPointerDown: none, onClickCapture: none };
 const readOnly = (master: boolean): TeamActions => ({
-  master, mayChange: false, editingId: null, onEdit: none, onLevelUp: null, onSetHp: null, onHold: none, holdable: [], items: null,
+  master, mayChange: false, mayHold: false, editingId: null, onEdit: none, onLevelUp: null, onSetHp: null, onHold: none, holdable: [], items: null,
   emojiButtons: true, onReorder: null, busy: false,
 });
 

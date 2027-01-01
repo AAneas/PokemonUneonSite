@@ -282,6 +282,52 @@ export function tellCenterStory(name: string, open: () => Promise<CenterStage>):
       }
     });
 
+    it("leaves to a player without a game master the order, the nicknames and the texts, nothing else (0025)", async () => {
+      await goTo("V4");
+      await capstick(null);
+      await (await as(MASTER)).updateCharacter(table.id, iris.id, { sheet: { ...(await read(iris)).sheet } });
+      for (const item of ["Baie Oran", "Potion"]) await give(item);
+      const noe = (await (await as(NOE)).listTableCharacters(table.id)).find((one) => one.full && one.sheet.name === "Noé")!;
+      const own = await read(iris);
+      const [first] = own.pokemon.filter((one) => one.slot === 1);
+      const inPc = own.pokemon.find((one) => one.slot === null && !one.sealed)!;
+      const bulbi = await named("Bulbi");
+      const gestures = (player: GameAdapter, from: string | null): Array<[string, () => Promise<unknown>]> => [
+        ["hold", () => player.holdItem(from, first.id, "Baie Oran", "Un")],
+        ["use", () => player.applyItem(from, iris.id, "Potion", first.id, "Un")],
+        ["give", () => player.giveItem(table.id, iris.id, "Potion", 1, noe.id)],
+        ["craft", () => player.craftItem(from, iris.id, "Poké Ball", 0)],
+        ["release", () => player.releasePokemon(from, inPc.id, "Six")],
+        ["level", () => player.levelUpPokemon(from, first.id, "Un")],
+        ["team level", () => player.levelUpTeam(from, iris.id, 1, {})],
+        ["evolve", () => player.evolvePokemon(from, bulbi.id, "U2", "Bulbi", "Herbizarre")],
+        ["form", () => player.changePokemonForm(from, first.id, "U479A", [])],
+        ["moves", () => player.updatePokemon(null, first.id, { nickname: "Autre", moves: [] })],
+      ];
+      await stage.seenAgo(MASTER, 61);
+      for (const from of [table.id, null]) {
+        for (const [gesture, act] of gestures(await as(IRIS), from)) {
+          await expect(act(), gesture).rejects.toThrow("Aucun meneur n'est connecté : il faut attendre son retour.");
+        }
+      }
+      expect(await read(iris)).toEqual(own);
+      // Its order, its nicknames and its texts stay its player's.
+      const player = await as(IRIS);
+      await stage.seenAgo(MASTER, 61);
+      const team = own.pokemon.filter((one) => one.slot !== null).map((one) => one.id);
+      expect((await player.reorderTeam(null, iris.id, [...team].reverse())).pokemon.find((one) => one.slot === 1)!.id).toBe(team.at(-1));
+      await player.reorderTeam(null, iris.id, team);
+      expect(await player.updatePokemon(null, first.id, { nickname: "Renommé", moves: first.moves })).toMatchObject({ nickname: "Renommé" });
+      await player.updatePokemon(null, first.id, { nickname: first.nickname });
+      expect((await player.saveCharacter(iris.id, { ...own.sheet, story: "Seule un moment." })).sheet.story).toBe("Seule un moment.");
+      // A game master does what they want, for themselves as for their NPC; and a player again once one is back.
+      const sala = (await named("Sala", guard)).id;
+      await (await as(MASTER)).setPokemonLevel(table.id, sala, 7, "Sala");
+      await stage.seenAgo(MASTER, 1);
+      const { level } = first;
+      expect(await (await as(IRIS)).levelUpPokemon(null, first.id, "Un")).toMatchObject({ level: level + 1 });
+    });
+
     it("puts the PC in the order asked; a swap keeps the place, what comes without one shows first", async () => {
       const own = await read(iris);
       const here = own.pokemon.filter((one) => one.slot === null && !one.sealed);

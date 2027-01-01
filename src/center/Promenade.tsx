@@ -8,17 +8,16 @@ import { useWidth } from "../components/useWidth";
 /**
  * The Pokémon of a PC walking about in a meadow (questionnaire 120: « free roam »), as illustrations or as emojis. Each goes its own
  * way, looking where it goes; the one under the pointer, or with the focus, stops and tells its name; a click chooses it. They
- * stand still when the user asks for less motion. The ground is larger than what shows of it: the mouse drags it by its
+ * stand still when the user asks for less motion. The ground is larger than what shows of it, by the number of those who walk
+ * there (01/01/2027): the mouse drags it by its
  * background, a finger scrolls it. Without the Capstick it is a virtual grid: the meadow is that of the Centre Ranger (01/01/2027).
  */
 
 /** More would be too much for the page. */
 export const MOST_WALKING = 100;
-/** The room each has, in square pixels; how high the ground shows at most (`.pc-meadow`). */
-const ROOM = 14_000;
+/** The room each adds to the ground, in square pixels; how high the ground shows at most (`.pc-meadow`). */
+const ROOM = 20_000;
 const HEIGHT = 420;
-/** The ground against what shows of it, at least: there is always some to discover. */
-const LEAST = 1.4;
 /** So many at most begin in the middle, in sight. */
 const FEW = 15;
 /** How far one goes at once, in pixels. */
@@ -130,7 +129,8 @@ export function Promenade({ members, pictures, capstick, chosen, bind, onChoose 
   const view = useRef<HTMLDivElement>(null);
   const width = useWidth(view);
   const walking = members.slice(0, MOST_WALKING);
-  const size = Math.max(LEAST, width > 0 ? Math.sqrt((walking.length * ROOM) / (width * HEIGHT)) : 0);
+  /** The ground against what shows of it: just that for nobody, then larger with each one. */
+  const size = width > 0 ? Math.sqrt(1 + (walking.length * ROOM) / (width * HEIGHT)) : 1;
   /** Where the mouse took the ground, and how far it had scrolled then. */
   const held = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const [holding, setHolding] = useState(false);
@@ -170,7 +170,7 @@ export function Promenade({ members, pictures, capstick, chosen, bind, onChoose 
         <div className="pc-ground" style={{ width: `${(size * 100).toFixed(1)}%`, height: `${(size * 100).toFixed(1)}%` }}>
           {walking.map((member) => (
             <Walker
-              key={member.pokemon.id} member={member} pictures={pictures} chosen={member.pokemon.id === chosen} spread={walking.length > FEW ? 1 : 1 / LEAST}
+              key={member.pokemon.id} member={member} pictures={pictures} chosen={member.pokemon.id === chosen} spread={walking.length > FEW ? 1 : 1 / size}
               drag={bind?.(member.pokemon.id)} onChoose={() => onChoose(member.pokemon.id)}
             />
           ))}

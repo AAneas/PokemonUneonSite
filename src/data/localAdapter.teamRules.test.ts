@@ -32,7 +32,8 @@ describe("the seasons of Larveyette, Couverdure and Manternel", () => {
 
 describe("one Pokémon raised, K.O. and the forms of the season of the local adapter", () => {
   const adapter = new LocalAdapter();
-  const as = async (pseudonyme: string) => { await adapter.signOut(); return adapter.signIn(pseudonyme, ""); };
+  /** Another tab: the account before stays connected. */
+  const as = (pseudonyme: string) => adapter.signIn(pseudonyme, "");
   let tableId: string;
   let playerId: string;
   let iris: Character;
@@ -52,7 +53,6 @@ describe("one Pokémon raised, K.O. and the forms of the season of the local ada
     const table = await adapter.createTable(master.id, "Uneon");
     tableId = table.id;
     for (const name of ["Joueur", "Autre"]) {
-      await adapter.signOut();
       const user = await adapter.signUp(name, "");
       await adapter.joinTable(user.id, table.inviteCode);
       if (name === "Joueur") playerId = user.id;

@@ -19,16 +19,14 @@ beforeEach(() => {
 /** A game master, two players of the table, and a game master of another table. */
 async function setUp() {
   const adapter = new LocalAdapter();
-  const as = async (pseudonyme: string) => { await adapter.signOut(); return adapter.signIn(pseudonyme, ""); };
+  /** Another tab: the account before stays connected. */
+  const as = (pseudonyme: string) => adapter.signIn(pseudonyme, "");
   const master = await adapter.signUp("Meneuse", "");
   const table = await adapter.createTable(master.id, "Uneon");
-  await adapter.signOut();
   const stranger = await adapter.signUp("Inconnu", "");
   await adapter.createTable(stranger.id, "Ailleurs");
-  await adapter.signOut();
   const other = await adapter.signUp("Autre", "");
   await adapter.joinTable(other.id, table.inviteCode);
-  await adapter.signOut();
   const player = await adapter.signUp("Joueur", "");
   await adapter.joinTable(player.id, table.inviteCode);
   /** A character of the account signed in, made for the table, with a first Pokémon. */
@@ -375,7 +373,6 @@ describe("the restore points of the local adapter", () => {
 
   it("forgets the characters of a deleted account in the restore points, and keeps a character deleted alone", async () => {
     const { adapter, as, create, table } = await setUp();
-    await adapter.signOut();
     const leaving = await adapter.signUp("Partante", "");
     await adapter.joinTable(leaving.id, table.inviteCode);
     await create("Lou", { pokemonId: "U1", sex: "f" });

@@ -229,8 +229,12 @@ describe("the list of a PC", () => {
       cleanup();
       return found;
     };
-    expect(ground(many.slice(0, 3), 640)).toBe(140);
-    expect(ground(many, 640)).toBeGreaterThan(200);
+    const sizes = [1, 3, 10, 30, 60, 100].map((count) => ground(many.slice(0, count), 640));
+    expect(sizes[0]).toBeGreaterThan(100);
+    expect(sizes[0]).toBeLessThan(110);
+    expect([...sizes].sort((a, b) => a - b)).toEqual(sizes);
+    expect(new Set(sizes).size).toBe(sizes.length);
+    expect(sizes.at(-1)).toBeGreaterThan(250);
     expect(ground(many, 320)).toBeGreaterThan(ground(many, 640));
   });
 

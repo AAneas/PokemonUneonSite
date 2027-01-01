@@ -9,7 +9,8 @@ import { LocalAdapter } from "./localAdapter";
 
 describe("the local adapter: the unique objects of a bag, the trade of the market", () => {
   const adapter = new LocalAdapter();
-  const as = async (pseudonyme: string) => { await adapter.signOut(); return adapter.signIn(pseudonyme, ""); };
+  /** Another tab: the account before stays connected. */
+  const as = (pseudonyme: string) => adapter.signIn(pseudonyme, "");
   const unique = (item: string) => `« ${item} » est unique : un sac n'en garde qu'un.`;
   let tableId: string;
   let iris: Character;
@@ -29,7 +30,6 @@ describe("the local adapter: the unique objects of a bag, the trade of the marke
     const table = await adapter.createTable(master.id, "Uneon");
     tableId = table.id;
     const create = async (pseudonyme: string, name: string, pokemonId: string) => {
-      await adapter.signOut();
       const user = await adapter.signUp(pseudonyme, "");
       await adapter.joinTable(user.id, table.inviteCode);
       const draft = await adapter.createCharacter({ npc: false, tableId });

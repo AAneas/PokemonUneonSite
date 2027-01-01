@@ -35,7 +35,8 @@ describe("the offer of Sapereau and Excavarenne", () => {
 
 describe("the trade in the encounter of a table", () => {
   const adapter = new LocalAdapter();
-  const as = async (pseudonyme: string) => { await adapter.signOut(); return adapter.signIn(pseudonyme, ""); };
+  /** Another tab: the account before stays connected. */
+  const as = (pseudonyme: string) => adapter.signIn(pseudonyme, "");
   let tableId: string;
   let inviteCode: string;
   let irisId: string;

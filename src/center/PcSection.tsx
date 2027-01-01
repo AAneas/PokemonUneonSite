@@ -49,7 +49,6 @@ export function PcSection({ adapter, character, tableId, master, stored, sealed,
     }
   };
   const opened = stored.find(({ pokemon }) => pokemon.id === openedId);
-  if (stored.length === 0 && sealed.length === 0 && !access.store) return null;
   const closeCard = () => {
     setOpenedId(null);
     onCardClosed();

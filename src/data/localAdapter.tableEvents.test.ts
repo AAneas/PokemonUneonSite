@@ -14,13 +14,12 @@ beforeEach(() => {
 
 async function setUp() {
   const adapter = new LocalAdapter();
-  const as = async (pseudonyme: string) => { await adapter.signOut(); return adapter.signIn(pseudonyme, ""); };
+  /** Another tab: the account before stays connected. */
+  const as = (pseudonyme: string) => adapter.signIn(pseudonyme, "");
   const master = await adapter.signUp("Meneuse", "");
   const table = await adapter.createTable(master.id, "Uneon");
-  await adapter.signOut();
   const other = await adapter.signUp("Autre", "");
   await adapter.joinTable(other.id, table.inviteCode);
-  await adapter.signOut();
   const player = await adapter.signUp("Joueur", "");
   await adapter.joinTable(player.id, table.inviteCode);
   const draft = await adapter.createCharacter({ tableId: table.id });

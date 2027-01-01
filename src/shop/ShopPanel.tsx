@@ -208,7 +208,8 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
       )}
       {crafting && (
         <Suspense fallback={<div className="account-overlay"><p className="panel empty" role="status">Chargement de l'atelier…</p></div>}>
-          <WorkshopWindow adapter={adapter} tableId={table.id} character={shopper ?? null} readable={readable} here={workshopHere} onCrafted={onTraded} onClose={() => setCrafting(false)} />
+          <WorkshopWindow adapter={adapter} tableId={table.id} character={shopper ?? null} readable={readable} here={workshopHere}
+            wait={!master && shopping?.masterOnline === false ? "Aucun meneur de la table n'est connecté : l'atelier attend son retour." : ""} onCrafted={onTraded} onClose={() => setCrafting(false)} />
         </Suspense>
       )}
     </section>

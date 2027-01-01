@@ -28,7 +28,8 @@ function Sheet({ adapter, initial, own, masterTable, tableId, tables }: {
 
 describe("the team on the sheet of a character", () => {
   const adapter = new LocalAdapter();
-  const as = async (pseudonyme: string) => { await adapter.signOut(); return adapter.signIn(pseudonyme, ""); };
+  /** Another tab: the account before stays connected. */
+  const as = (pseudonyme: string) => adapter.signIn(pseudonyme, "");
   let tableId: string;
   let playerId: string;
   let irisId: string;

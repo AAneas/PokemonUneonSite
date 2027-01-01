@@ -725,7 +725,13 @@ export class LocalAdapter implements GameAdapter {
       write(USERS_KEY, users);
     }
     writeSession(toSession(user));
+    this.seen(user.id);
     return toAccount(user);
+  }
+
+  /** As the base (0021), which knows from it who is connected. */
+  private seen(userId: string): void {
+    localStorage.setItem(PRESENCE_KEY, JSON.stringify({ ...read<Record<string, string>>(PRESENCE_KEY, {}), [userId]: new Date().toISOString() }));
   }
 
   /** The password may be empty: the pseudonym is then enough to sign in. */
@@ -738,6 +744,7 @@ export class LocalAdapter implements GameAdapter {
     users.push(user);
     write(USERS_KEY, users);
     writeSession(toSession(user));
+    this.seen(user.id);
     return toAccount(user);
   }
 
@@ -1524,9 +1531,7 @@ export class LocalAdapter implements GameAdapter {
 
   async listTableEvents(after: number, tableId: string | null): Promise<TableEvent[]> {
     const user = this.actingUser();
-    // As the base (0021), which knows from it who is connected; the other tabs have nothing to read again for it.
-    const presence = read<Record<string, string>>(PRESENCE_KEY, {});
-    if (since(presence[user.id]) >= MINUTE) localStorage.setItem(PRESENCE_KEY, JSON.stringify({ ...presence, [user.id]: new Date().toISOString() }));
+    if (since(read<Record<string, string>>(PRESENCE_KEY, {})[user.id]) >= MINUTE) this.seen(user.id);
     const users = read<LocalUser[]>(USERS_KEY, []);
     return read<StoredEvent[]>(TABLE_EVENTS_KEY, [])
       .filter((event) => event.id > after && (tableId === null || event.tableId === tableId))
@@ -1552,6 +1557,7 @@ export class LocalAdapter implements GameAdapter {
     if (character.userId !== user.id && !master) {
       throw new Error("Seul son joueur, ou un meneur d'une de ses tables, fait monter son équipe de niveau.");
     }
+    this.checkPresence(user, tableId, character);
     if (delta === -1 && !master) throw new Error("Seul un meneur d'une de ses tables fait redescendre une équipe de niveau.");
     if (!master && this.levelUpLockedIn(character).length > 0) {
       throw new Error("Un meneur de votre table a désactivé la montée de niveau de toute l'équipe.");
@@ -1625,6 +1631,7 @@ export class LocalAdapter implements GameAdapter {
     if (character.userId !== user.id && !master) {
       throw new Error("Seul son joueur, ou un meneur d'une de ses tables, fait monter un Pokémon de niveau.");
     }
+    this.checkPresence(user, tableId, character);
     if (!master && this.levelUpLockedIn(character).length > 0) {
       throw new Error("Un meneur de votre table a désactivé la montée de niveau par le joueur.");
     }
@@ -1679,6 +1686,7 @@ export class LocalAdapter implements GameAdapter {
     if (character.userId !== user.id && !master) {
       throw new Error("Seul son dresseur, ou un meneur d'une de ses tables, fait évoluer un Pokémon.");
     }
+    this.checkPresence(user, tableId, character);
     if (!/^[A-Za-z0-9+-]{1,20}$/.test(formId)) throw new Error("Forme inconnue.");
     // Its line: that of the Pokédex, or that of the species changed for the whole site or by a game master of the table.
     const changed = this.speciesChangesFor(character, tableId, pokemon.formId).evolutions;
@@ -1712,6 +1720,7 @@ export class LocalAdapter implements GameAdapter {
     if (character.userId !== user.id && !(tableId !== null && this.mastersCharacter(user.id, tableId, character.id, characters))) {
       throw new Error("Seul le dresseur de ce Pokémon, ou un meneur d'une table où il joue, change sa forme.");
     }
+    this.checkPresence(user, tableId, character);
     const motisma = /^U479[A-Z]?$/;
     if (!motisma.test(pokemon.formId) || !motisma.test(formId)) throw new Error("Ce Pokémon ne change pas de forme ainsi.");
     const kept = { ...(pokemon.formMoves ?? {}), [pokemon.formId]: pokemon.moves };
@@ -1840,6 +1849,7 @@ export class LocalAdapter implements GameAdapter {
     const name = itemName(item);
     const character = characters.find((one) => one.id === characterId && one.userId === user.id && !one.draft);
     if (!character) throw new Error("Seul son joueur donne les objets d'un personnage.");
+    this.checkPresence(user, tableId, character);
     if (!this.tablesOf(character).includes(tableId)) throw new Error("Ce personnage ne joue pas à cette table.");
     const to = characters.find((one) => one.id === toCharacterId);
     if (!to || to.id === character.id || !this.tablesOf(to).includes(tableId)) throw new Error("Un objet se donne à un autre personnage de la table.");
@@ -1878,6 +1888,7 @@ export class LocalAdapter implements GameAdapter {
     if (character.userId !== user.id && !master) {
       throw new Error("Seul son joueur, ou un meneur d'une table où il joue, utilise les objets d'un personnage.");
     }
+    this.checkPresence(user, tableId, character);
     const name = itemName(item);
     if (((character.items ?? []).find((line) => line.item === name)?.quantity ?? 0) < 1) throw new Error(`Il n'y a pas de « ${name} » dans le sac.`);
     const known = LOCAL_USED_ITEMS.has(name);
@@ -2017,6 +2028,7 @@ export class LocalAdapter implements GameAdapter {
     if (character.userId !== user.id && !(tableId !== null && this.mastersCharacter(user.id, tableId, character.id, characters))) {
       throw new Error("Seul son joueur, ou un meneur d'une table où il joue, fabrique des objets pour un personnage.");
     }
+    this.checkPresence(user, tableId, character);
     if (((character.items ?? []).find((line) => line.item === WORKSHOP_ITEM)?.quantity ?? 0) < 1) {
       const zones = read<Table[]>(TABLES_KEY, []).filter((table) => this.tablesOf(character).includes(table.id) && (tableId === null || table.id === tableId))
         .map((table) => table.zone ?? startZone(table.scenario));
@@ -2047,6 +2059,7 @@ export class LocalAdapter implements GameAdapter {
     const characters = readCharacters();
     const { character, pokemon } = this.pokemonFor(user, tableId, pokemonId,
       "Seul son dresseur, ou un meneur d'une table où il joue, fait tenir un objet à un Pokémon.", characters);
+    this.checkPresence(user, tableId, character);
     if (pokemon.sealed) throw new Error("Ce Pokémon est dans une Ball fermée.");
     const name = itemName(item) || null;
     const held = itemName(pokemon.heldItem) || null;
@@ -2067,6 +2080,7 @@ export class LocalAdapter implements GameAdapter {
     const character = characters.find((one) => one.userId === user.id && !one.draft && one.pokemon.some((pokemon) => pokemon.id === pokemonId));
     const pokemon = character?.pokemon.find((one) => one.id === pokemonId);
     if (!character || !pokemon) throw new Error("Seul son dresseur relâche un Pokémon.");
+    this.checkPresence(user, tableId, character);
     const name = eventLabel(label);
     for (const playedAt of this.tablesOf(character)) {
       this.addRestorePoint(playedAt, "release", { characterName: character.sheet.name, pokemon: name }, characters);
@@ -2117,6 +2131,14 @@ export class LocalAdapter implements GameAdapter {
       this.logCharacterEvent(user.id, character, tableId, "heal", { place: "center" });
     }
     return this.toCharacter(character, characters);
+  }
+
+  /** As `check_presence` (0025): a player changes nothing while no game master is connected. */
+  private checkPresence(user: LocalUser, tableId: string | null, character: StoredCharacter): void {
+    if (character.npc || character.draft || this.mastersAnyTableOf(user.id, character)) return;
+    const tables = this.tablesOf(character);
+    const here = tableId !== null && tables.includes(tableId) ? [tableId] : tables;
+    if (!here.some((one) => this.masterOnline(one, user.id))) throw new Error("Aucun meneur n'est connecté : il faut attendre son retour.");
   }
 
   /** As `check_pc`: the character of a Pokémon, when it may go to the PC or come back from it; `back`: a Pokémon comes back from it. */
@@ -2493,6 +2515,7 @@ export class LocalAdapter implements GameAdapter {
     if (!character || !this.tablesOf(character).includes(encounter.tableId)) throw new Error("Ce personnage ne joue pas à cette table.");
     const master = this.roleIn(user.id, encounter.tableId) === "mj";
     if (character.userId !== user.id && !master) throw new Error("Seul son joueur, ou un meneur de la table, fait le troc d'un personnage.");
+    this.checkPresence(user, encounter.tableId, character);
     const bartered = encounter.bartered ?? [];
     const nanabs = character.items?.find((line) => line.item === BARTER_PRICE)?.quantity ?? 0;
     const refusal = barterRefusal(encounter.formId, bartered, item, nanabs);
@@ -2516,6 +2539,7 @@ export class LocalAdapter implements GameAdapter {
     const character = characters.find((one) => one.id === characterId && !one.draft);
     if (!character || !this.tablesOf(character).includes(tableId)) throw new Error("Ce personnage ne joue pas à cette table.");
     if (character.userId !== user.id && this.roleIn(user.id, tableId) !== "mj") throw new Error("Seul son joueur, ou un meneur de la table, fait camper un personnage.");
+    this.checkPresence(user, tableId, character);
     const has = (item: string, quantity = 1) => (character.items ?? []).some((line) => line.item === item && line.quantity >= quantity);
     if (!has(TENT)) throw new Error("Il faut une Tente dans le sac pour camper.");
     const food = typeof meal?.food === "string" ? meal.food : "";
@@ -3450,6 +3474,7 @@ export class LocalAdapter implements GameAdapter {
     if (!character || !pokemon) throw new Error("Pokémon introuvable.");
     const master = tableId !== null && this.mastersCharacter(user.id, tableId, character.id, characters);
     if (!master && character.userId !== user.id) throw new Error("Seul le dresseur de ce Pokémon, ou un meneur d'une table où il joue, peut le changer.");
+    if (changes.moves !== undefined && cleanMoves(changes.moves).join("|") !== pokemon.moves.join("|")) this.checkPresence(user, tableId, character);
     const changed = (Object.keys(changes) as Array<keyof PokemonChanges>).filter((key) => changes[key] !== undefined);
     if (!master && changed.some((key) => key !== "nickname" && key !== "moves")) {
       throw new Error("Seul un meneur de la table change le niveau, les PV, le statut, le sexe ou la chromaticité d'un Pokémon.");

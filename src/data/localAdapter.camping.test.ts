@@ -8,7 +8,8 @@ import { CHARACTERS_KEY, LocalAdapter } from "./localAdapter";
 
 describe("the camping of the local adapter: proposed by the player, validated by a game master", () => {
   const adapter = new LocalAdapter();
-  const as = async (pseudonyme: string) => { await adapter.signOut(); return adapter.signIn(pseudonyme, ""); };
+  /** Another tab: the account before stays connected. */
+  const as = (pseudonyme: string) => adapter.signIn(pseudonyme, "");
   let tableId: string;
   let iris: Character;
 
@@ -29,7 +30,6 @@ describe("the camping of the local adapter: proposed by the player, validated by
     const table = await adapter.createTable(master.id, "Uneon");
     tableId = table.id;
     for (const name of ["Joueur", "Autre"]) {
-      await adapter.signOut();
       const user = await adapter.signUp(name, "");
       await adapter.joinTable(user.id, table.inviteCode);
     }

@@ -44,7 +44,8 @@ function caughtBy(result: Thrown): OwnedPokemon {
 
 describe("the Pokédex of each character, the bag and the simple capture of the local adapter", () => {
   const adapter = new LocalAdapter();
-  const as = async (pseudonyme: string) => { await adapter.signOut(); return adapter.signIn(pseudonyme, ""); };
+  /** Another tab: the account before stays connected. */
+  const as = (pseudonyme: string) => adapter.signIn(pseudonyme, "");
   let tableId: string;
   let iris: Character;
   let zoe: Character;
@@ -82,11 +83,9 @@ describe("the Pokédex of each character, the bag and the simple capture of the 
     const table = await adapter.createTable(master.id, "Uneon");
     tableId = table.id;
     for (const name of ["Autre", "Quatrième", "Joueur"]) {
-      await adapter.signOut();
       const user = await adapter.signUp(name, "");
       await adapter.joinTable(user.id, table.inviteCode);
     }
-    await adapter.signOut();
     await adapter.signUp("Inconnu", "");
     const player = await as("Joueur");
     // Before having a character, the player marked two Pokémon as wanted for the account (one identifier is not one).
@@ -439,16 +438,13 @@ describe("the Pokédex of each character, the bag and the simple capture of the 
     await expect(adapter.holdItem(tableId, sealed.id, "Potion", "")).rejects.toThrow("Ce Pokémon est dans une Ball fermée.");
     await as("Meneuse");
     await adapter.updateCharacter(tableId, iris.id, { capstick: true });
+    await adapter.signOut();
     await as("Joueur");
     const stored = (character: Character) => character.pokemon.find((one) => one.id === sealed.id);
     // Not while no game master is connected.
     await expect(adapter.storePokemon(tableId, sealed.id, false)).rejects.toThrow("Aucun meneur n'est connecté");
     await as("Meneuse");
-    await adapter.listTableEvents(0, null);
-    const seen = localStorage.getItem("capture-styler.presence")!;
     await as("Joueur");
-    // Signing out took them away: here they are still on the site, in another browser.
-    localStorage.setItem("capture-styler.presence", seen);
     expect(stored(await adapter.storePokemon(tableId, sealed.id, false))).toMatchObject({ slot: null, sealed: false });
     await as("Meneuse");
     // As every deposit in the PC: a restore point before; already in the PC, nothing more.

@@ -36,7 +36,8 @@ function Sheet({ adapter, initial, own, masterTable, tableId, tables }: {
 
 describe("the bag on the sheet of a character", () => {
   const adapter = new LocalAdapter();
-  const as = async (pseudonyme: string) => { await adapter.signOut(); return adapter.signIn(pseudonyme, ""); };
+  /** Another tab: the account before stays connected. */
+  const as = (pseudonyme: string) => adapter.signIn(pseudonyme, "");
   let tableId: string;
   let irisId: string;
   let tables: Table[];
@@ -219,6 +220,45 @@ describe("the bag on the sheet of a character", () => {
     fireEvent.click(within(screen.getByRole("group", { name: "Utiliser Baie Oran" })).getByRole("button", { name: "Utiliser" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Ce Pokémon a déjà tous ses PV.");
   }, 20000);
+
+  it("leaves to its player the order and the nicknames alone while no game master is connected, and shows the PC even empty (migration 0025)", async () => {
+    await as("Meneuse");
+    await adapter.updateCharacter(tableId, irisId, { capstick: false, capstickUpgrades: 0 });
+    await adapter.addItem(tableId, irisId, "Baie Oran", 1);
+    const { id } = (await adapter.currentUser())!;
+    await as("Joueur");
+    const seen = (minutes: number) => localStorage.setItem("capture-styler.presence", JSON.stringify({
+      ...JSON.parse(localStorage.getItem("capture-styler.presence") ?? "{}") as object, [id]: new Date(Date.now() - minutes * 60_000).toISOString(),
+    }));
+    const waiting = /^Aucun meneur n'est connecté : les objets, les niveaux/;
+    seen(61);
+    const iris = await characterOf();
+    const alone = { ...iris, pokemon: iris.pokemon.filter((one) => one.slot !== null) };
+    render(<Sheet adapter={adapter} initial={alone} own masterTable={null} tableId={tableId} tables={tables} />);
+    expect(screen.getByRole("region", { name: "💻 PC (0)" })).toHaveTextContent("On intervertit l'équipe et le PC au Centre Pokémon, sur la page de la table.");
+    expect(await screen.findByText(waiting, {}, SLOW)).toBeInTheDocument();
+    expect(screen.getByText("Aucun meneur n'est connecté : le sac se lit, ses objets attendent son retour.")).toBeInTheDocument();
+    for (const name of [/Monter toute l'équipe/, /^Faire monter/, "🎁 Donner…"]) expect(screen.queryByRole("button", { name })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: /^Faire tenir/ })).toBeNull();
+    // Its nickname changes, not its moves; it is not released.
+    const card = () => within(screen.getByRole("article", { name: "Bulbizarre" }));
+    fireEvent.click(card().getByRole("button", { name: /Modifier/ }));
+    expect(card().getByText("Aucun meneur n'est connecté : seul le surnom change pour l'instant.")).toBeInTheDocument();
+    expect(card().getByRole("group", { name: /^Capacités/ })).toBeDisabled();
+    expect(card().queryByRole("button", { name: "🕊️ Relâcher" })).toBeNull();
+    fireEvent.change(card().getByRole("textbox", { name: "Surnom" }), { target: { value: "Bulbi" } });
+    fireEvent.click(card().getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(screen.getByRole("article", { name: "Bulbi" })).toBeInTheDocument(), SLOW);
+    cleanup();
+
+    // One is back: everything too.
+    seen(1);
+    await adapter.updatePokemon(null, alone.pokemon[0].id, { nickname: "" });
+    render(<Sheet adapter={adapter} initial={await characterOf()} own masterTable={null} tableId={tableId} tables={tables} />);
+    expect(await screen.findByRole("button", { name: "🎁 Donner…" }, SLOW)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Monter toute l'équipe/ })).toBeInTheDocument();
+    expect(screen.queryByText(waiting)).toBeNull();
+  }, 20_000);
 
   it("shows the moves of a Pokémon in tiles, all each is under the pointer, never an empty tile", async () => {
     await as("Joueur");

@@ -410,7 +410,8 @@ describe("The characters", () => {
     fireEvent.click(within(journal).getByRole("checkbox", { name: "⏪ Retours" }));
     expect(within(journal).getAllByRole("listitem")).toHaveLength(8);
     first.unmount();
-    await new LocalAdapter().signOut();
+    // Another tab: the game master stays connected.
+    sessionStorage.clear();
 
     // Its player: no HP to give nor team to heal, no secret die; the journal without the secret die nor the HP in numbers.
     render(<App />);

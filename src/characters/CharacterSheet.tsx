@@ -33,6 +33,7 @@ import type { DragBinding } from "./dragOrder";
 import { HoldSelect } from "./HoldSelect";
 import { DragGrip, EditPokemonButton, LevelUpButton, Matchups, showsMatchups, StatusPicker } from "./teamPieces";
 import { useSheetFrame } from "./sheetFrame";
+import { useMasterAway } from "./useMasterAway";
 import { TitlePicker } from "./TitlePicker";
 import { titleShown, titleTooltip } from "./titles";
 import { ctLearnable, learnableMoves, moveData, starterOf, starterVariant, talentOf, usePokemonEntries } from "./pokemonInfo";
@@ -91,7 +92,7 @@ interface PokemonSave {
   form?: { formId: string; moves: string[] };
 }
 
-function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, editing, onEditing, onSave, onSetHp, onEvolve, bag, items, pokedexOwner, onHold, onRelease, onLevelUp, teraType, canReorder, drag }: {
+function PokemonCard({ pokemon, entry, expertise, master, mayChange, away, stages, editing, onEditing, onSave, onSetHp, onEvolve, bag, items, pokedexOwner, onHold, onRelease, onLevelUp, teraType, canReorder, drag }: {
   pokemon: OwnedPokemon;
   entry: PokemonEntry | undefined;
   expertise: Expertise;
@@ -99,6 +100,8 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
   master: boolean;
   /** Its player, or such a game master. */
   mayChange: boolean;
+  /** Its player waits for a game master: only its nickname changes. */
+  away: boolean;
   /** What it may evolve into. */
   stages: EvolutionStage[];
   editing: boolean;
@@ -234,7 +237,7 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
     : <span className="pokemon-art-placeholder" aria-hidden="true">?</span>;
   // The object it holds; its trainer, or a game master of the table, gives it one of the bag (questionnaire 79), or
   // none with « — » at the top of the list 🎀 (demands of 28/12/2026).
-  const mayHold = mayChange && (holdable.length > 0 || pokemon.heldItem !== null);
+  const mayHold = mayChange && !away && (holdable.length > 0 || pokemon.heldItem !== null);
   const heldLine = !editing && (pokemon.heldItem || mayHold) ? (
     <p className="team-card-line team-card-held">
       {pokemon.heldItem && <span title={info?.effect || undefined}>Tient : {itemLabel(items, pokemon.heldItem)}</span>}
@@ -242,7 +245,7 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
     </p>
   ) : null;
   const matchups = showsMatchups(expertise, master) && !editing && <Matchups types={types} master={master} />;
-  const evolveButtons = mayChange && !editing && stages
+  const evolveButtons = mayChange && !away && !editing && stages
     // Its player once the level is reached (nothing is announced without the Capstick); a game master at any time.
     .filter((stage) => master || (stage.level !== null && pokemon.level >= stage.level))
     .map((stage) => (
@@ -254,6 +257,7 @@ function PokemonCard({ pokemon, entry, expertise, master, mayChange, stages, edi
     <PokemonEditor
       pokemon={pokemon}
       master={master}
+      away={away}
       nickname={nickname}
       shiny={shiny}
       level={level}
@@ -301,9 +305,11 @@ function evolutionName(pokemon: OwnedPokemon, stage: EvolutionStage): string {
   return SCALPION_LINE.test(pokemon.formId) ? `${stage.entry.nameFr.replace(/\s*(brave|lâche)$/, "")} (brave ou lâche, au hasard)` : stage.entry.nameFr;
 }
 
-function PokemonEditor({ pokemon, master, nickname, shiny, level, status, sex, onCancel, onSave, onRelease }: {
+function PokemonEditor({ pokemon, master, away, nickname, shiny, level, status, sex, onCancel, onSave, onRelease }: {
   pokemon: OwnedPokemon;
   master: boolean;
+  /** Its player waits for a game master: neither its form nor its moves change. */
+  away: boolean;
   /** Typed in the title of the card. */
   nickname: string;
   /** Chosen with the button 🌟 of the title. */
@@ -368,15 +374,16 @@ function PokemonEditor({ pokemon, master, nickname, shiny, level, status, sex, o
 
   return (
     <form className="pokemon-editor" onSubmit={submit}>
+      {away && <p className="hint">Aucun meneur n'est connecté : seul le surnom change pour l'instant.</p>}
       {rotom && forms.length > 1 && (
         <label>
           Forme (hors combat)
-          <select value={formId} onChange={(event) => changeForm(event.target.value)}>
+          <select value={formId} disabled={away} onChange={(event) => changeForm(event.target.value)}>
             {forms.map((form) => <option key={form.id} value={form.id}>{form.nameFr}</option>)}
           </select>
         </label>
       )}
-      <fieldset>
+      <fieldset disabled={away}>
         <legend>Capacités : {chosen.length} / {MAX_MOVES}</legend>
         {offered.length === 0
           ? <p className="empty">Aucune capacité apprenable pour l'instant.</p>
@@ -618,6 +625,7 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
   const fromTable = masterTable ?? (contextTable && character.tableIds.includes(contextTable) ? contextTable : null);
   // How far the table went, for the advice on the levels; nothing known: the beginning of the way.
   const [visited, setVisited] = useState<readonly string[]>([]);
+  const away = useMasterAway(adapter, character, fromTable, own && !master);
   const progressTable = fromTable ?? character.tableIds[0];
   useEffect(() => {
     if (!progressTable) return undefined;
@@ -849,11 +857,12 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
   const locked = (character.levelUpLockedIn ?? []).length > 0;
   const lockedHere = masterTable !== null && (character.levelUpLockedIn ?? []).includes(masterTable);
   // Who raises the team raises one Pokémon too: a game master, or its player while no game master forbids it.
-  const mayLevelUp = master || (own && !locked);
+  const mayLevelUp = master || (own && !locked && !away);
   // What the views may do, as the cards do.
   const teamActions: TeamActions = {
     master,
     mayChange: own || master,
+    mayHold: (own || master) && !away,
     editingId: editingPokemon,
     onEdit: (pokemon) => setEditingPokemon(pokemon.id),
     onLevelUp: mayLevelUp ? levelUpOne : null,
@@ -888,6 +897,7 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
       expertise={character.expertise}
       master={master}
       mayChange={own || master}
+      away={away}
       stages={stagesOf.get(pokemon.id) ?? []}
       editing={editingPokemon === pokemon.id}
       onEditing={(open) => setEditingPokemon(open ? pokemon.id : null)}
@@ -898,7 +908,7 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
       items={items}
       pokedexOwner={pokedexOwner}
       onHold={(item) => hold(pokemon, item)}
-      onRelease={own ? () => release(pokemon) : null}
+      onRelease={own && !away ? () => release(pokemon) : null}
     />
   );
   return (
@@ -1015,6 +1025,7 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
             {team.length > 0 && <TeamViewChoice />}
           </div>
         </header>
+        {away && <p className="hint">Aucun meneur n'est connecté : les objets, les niveaux, les évolutions, les capacités et les Pokémon à relâcher attendent son retour. L'ordre et les surnoms se changent toujours.</p>}
         {own && !master && locked && <p className="hint">Un meneur de votre table a désactivé la montée de niveau de toute l'équipe.</p>}
         {/* A quiet advice, for who may raise the levels (29/12/2026): the XP of a spice makes it show sooner. */}
         {mayLevelUp && advice && <p className="hint level-advice">{levelAdviceText(advice)}</p>}
@@ -1036,12 +1047,12 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
         cardOf={({ pokemon }) => cardOf(pokemon)}
         onCardClosed={() => setEditingPokemon(null)}
         onStore={({ pokemon }) => store(pokemon)}
-        onRelease={own ? ({ pokemon }) => release(pokemon) : null}
+        onRelease={own && !away ? ({ pokemon }) => release(pokemon) : null}
         onChanged={onChanged}
       />
 
       <BagPanel
-        adapter={adapter} character={character} own={own} masterTable={masterTable} contextTable={contextTable} tables={tables} labelOf={labelOf}
+        adapter={adapter} character={character} own={own} away={away} masterTable={masterTable} contextTable={contextTable} tables={tables} labelOf={labelOf}
         stagesOf={(pokemon) => stagesOf.get(pokemon.id) ?? []}
         learnsCt={(pokemon, move) => ctLearnable(pokemon.formId, pokemon.sex, move)}
         onChanged={onChanged}

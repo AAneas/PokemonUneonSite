@@ -4,6 +4,7 @@ import { characterName } from "../characters/CharacterPrompts";
 import { isOver, placedBefore, useDragOrder, type DragAway } from "../characters/dragOrder";
 import { usePokemonEntries } from "../characters/pokemonInfo";
 import { Art, MemberSheet, MembersTable, MemberTile, PcViewChoice, SheetScope, teamMember, type TeamMember } from "../characters/TeamViews";
+import { useTableWait } from "../characters/useMasterAway";
 import { Dialog, Question } from "../components/Dialog";
 import type { GameAdapter } from "../data/gameAdapter";
 import { useItems } from "../data/itemsData";
@@ -11,12 +12,12 @@ import { zoneLabel } from "../data/zoneNames";
 import { TEAM_SIZE } from "../domain/rules/capture";
 import { pcAccess } from "../domain/rules/pc";
 import { log, logError } from "../logger";
-import { repeat } from "../polling";
 import type { Character, PcHeldItem } from "../types";
 import { setPcHeldItem, useUserData } from "../userData";
 import { ClosedBalls } from "./ClosedBalls";
 import { PcList } from "./PcList";
 import { pcOrdered } from "./pcOrder";
+import { SheetPair } from "./SheetPair";
 
 /**
  * The team of a character and its PC, side by side (DOCUMENT_CODAGE.md, slice 4; decisions of 31/12/2026): one Pokémon of the team
@@ -28,23 +29,11 @@ import { pcOrdered } from "./pcOrder";
  * place of their own list, which nothing but their trainer decides.
  */
 
-/** How often what the PC waits for is read again, while it is open away from a Centre Pokémon. */
-const WAIT_POLL_MS = 60_000;
-
 /** Away from a Centre Pokémon, why nothing goes to the PC nor comes back for now; "": nothing. */
-function useAwayWait(adapter: GameAdapter, { id, npc, tableIds }: Character, tableId: string | null, away: boolean): string {
-  const [wait, setWait] = useState("");
-  const tables = (tableId === null ? tableIds : [tableId]).join(" ");
-  useEffect(() => {
-    if (!away) return undefined;
-    const reading = repeat(async () => {
-      const found = await Promise.all(tables.split(" ").filter(Boolean).map((one) => adapter.tableShopping(one)));
-      setWait(found.some(({ fighting }) => fighting.includes(id)) ? "Ce personnage est en combat : le PC attend la fin du combat."
-        : npc || found.some(({ masterOnline }) => masterOnline) ? "" : "Aucun meneur n'est connecté : le PC attend son retour.");
-    }, () => WAIT_POLL_MS);
-    return () => reading.stop();
-  }, [adapter, away, id, npc, tables]);
-  return wait;
+function useAwayWait(adapter: GameAdapter, character: Character, tableId: string | null, away: boolean): string {
+  const { alone, fighting } = useTableWait(adapter, character, tableId, away);
+  if (fighting) return "Ce personnage est en combat : le PC attend la fin du combat.";
+  return alone && !character.npc ? "Aucun meneur n'est connecté : le PC attend son retour." : "";
 }
 
 interface Leaving {
@@ -292,11 +281,11 @@ export default function PcWindow({ adapter, tableId, character: given, center = 
         <SheetScope.Provider value="pc">
           {pcCard === "tableau" ? (out || back) && (
             <div className="pc-chosen-both"><MembersTable members={[out, back].filter((one) => one !== undefined)} master={master} /></div>
-          ) : (
-            <>
-              {out && <div className="pc-chosen-team"><MemberSheet view={pcCard} member={out} master={master} /></div>}
-              {back && <div className="pc-chosen-stored"><MemberSheet view={pcCard} member={back} master={master} /></div>}
-            </>
+          ) : (out || back) && (
+            <SheetPair
+              team={out && <MemberSheet view={pcCard} member={out} master={master} />}
+              stored={back && <MemberSheet view={pcCard} member={back} master={master} />}
+            />
           )}
         </SheetScope.Provider>
       </div>
