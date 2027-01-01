@@ -233,7 +233,7 @@ Règle de partage : les arbres à baies sont communs à tous les groupes, car il
 
 ## 7. Rencontre
 
-- Deux Pokémon visibles par zone, indépendamment du nombre de joueurs.
+- Deux Pokémon visibles par zone et par jour de jeu (01/01/2027), indépendamment du nombre de joueurs.
 - Un Pokémon sauvage pour chaque joueur en hautes herbes.
 - Jour/nuit et eau/herbe/visible.
 - Chromatique sur 777, ou sur 1000 avec le Charme Chroma.
@@ -312,7 +312,8 @@ Certaines mécaniques utilisent une horloge de jeu et des données partagées pa
 
 - Terrain construit avec les sprites de Pokémon Platine (The Spriters Resource), dont l'aspect dépend de l'heure et de la météo (Zénith, Grêle, Tempête de sable, Pluie ou aucune).
 - Les protagonistes s'y déplacent ; plus tard (pas en V1), avec leur Pokémon suiveur, qui ramassera parfois des objets (davantage avec le talent Ramassage). Les lieux intéressants et les personnages viennent de l'onglet 🪧Lieu (zone choisie en B10) et des descriptions de routes de `Scenario.docx`.
-- Se déplacer fait un peu passer le temps. Chaque route a un passage obligé par les hautes herbes ou par des Pokémon visibles ; fuir fait revenir en arrière.
+- Se déplacer fait un peu passer le temps : quand la table change de zone, le site propose +1 h au meneur (01/01/2027). Sur chaque Route, de chaque entrée, il faut traverser des hautes herbes pour atteindre les autres sorties ; les premières hautes herbes d'un personnage depuis son entrée dans la zone lancent une rencontre obligatoire, même si c'est un meneur qui le déplace. Jamais en ville. Fuir ramène le personnage d'où il vient.
+- Un clic sur un lieu mène le personnage à son entrée, puis le lieu s'ouvre ; s'il ne peut pas marcher (combat, camp, aucun meneur connecté), le lieu s'ouvre aussitôt. Un joueur ne déplace que son personnage ; un meneur choisit qui il déplace (01/01/2027).
 - Éléments : Pokémon visibles, hautes herbes, points d'eau, sols meubles, objets au sol, obstacles infranchissables (les hautes herbes n'en sont pas).
 - Surf : possible avec un Pokémon Eau ; il déclenche un combat « Dans l'eau » avec les Pokémon nageurs, et le Pokémon qui porte le dresseur a un malus s'il combat : Attaque, Attaque Spé et Vitesse ×0,75, ou ×0,9 avec le titre Surfer dans l'eau ou Dresseur Aérien dans les airs (questionnaire 135, 27/12 ; valeurs provisoires, à vérifier par simulation).
 - CS (Coupe, Éclate-Roc, Anti-Brume, Surf, Force, Flash, Escalade) : certains obstacles demandent d'avoir débloqué la capacité hors combat ; il suffit d'un Pokémon du bon type ou du bon milieu (Volant/Nageur), sans que la capacité soit dans son movepool.

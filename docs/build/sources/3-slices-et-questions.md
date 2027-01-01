@@ -88,6 +88,7 @@ Faire tenir les dominos, récupérer rapidement, puis ouvrir le combat.
 <!--docx before="Slice 8 — Plantation"-->
 **Règles du site** (`a_coder.pdf` ; les dominos sont la version sur table de `Mecaniques.docx`)
 
+- Lancement : cliquer sur un point d'eau de la carte avec une Canne à Pêche (01/01/2027).
 - Il faut la Canne à Pêche ; on clique sur un point d'eau accessible.
 - Leurre facultatif, lié à un type, choisi dans le sac et mémorisé sur la canne : les Pokémon de ce type sont un peu attirés par l'hameçon et apparaissent un peu plus souvent.
 - Ligne blanche un peu difficile à contrôler (souris, flèches, ZQSD ou WASD), avec l'hameçon et le leurre au bout.
