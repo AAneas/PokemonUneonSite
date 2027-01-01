@@ -18,8 +18,11 @@ export const LAST_CLOCK = 1000 * DAY - 1;
 /** The half of the day, as the encounters and the evolutions name it. */
 export type Moment = "jour" | "nuit";
 
-/** What made the site propose more time (`Table.clockOffer`), and how much: an hour after a fight, eight after a rest at the camp. */
-export const OFFER_MINUTES = { battle: HOUR, camp: 8 * HOUR } as const;
+/**
+ * What made the site propose more time (`Table.clockOffer`), and how much: an hour after a fight or a change of zone, eight after a rest
+ * at the camp. They do not add up: the longest wins.
+ */
+export const OFFER_MINUTES = { battle: HOUR, zone: HOUR, camp: 8 * HOUR } as const;
 
 /** The hour a table starts at, the day 1, until a game master changes it: 14 h for the first prologue, 7 h for the others (01/01/2027). */
 export function startClock(scenario?: Scenario): number {

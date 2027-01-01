@@ -10,7 +10,8 @@ import type { Character, Table } from "../types";
 /** The page of the characters to show: the list, the creation, a sheet, or the characters of a table. */
 export type CharacterView =
   | { kind: "list" }
-  | { kind: "wizard" }
+  /** `tableId`: the table whose page it was begun from, where its end leads back. */
+  | { kind: "wizard"; tableId?: string }
   /** `tableId`: the table it is read from, which a game master of it may change it for. */
   | { kind: "sheet"; characterId: string; tableId: string | null }
   | { kind: "table"; tableId: string };

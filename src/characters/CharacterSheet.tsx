@@ -14,7 +14,7 @@ import type { GameAdapter } from "../data/gameAdapter";
 import { isHoldable, itemInfo, itemLabel, sortedBag, useItems, type ItemsData } from "../data/itemsData";
 import { usePokedex } from "../data/pokemonData";
 import { SCALPION_LINE, shownTypes } from "../data/workshop";
-import { cleanHeight, EXPERTISES, expertiseLabel, genderOf, GENDERS, pokemonName, SEX_LABELS, SHEET_LIMITS, showsStats } from "../domain/character";
+import { cleanHeight, EXPERTISES, expertiseLabel, genderOf, GENDERS, pokemonName, SEX_EMOJIS, SEX_LABELS, SHEET_LIMITS, showsStats } from "../domain/character";
 import type { Moment } from "../domain/rules/clock";
 import { spiceEffects } from "../domain/rules/camping";
 import { CAPSTICK_FINAL_LEVEL, capstickUpgradeLabel } from "../domain/rules/capture";
@@ -49,7 +49,6 @@ import { FixedSizeSwitch, portraitSizes, TrainerPortrait, useFixedSize } from ".
 // Loaded once opened.
 const PtdrJournal = lazy(() => import("../shop/PtdrJournal"));
 
-const SEX_EMOJIS: Record<PokemonSex, string> = { m: "♂️", f: "♀️" };
 /** The most moves a Pokémon knows at once. */
 const MAX_MOVES = 4;
 /** Motisma of Uneon changes form out of a fight: its moves go, and each form keeps its own list (questionnaire 68). */

@@ -12,7 +12,7 @@ import {
 import { isMissingFunction, RpcError, SESSION_REQUIRED, TEMPORARY_PASSWORD, type Rpc } from "./rpc";
 import { cleanAttachments, cleanCategory } from "../suggestions/attachments";
 import type { PlayerChoice } from "../domain/combat/sharedBattle";
-import { MAP_MISSING } from "../domain/map/mapRules";
+import { MAP_MISSING, VISIBLE_MISSING } from "../domain/map/mapRules";
 import type { ZoneMap } from "../domain/map/zoneMap";
 import type { Trader } from "../domain/rules/barter";
 import type { TradeKind, TradeLine } from "../domain/rules/shop";
@@ -768,11 +768,11 @@ export class SupabaseAdapter implements GameAdapter {
   // ---------------------------------------------------------------------------------------------------------
   // The map of the zone of a table (migration 0028)
 
-  private async callMap<Answer>(name: string, parameters: Record<string, unknown>): Promise<Answer> {
+  private async callMap<Answer>(name: string, parameters: Record<string, unknown>, missing = MAP_MISSING): Promise<Answer> {
     try {
       return (await this.call(name, parameters)) as Answer;
     } catch (caught) {
-      if (isMissingFunction(caught)) throw new RpcError(MAP_MISSING, (caught as RpcError).code);
+      if (isMissingFunction(caught)) throw new RpcError(missing, (caught as RpcError).code);
       throw caught;
     }
   }
@@ -791,8 +791,18 @@ export class SupabaseAdapter implements GameAdapter {
     });
   }
 
+  async approachPokemon(tableId: string, pokemonId: string, characterId: string | null, spot: MapSpot | null): Promise<Encounter> {
+    return this.callMap("approach_pokemon", {
+      p_table: tableId, p_pokemon: pokemonId, p_character: characterId, p_x: spot?.x ?? null, p_y: spot?.y ?? null,
+    }, VISIBLE_MISSING);
+  }
+
   async scanFighter(battleId: string, fighterId: string): Promise<string> {
     return (await this.callMap<{ species: string }>("scan_fighter", { p_battle: battleId, p_fighter: fighterId })).species;
+  }
+
+  async scanPokemon(pokemonId: string): Promise<string> {
+    return (await this.callMap<{ species: string }>("scan_pokemon", { p_pokemon: pokemonId }, VISIBLE_MISSING)).species;
   }
 
   async setTableWeather(tableId: string, weather: MapWeather | null): Promise<Table> {

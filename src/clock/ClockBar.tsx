@@ -21,7 +21,7 @@ const isDay = (hour: number) => hour >= DAWN && hour < DUSK;
 const MARKS: Readonly<Partial<Record<number, { emoji: string; name: string }>>> = {
   6: { emoji: "🌅", name: "le jour se lève" }, 12: { emoji: "☀️", name: "midi" }, 18: { emoji: "🌇", name: "la nuit tombe" }, 0: { emoji: "🌙", name: "minuit" },
 };
-const AFTER: Readonly<Record<ClockOffer["reason"], string>> = { battle: "Après le combat", camp: "Après le repos au camp" };
+const AFTER: Readonly<Record<ClockOffer["reason"], string>> = { battle: "Après le combat", camp: "Après le repos au camp", zone: "Après le trajet" };
 
 /** Where an hour is on the bar. */
 const placed = (clock: number) => ({ "--at": barPlace(clock) }) as CSSProperties;

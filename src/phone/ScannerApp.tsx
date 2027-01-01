@@ -3,13 +3,12 @@ import { starterOf, starterVariant, usePokemonEntries } from "../characters/poke
 import { strengthBeside } from "../characters/scan";
 import { PokemonArtwork } from "../components/PokemonArtwork";
 import { TypeIcon } from "../components/TypeIcon";
-import { SEX_LABELS } from "../domain/character";
+import { SEX_EMOJIS, SEX_LABELS } from "../domain/character";
 import { log } from "../logger";
 import type { PhoneServices } from "./apps";
 import { inSight, type Target } from "./sight";
 
 const SIDES: Readonly<Record<Target["side"], string>> = { own: "votre équipe", ally: "allié", opponent: "adversaire", wild: "sauvage" };
-const SEX_EMOJIS = { m: "♂️", f: "♀️" } as const;
 
 /**
  * The scanner: every Pokémon in sight, on the terrain as in a fight. A scan makes the species « seen » by the character, tells its types,

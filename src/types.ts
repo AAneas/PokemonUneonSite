@@ -115,6 +115,19 @@ export interface TableMap {
   places: Array<MapSpot & { characterId: string; zone: string; searched: boolean }>;
   /** The characters in a fight of the table. */
   fighting: string[];
+  /** Those in sight in the zone, this game day (migration 0029); absent before it. */
+  pokemon?: MapPokemon[];
+}
+
+/** A wild Pokémon in sight on the map of a zone, in its form of the hour; the map chooses its place from its identifier. */
+export interface MapPokemon {
+  id: string;
+  formId: string;
+  level: number;
+  sex: PokemonSex | null;
+  shiny: boolean;
+  /** null: the character of the reader never saw the species. */
+  types: string[] | null;
 }
 
 /** A character moved on the map; an NPC without a spot leaves it. */
@@ -129,9 +142,9 @@ export interface SavedZoneMap {
   map: unknown;
 }
 
-/** « ⏩ +1 h » after a fight, « +8 h » after a rest at the camp: the base proposes it, a game master decides. */
+/** « ⏩ +1 h » after a fight or a change of zone, « +8 h » after a rest at the camp: the base proposes it, a game master decides. */
 export interface ClockOffer {
-  reason: "battle" | "camp";
+  reason: "battle" | "camp" | "zone";
   minutes: number;
   at: string;
 }
@@ -636,8 +649,10 @@ export interface Encounter {
   metByName?: string | null;
   /** Where on the map who searched the tall grass stood (migration 0028); null: the map chooses a place. */
   spot?: MapSpot | null;
-  /** The first one in the tall grass of a zone: running away from it takes who met it back where they came from (0028). */
+  /** The first one in the tall grass of a Route: running away from it takes who met it back where they came from (0028). */
   mandatory?: boolean;
+  /** The one in sight on the map that was approached (migration 0029). */
+  visibleId?: string | null;
   /** What it left once beaten or caught; null: nobody has it yet. */
   loot?: Loot | null;
   /** Its HP as the reader may know them (S14, migration 0019): a share, or a word for a beginner. */

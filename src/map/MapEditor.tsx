@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { Dialog } from "../components/Dialog";
 import { Required } from "../components/Required";
 import type { GameAdapter } from "../data/gameAdapter";
@@ -7,12 +7,12 @@ import { NOTE_MOVED_ON, RpcError } from "../data/rpc";
 import { seasonLetter } from "../data/seasonForms";
 import { WORKSHOP_ZONE } from "../data/workshop";
 import { loadShops } from "../data/zoneGoods";
-import { CENTER_ZONES, shopLabel, ZONES, zoneLabel, zoneName } from "../data/zoneNames";
+import { CENTER_ZONES, isRoute, shopLabel, ZONES, zoneLabel, zoneName } from "../data/zoneNames";
 import { addPlace, changePlace, lineBetween, paintSpots, rectangleOf, resizeMap, sameMap, sameTiles, type Side } from "../domain/map/editMap";
 import { fromTiled, MAP_FILE_MAX, SHEET_FILE, toTiled } from "../domain/map/tiled";
 import { TILES, tileOfId, type TileId } from "../domain/map/tiles";
 import {
-  inside, LOOK_NAMES, MAP_MAX, openingOf, placeAt, PLACE_LOOKS, PLACE_NAME_MAX, PLACE_NOTE_MAX, PLACES_MAX, readZoneMap, sameSpot, type MapPlace, type PlaceLook, type ZoneMap,
+  grasslessWays, inside, LOOK_NAMES, MAP_MAX, openingOf, placeAt, PLACE_LOOKS, PLACE_NAME_MAX, PLACE_NOTE_MAX, PLACES_MAX, readZoneMap, sameSpot, type MapPlace, type PlaceLook, type ZoneMap,
 } from "../domain/map/zoneMap";
 import { log } from "../logger";
 import { saveFile } from "../saveFile";
@@ -309,6 +309,9 @@ export default function MapEditor({ adapter, tableId, zone, map: first, version:
     return place?.opens && openingOf(place) && !known.some(({ value }) => value === place.opens) ? [{ value: place.opens, name: place.opens }, ...known] : known;
   }, [zone, shops, place]);
   const preview = corner && over ? { x: Math.min(corner.x, over.x), y: Math.min(corner.y, over.y), w: Math.abs(corner.x - over.x) + 1, h: Math.abs(corner.y - over.y) + 1 } : over && DRAWS.includes(tool) ? { ...over, w: 1, h: 1 } : null;
+  // A Route bars every way between its exits with tall grass: what is missing is told, not refused.
+  const drawn = useDeferredValue(map);
+  const ways = useMemo(() => (isRoute(zone) ? grasslessWays(drawn) : []), [zone, drawn]);
   const origins = ["", ...Object.keys(map.arrivals).filter((id) => id !== "")];
   const originName = (id: string) => (id === "" ? "n'importe où" : zoneLabel(id));
   return (
@@ -412,6 +415,9 @@ export default function MapEditor({ adapter, tableId, zone, map: first, version:
             </div>
           </div>
         </div>
+        {ways.length > 0 && (
+          <p className="hint">⚠️ Sans traverser de hautes herbes, on va {ways.map(([from, to]) => `de « ${zoneName(from)} » à « ${zoneName(to)} »`).join(", ")} : la rencontre obligatoire de la Route s'évite.</p>
+        )}
         {theirs && (
           <div className="map-theirs" role="alert">
             <p>Un autre meneur a enregistré cette carte pendant que vous la changiez.</p>

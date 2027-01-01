@@ -1,16 +1,17 @@
 /**
- * The story of the map of the zone of a table (migration 0028), told once to both adapters: that of the browser
- * (localAdapter.map.test.ts) and that of the base, on the migrations kept in memory (src/db/map.db.test.ts). The same rights, the same
- * places, the same messages.
+ * The story of the map of the zone of a table (migration 0028) and of the Pokémon in sight there (0029), told once to both adapters:
+ * that of the browser (localAdapter.map.test.ts) and that of the base, on the migrations kept in memory (src/db/map.db.test.ts). The
+ * same rights, the same places, the same messages.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { emptySheet } from "../domain/character";
 import { createBattle, sendIn } from "../domain/combat/battle";
 import { mon, plain } from "../domain/combat/fightTesting";
 import { shownOf, stepOf } from "../domain/combat/shownBattle";
-import { BAD_MOVE, MAP_CHANGED, MAP_TOO_HEAVY, MAP_WEIGHT_MAX, MOVED_ZONE, NOT_YOUR_CHARACTER } from "../domain/map/mapRules";
+import { BAD_MOVE, GONE, MAP_CHANGED, MAP_TOO_HEAVY, MAP_WEIGHT_MAX, MEETING, MOVED_ZONE, NOT_YOUR_CHARACTER, OUT_OF_SIGHT } from "../domain/map/mapRules";
 import type { ZoneMap } from "../domain/map/zoneMap";
-import type { BattleDraft, Character, MapMove, MapSpot, MapWeather, Table, TableMap } from "../types";
+import { clockAt } from "../domain/rules/clock";
+import type { BattleDraft, Character, MapMove, MapPokemon, MapSpot, MapWeather, Table, TableMap } from "../types";
 import type { GameAdapter } from "./gameAdapter";
 import { BATTLE_OVER, NOTE_MOVED_ON } from "./rpc";
 
@@ -19,8 +20,8 @@ export interface MapStage {
   as: (pseudonyme: string) => Promise<GameAdapter>;
   /** As if an account had not called the base for that many minutes. */
   seenAgo: (pseudonyme: string, minutes: number) => Promise<void>;
-  /** How many places and how many maps of a table are still kept. */
-  kept: (tableId: string) => Promise<{ places: number; maps: number }>;
+  /** How many places, maps and Pokémon in sight of a table are still kept. */
+  kept: (tableId: string) => Promise<{ places: number; maps: number; pokemon: number }>;
   close: () => Promise<void>;
 }
 
@@ -78,9 +79,11 @@ export function tellMapStory(name: string, open: () => Promise<MapStage>): void 
 
     it("is empty at first, for the members of the table only", async () => {
       expect(table).toMatchObject({ zone: "V1", visited: ["V1"], cameFrom: null, weather: null });
-      const empty = { zone: "V1", visited: ["V1"], cameFrom: null, weather: null, masterOnline: true, mapVersion: 0, places: [], fighting: [] };
-      expect(await map()).toEqual(empty);
-      expect(await map(IRIS)).toEqual(empty);
+      for (const reader of [MASTER, IRIS]) {
+        const { pokemon, ...empty } = await map(reader);
+        expect(empty).toEqual({ zone: "V1", visited: ["V1"], cameFrom: null, weather: null, masterOnline: true, mapVersion: 0, places: [], fighting: [] });
+        expect(pokemon).toHaveLength(2);
+      }
       await expect(map(OTHER)).rejects.toThrow(STRANGER);
       await expect(move([{ characterId: iris.id, x: 1, y: 1 }], OTHER)).rejects.toThrow(STRANGER);
       await expect((await as(OTHER)).zoneMap(table.id, "V1")).rejects.toThrow(STRANGER);
@@ -162,7 +165,7 @@ export function tellMapStory(name: string, open: () => Promise<MapStage>): void 
       expect(told(await map())).toEqual(["Garde V2 2,2", "Iris R1 9,8 (a fouillé)"]);
       expect((await events("encounter")).at(-1)).toMatchObject({ action: "start", place: "herbes", characterName: "Iris", formId: met.formId });
       // One at a time, for the whole table.
-      await expect(search(noe, NOE)).rejects.toThrow("Une rencontre est déjà en cours à cette table : il faut attendre sa fin.");
+      await expect(search(noe, NOE)).rejects.toThrow(MEETING);
       // Another one instead: still for Iris, still there.
       const again = await (await as(MASTER)).encounterAction(met.id, "reroll");
       expect(again).toMatchObject({ metBy: iris.id, spot: { x: 9, y: 8 }, place: "herbes" });
@@ -262,14 +265,13 @@ export function tellMapStory(name: string, open: () => Promise<MapStage>): void 
       const scans = (await events("encounter")).length;
       await (await as(NOE)).scanFighter(id, "w1");
       expect((await events("encounter")).length).toBe(scans);
-      const hidden = "Ce Pokémon n'est pas visible : le scanner ne le voit pas.";
-      for (const unseen of ["w2", "personne"]) await expect((await as(NOE)).scanFighter(id, unseen)).rejects.toThrow(hidden);
+      for (const unseen of ["w2", "personne"]) await expect((await as(NOE)).scanFighter(id, unseen)).rejects.toThrow(OUT_OF_SIGHT);
       await expect((await as(MASTER)).scanFighter(id, "w1")).rejects.toThrow("Seul un joueur qui a un personnage à la table scanne le Pokémon.");
       await expect((await as(OTHER)).scanFighter(id, "w1")).rejects.toThrow("Combat introuvable.");
       // In the air.
       const flying = { ...shown, fighters: shown.fighters.map((one) => (one.id === "w1" ? { ...one, tags: ["Prépare Vol (hors d'atteinte)"] } : one)) };
       const next = await (await as(MASTER)).saveBattle(id, version, { ...draft.save, shown: flying });
-      await expect((await as(NOE)).scanFighter(id, "w1")).rejects.toThrow(hidden);
+      await expect((await as(NOE)).scanFighter(id, "w1")).rejects.toThrow(OUT_OF_SIGHT);
       await (await as(MASTER)).closeBattle(id, next);
       await expect((await as(NOE)).scanFighter(id, "w1")).rejects.toMatchObject({ message: "Ce combat est terminé.", code: BATTLE_OVER });
       expect((await map()).fighting).toEqual([]);
@@ -309,6 +311,135 @@ export function tellMapStory(name: string, open: () => Promise<MapStage>): void 
       expect(told(await map())).toEqual(["Garde V2 2,2"]);
     });
 
+    it("makes nobody face the first encounter of a town, nor an NPC that of a Route", async () => {
+      const [grass, edge] = [{ x: 9, y: 8 }, { x: 9, y: 9 }];
+      expect((await search(iris, IRIS, "V1", grass, null, edge)).mandatory).toBe(false);
+      await end();
+      await go("R1");
+      expect((await search(guard, MASTER, "R1", grass, null, edge)).mandatory).toBe(false);
+      await end();
+      // The one of a player has it, whoever moves it.
+      expect((await search(iris, MASTER, "R1", grass, null, edge)).mandatory).toBe(true);
+      await end();
+      await go("V2");
+      await move([{ characterId: guard.id, x: 2, y: 2 }], MASTER, "V2");
+      await go("V1");
+      expect(told(await map())).toEqual(["Garde V2 2,2"]);
+    });
+
+    const inSight = async (pseudonyme = MASTER): Promise<MapPokemon[]> => (await map(pseudonyme)).pokemon!;
+    const at = async (day: number, hour: number) => (await as(MASTER)).setTableClock(table.id, clockAt(day, hour));
+
+    it("has two Pokémon in sight by zone and by game day, the same for everyone", async () => {
+      await at(1, 9);
+      const first = await inSight();
+      expect(first).toHaveLength(2);
+      for (const one of first) expect(one).toMatchObject({ level: expect.any(Number), shiny: expect.any(Boolean), types: expect.arrayContaining([expect.any(String)]) });
+      // A player knows the types of what their character already saw.
+      const marks = (await (await as(NOE)).loadPokedex())[noe.id].filter((mark) => mark.seen || mark.owned).map((mark) => mark.pokemonId);
+      expect(await inSight(NOE)).toEqual(first.map((one) => ({ ...one, types: marks.includes(one.formId) ? one.types : null })));
+      // Elsewhere, others; back the same day, the same ones.
+      await go("V2");
+      const there = (await inSight()).map(({ id }) => id);
+      expect(there).toHaveLength(2);
+      expect(first.some(({ id }) => there.includes(id))).toBe(false);
+      await go("V1");
+      expect(await inSight()).toEqual(first);
+      // The next day, two others; an hour set by mistake then put right changes nothing.
+      await at(2, 9);
+      const next = await inSight();
+      expect(next).toHaveLength(2);
+      expect(next.some(({ id }) => first.some((one) => one.id === id))).toBe(false);
+      await at(1, 9);
+      expect(await inSight()).toEqual(first);
+      // The workbook has none there yet.
+      await go("D1");
+      expect(await inSight()).toEqual([]);
+      await go("V1");
+    });
+
+    it("lets a character approach one of them, which stays when they leave, and goes once it flees, is beaten or is caught", async () => {
+      const spot = { x: 3, y: 3 };
+      const approach = async (id: string, character: Character | null, pseudonyme: string, where: MapSpot | null = spot) =>
+        (await as(pseudonyme)).approachPokemon(table.id, id, character?.id ?? null, where);
+      const act = async (id: string, action: "end" | "flee" | "reroll") => (await as(MASTER)).encounterAction(id, action);
+      const ids = async () => (await inSight()).map(({ id }) => id);
+      const [one, other] = await inSight();
+
+      await expect(approach(one.id, noe, IRIS)).rejects.toThrow(NOT_YOUR_CHARACTER);
+      await expect(approach(one.id, null, IRIS)).rejects.toThrow(NOT_HERE);
+      await expect(approach(one.id, null, OTHER)).rejects.toThrow(NOT_HERE);
+      for (const wrong of [null, { x: -1, y: 3 }, { x: 3, y: 200 }]) await expect(approach(one.id, iris, IRIS, wrong)).rejects.toThrow(BAD_MOVE);
+      await expect(approach(crypto.randomUUID(), iris, IRIS)).rejects.toThrow(GONE);
+      await stage.seenAgo(MASTER, 61);
+      await expect(approach(one.id, iris, IRIS)).rejects.toThrow(AWAY);
+      await stage.seenAgo(MASTER, 1);
+
+      const met = await approach(one.id, iris, IRIS);
+      expect(met).toMatchObject({
+        visibleId: one.id, zone: "V1", place: "visible", formId: one.formId, level: one.level, sex: one.sex, shiny: one.shiny, metBy: iris.id, metByName: "Iris",
+        spot: null, mandatory: false, state: "active",
+      });
+      expect(told(await map())).toEqual(["Garde V2 2,2", "Iris V1 3,3"]);
+      expect((await events("encounter")).at(-1)).toMatchObject({ action: "start", place: "visible", characterName: "Iris", formId: one.formId });
+      await expect(approach(other.id, noe, NOE)).rejects.toThrow(MEETING);
+      await act(met.id, "end");
+      expect(await ids()).toEqual([one.id, other.id]);
+
+      // For the whole table: by a game master, without moving anyone.
+      const again = await approach(one.id, null, MASTER, null);
+      expect(again).toMatchObject({ visibleId: one.id, metBy: null });
+      await act(again.id, "flee");
+      expect(await ids()).toEqual([other.id]);
+      await expect(approach(one.id, iris, IRIS)).rejects.toThrow(GONE);
+      await expect((await as(NOE)).scanPokemon(one.id)).rejects.toThrow(OUT_OF_SIGHT);
+
+      // Another one instead comes at the same place, on the map too; beaten, the one before does not take it away.
+      const beaten = await approach(other.id, noe, MASTER);
+      await (await as(MASTER)).updateEncounter(beaten.id, { hp: 0 });
+      const instead = await act(beaten.id, "reroll");
+      expect(instead).toMatchObject({ visibleId: other.id, metBy: noe.id, place: "visible", hp: null });
+      await act(instead.id, "end");
+      expect(await inSight()).toEqual([{ id: other.id, formId: instead.formId, level: instead.level, sex: instead.sex, shiny: instead.shiny, types: instead.types }]);
+
+      await (await as(MASTER)).addItem(table.id, iris.id, "Master Ball", 1);
+      const last = await approach(other.id, iris, IRIS);
+      await (await as(IRIS)).throwBall(last.id, iris.id, "Master Ball", []);
+      // A legendary Pokémon is not caught yet: beaten, then.
+      if (last.restricted) {
+        await (await as(MASTER)).updateEncounter(last.id, { hp: 0 });
+        await act(last.id, "end");
+      } else expect((await (await as(MASTER)).resolveThrows(last.id, [iris.id])).encounter.state).toBe("captured");
+      expect(await ids()).toEqual([]);
+
+      // Back to the throw: it is caught all the same. Back to before all this: both are there again.
+      const points = async () => (await as(MASTER)).listRestorePoints(table.id);
+      const thrown = (await points()).find((point) => point.reason === "capture" && point.payload.outcome === "captured");
+      expect(thrown === undefined).toBe(last.restricted);
+      if (thrown) {
+        await (await as(MASTER)).restoreTable(thrown.id);
+        expect(await ids()).toEqual([]);
+      }
+      const arrived = (await points()).find((point) => point.reason === "zone" && point.payload.from === "D1")!;
+      await (await as(MASTER)).restoreTable(arrived.id);
+      await go("V1");
+      expect(await ids()).toEqual([one.id, other.id]);
+    });
+
+    it("lets a player scan one of them", async () => {
+      const [{ id, formId }] = await inSight();
+      const before = (await events("encounter")).filter((event) => event.action === "scan").length;
+      const known = (await inSight(NOE))[0].types !== null;
+      expect(await (await as(NOE)).scanPokemon(id)).toBe(formId);
+      expect((await inSight(NOE))[0].types).toEqual((await inSight())[0].types);
+      expect((await events("encounter")).filter((event) => event.action === "scan")).toHaveLength(before + (known ? 0 : 1));
+      await expect((await as(MASTER)).scanPokemon(id)).rejects.toThrow("Seul un joueur qui a un personnage à la table scanne le Pokémon.");
+      await expect((await as(OTHER)).scanPokemon(id)).rejects.toThrow(OUT_OF_SIGHT);
+      await go("V2");
+      await expect((await as(NOE)).scanPokemon(id)).rejects.toThrow(OUT_OF_SIGHT);
+      await go("V1");
+    });
+
     it("forgets a character that goes, and everything with the table", async () => {
       await move([{ characterId: iris.id, x: 1, y: 1 }, { characterId: noe.id, x: 2, y: 1 }]);
       // Out of the table: not shown, still there if it comes back.
@@ -319,9 +450,10 @@ export function tellMapStory(name: string, open: () => Promise<MapStage>): void 
       await (await as(NOE)).setCharacterTable(noe.id, table.id, true);
       expect(told(await map())).toEqual(["Garde V2 2,2", "Iris V1 1,1", "Noé V1 2,1"]);
       await (await as(NOE)).deleteCharacter(noe.id);
-      expect(await stage.kept(table.id)).toEqual({ places: 2, maps: 1 });
+      expect(await stage.kept(table.id)).toEqual({ places: 2, maps: 1, pokemon: expect.any(Number) });
+      expect((await stage.kept(table.id)).pokemon).toBeGreaterThanOrEqual(6);
       await (await as(MASTER)).deleteTable(table.id);
-      expect(await stage.kept(table.id)).toEqual({ places: 0, maps: 0 });
+      expect(await stage.kept(table.id)).toEqual({ places: 0, maps: 0, pokemon: 0 });
     });
   });
 }

@@ -98,7 +98,9 @@ const adapter: GameAdapter = withLogging<GameAdapter>(
     setTableWeather: "Changement de la météo d'une table",
     setZoneVisited: "Zone visitée, ou non, par une table",
     searchGrass: "Fouille des hautes herbes",
+    approachPokemon: "Approche d'un Pokémon visible",
     scanFighter: "Scan d'un Pokémon en combat",
+    scanPokemon: "Scan d'un Pokémon visible",
     saveZoneMap: "Enregistrement de la carte d'une zone",
   },
 );

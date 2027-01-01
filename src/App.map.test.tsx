@@ -84,8 +84,10 @@ describe("the map of the zone and the Smartphone on the page of a table", () => 
     await waitFor(() => expect(panel().getByRole("button", { name: "📱 Scanner" })).toBeInTheDocument(), SLOW);
     fireEvent.click(await terrain.findByRole("button", { name: /sauvage$/ }, SLOW));
     fireEvent.click(terrain.getByRole("button", { name: "📱 Scanner" }));
-    const row = within(await screen.findByRole("list", { name: "Pokémon en vue" }, SLOW)).getByRole("button");
-    fireEvent.click(row);
+    // The one met comes first, then the two in sight on the map.
+    const rows = within(await screen.findByRole("list", { name: "Pokémon en vue" }, SLOW)).getAllByRole("button");
+    expect(rows).toHaveLength(3);
+    fireEvent.click(rows[0]);
     expect(await phone().findByText(/par rapport à l'équipe d'Iris\.$/, {}, SLOW)).toBeInTheDocument();
     await waitFor(() => expect(panel().queryByRole("button", { name: "📱 Scanner" })).toBeNull(), SLOW);
     press("📕 Ouvrir sa fiche");

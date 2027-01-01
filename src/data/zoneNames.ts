@@ -10,6 +10,9 @@ export function zoneLabel(id: string): string {
   return zone ? `${zone.emoji} ${zone.name}` : id;
 }
 
+/** On a Route, the tall grass has an encounter that nobody escapes, and bars the way between its exits. As `search_grass` (0029). */
+export const isRoute = (id: string): boolean => ZONES.find((one) => one.id === id)?.kind === "route";
+
 /** « Forêt Alizé », in a sentence. */
 export function zoneName(id: string): string {
   return ZONES.find((one) => one.id === id)?.name ?? id;

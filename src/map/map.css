@@ -39,7 +39,9 @@ div.terrain-token { pointer-events: none; }
 .terrain-token.is-self { z-index: calc(11 + var(--y)); }
 .terrain-token.is-self .terrain-figure { border-color: var(--accent); box-shadow: 0 0 0 2px #fff, 0 2px 5px 2px rgba(0, 0, 0, .45); }
 .terrain-token.is-npc .terrain-figure { border-color: #8d6fd1; }
-.terrain-token.is-wild .terrain-figure { border-color: #ffb300; animation: terrain-hop 1.6s ease-in-out infinite; }
+.terrain-token.is-wild .terrain-figure { border-color: #7fb23a; }
+.terrain-token.is-met .terrain-figure { border-color: #ffb300; animation: terrain-hop 1.6s ease-in-out infinite; }
+.terrain-shiny { position: absolute; top: -14px; right: -6px; font-size: 15px; line-height: 1; }
 .terrain-token[data-walking] .terrain-figure { animation: terrain-walk .3s ease-in-out infinite; }
 .terrain-token:focus-visible { outline: none; }
 .terrain-token:focus-visible .terrain-figure, .terrain-token[aria-pressed="true"] .terrain-figure { outline: 3px dashed #fff; outline-offset: 2px; }
@@ -54,6 +56,8 @@ div.terrain-token { pointer-events: none; }
 .terrain-menu[data-up] { top: auto; bottom: calc((var(--h) - var(--y) - 1) * var(--tile)); }
 .terrain-menu p, .terrain-menu button { margin: 0; }
 .terrain-menu > button { padding: 7px 10px; }
+.terrain-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; }
+.terrain-facts .pokemon-type-icon { width: 20px; height: 20px; }
 .map-menu-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--heading); }
 .map-menu-title button { flex: none; padding: 2px 4px; }
 /* A note as it was typed (DOCUMENT_CODAGE.md, annexe P). */

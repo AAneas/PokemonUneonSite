@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { doorOf, isFree, openingOf, pathTo, placeAt, standsInTheWay, tileAt, type MapPlace, type ZoneMap } from "../domain/map/zoneMap";
+import { distance, doorOf, grasslessWays, isFree, openingOf, pathTo, placeAt, standsInTheWay, tileAt, visibleSpots, type MapPlace, type ZoneMap } from "../domain/map/zoneMap";
 import { ENCOUNTER_ZONES } from "./encounterRules";
 import data from "./maps.json";
 import { siteMap } from "./maps";
 import shops from "./shops.json";
 import { WORKSHOP_ZONE } from "./workshop";
-import { CENTER_ZONES, ZONES } from "./zoneNames";
+import { CENTER_ZONES, isRoute, ZONES } from "./zoneNames";
 
 /** Everything one reaches on foot from where a table comes in. */
 function reached(map: ZoneMap): (spot: { x: number; y: number }) => boolean {
@@ -47,6 +47,30 @@ describe("the maps of the site", () => {
       const near = pathTo(map, map.arrivals[zone], doorOf(map, place));
       expect(near.length, zone).toBeLessThanOrEqual(3);
       expect(exits(siteMap(zone)).map((back) => back.zone), `${zone} → ${id}`).toContain(id);
+    }
+  });
+
+  it("bar every way between the exits of a Route with tall grass, even for who would walk in diagonal", () => {
+    const routes = ZONES.filter(({ id }) => isRoute(id)).map(({ id }) => id);
+    expect(routes).toEqual(["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9"]);
+    for (const id of routes) {
+      const map = siteMap(id);
+      expect(exits(map).length, id).toBeGreaterThanOrEqual(2);
+      expect(grasslessWays(map, true), id).toEqual([]);
+      // Nobody comes in right in the grass: the first step there is their own.
+      for (const [from, spot] of Object.entries(map.arrivals)) expect(tileAt(map, spot)?.id, `${id}, de ${from}`).not.toBe("hautes");
+    }
+    // Nothing bars the way in a town.
+    expect(grasslessWays(siteMap("V5"))).toEqual([["R4", "R5"]]);
+  });
+
+  it("have room for the Pokémon in sight, away from where one comes in", () => {
+    for (const { id } of ZONES) {
+      const map = siteMap(id);
+      const ids = Array.from({ length: 40 }, (_, index) => `${id} ${index}`);
+      const spots = [...visibleSpots(map, ids).values()];
+      expect(spots, id).toHaveLength(ids.length);
+      for (const spot of spots) for (const arrival of Object.values(map.arrivals)) expect(distance(arrival, spot), id).toBeGreaterThanOrEqual(4);
     }
   });
 

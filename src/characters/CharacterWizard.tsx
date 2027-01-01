@@ -13,7 +13,7 @@ import { bestRank, byRank, nameRank, nameSearch, searchKey, textRank, type NameR
 import zoneData from "../data/zones.json";
 import {
   cleanHeight, DEFAULT_AGE, DEFAULT_SHELL, drawSex, GENDERS, genderOf, keptNickname, MISSING_LABELS, missingFields, movesByLevel, SCENARIOS,
-  SEX_LABELS, SHEET_LIMITS, sexOptions, speciesName, withSexEmojis, withStarter, type MissingField,
+  SEX_EMOJIS, SEX_LABELS, SHEET_LIMITS, sexOptions, speciesName, withSexEmojis, withStarter, type MissingField,
 } from "../domain/character";
 import { log } from "../logger";
 import { playNegative, playPositive } from "../sounds";
@@ -52,7 +52,6 @@ type Step = typeof STEPS[number]["key"];
 const STEP_OF: Record<MissingField, Step> = { name: "dresseur", starter: "pokemon" };
 /** How long after the last change the draft is saved. */
 const SAVE_DELAY = 600;
-const SEX_EMOJIS: Record<PokemonSex, string> = { m: "♂️", f: "♀️" };
 /**
  * The drafts saved during this visit, as last saved: one opened again is a creation taken up again, from what was
  * typed, even before the list of the characters is read again.

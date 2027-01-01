@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SEASON_NAMES, seasonLetter } from "../data/seasonForms";
 import type { SeenFighter } from "../domain/combat/sharedBattle";
-import type { Encounter, SharedBattle, Table } from "../types";
+import type { Encounter, MapPokemon, SharedBattle, Table } from "../types";
 import { givenTo, PHONE_APPS, type PhoneServices } from "./apps";
 import Phone from "./Phone";
 
@@ -20,7 +20,7 @@ describe("the Smartphone of a character", () => {
   const pokedex = vi.fn();
   const scan = vi.fn(async () => undefined);
   const services = (changes: Partial<PhoneServices> = {}): PhoneServices => ({
-    team: { name: "Iris", pokemon: [{ formId: "U1", level: 5 }] }, pokedex, sight: { encounter: met, battles: [], scan }, places: {} as PhoneServices["places"], ...changes,
+    team: { name: "Iris", pokemon: [{ formId: "U1", level: 5 }] }, pokedex, sight: { encounter: met, battles: [], pokemon: [], scan }, places: {} as PhoneServices["places"], ...changes,
   });
   const phone = (given: PhoneServices, first: "scanner" | null = null) => <Phone title="Smartphone d'Iris" table={table} services={given} first={first} onClose={closed} />;
   const open = (given = services(), first: "scanner" | null = null) => render(phone(given, first));
@@ -81,22 +81,33 @@ describe("the Smartphone of a character", () => {
       expect(await screen.findByText("Lecture des types…", undefined, SLOW)).toBeInTheDocument();
       expect(scan).toHaveBeenCalledWith(expect.objectContaining({ from: { encounterId: "rencontre" }, species: "U4" }));
       // The page reads the encounter again: its types are known from now on.
-      page.rerender(phone(services({ sight: { encounter: { ...met, typesKnown: true, types: ["Feu"] }, battles: [], scan } }), "scanner"));
+      page.rerender(phone(services({ sight: { encounter: { ...met, typesKnown: true, types: ["Feu"] }, battles: [], pokemon: [], scan } }), "scanner"));
       expect(screen.queryByText("Lecture des types…")).toBeNull();
       expect(screen.getByText(/par rapport à l'équipe d'Iris\.$/)).toBeInTheDocument();
       // Caught meanwhile, or gone: what was scanned stays on the screen.
-      page.rerender(phone(services({ sight: { encounter: null, battles: [], scan } }), "scanner"));
+      page.rerender(phone(services({ sight: { encounter: null, battles: [], pokemon: [], scan } }), "scanner"));
       fireEvent.click(screen.getByRole("button", { name: "📕 Ouvrir sa fiche" }));
       expect(pokedex).toHaveBeenCalledWith({ pokemonId: "U4" });
       fireEvent.click(screen.getByRole("button", { name: "← Autres Pokémon en vue" }));
       expect(screen.getByText("Aucun Pokémon en vue.")).toBeInTheDocument();
     });
 
+    it("scans one that waits on the map, before anyone meets it", async () => {
+      const waiting: MapPokemon = { id: "visible", formId: "U7", level: 9, sex: "m", shiny: true, types: null };
+      const page = open(services({ sight: { encounter: null, battles: [], pokemon: [waiting], scan } }), "scanner");
+      fireEvent.click(await screen.findByRole("button", { name: /sauvage.*Niv\. 9|Niv\. 9.*sauvage/ }, SLOW));
+      expect(scan).toHaveBeenCalledWith(expect.objectContaining({ from: { pokemonId: "visible" }, species: "U7", shiny: true }));
+      expect(await screen.findByText("Lecture des types…", undefined, SLOW)).toBeInTheDocument();
+      page.rerender(phone(services({ sight: { encounter: null, battles: [], pokemon: [{ ...waiting, types: ["Eau"] }], scan } }), "scanner"));
+      expect(screen.queryByText("Lecture des types…")).toBeNull();
+      expect(screen.getByText(/par rapport à l'équipe d'Iris\.$/)).toBeInTheDocument();
+    });
+
     it("asks the base for nothing it knows, and compares no Pokémon to its own team", async () => {
       const fight = { id: "combat", mine: ["iris"], ended: false, encounterId: null, shown: { fighters: [
         fighter({ types: ["Normal", "Vol"] }), fighter({ id: "f2", name: "Titi", side: "joueurs", owner: "iris", species: "U1", types: ["Plante"] }),
       ] } } as unknown as SharedBattle;
-      open(services({ sight: { encounter: null, battles: [fight], scan } }), "scanner");
+      open(services({ sight: { encounter: null, battles: [fight], pokemon: [], scan } }), "scanner");
       await screen.findByText("Titi", undefined, SLOW);
       expect(rows().map((one) => one.querySelector("small")!.textContent)).toEqual(["Niv. 4 · votre équipe", "Niv. 4 · adversaire"]);
       fireEvent.click(rows()[0]);
@@ -111,7 +122,7 @@ describe("the Smartphone of a character", () => {
     it("does not reach a Pokémon out of sight, and says why a scan failed", async () => {
       const fight = { id: "combat", mine: ["iris"], ended: false, encounterId: null, shown: { fighters: [fighter({ tags: ["Prépare Vol (hors d'atteinte)"] }), fighter({ id: "f3" })] } } as unknown as SharedBattle;
       scan.mockRejectedValue(new Error("Ce Pokémon n'est pas visible : le scanner ne le voit pas."));
-      open(services({ sight: { encounter: null, battles: [fight], scan } }), "scanner");
+      open(services({ sight: { encounter: null, battles: [fight], pokemon: [], scan } }), "scanner");
       await screen.findByText(/hors de vue/, undefined, SLOW);
       expect(rows().map((one) => (one as HTMLButtonElement).disabled)).toEqual([true, false]);
       fireEvent.click(rows()[1]);

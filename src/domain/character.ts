@@ -182,6 +182,7 @@ export function drawSex(femaleRatio: number | null | undefined, random: () => nu
 }
 
 export const SEX_LABELS: Record<PokemonSex, string> = { m: "♂️ Mâle", f: "♀️ Femelle" };
+export const SEX_EMOJIS: Record<PokemonSex, string> = { m: "♂️", f: "♀️" };
 
 /** « Nidoran♂ » with its sign drawn as an emoji, easier to read than the thin sign of the text (decision of 26/12/2026). */
 export function withSexEmojis(name: string): string {

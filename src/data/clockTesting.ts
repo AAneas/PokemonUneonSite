@@ -278,6 +278,7 @@ export function tellClockStory(name: string, open: () => Promise<ClockStage>): v
       await (await as(MASTER)).addItem(table.id, guard.id, "Tente", 1);
       await camp("Miel", guard, MASTER);
       await fight(true);
+      await (await as(MASTER)).setTableZone(table.id, "R1");
       expect(await offer()).toEqual({ reason: "camp", minutes: 480 });
       const before = (await events("clock")).length;
       await later(8);
@@ -286,6 +287,13 @@ export function tellClockStory(name: string, open: () => Promise<ClockStage>): v
       // An NPC does not wait for the hour.
       expect((await read(guard)).resting).toBe(false);
       expect((await events("camp")).map((event) => event.payload.action)).toEqual(["propose", "accept"]);
+      // The way to another zone takes an hour as well (migration 0029); for as long, the last reason is told.
+      await fight(true);
+      await (await as(MASTER)).setTableZone(table.id, "V1");
+      expect(await offer()).toEqual({ reason: "zone", minutes: 60 });
+      await fight(true);
+      expect(await offer()).toEqual({ reason: "battle", minutes: 60 });
+      await set(null);
     });
 
     it("gives HP back by one meal a game day, and makes its player wait for the hour", async () => {

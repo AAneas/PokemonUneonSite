@@ -3,12 +3,13 @@ import { tellMapStory } from "../data/mapTesting";
 import { SupabaseAdapter, type TokenStorage } from "../data/supabaseAdapter";
 import { LAST_SPOT, MAP_WEATHERS, MAP_WEIGHT_MAX } from "../domain/map/mapRules";
 import { MAP_MAX } from "../domain/map/zoneMap";
+import { isRoute, ZONES } from "../data/zoneNames";
 import { openTestDatabase, type TestDatabase } from "./testDatabase";
 
 /**
- * Migration 0028: the map of the zone of a table, its weather and what it visited. The story is the one the local adapter is told
- * (src/data/mapTesting.ts), through the adapter of the site, with the role of the public key only; then what a table of before the
- * migration is given.
+ * Migrations 0028 and 0029: the map of the zone of a table, its weather, what it visited, its Pokémon in sight. The story is the one the
+ * local adapter is told (src/data/mapTesting.ts), through the adapter of the site, with the role of the public key only; then what a table
+ * of before the migrations is given.
  */
 
 class Browser implements TokenStorage {
@@ -35,14 +36,15 @@ tellMapStory("the map of the zone of the base", async () => {
     },
     async kept(tableId) {
       const [row] = await base.admin("select (select count(*) from public.map_places where table_id = $1)::integer as places,"
-        + " (select count(*) from public.zone_maps where table_id = $1)::integer as maps", [tableId]);
-      return row as { places: number; maps: number };
+        + " (select count(*) from public.zone_maps where table_id = $1)::integer as maps,"
+        + " (select count(*) from public.map_pokemon where table_id = $1)::integer as pokemon", [tableId]);
+      return row as { places: number; maps: number; pokemon: number };
     },
     close: () => base.close(),
   };
 });
 
-describe("the migration 0028 on a base that was already used", () => {
+describe("the migrations 0028 and 0029 on a base that was already used", () => {
   let base: TestDatabase;
   beforeAll(async () => {
     base = await openTestDatabase();
@@ -68,6 +70,24 @@ describe("the migration 0028 on a base that was already used", () => {
     const visited = async (id: string) => (await adapter.tableMap(id)).visited;
     expect(await visited(table.id)).toEqual(["D3", "R1", "V1", "V2"]);
     expect(await visited(other.id)).toEqual(["V1"]);
+  });
+
+  it("gives a table of before the 0029 its two Pokémon in sight, once however often it is pasted", async () => {
+    const adapter = new SupabaseAdapter(base.rpc, { storage: new Browser() });
+    const master = await adapter.signUp("Autre meneuse", "");
+    const table = await adapter.createTable(master.id, "Uneon");
+    await base.admin("delete from public.map_pokemon");
+    await base.reapply("0029_pokemon_visibles.sql");
+    const first = (await adapter.tableMap(table.id)).pokemon;
+    expect(first).toHaveLength(2);
+    await base.reapply("0029_pokemon_visibles.sql");
+    expect((await adapter.tableMap(table.id)).pokemon).toEqual(first);
+  });
+
+  it("has the same Routes as the site, where the first encounter is mandatory", async () => {
+    const [{ code }] = await base.admin("select pg_get_functiondef(p.oid) as code from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'search_grass'");
+    const rule = /p_zone ~ '([^']+)'/.exec(String(code))![1];
+    for (const { id } of ZONES) expect(new RegExp(rule).test(id), id).toBe(isRoute(id));
   });
 
   it("writes down the same limits as the site", async () => {

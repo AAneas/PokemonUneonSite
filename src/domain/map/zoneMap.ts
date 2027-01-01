@@ -1,6 +1,6 @@
 import { ZONES } from "../../data/zoneNames";
 import type { Encounter, MapSpot } from "../../types";
-import { GRASS, tileOfChar, type Tile } from "./tiles";
+import { GRASS, tileOfChar, type Tile, type TileId } from "./tiles";
 
 /**
  * The map of a zone (V0, step 7; DOCUMENT_CODAGE.md, §8, §10 and S18): the ground, a tile by character of `rows`, and what stands on
@@ -121,8 +121,11 @@ export function tileAt(map: ZoneMap, { x, y }: MapSpot): Tile | undefined {
   return inside(map, { x, y }) ? tileOfChar(map.rows[y][x]) : undefined;
 }
 
+/** What one goes to: a place, or a Pokémon in sight. */
+export type Area = Pick<MapPlace, "x" | "y" | "w" | "h" | "look" | "solid">;
+
 /** What is drawn stands in the way; an emoji alone only when the map says so. */
-export const standsInTheWay = (place: MapPlace) => place.look !== "rien" || place.solid === true;
+export const standsInTheWay = (place: Area) => place.look !== "rien" || place.solid === true;
 
 /** The place at a spot, the last one drawn there. */
 export function placeAt(map: ZoneMap, { x, y }: MapSpot): MapPlace | undefined {
@@ -147,10 +150,12 @@ function obstaclesOf(map: ZoneMap): Uint8Array {
 export const isFree = (map: ZoneMap, spot: MapSpot) => inside(map, spot) && obstaclesOf(map)[spot.y * map.width + spot.x] === 0;
 
 const STEPS: readonly MapSpot[] = [{ x: 0, y: 1 }, { x: -1, y: 0 }, { x: 1, y: 0 }, { x: 0, y: -1 }];
+const CORNERS: readonly MapSpot[] = [{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: -1, y: 1 }, { x: 1, y: 1 }];
 
-/** Every spot reached on foot from `from`, nearest first, each with the one before it. */
-function walk(map: ZoneMap, from: MapSpot): { order: number[]; before: Int32Array } {
-  const grid = obstaclesOf(map);
+const spotOf = (map: ZoneMap, index: number): MapSpot => ({ x: index % map.width, y: Math.floor(index / map.width) });
+
+/** Every spot reached on foot from `from`, nearest first, each with the one before it. `grid`: 1 where the walk does not go. */
+function walk(map: ZoneMap, from: MapSpot, grid = obstaclesOf(map), steps = STEPS): { order: number[]; before: Int32Array } {
   const before = new Int32Array(map.width * map.height).fill(-1);
   const start = from.y * map.width + from.x;
   before[start] = start;
@@ -158,7 +163,7 @@ function walk(map: ZoneMap, from: MapSpot): { order: number[]; before: Int32Arra
   for (let at = 0; at < order.length; at += 1) {
     const x = order[at] % map.width;
     const y = (order[at] - x) / map.width;
-    for (const step of STEPS) {
+    for (const step of steps) {
       const next = { x: x + step.x, y: y + step.y };
       const index = next.y * map.width + next.x;
       if (!inside(map, next) || grid[index] || before[index] >= 0) continue;
@@ -176,15 +181,14 @@ function walk(map: ZoneMap, from: MapSpot): { order: number[]; before: Int32Arra
 export function pathTo(map: ZoneMap, from: MapSpot, to: MapSpot): MapSpot[] {
   if (!inside(map, from) || !inside(map, to)) return [];
   const { order, before } = walk(map, from);
-  const spotOf = (index: number): MapSpot => ({ x: index % map.width, y: Math.floor(index / map.width) });
   let end = to.y * map.width + to.x;
   if (before[end] < 0) {
     // The nearest in a straight line, then on foot: `order` already goes from the nearest to the farthest.
-    const far = (index: number) => { const spot = spotOf(index); return (spot.x - to.x) ** 2 + (spot.y - to.y) ** 2; };
+    const far = (index: number) => { const spot = spotOf(map, index); return (spot.x - to.x) ** 2 + (spot.y - to.y) ** 2; };
     end = order.reduce((best, index) => (far(index) < far(best) ? index : best));
   }
   const path: MapSpot[] = [];
-  for (let index = end; before[index] !== index; index = before[index]) path.unshift(spotOf(index));
+  for (let index = end; before[index] !== index; index = before[index]) path.unshift(spotOf(map, index));
   return path;
 }
 
@@ -195,7 +199,7 @@ export function nearestFree(map: ZoneMap, spot: MapSpot): MapSpot {
   const grid = obstaclesOf(map);
   let best: MapSpot | null = null;
   for (let index = 0; index < grid.length; index += 1) {
-    const one = { x: index % map.width, y: Math.floor(index / map.width) };
+    const one = spotOf(map, index);
     if (grid[index] === 0 && (!best || distance(one, near) < distance(best, near))) best = one;
   }
   return best ?? near;
@@ -203,7 +207,7 @@ export function nearestFree(map: ZoneMap, spot: MapSpot): MapSpot {
 
 /** `count` free spots around another, the nearest on foot first: a group that stands together. Fewer when there is no more room. */
 export function around(map: ZoneMap, center: MapSpot, count: number): MapSpot[] {
-  return walk(map, nearestFree(map, center)).order.slice(0, count).map((index) => ({ x: index % map.width, y: Math.floor(index / map.width) }));
+  return walk(map, nearestFree(map, center)).order.slice(0, count).map((index) => spotOf(map, index));
 }
 
 /** Where the characters come in from a zone. */
@@ -212,9 +216,46 @@ export function arrivalOf(map: ZoneMap, from: string | null | undefined): MapSpo
 }
 
 /** In front of a place: the free spot under the middle of it, where its door is; for one that is walked on, its middle. */
-export function doorOf(map: ZoneMap, place: MapPlace): MapSpot {
+export function doorOf(map: ZoneMap, place: Area): MapSpot {
   const middle = place.x + Math.floor((place.w - 1) / 2);
   return nearestFree(map, standsInTheWay(place) ? { x: middle, y: place.y + place.h } : { x: middle, y: place.y + Math.floor((place.h - 1) / 2) });
+}
+
+/** How far a spot is from a place, in steps; 0: in it. */
+const gap = ({ x, y, w, h }: Area, spot: MapSpot) => Math.max(x - spot.x, 0, spot.x - x - w + 1) + Math.max(y - spot.y, 0, spot.y - y - h + 1);
+
+/**
+ * Where a character goes from `from` when its user clicks a place (demand of 01/01/2027): to the door of a building; else to the spot of the
+ * place that it reaches first, or beside it when nobody walks there.
+ */
+export function entranceOf(map: ZoneMap, place: Area, from: MapSpot): MapSpot {
+  if (place.look === "rien" || place.look === "panneau") {
+    const { order } = walk(map, from);
+    for (const near of standsInTheWay(place) ? [1] : [0, 1]) {
+      const index = order.find((one) => gap(place, spotOf(map, one)) <= near);
+      if (index !== undefined) return spotOf(map, index);
+    }
+  }
+  return doorOf(map, place);
+}
+
+/**
+ * The ways out of a map between which one walks without any tall grass, two by two: on a Route, there should be none (demand of
+ * 01/01/2027). `corners`: even by steps in diagonal.
+ */
+export function grasslessWays(map: ZoneMap, corners = false): Array<[zone: string, other: string]> {
+  const closed = obstaclesOf(map).slice();
+  map.rows.forEach((row, y) => { for (let x = 0; x < map.width; x += 1) if (tileOfChar(row[x])?.id === "hautes") closed[y * map.width + x] = 1; });
+  const exits = map.places.flatMap((place) => { const opening = openingOf(place); return opening?.kind === "exit" ? [{ place, zone: opening.zone }] : []; });
+  const ways = new Map<string, [string, string]>();
+  for (const { zone } of exits) {
+    const { order } = walk(map, arrivalOf(map, zone), closed, corners ? [...STEPS, ...CORNERS] : STEPS);
+    for (const { place, zone: other } of exits) {
+      if (other === zone || ways.has(`${other} ${zone}`)) continue;
+      if (order.some((index) => gap(place, spotOf(map, index)) <= (standsInTheWay(place) ? 1 : 0))) ways.set(`${zone} ${other}`, [zone, other]);
+    }
+  }
+  return [...ways.values()];
 }
 
 // ——— Who stands where ———————————————————————————————————————————————————————————————————————————————————————————————————
@@ -239,13 +280,41 @@ export function standing(map: ZoneMap, ids: readonly string[], placed: ReadonlyM
   }));
 }
 
+/** Not in the way of who walks there: neither a road, nor a bridge, nor the floor of a house. */
+const WILD_GROUND: ReadonlySet<TileId | undefined> = new Set<TileId>(["herbe", "fleurs", "sable", "meuble", "terrier", "grotte", "neige", "glace", "boue", "pelouse"]);
+/** The fewest spots to choose one among, and how far from where one comes in, in steps. */
+const ROOM = 12;
+const APART = 4;
+
+/** Where a wild Pokémon may stand out of the tall grass: where one walks from where a table comes in, rather away from it, from the places and from the roads. */
+function openGround(map: ZoneMap): MapSpot[] {
+  const open = around(map, arrivalOf(map, null), map.width * map.height).filter((spot) => tileAt(map, spot)?.id !== "hautes" && !placeAt(map, spot));
+  const arrivals = Object.values(map.arrivals);
+  const quiet = open.filter((spot) => map.places.every((place) => gap(place, spot) > 1) && arrivals.every((one) => distance(one, spot) >= APART));
+  return [quiet.filter((spot) => WILD_GROUND.has(tileAt(map, spot)?.id)), quiet].find((spots) => spots.length >= ROOM) ?? open;
+}
+
+/** Where the Pokémon in sight stand, by their identifiers: always the same place for everyone, one place each. */
+export function visibleSpots(map: ZoneMap, ids: readonly string[]): Map<string, MapSpot> {
+  const spots = openGround(map);
+  const taken = new Set<number>();
+  return new Map(ids.slice(0, spots.length).map((id) => {
+    let at = hash(id) % spots.length;
+    while (taken.has(at)) at = (at + 1) % spots.length;
+    taken.add(at);
+    return [id, spots[at]];
+  }));
+}
+
 /**
  * Where the wild Pokémon of an encounter stands. In the tall grass, beside who met it (decision of 30/12/2026); else anywhere on the
- * map, always the same place for everyone: in the water near a bank, or on open ground. Null when it is met in another zone.
+ * map, always the same place for everyone: in the water near a bank, or on open ground. Null when it is met in another zone. One that was
+ * in sight stays where it was (`visibleSpots`).
  */
-export function encounterSpot(map: ZoneMap, zone: string, encounter: Pick<Encounter, "id" | "zone" | "place" | "spot">): MapSpot | null {
+export function encounterSpot(map: ZoneMap, zone: string, encounter: Pick<Encounter, "id" | "zone" | "place" | "spot" | "visibleId">): MapSpot | null {
   if (encounter.zone !== zone) return null;
-  const { spot } = encounter;
+  const { spot, visibleId } = encounter;
+  if (visibleId) return visibleSpots(map, [visibleId]).get(visibleId) ?? null;
   if (spot && inside(map, spot)) {
     const beside = STEPS.map((step) => ({ x: spot.x + step.x, y: spot.y + step.y })).filter((one) => isFree(map, one));
     const grass = beside.filter((one) => tileAt(map, one)?.id === "hautes");
@@ -254,7 +323,7 @@ export function encounterSpot(map: ZoneMap, zone: string, encounter: Pick<Encoun
   }
   const spots = (fits: (one: MapSpot, tile: Tile) => boolean) => map.rows.flatMap((row, y) => Array.from(row, (char, x) => ({ x, y, tile: tileOfChar(char)! })))
     .filter(({ tile, ...one }) => fits(one, tile)).map(({ x, y }) => ({ x, y }));
-  const grounds: Record<Encounter["place"], Array<() => MapSpot[]>> = {
+  const grounds: Record<Encounter["place"], Array<typeof openGround>> = {
     herbes: [() => spots((one, tile) => tile.id === "hautes" && isFree(map, one))],
     eau: [
       () => spots((one, tile) => tile.id === "eau" && STEPS.some((step) => isFree(map, { x: one.x + step.x, y: one.y + step.y }))),
@@ -262,10 +331,8 @@ export function encounterSpot(map: ZoneMap, zone: string, encounter: Pick<Encoun
     ],
     visible: [],
   };
-  // On the ground the characters come in on: not behind a wall.
-  const open = () => around(map, arrivalOf(map, null), map.width * map.height).filter((one) => tileAt(map, one)?.id !== "hautes" && !placeAt(map, one));
-  for (const found of [...grounds[encounter.place], open]) {
-    const choice = found();
+  for (const found of [...grounds[encounter.place], openGround]) {
+    const choice = found(map);
     if (choice.length > 0) return choice[hash(encounter.id) % choice.length];
   }
   return null;

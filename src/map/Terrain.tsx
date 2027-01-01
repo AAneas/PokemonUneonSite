@@ -3,17 +3,19 @@ import { soughtTypes } from "../characters/EncounterPanel";
 import { usePokemonEntries } from "../characters/pokemonInfo";
 import { PokemonArtwork } from "../components/PokemonArtwork";
 import { reducedMotion } from "../components/reducedMotion";
+import { TypeIcon } from "../components/TypeIcon";
 import { zonesOfScenario } from "../data/encounterRules";
 import type { GameAdapter } from "../data/gameAdapter";
 import { seasonLetter } from "../data/seasonForms";
-import { zoneLabel, zoneName } from "../data/zoneNames";
+import { isRoute, zoneLabel, zoneName } from "../data/zoneNames";
 import { MAP_WEATHERS, WEATHER_EMOJIS } from "../domain/map/mapRules";
+import { SEX_EMOJIS, SEX_LABELS } from "../domain/character";
 import {
-  around, arrivalOf, doorOf, encounterSpot, inside, isFree, openingOf, pathTo, sameSpot, standsInTheWay, tileAt, type MapPlace, type Opening, type ZoneMap,
+  around, arrivalOf, encounterSpot, entranceOf, inside, isFree, openingOf, pathTo, sameSpot, standsInTheWay, tileAt, visibleSpots, type MapPlace, type Opening, type ZoneMap,
 } from "../domain/map/zoneMap";
 import { isNight } from "../domain/rules/clock";
 import { log } from "../logger";
-import type { Encounter, MapMove, MapSpot, MapWeather, Table, TableCharacter } from "../types";
+import type { Encounter, MapMove, MapPokemon, MapSpot, MapWeather, Table, TableCharacter } from "../types";
 import { MapMenu } from "./MapMenu";
 import { MapGround } from "./PixelCanvas";
 import { peopleOf, placesOf, playedBy, type Person } from "./people";
@@ -25,10 +27,11 @@ import "./map.css";
 
 /*
  * The « terrain » (V0, step 7; DOCUMENT_CODAGE.md, §8 and §10): the map of the zone of the table, with its places and who is there.
- * Each player walks their character by a click or with the arrows; a game master puts anyone anywhere, gathers the group, sets the
- * weather. The first step in the tall grass of a zone is an encounter, and who runs away from it is back where they came from; then one
- * searches it with a button. The map follows the character, or the group; it is smaller during a fight, and shows who fights around
- * the wild Pokémon.
+ * Each player walks their character by a click or with the arrows: a click on a place leads to its door, which then opens. A game master
+ * puts anyone anywhere, gathers the group, sets the weather. On a Route, the first step in the tall grass is an encounter, and who runs
+ * away from it is back where they came from; then one searches it with a button. Two wild Pokémon a day are in sight: a character goes to
+ * one and meets it. The map follows the character, or the group; it is smaller during a fight, and shows who fights around the wild
+ * Pokémon.
  */
 
 const MapEditor = lazy(() => import("./MapEditor"));
@@ -41,7 +44,10 @@ const GROUP = "groupe";
 /** A name this near to a side of the map, in tiles, does not go past it. */
 const EDGE = 3;
 
-type Menu = { kind: "place"; place: MapPlace } | { kind: "encounter"; spot: MapSpot; name: string };
+type Menu = { kind: "place"; place: MapPlace } | { kind: "encounter"; name: string } | { kind: "pokemon"; id: string; name: string };
+/** What a character walks to, and does there. */
+type Goal = { place: MapPlace } | { pokemon: MapPokemon };
+const NOBODY: readonly MapPokemon[] = [];
 
 const at = ({ x, y }: MapSpot) => ({ "--x": x, "--y": y }) as CSSProperties;
 const failure = (caught: unknown, fallback: string) => (caught instanceof Error && caught.message ? caught.message : fallback);
@@ -70,20 +76,22 @@ function PlaceMark({ map, place, onOpen }: { map: ZoneMap; place: MapPlace; onOp
   );
 }
 
-/** The wild Pokémon met, on the map: its emoji, else its picture. */
-function WildToken({ encounter, spot, onOpen }: { encounter: Encounter; spot: MapSpot; onOpen: (name: string) => void }) {
-  const entry = usePokemonEntries([encounter.formId]).get(encounter.formId);
+/** A wild Pokémon on the map, the one met or one in sight: its emoji, else its picture. */
+function WildToken({ pokemon, spot, met = false, onOpen }: { pokemon: Pick<MapPokemon, "formId" | "level" | "shiny">; spot: MapSpot; met?: boolean; onOpen: (name: string) => void }) {
+  const entry = usePokemonEntries([pokemon.formId]).get(pokemon.formId);
   const name = `${entry?.nameFr ?? "Pokémon"} sauvage`;
+  const label = met ? name : `${name}, niv. ${pokemon.level}${pokemon.shiny ? ", chromatique" : ""}`;
   return (
-    <button type="button" className="terrain-token is-wild" style={at(spot)} title={name} aria-label={name} onClick={() => onOpen(name)}>
+    <button type="button" className={`terrain-token is-wild${met ? " is-met" : ""}`} style={at(spot)} title={label} aria-label={label} onClick={() => onOpen(name)}>
       <span className="terrain-figure">
         {entry?.emoji ? <span className="portrait-emoji" aria-hidden="true">{entry.emoji}</span> : entry ? <PokemonArtwork pokemon={entry} thumbnail interactive={false} /> : <span className="portrait-emoji" aria-hidden="true">❔</span>}
       </span>
+      {pokemon.shiny && <span className="terrain-shiny" aria-hidden="true">✨</span>}
     </button>
   );
 }
 
-export default function Terrain({ adapter, table, master, userId, characters, encounter, version, onOpen, onMoved, onMet, onScan, onPhone }: {
+export default function Terrain({ adapter, table, master, userId, characters, encounter, version, onOpen, onMoved, onMet, onPokemon, onScan, onPhone }: {
   adapter: GameAdapter;
   table: Table;
   /** The user leads the table. */
@@ -94,12 +102,14 @@ export default function Terrain({ adapter, table, master, userId, characters, en
   encounter: Encounter | null;
   /** Grows with the journal of the tables: the places are read again at once. */
   version: number;
-  /** A click on a shop, on the Centre Pokémon, on the workshop: who goes there. */
+  /** Someone came into a shop, the Centre Pokémon or the workshop. */
   onOpen: (opening: Opening, characterId: string | null) => void;
   /** The table went to another zone, or its weather changed. */
   onMoved: () => Promise<void> | void;
-  /** Someone searched the tall grass: the encounter is to be read again. */
+  /** Someone searched the tall grass, or went to a Pokémon in sight: the encounter is to be read again. */
   onMet: () => void;
+  /** The Pokémon in sight, each time they change. */
+  onPokemon?: (pokemon: readonly MapPokemon[]) => void;
   /** The Smartphone opens on its scanner. */
   onScan?: () => void;
   /** The Smartphone opens: its round button is in the corner of the window; during a fight, in that of the map, where it hides nothing. */
@@ -132,7 +142,13 @@ export default function Terrain({ adapter, table, master, userId, characters, en
   const people = useMemo(() => peopleOf(characters), [characters]);
   const self = playedBy(people, userId, master);
   const active = encounter?.state === "active" ? encounter : null;
-  const met = useMemo(() => (map && zone && active ? encounterSpot(map, zone, active) : null), [map, zone, active]);
+  const wild = state?.pokemon ?? NOBODY;
+  useEffect(() => onPokemon?.(wild), [onPokemon, wild]);
+  const sights = useMemo(() => (map ? visibleSpots(map, wild.map(({ id }) => id)) : new Map<string, MapSpot>()), [map, wild]);
+  const met = useMemo(
+    () => (map && zone && active ? (active.zone === zone && sights.get(active.visibleId ?? "")) || encounterSpot(map, zone, active) : null),
+    [map, zone, active, sights],
+  );
   const placed = useMemo(() => {
     if (!map || !state) return new Map<string, MapSpot>();
     const spots = placesOf(map, state, people, moved);
@@ -149,6 +165,8 @@ export default function Terrain({ adapter, table, master, userId, characters, en
   const fights = (id: string | undefined) => id !== undefined && state?.fighting.includes(id) === true;
   const small = (state?.fighting.length ?? 0) > 0 && (master || fights(self?.id));
   const mover = master ? people.find((one) => one.id === chosen) : self;
+  /** A click puts someone, or the group, there at once; else the character of the user walks. */
+  const putting = master && chosen !== "";
   /** What the map follows: the encounter in a fight, the character moved, else the one in the middle of the group. */
   const watched = (() => {
     if (!map || !state) return null;
@@ -193,29 +211,34 @@ export default function Terrain({ adapter, table, master, userId, characters, en
   const wait = !state || master || !self ? "" : fights(self.id) ? `⚔️ ${self.name} est en combat.` : self.resting ? `⛺ ${self.name} campe : il faut attendre que le meneur avance l'heure.`
     : !state.masterOnline ? "Aucun meneur n'est connecté : il faut attendre son retour." : "";
 
-  async function search(id: string, spot: MapSpot, { sought = null, from = null }: { sought?: string | null; from?: MapSpot | null } = {}) {
-    if (!zone) return;
+  /** An encounter begins: that of a character, where it then stands, or that of the whole table. */
+  async function begin(who: { id: string; spot: MapSpot } | null, action: () => Promise<Encounter>, done: string, fallback: string) {
     window.clearTimeout(saving.current);
     unsaved.current = null;
     setMenu(null);
     setError("");
     setBusy(true);
-    setMoved((before) => new Map(before).set(id, spot));
+    if (who) setMoved((before) => new Map(before).set(who.id, who.spot));
     try {
-      await writing(() => adapter.searchGrass(table.id, id, zone, spot, sought, from));
-      log("action", `🌿 ${people.find((one) => one.id === id)?.name ?? "Un personnage"} fouille les hautes herbes (${zoneName(zone)})`);
+      await writing(action);
+      log("action", `${done} (${zoneName(zone ?? "")})`);
       onMet();
       // The places say where it is now: read before this page forgets where it put it.
       await adapter.tableMap(table.id).then(receive, again);
     } catch (caught) {
-      setError(failure(caught, "Fouille impossible."));
+      setError(failure(caught, fallback));
       // No encounter: the character went there all the same.
-      await send([{ characterId: id, ...spot }]);
+      if (who) await send([{ characterId: who.id, ...who.spot }]);
     } finally {
       setBusy(false);
-      forget([id]);
+      if (who) forget([who.id]);
     }
   }
+  const nameOf = (id: string | undefined) => people.find((one) => one.id === id)?.name ?? "Un personnage";
+  const search = (id: string, spot: MapSpot, { sought = null, from = null }: { sought?: string | null; from?: MapSpot | null } = {}) =>
+    begin({ id, spot }, () => adapter.searchGrass(table.id, id, zone ?? "", spot, sought, from), `🌿 ${nameOf(id)} fouille les hautes herbes`, "Fouille impossible.");
+  const approach = (pokemon: MapPokemon, who: { id: string; spot: MapSpot } | null) =>
+    begin(who, () => adapter.approachPokemon(table.id, pokemon.id, who?.id ?? null, who?.spot ?? null), `🐾 ${who ? nameOf(who.id) : "Le groupe"} approche un Pokémon sauvage`, "Rencontre impossible.");
 
   /** The arrow held down. */
   const held = useRef("");
@@ -226,23 +249,29 @@ export default function Terrain({ adapter, table, master, userId, characters, en
   };
   // A walk lasts: it asks what is true at each step, not what was when it began.
   const rules = {
-    /** One step in the tall grass of the zone is enough to meet a wild Pokémon, the first time. */
-    mustMeet: (id: string, spot: MapSpot) => !master && grassHere && !active && !busy && !wait && inGrass(spot)
+    /** On a Route, one step in the tall grass is enough to meet a wild Pokémon, the first time, whoever makes the character of a player do it. */
+    mustMeet: (id: string, spot: MapSpot) => zone !== null && isRoute(zone) && grassHere && inGrass(spot) && !active && !busy && !wait
+      && people.some((one) => one.id === id && !one.npc && !one.resting && !fights(id))
       && state?.places.some((one) => one.characterId === id && one.zone === zone && one.searched) !== true,
-    arrive(id: string, spot: MapSpot, from: MapSpot) {
-      const onward = nextTo(spot, held.current);
+    arrive(id: string, spot: MapSpot, from: MapSpot, goal?: Goal) {
+      const onward = goal ? [] : nextTo(spot, held.current);
       if (rules.mustMeet(id, spot)) void search(id, spot, { from });
       else if (onward.length > 0 && !wait) walkAlong(id, spot, onward);
       else {
         setMoved((before) => new Map(before).set(id, spot));
         window.clearTimeout(saving.current);
         saving.current = window.setTimeout(() => saved.current(), SAVE_MS);
+        if (goal) rules.reach(goal, id, spot);
       }
+    },
+    reach(goal: Goal, id: string, spot: MapSpot) {
+      if ("place" in goal) enter(goal.place);
+      else void approach(goal.pokemon, { id, spot });
     },
   };
   const now = useRef(rules);
   now.current = rules;
-  function walkAlong(id: string, here: MapSpot, path: MapSpot[]) {
+  function walkAlong(id: string, here: MapSpot, path: MapSpot[], goal?: Goal) {
     if (path.length === 0) return;
     scroll.follow();
     window.clearTimeout(saving.current);
@@ -255,26 +284,31 @@ export default function Terrain({ adapter, table, master, userId, characters, en
         unsaved.current = { characterId: id, ...spot };
         return now.current.mustMeet(id, spot);
       },
-      onEnd: (spot) => now.current.arrive(id, spot, from),
+      onEnd: (spot) => now.current.arrive(id, spot, from, goal),
     });
   }
-  const goTo = (spot: MapSpot) => {
-    setMenu(null);
-    setError("");
+  /** The character of the user walks there, then does what it went for, unless something stops it on its way; false: it does not go. */
+  const goTo = (spot: MapSpot, goal?: Goal): boolean => {
     const here = self && shown.get(self.id);
-    if (map && here && !wait && !busy) walkAlong(self.id, here, pathTo(map, here, spot));
+    if (!map || !here || wait || busy) return false;
+    const path = pathTo(map, here, spot);
+    if (path.length > 0) walkAlong(self.id, here, path, goal);
+    else if (goal) rules.reach(goal, self.id, here);
+    return true;
   };
   /** A game master puts someone, or the group, where they click. */
   const put = (spot: MapSpot) => {
-    setMenu(null);
-    setError("");
     const ids = chosen === GROUP ? people.filter((one) => !one.npc).map((one) => one.id) : mover ? [mover.id] : [];
     if (!map || ids.length === 0) return;
     const spots = ids.length === 1 && isFree(map, spot) ? [spot] : around(map, spot, ids.length);
     const moves = ids.map((characterId, index) => ({ characterId, ...spots[index % spots.length] }));
     setMoved((before) => new Map([...before, ...moves.map(({ characterId, x, y }) => [characterId, { x, y }] as const)]));
     log("action", `📍 ${mover?.name ?? "Le groupe"} : ${zoneName(zone ?? "")}`);
-    void send(moves);
+    // In the tall grass of a Route, what waits for the first of them begins, as if it had walked there: a table has one encounter at a time.
+    const caught = moves.find(({ characterId, x, y }) => rules.mustMeet(characterId, { x, y }));
+    const others = moves.filter((one) => one !== caught);
+    if (others.length > 0) void send(others);
+    if (caught) void search(caught.characterId, { x: caught.x, y: caught.y }, { from: shown.get(caught.characterId) });
   };
   const click = (event: MouseEvent<HTMLDivElement>) => {
     if (scroll.wasDragged() || (event.target as Element).closest("button, .terrain-menu")) return;
@@ -282,13 +316,15 @@ export default function Terrain({ adapter, table, master, userId, characters, en
     if (!map || !ground?.width) return;
     const spot = { x: Math.floor(((event.clientX - ground.left) / ground.width) * map.width), y: Math.floor(((event.clientY - ground.top) / ground.height) * map.height) };
     if (!inside(map, spot)) return;
-    if (master && chosen !== "") put(spot);
+    setMenu(null);
+    setError("");
+    if (putting) put(spot);
     else goTo(spot);
   };
   const stepped = useRef(-STEP_MS);
   const press = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") setMenu(null);
-    const one = master && chosen !== "" ? undefined : self;
+    const one = putting ? undefined : self;
     if (!ARROWS[event.key] || event.target !== event.currentTarget || !one || wait) return;
     event.preventDefault();
     // Without motion, a step for each press, at the same pace; else it walks on by itself as long as the arrow is held.
@@ -318,15 +354,33 @@ export default function Terrain({ adapter, table, master, userId, characters, en
     }
   }
 
-  const openPlace = (place: MapPlace) => {
+  /** A shop opens; of the other places, a menu tells what they are. */
+  const enter = (place: MapPlace) => {
     const opening = openingOf(place);
-    setError("");
-    if (!opening || opening.kind === "exit") {
-      setMenu({ kind: "place", place });
-      return;
-    }
+    if (opening && opening.kind !== "exit") onOpen(opening, mover?.id ?? self?.id ?? null);
+    else setMenu({ kind: "place", place });
+  };
+  /** Who goes to what was clicked, and from where: whom a game master moves, else the character of the user. */
+  const leaving = (putting ? mover && shown.get(mover.id) : self && shown.get(self.id)) ?? watched;
+  /** A click on a place leads to its entrance, then it opens; at once when nobody walks there. */
+  const openPlace = (place: MapPlace) => {
     setMenu(null);
-    onOpen(opening, mover?.id ?? self?.id ?? null);
+    setError("");
+    if (map && leaving) {
+      const entrance = entranceOf(map, place, leaving);
+      if (putting) put(entrance);
+      else if (goTo(entrance, { place })) return;
+    }
+    enter(place);
+  };
+  const goMeet = (pokemon: MapPokemon) => {
+    const spot = sights.get(pokemon.id);
+    setMenu(null);
+    setError("");
+    if (!map || !spot || !leaving) return;
+    const beside = entranceOf(map, { ...spot, w: 1, h: 1, look: "rien", solid: true }, leaving);
+    if (self && !putting) goTo(beside, { pokemon });
+    else void approach(pokemon, mover ? { id: mover.id, spot: beside } : null);
   };
 
   if (missing) {
@@ -346,6 +400,8 @@ export default function Terrain({ adapter, table, master, userId, characters, en
   };
   const place = menu?.kind === "place" ? menu.place : null;
   const exit = place && openingOf(place);
+  const near = menu?.kind === "pokemon" ? wild.find((one) => one.id === menu.id && one.id !== active?.visibleId) : undefined;
+  const nearSpot = near && sights.get(near.id);
   return (
     <section className="panel terrain" aria-labelledby="terrain-title" data-small={small || undefined}>
       <header className="sheet-header">
@@ -374,11 +430,15 @@ export default function Terrain({ adapter, table, master, userId, characters, en
           onClick={click} onKeyDown={press} onKeyUp={(event) => release(event.key)} onBlur={() => release()} {...scroll.handlers}
         >
           {map ? (
-            <div className="terrain-ground" data-aim={(master && chosen !== "") || (self && !wait) || undefined}>
+            <div className="terrain-ground" data-aim={putting || (self && !wait) || undefined}>
               <MapGround map={map} season={seasonLetter()} />
               {table.clock != null && isNight(table.clock) && <div className="terrain-night" aria-hidden="true" />}
               {map.places.map((one, index) => <PlaceMark key={index} map={map} place={one} onOpen={() => openPlace(one)} />)}
-              {active && met && <WildToken encounter={active} spot={met} onOpen={(name) => setMenu({ kind: "encounter", spot: met, name })} />}
+              {wild.map((one) => {
+                const spot = sights.get(one.id);
+                return spot && one.id !== active?.visibleId && <WildToken key={one.id} pokemon={one} spot={spot} onOpen={(name) => setMenu({ kind: "pokemon", id: one.id, name })} />;
+              })}
+              {active && met && <WildToken pokemon={active} spot={met} met onOpen={(name) => setMenu({ kind: "encounter", name })} />}
               {people.map((one) => {
                 const spot = shown.get(one.id);
                 if (!spot) return null;
@@ -398,10 +458,23 @@ export default function Terrain({ adapter, table, master, userId, characters, en
               {place && (
                 <TerrainMenu key={`${place.x} ${place.y} ${place.name}`} name={`${place.emoji} ${place.name}`} spot={{ x: place.x + Math.floor((place.w - 1) / 2), y: place.y + Math.floor((place.h - 1) / 2) }} map={map} onClose={() => setMenu(null)}>
                   {place.note && <p className="terrain-note">{place.note}</p>}
-                  {self && !wait && !(master && chosen !== "") && <button type="button" className="secondary" onClick={() => goTo(doorOf(map, place))}>🚶 Y aller</button>}
                   {exit?.kind === "exit" && (master ? (
                     <button type="button" className="primary" disabled={busy} onClick={() => void lead(() => adapter.setTableZone(table.id, exit.zone), `📍 « ${table.name} » : ${zoneLabel(exit.zone)}`, "Changement de zone impossible.")}>👥 Y mener la table</button>
                   ) : <p className="hint">C'est un meneur qui y mène la table.</p>)}
+                </TerrainMenu>
+              )}
+              {menu?.kind === "pokemon" && near && nearSpot && (
+                <TerrainMenu key={near.id} name={menu.name} spot={nearSpot} map={map} onClose={() => setMenu(null)}>
+                  <p className="terrain-facts">
+                    <span>Niv. {near.level}</span>
+                    {near.sex && <span title={SEX_LABELS[near.sex]}>{SEX_EMOJIS[near.sex]}</span>}
+                    {near.shiny && <span title="Chromatique">✨</span>}
+                    {near.types?.map((one) => <TypeIcon key={one} type={one} round />)}
+                  </p>
+                  {active ? <p className="hint">Une rencontre est déjà en cours : il faut attendre sa fin.</p> : wait ? <p className="hint">{wait}</p> : (master || self) && (
+                    <button type="button" className="primary" disabled={busy} onClick={() => goMeet(near)}>🐾 {self && !putting ? "L'approcher" : mover ? `L'approcher avec ${mover.name}` : "Lancer la rencontre"}</button>
+                  )}
+                  {onScan && <button type="button" className="secondary" onClick={() => { setMenu(null); onScan(); }}>📱 Scanner</button>}
                 </TerrainMenu>
               )}
               {menu?.kind === "encounter" && active && met && (
@@ -429,7 +502,7 @@ export default function Terrain({ adapter, table, master, userId, characters, en
             </select>
           </label>
         )}
-        {master && chosen !== "" && <span className="hint">Cliquez sur la carte : {chosen === GROUP ? "le groupe s'y rassemble" : `${mover?.name ?? "ce personnage"} y est aussitôt`}.</span>}
+        {putting && <span className="hint">Cliquez sur la carte : {chosen === GROUP ? "le groupe s'y rassemble" : `${mover?.name ?? "ce personnage"} y est aussitôt`}.</span>}
         {master && mover?.npc && elsewhere.has(mover.id) && <button type="button" className="secondary" onClick={() => void send([{ characterId: mover.id }])}>🚪 Retirer de la carte</button>}
         {searcher && (
           <>
@@ -446,6 +519,7 @@ export default function Terrain({ adapter, table, master, userId, characters, en
           </>
         )}
         {wait && <span className="hint">{wait}</span>}
+        {master && !state.pokemon && <span className="hint">🐾 Les Pokémon visibles attendent la mise à jour de la base (migration 0029).</span>}
         {!master && characters && !self && <span className="hint">Il faut un personnage à cette table pour s'y déplacer.</span>}
       </div>
       {editing && map && (

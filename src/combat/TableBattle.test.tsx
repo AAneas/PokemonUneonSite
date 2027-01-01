@@ -228,12 +228,13 @@ describe("the fight of a table", () => {
     expect((await adapter.listBattles(tableId, {})).filter((one) => one.encounterId === met.id)).toHaveLength(1);
   }, 20_000);
 
-  it("sends back the character who runs away from the first encounter of the zone, and leaves the next ones where they are (V0, step 7)", async () => {
+  it("sends back the character who runs away from the first encounter of a Route, and leaves the next ones where they are (V0, step 7)", async () => {
     const act = vi.spyOn(adapter, "encounterAction");
+    await adapter.setTableZone(tableId, "R1");
     const [grass, edge] = [{ x: 5, y: 5 }, { x: 5, y: 6 }];
     const place = async () => (await adapter.tableMap(tableId)).places.find((one) => one.characterId === chars.Iris);
     const runAway = async (mandatory: boolean) => {
-      const met = await adapter.searchGrass(tableId, chars.Iris, "V1", grass, null, edge);
+      const met = await adapter.searchGrass(tableId, chars.Iris, "R1", grass, null, edge);
       expect(met.mandatory).toBe(mandatory);
       await open();
       await launch();
@@ -249,10 +250,11 @@ describe("the fight of a table", () => {
     expect(act).toHaveBeenLastCalledWith(first, "escape");
     expect(await place()).toMatchObject({ ...edge, searched: false });
     // Faced once.
-    await adapter.encounterAction((await adapter.searchGrass(tableId, chars.Iris, "V1", grass, null, edge)).id, "end");
+    await adapter.encounterAction((await adapter.searchGrass(tableId, chars.Iris, "R1", grass, null, edge)).id, "end");
     const next = await runAway(false);
     expect(act).toHaveBeenLastCalledWith(next, "end");
     expect(await place()).toMatchObject({ ...grass, searched: true });
+    await adapter.setTableZone(tableId, "V1");
   }, 20_000);
 
   it("plays a trainer, as a try that touches no sheet", async () => {

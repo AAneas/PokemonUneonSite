@@ -1062,6 +1062,12 @@ html.colour-fading .colour-veil { transition: opacity .35s ease !important; }
 .sheet-header h2 { margin: 0; }
 .sheet-header h2 a { color: inherit; }
 .sheet-actions button { padding: 8px 12px; }
+/* « 🎭 Ajouter un PNJ » (NpcMenu.tsx): what it opens lies over the page; on a phone, under its button. */
+.npc-menu { position: relative; }
+.npc-menu summary { padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); color: var(--heading); font-weight: 700; cursor: pointer; }
+.npc-menu > div { position: absolute; z-index: 5; top: calc(100% + 4px); right: 0; display: grid; gap: 6px; width: 290px; max-height: 60dvh; padding: 12px; overflow-y: auto; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel); box-shadow: 0 8px 24px rgba(0, 0, 0, .3); }
+.npc-menu p { margin: 0; }
+@media (max-width: 640px) { .npc-menu > div { position: static; width: auto; margin-top: 4px; } }
 
 /* The creation, in steps. */
 .wizard-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }

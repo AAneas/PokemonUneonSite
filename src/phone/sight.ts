@@ -1,10 +1,10 @@
 import { outOfReach } from "../domain/combat/sharedBattle";
-import type { Encounter, PokemonSex, SharedBattle } from "../types";
+import type { Encounter, MapPokemon, PokemonSex, SharedBattle } from "../types";
 
 /** A Pokémon the scanner has before it. */
 export interface Target {
   key: string;
-  from: { encounterId: string } | { battleId: string; fighterId: string };
+  from: { encounterId: string } | { pokemonId: string } | { battleId: string; fighterId: string };
   /** The Pokémon it is in the Pokédex, and the form whose picture it shows. */
   species: string;
   art: string;
@@ -20,10 +20,11 @@ export interface Target {
   hidden: boolean;
 }
 
-/** What is to be seen around a character: the fights of the table and its encounter, as the page last read them. */
+/** What is to be seen around a character: the fights of the table, its encounter and the Pokémon on its map, as the page last read them. */
 export interface Sight {
   encounter: Encounter | null;
   battles: readonly SharedBattle[];
+  pokemon: readonly MapPokemon[];
 }
 
 /** In a fight: the Pokémon of the character, their opponents, then those who fight beside them (DOCUMENT_CODAGE.md, §9). */
@@ -46,17 +47,22 @@ function fightersOf(battle: SharedBattle): Target[] {
 }
 
 /**
- * The Pokémon in sight, in the order of the scanner: the fights of the character first, then the encounter, then the fights of the
- * others. The wild Pokémon of an encounter that became a fight is there only once. Neither the characters nor the NPCs are scanned.
+ * The Pokémon in sight, in the order of the scanner: the fights of the character first, then the encounter, then those on the map, then the
+ * fights of the others. A wild Pokémon is there only once: where it fights, else where it is met. Neither the characters nor the NPCs are
+ * scanned.
  */
-export function inSight({ encounter, battles }: Sight): Target[] {
+export function inSight({ encounter, battles, pokemon }: Sight): Target[] {
   const going = battles.filter((battle) => !battle.ended && battle.shown);
   const fights = going.map(fightersOf);
   const own = fights.filter((fight) => fight.some((one) => one.side === "own"));
-  const met = encounter?.state === "active" && !going.some((battle) => battle.encounterId === encounter.id) ? encounter : null;
-  const wild: Target[] = met ? [{
-    key: met.id, from: { encounterId: met.id }, species: met.formId, art: met.formId, name: null, side: "wild", level: met.level, sex: met.sex, shiny: met.shiny,
-    types: met.typesKnown === false ? undefined : met.types, hidden: false,
-  }] : [];
-  return [...own.flat(), ...wild, ...fights.filter((fight) => !own.includes(fight)).flat()];
+  const active = encounter?.state === "active" ? encounter : null;
+  const met = active && !going.some((battle) => battle.encounterId === active.id) ? active : null;
+  const wild = ({ id, formId, level, sex, shiny }: Pick<MapPokemon, "id" | "formId" | "level" | "sex" | "shiny">, from: Target["from"], types: Target["types"]): Target =>
+    ({ key: id, from, species: formId, art: formId, name: null, side: "wild", level, sex, shiny, types, hidden: false });
+  return [
+    ...own.flat(),
+    ...(met ? [wild(met, { encounterId: met.id }, met.typesKnown === false ? undefined : met.types)] : []),
+    ...pokemon.filter((one) => one.id !== active?.visibleId).map((one) => wild(one, { pokemonId: one.id }, one.types ?? undefined)),
+    ...fights.filter((fight) => !own.includes(fight)).flat(),
+  ];
 }

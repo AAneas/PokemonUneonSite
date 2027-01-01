@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Encounter } from "../../types";
 import { TILES, tileOfChar, tileOfId } from "./tiles";
 import {
-  around, arrivalOf, doorOf, encounterSpot, isFree, MAP_MAX, nearestFree, openingOf, pathTo, placeAt, PLACE_NAME_MAX, PLACE_NOTE_MAX, PLACES_MAX, readZoneMap, standing, tileAt,
+  around, arrivalOf, distance, doorOf, encounterSpot, entranceOf, grasslessWays, isFree, MAP_MAX, nearestFree, openingOf, pathTo, placeAt, PLACE_NAME_MAX, PLACE_NOTE_MAX, PLACES_MAX, readZoneMap, standing,
+  tileAt, visibleSpots,
   type MapPlace, type ZoneMap,
 } from "./zoneMap";
 
@@ -115,6 +116,65 @@ describe("a walk on a map", () => {
   });
 });
 
+describe("where a click on a place leads", () => {
+  const rows = ["........", "........", "........", "........", "....~~~~", "........", "........", "........"];
+  const map = mapOf(rows, { places: [
+    place({ x: 2, y: 1, w: 3, h: 2, look: "maison", name: "Chez soi" }), place({ x: 5, y: 5, w: 3, h: 3, name: "Parc" }), place({ x: 0, y: 5, look: "panneau", name: "Panneau" }),
+    place({ x: 4, y: 4, w: 4, name: "Lac" }), place({ x: 7, y: 0, solid: true, name: "Statue" }),
+  ] });
+  const [house, park, sign, lake, statue] = map.places;
+  const from = (x: number, y: number) => ({ x, y });
+
+  it("is the door of a building, wherever one comes from", () => {
+    for (const spot of [from(0, 0), from(7, 7), from(3, 0)]) expect(entranceOf(map, house, spot)).toEqual({ x: 3, y: 3 });
+    expect(entranceOf(map, { ...house, look: "tente" }, from(0, 0))).toEqual({ x: 3, y: 3 });
+  });
+
+  it("is the spot of an area that one reaches first, and where one already stands in it", () => {
+    expect(entranceOf(map, park, from(3, 6))).toEqual({ x: 5, y: 6 });
+    expect(entranceOf(map, park, from(0, 7))).toEqual({ x: 5, y: 7 });
+    expect(entranceOf(map, park, from(6, 6))).toEqual({ x: 6, y: 6 });
+  });
+
+  it("is beside what nobody walks on: a sign, a statue, water", () => {
+    expect(entranceOf(map, sign, from(7, 5))).toEqual({ x: 1, y: 5 });
+    expect(entranceOf(map, sign, from(0, 0))).toEqual({ x: 0, y: 4 });
+    expect(entranceOf(map, statue, from(0, 0))).toEqual({ x: 6, y: 0 });
+    expect(entranceOf(map, lake, from(7, 2))).toEqual({ x: 7, y: 3 });
+    expect(entranceOf(map, lake, from(7, 7))).toEqual({ x: 7, y: 5 });
+  });
+
+  it("is as near as one can when no way leads there", () => {
+    const shut = mapOf(["..T.....", "..T.....", ...Array.from({ length: 6 }, () => "TTT.....")], { places: [place({ x: 5, y: 3, name: "Île" })] });
+    expect(pathTo(shut, from(0, 0), entranceOf(shut, shut.places[0], from(0, 0))).at(-1)).toEqual({ x: 1, y: 1 });
+  });
+});
+
+describe("the ways of a Route without tall grass", () => {
+  const exits = [place({ x: 0, y: 3, name: "Ouest", opens: "sortie:V1" }), place({ x: 7, y: 3, name: "Est", opens: "sortie:V2" }), place({ x: 3, y: 0, name: "Nord", opens: "sortie:R2" })];
+  const arrivals = { "": { x: 4, y: 4 }, V1: { x: 1, y: 3 }, V2: { x: 6, y: 3 }, R2: { x: 3, y: 1 } };
+  const routeOf = (rows: string[], places = exits) => mapOf(rows, { places, arrivals });
+
+  it("are those between two exits which nothing bars", () => {
+    expect(grasslessWays(routeOf(Array.from({ length: 8 }, () => "........")))).toEqual([["V1", "V2"], ["V1", "R2"], ["V2", "R2"]]);
+    // A band of grass beyond the first exit; the two others are still joined.
+    expect(grasslessWays(routeOf(Array.from({ length: 8 }, () => "..w.....")))).toEqual([["V2", "R2"]]);
+    expect(grasslessWays(routeOf(Array.from({ length: 8 }, (_, y) => (y === 2 ? "wwwwwwww" : "..w....."))))).toEqual([]);
+  });
+
+  it("go through a hole, and by its corners once one walks in diagonal", () => {
+    const rows = ["..w.....", "..w.....", "...w....", "...w....", "...w....", "...w....", "...w....", "...w...."];
+    const way = routeOf(rows, exits.slice(0, 2));
+    expect(grasslessWays(way)).toEqual([]);
+    expect(grasslessWays(way, true)).toEqual([["V1", "V2"]]);
+  });
+
+  it("reach a way out that nobody walks on, a sign for instance", () => {
+    const sign = [exits[0], { ...exits[1], look: "panneau" as const }];
+    expect(grasslessWays(routeOf(Array.from({ length: 8 }, () => "........"), sign))).toEqual([["V1", "V2"]]);
+  });
+});
+
 describe("who stands where", () => {
   const map = mapOf(["........", "........", "...TTT..", "...TTT..", "...TTT..", "........", "........", "........"], { arrivals: { "": { x: 4, y: 3 }, R1: { x: 0, y: 0 } } });
 
@@ -176,6 +236,24 @@ describe("where a wild Pokémon stands", () => {
       expect(encounterSpot(map, "R1", met({ id, place: "visible" }))).toEqual(encounterSpot(map, "R1", met({ id, place: "visible" })));
     }
     expect(new Set(ids.map((id) => spots([encounterSpot(map, "R1", met({ id, place: "visible" }))!]))).size).toBeGreaterThan(10);
+  });
+
+  it("is, when it was in sight, where nobody walks by: away from the roads, from the places and from where one comes in", () => {
+    const rows = Array.from({ length: 20 }, (_, y) => (y < 3 ? "w".repeat(30) : `${".".repeat(12)}::${".".repeat(16)}`));
+    const wide = mapOf(rows, { arrivals: { "": { x: 12, y: 19 }, V1: { x: 2, y: 4 } }, places: [place({ x: 20, y: 10, w: 4, h: 3, look: "maison" })] });
+    const seen = ids.map((id) => visibleSpots(wide, [id]).get(id)!);
+    for (const spot of seen) {
+      expect(tileAt(wide, spot)?.id).toBe("herbe");
+      for (const arrival of Object.values(wide.arrivals)) expect(distance(arrival, spot)).toBeGreaterThanOrEqual(4);
+      expect(spot.x >= 19 && spot.x <= 24 && spot.y >= 9 && spot.y <= 13 && distance(spot, { x: 21, y: 11 }) <= 2, spots([spot])).toBe(false);
+    }
+    expect(new Set(seen.map(({ x, y }) => `${x},${y}`)).size).toBeGreaterThan(25);
+    // The same place for everyone; never one on another, however little room there is.
+    expect(visibleSpots(wide, ids.slice(0, 2)).get(ids[0])).toEqual(seen[0]);
+    const tight = mapOf(["TTTTTTTT", "T..TTTTT", "T.TTTTTT", ...Array.from({ length: 5 }, () => "TTTTTTTT")], { arrivals: { "": { x: 1, y: 1 } } });
+    const all = visibleSpots(tight, ids.slice(0, 5));
+    expect(all.size).toBe(3);
+    expect(new Set([...all.values()].map(({ x, y }) => `${x},${y}`)).size).toBe(3);
   });
 
   it("is nowhere on the map of another zone, and on open ground where the map has neither grass nor water", () => {

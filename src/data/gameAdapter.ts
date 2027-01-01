@@ -292,11 +292,19 @@ export interface GameAdapter {
   /**
    * A character searches the tall grass where it stands: the encounter of the table from then on, met by it. Its player, as they
    * move it, or a game master; not while another encounter goes on. `type`: sought with its Capstick, as `startEncounter`. `from`:
-   * where it came from, and goes back to when it runs away (« escape ») from its first encounter in the zone.
+   * where it came from, and goes back to when it runs away (« escape ») from its first encounter, on a Route.
    */
   searchGrass(tableId: string, characterId: string, zone: string, spot: MapSpot, type?: string | null, from?: MapSpot | null): Promise<Encounter>;
+  /**
+   * A character approaches a Pokémon in sight (`TableMap.pokemon`), and stands at `spot` from then on: the encounter of the table, met
+   * by it (migration 0029). The same people and the same moment as `searchGrass`; without a character, a game master starts it for
+   * the whole table. Beaten, caught or fled, the Pokémon is no longer there; otherwise it stays.
+   */
+  approachPokemon(tableId: string, pokemonId: string, characterId: string | null, spot: MapSpot | null): Promise<Encounter>;
   /** A player scans a Pokémon on the field of a fight: « vu » for the character they play at the table. Gives its species. */
   scanFighter(battleId: string, fighterId: string): Promise<string>;
+  /** As `scanFighter`, for a Pokémon in sight on the map (migration 0029). */
+  scanPokemon(pokemonId: string): Promise<string>;
   /** For a game master of the table: the weather of the zone; null: none. */
   setTableWeather(tableId: string, weather: MapWeather | null): Promise<Table>;
   /** For a game master of the table: whether it already went to a zone. The one it is in stays visited. */

@@ -9,7 +9,7 @@ import { ENCOUNTER_ZONES, firstZone, PLACE_LABELS, zonesOfScenario } from "../da
 import type { GameAdapter } from "../data/gameAdapter";
 import { itemLabel, useItems } from "../data/itemsData";
 import { isMissingFunction } from "../data/rpc";
-import { HP_TONES, SEX_LABELS, hpText, keptNickname, pokemonName, restsAt } from "../domain/character";
+import { HP_TONES, SEX_EMOJIS, SEX_LABELS, hpText, keptNickname, pokemonName, restsAt } from "../domain/character";
 import { BARTER_PRICE, barterOffer, barterRefusal, traderOf } from "../domain/rules/barter";
 import { MAJOR_STATUSES, VOLATILE_STATUSES } from "../domain/rules/status";
 import { log } from "../logger";
@@ -45,7 +45,6 @@ const DESTINATIONS: Record<NonNullable<BallThrow["destination"]>, string> = {
   pc: "au PC",
   "closed-ball": "dans sa Ball fermée (équipe complète)",
 };
-const SEX_EMOJIS = { m: "♂️", f: "♀️" } as const;
 
 function failure(caught: unknown, fallback: string): string {
   if (isMissingFunction(caught)) return `${fallback.replace(/\.$/, "")} : la base n'est pas encore à jour (migration 0011).`;

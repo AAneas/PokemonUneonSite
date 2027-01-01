@@ -155,6 +155,26 @@ describe("the editor of the map of a zone", () => {
     expect(button("↺ Carte du site")).toBeDisabled();
   });
 
+  it("warns when one goes from an exit of a Route to another without any tall grass, never in a town", async () => {
+    const warning = () => screen.queryByText(/Sans traverser de hautes herbes/);
+    await open("R2");
+    expect(warning()).toBeNull();
+    cleanup();
+    await open("R1");
+    tool("Rectangle");
+    fireEvent.click(button("Herbe"));
+    // The grass around one way out: the others still have theirs.
+    draw({ x: 7, y: 5 }, { x: 15, y: 7 });
+    expect(warning()).toBeNull();
+    draw({ x: 28, y: 19 }, { x: 30, y: 26 });
+    await waitFor(() => expect(warning()).toHaveTextContent("on va de « Coin Plante-au-feu » à « Forêt Alizé » : la rencontre obligatoire de la Route s'évite."), SLOW);
+    fireEvent.click(button("Annuler"));
+    await waitFor(() => expect(warning()).toBeNull(), SLOW);
+    cleanup();
+    await open("V5");
+    expect(warning()).toBeNull();
+  });
+
   it("asks which one stays when another game master saved first", async () => {
     await open("V2");
     const theirs = { ...siteMap("V2"), places: [] };

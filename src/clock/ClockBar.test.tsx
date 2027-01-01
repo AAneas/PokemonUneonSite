@@ -191,6 +191,15 @@ describe("the bar of the hour of a table", () => {
     expect(await table()).toMatchObject({ clock: clockAt(1, 15), clockOffer: null });
   });
 
+  it("proposes an hour when the table changes zone", async () => {
+    await master().setTableZone(tableId, "R1");
+    await open();
+    const offer = within(screen.getByRole("group", { name: "Après le trajet : avancer l'heure ?" }));
+    fireEvent.click(offer.getByRole("button", { name: "⏩ +1 h" }));
+    expect(await screen.findByRole("button", { name: "🕒 Jour 1, 15 h" })).toBeInTheDocument();
+    expect(await table()).toMatchObject({ zone: "R1", clock: clockAt(1, 15), clockOffer: null });
+  });
+
   it("proposes eight hours after a rest at the camp, and says what a refusal does", async () => {
     await accounts[PLAYER].adapter.proposeCamp(tableId, iris.id, { food: "Miel", effects: [], score: 50 });
     await master().answerCamp(tableId, iris.id, true);
