@@ -18,7 +18,7 @@ Finir équipe, surnoms, stockage, niveau, type, talents, objets et PC.
 - Emojis (01/01/2027) : 🏪 pour la boutique du Centre Pokémon, 💖 pour le Centre.
 - L'échange au Capstick exige un meneur connecté, comme au Centre (31/12). Le meneur a lui aussi besoin d'une zone à Centre, sauf si le personnage a le Capstick ; un PNJ déplace ses Pokémon n'importe où (01/01/2027).
 - Promenade et fiches (01/01/2027) : le terrain grandit avec le nombre de Pokémon qui s'y promènent (100 au plus) ; une barre à glisser règle la largeur des deux fiches, un double-clic la remet au milieu (pas sur téléphone).
-- Formes qui dépendent de l'heure ou de la saison (« De jour »/« De nuit », « Été »/« Hiver »…) : type, illustration et statistiques suivent l'horloge du jeu. Un Pokémon « de jour » devient « de nuit » la nuit, et inversement : il garde PV (plafonnés aux PV max de la nouvelle forme), objet, statut, niveau, sexe, surnom et améliorations (01/01/2027). Cela vaut aussi pour un Pokémon sauvage, et en combat, si le meneur change l'heure pendant celui-ci (les deux côtés, réserve comprise).
+- Formes qui dépendent de l'heure ou de la saison (« De jour »/« De nuit », « Été »/« Hiver »…) : type, illustration et statistiques suivent l'horloge du jeu. Un Pokémon « de jour » devient « de nuit » la nuit, et inversement : il garde son pourcentage de PV (jamais 0 s'il n'était pas déjà à 0), objet, statut, niveau, sexe, surnom et améliorations (01/01/2027). Cela vaut aussi pour un Pokémon sauvage, et en combat, si le meneur change l'heure pendant celui-ci (les deux côtés, réserve comprise).
 
 **Tests supplémentaires**
 
