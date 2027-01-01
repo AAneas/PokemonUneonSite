@@ -199,7 +199,7 @@ Règle de partage : les arbres à baies sont communs à tous les groupes, car il
 - Calculateur de dégâts (questionnaire 162, 28/12, inspiré du Damage Calculator de Pokémon Showdown) : en V1, outil de préparation réservé au meneur ; il choisit un attaquant, une capacité et une cible et voit la fourchette de dégâts, avec les formules de combat du site.
 - Défis entre joueurs ou contre des PNJ : le joueur (ou le meneur pour un PNJ) accepte ou refuse.
 - K.O. : les PV descendent jusqu'à 0, jamais en dessous ; le Pokémon ne peut plus rien faire (combat, assistance au Capstick, capacités de terrain comme Vol ou Doux Parfum). Seuls Rappel, Rappel Max, le Centre Pokémon ou Ranger et le PC le soignent (exception : Osselait qui évolue en Ossatué au Cimetière Rance, annexe H). Les PV ne dépassent jamais les PV max.
-- Météo : celle de la zone s'applique au combat, et une météo lancée en combat s'applique à la zone.
+- Météo : celle de la zone s'applique au combat, et une météo lancée en combat s'applique à la zone. Hors météo constante d'une zone, le site tire la météo de chaque zone à chaque nouveau jour du jeu, selon les probabilités de la zone ; le meneur peut la changer (01/01/2027).
 - Fin de combat : drop aléatoire de la zone pour un Pokémon sauvage battu ou capturé ; le site propose au meneur un niveau pour les Pokémon du vainqueur, y compris ceux de l'équipe qui n'ont pas combattu (S15).
 - Attaque reçue : tant que les movepools ne sont pas tous définis, le joueur saisit la puissance, la catégorie, le type et la précision de la capacité adverse ; l'attaque, le niveau et la précision adverses sont repris du Pokémon rencontré et cachés au joueur. À terme, il sélectionne directement la capacité adverse.
 - Bouton de jets : autant de jets de précision, puis de critique, puis d'effet que de coups ; le résultat vaut 0 si la précision rate ; l'effet de la capacité et/ou du talent s'affiche et s'applique.
@@ -400,7 +400,7 @@ Les applications peuvent être implémentées comme composants indépendants dan
 <a id="s21-photos"></a>
 #### S21 — Barème des photos
 
-**Suggestion** : PtdR = base du lieu × rareté du Pokémon × qualité (Pokémon centré, net, en action, plusieurs Pokémon), plafonnés par jour de jeu pour éviter les gains à répétition. **Réponse (25/12/2026) : Modifiée** : le barème calcule une proposition ; le meneur peut la changer avant de valider les PtdR de chaque photo.
+**Suggestion** : PtdR = base du lieu × rareté du Pokémon × qualité (Pokémon centré, net, en action, plusieurs Pokémon), plafonnés par jour de jeu pour éviter les gains à répétition. **Réponse (25/12/2026) : Modifiée** : le barème calcule une proposition ; le meneur peut la changer avant de valider les PtdR de chaque photo. **Précision (01/01/2027)** : pas de limite du nombre de photos ; le gain proposé baisse quand la même espèce est reprise au même lieu le même jour de jeu.
 <!--/docx-->
 
 ## 10. Affichage global
@@ -605,6 +605,7 @@ Utiliser un `localeKey` technique, jamais du texte français comme clé.
 - Depuis l'écran d'équipe : capacités de terrain (Vol, Doux Parfum, etc.), soins, montée de niveau.
 - Objet tenu : le donner décrémente le sac, le retirer ou le remplacer le réincrémente. Fond rouge quand son effet est conseillé. Le joueur décide quand une baie est consommée ; elle fait son effet, quitte l'objet tenu et ne revient pas au sac. Les autres objets ne sont pas consommés et s'activent seuls.
 - Statuts : tous retirés après un jour passé au PC ou au Centre Ranger ; le Centre Pokémon (ou équivalent) soigne tout, K.O. compris.
+- Équipe : un joueur garde toujours au moins un Pokémon dans l'équipe ; seul le meneur peut la vider (01/01/2027).
 - PC de tous les dresseurs, PNJ compris : fiche complète d'un Pokémon (onglet 💻PC, annexe B.2). Le sexe sert à l'Attraction et à la reproduction (hors légendaires).
 - Centre Ranger (31/12) : il remplace le PC dès que le personnage reçoit le Capstick ; il fonctionne comme lui, sans limite de places, avec les missions, les niveaux et les œufs en plus. Il ne coûte aucun PtdR : les missions en rapportent (slice 19). Des œufs peuvent apparaître selon les groupes d'œufs, entre Pokémon des joueurs de la table (20 % de chances par jour de jeu et par table, S26) ; un œuf récupéré met du temps à éclore. Les protagonistes peuvent aussi y faire des missions avec des Pokémon d'autres Rangers pour gagner des niveaux et des PtdR.
 
@@ -744,6 +745,7 @@ Utiliser un `localeKey` technique, jamais du texte français comme clé.
 
 - Le meneur ajoute une URL de vidéo ou de playlist YouTube et coche les zones concernées (individuellement, ou « toutes ») et les gameplays (exploration, combat, Capstick, mini-jeu).
 - En entrant dans une zone ou un gameplay, une playlist gérée en local se lance en ordre aléatoire : d'abord les musiques de cette zone, puis les musiques multi-zones qui l'incluent ; arrivée au bout, elle recommence.
+- Une table neuve part d'une liste de base, fournie par l'utilisateur par zone et par situation ; chaque meneur la modifie pour sa table (01/01/2027).
 - Mode « musique libre » : le joueur choisit ses morceaux par URL ou par mots-clés.
 - Un petit réglage de volume est disponible sur tous les écrans.
 
@@ -764,6 +766,7 @@ Utiliser un `localeKey` technique, jamais du texte français comme clé.
 
 - Chaque joueur indique quand il est disponible pour une partie, de manière récurrente (par exemple tous les jeudis soir) ou ponctuelle.
 - Vue commune de la table : les créneaux où tout le monde est disponible.
+- Date fixée, puis un joueur n'est plus disponible : le meneur est prévenu dans le site, avec les autres créneaux communs ; il garde la date ou en choisit une autre (01/01/2027).
 
 **Tests**
 

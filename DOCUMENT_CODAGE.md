@@ -355,7 +355,7 @@ Chaque étage s'appuie sur le précédent. Une slice n'est commencée que lorsqu
 | V0 | Jouer une séance, du Bourg Saint Fines-Herbes à la Métropole Igone exclue | Comptes, tables, rôles, journal, notes de scène ; Pokédex et référentiels ; création et fiche de personnage, équipe, sac, PC (slice 4) ; boutique (slice 5) ; rencontres complètes (slice 6) et combat (sauvages, dresseurs, capture, fuite, statuts, objets, Capstick de base) ; Centre Pokémon ; niveaux et évolution ; PtdR et titres ; horloge, jour et nuit, saisons ; dés ; carte de zone et Smartphone minimal (Pokédex, scanner, carte) ; zones V1, R1, V2, R2, V3 et R3 avec leurs rencontres, drops et magasins ; arènes du Coin Plante-au-feu (rival possible) et du Regroupement Chantier, duels d'arène et badges. Les mini-jeux de ces zones (football, atelier, minage, mission Ranger avec Miel) sont joués à l'oral par le meneur. |
 | V0.1 | Jouer toute la campagne, sans les mini-jeux | Toutes les zones, arènes et champions, Ligue (Conseil des 4 puis Maîtresse) ; rivaux et leurs voies ; échanges, quêtes et réseau social (slice 10) ; apparitions massives (17) ; Téra et Méga (18) ; Centre Ranger, œufs et éclosion (19) ; Team des Teams, emprunts et Métamorph (26) ; Hameau de lait : investissement et construction (27, sans les mini-jeux des zones) ; vol vers une zone visitée (29, sans combat aérien) ; Temple des Zarbi, Monde Distorsion et combat final (31) ; campagne complète et fin de partie (12), tournoi entre joueurs. Commencer par les échanges et le réseau social (31/12). Écran de gestion des rencontres par zone pour les zones sans onglet dans le tableur. Un mini-jeu manquant est remplacé par une décision du meneur. |
 | V0.2 | Jouer toute la campagne | Dans l'ordre des zones de la campagne (31/12). Un bouton du meneur passe un mini-jeu en choisissant le résultat (réussi ou raté) et les récompenses. Tous les mini-jeux de la V1 : pêche (7), plantation (8), camping, cuisine et atelier (9), concours et Pokéathlon (11), Capstick avancé et Ranch (13), troc de baies (14), minage et fossiles (15), football (16), quiz (20), Casino (21), Tour de combat (22), braquage (23), train (24), désert (25), plongée et Bateau fantôme (28), combats aériens (29), lanternes (30), donjon (32), enquête et film (33), Tower Defense (34), théâtre (35) ; mini-jeux des zones du Hameau. |
-| V0.5 | Un peu tout, sauf ce qui relève vraiment de la personnalisation | Smartphone complet (contacts, appareil photo et barème, internet, mémo, lampe, horloge, réseau social), emploi du temps, musique et sons, illustrations et chromatiques, phobies, accessibilité, langues prévues en V1, recherche tolérante, export et sauvegarde, boîte à propositions, aide par écran et visite guidée, calculateur de dégâts du meneur, prologues (Cité Les Viseurs ; Commune Hiver et Mont Struosité). |
+| V0.5 | Un peu tout, sauf ce qui relève vraiment de la personnalisation | Smartphone complet (contacts, appareil photo et barème, internet, mémo, horloge, réseau social), emploi du temps, musique et sons, illustrations et chromatiques, phobies, accessibilité, langues prévues en V1, recherche tolérante, export et sauvegarde, boîte à propositions, aide par écran et visite guidée, calculateur de dégâts du meneur, prologues (Cité Les Viseurs ; Commune Hiver et Mont Struosité). |
 | V1 | Tout ce qui est demandé pour la V1 | La personnalisation : fenêtres déplaçables et disposition, couleurs, taille de police, thème, apparences du Smartphone, modes d'affichage (emoji ou libellés), raccourcis personnalisables, costumes et accessoires des dresseurs et des Pokémon, préférences par compte ; et tout point V1 restant de ce document. |
 | V1.1 | Améliorer l'interface | Interface, graphismes et ergonomie : finitions visuelles, animations, confort d'utilisation, retours des joueurs, adaptation à la tablette puis au téléphone. |
 
@@ -586,7 +586,7 @@ Règle de partage : les arbres à baies sont communs à tous les groupes, car il
 - Calculateur de dégâts (questionnaire 162, 28/12, inspiré du Damage Calculator de Pokémon Showdown) : en V1, outil de préparation réservé au meneur ; il choisit un attaquant, une capacité et une cible et voit la fourchette de dégâts, avec les formules de combat du site.
 - Défis entre joueurs ou contre des PNJ : le joueur (ou le meneur pour un PNJ) accepte ou refuse.
 - K.O. : les PV descendent jusqu'à 0, jamais en dessous ; le Pokémon ne peut plus rien faire (combat, assistance au Capstick, capacités de terrain comme Vol ou Doux Parfum). Seuls Rappel, Rappel Max, le Centre Pokémon ou Ranger et le PC le soignent (exception : Osselait qui évolue en Ossatué au Cimetière Rance, annexe H). Les PV ne dépassent jamais les PV max.
-- Météo : celle de la zone s'applique au combat, et une météo lancée en combat s'applique à la zone.
+- Météo : celle de la zone s'applique au combat, et une météo lancée en combat s'applique à la zone. Hors météo constante d'une zone, le site tire la météo de chaque zone à chaque nouveau jour du jeu, selon les probabilités de la zone ; le meneur peut la changer (01/01/2027).
 - Fin de combat : drop aléatoire de la zone pour un Pokémon sauvage battu ou capturé ; le site propose au meneur un niveau pour les Pokémon du vainqueur, y compris ceux de l'équipe qui n'ont pas combattu (S15).
 - Attaque reçue : tant que les movepools ne sont pas tous définis, le joueur saisit la puissance, la catégorie, le type et la précision de la capacité adverse ; l'attaque, le niveau et la précision adverses sont repris du Pokémon rencontré et cachés au joueur. À terme, il sélectionne directement la capacité adverse.
 - Bouton de jets : autant de jets de précision, puis de critique, puis d'effet que de coups ; le résultat vaut 0 si la précision rate ; l'effet de la capacité et/ou du talent s'affiche et s'applique.
@@ -775,7 +775,7 @@ Les applications peuvent être implémentées comme composants indépendants dan
 <a id="s21-photos"></a>
 #### S21 — Barème des photos
 
-**Suggestion** : PtdR = base du lieu × rareté du Pokémon × qualité (Pokémon centré, net, en action, plusieurs Pokémon), plafonnés par jour de jeu pour éviter les gains à répétition. **Réponse (25/12/2026) : Modifiée** : le barème calcule une proposition ; le meneur peut la changer avant de valider les PtdR de chaque photo.
+**Suggestion** : PtdR = base du lieu × rareté du Pokémon × qualité (Pokémon centré, net, en action, plusieurs Pokémon), plafonnés par jour de jeu pour éviter les gains à répétition. **Réponse (25/12/2026) : Modifiée** : le barème calcule une proposition ; le meneur peut la changer avant de valider les PtdR de chaque photo. **Précision (01/01/2027)** : pas de limite du nombre de photos ; le gain proposé baisse quand la même espèce est reprise au même lieu le même jour de jeu.
 
 ## 10. Affichage global
 
@@ -974,6 +974,7 @@ Utiliser un `localeKey` technique, jamais du texte français comme clé.
 - Depuis l'écran d'équipe : capacités de terrain (Vol, Doux Parfum, etc.), soins, montée de niveau.
 - Objet tenu : le donner décrémente le sac, le retirer ou le remplacer le réincrémente. Fond rouge quand son effet est conseillé. Le joueur décide quand une baie est consommée ; elle fait son effet, quitte l'objet tenu et ne revient pas au sac. Les autres objets ne sont pas consommés et s'activent seuls.
 - Statuts : tous retirés après un jour passé au PC ou au Centre Ranger ; le Centre Pokémon (ou équivalent) soigne tout, K.O. compris.
+- Équipe : un joueur garde toujours au moins un Pokémon dans l'équipe ; seul le meneur peut la vider (01/01/2027).
 - PC de tous les dresseurs, PNJ compris : fiche complète d'un Pokémon (onglet 💻PC, annexe B.2). Le sexe sert à l'Attraction et à la reproduction (hors légendaires).
 - Centre Ranger (31/12) : il remplace le PC dès que le personnage reçoit le Capstick ; il fonctionne comme lui, sans limite de places, avec les missions, les niveaux et les œufs en plus. Il ne coûte aucun PtdR : les missions en rapportent (slice 19). Des œufs peuvent apparaître selon les groupes d'œufs, entre Pokémon des joueurs de la table (20 % de chances par jour de jeu et par table, S26) ; un œuf récupéré met du temps à éclore. Les protagonistes peuvent aussi y faire des missions avec des Pokémon d'autres Rangers pour gagner des niveaux et des PtdR.
 
@@ -1113,6 +1114,7 @@ Utiliser un `localeKey` technique, jamais du texte français comme clé.
 
 - Le meneur ajoute une URL de vidéo ou de playlist YouTube et coche les zones concernées (individuellement, ou « toutes ») et les gameplays (exploration, combat, Capstick, mini-jeu).
 - En entrant dans une zone ou un gameplay, une playlist gérée en local se lance en ordre aléatoire : d'abord les musiques de cette zone, puis les musiques multi-zones qui l'incluent ; arrivée au bout, elle recommence.
+- Une table neuve part d'une liste de base, fournie par l'utilisateur par zone et par situation ; chaque meneur la modifie pour sa table (01/01/2027).
 - Mode « musique libre » : le joueur choisit ses morceaux par URL ou par mots-clés.
 - Un petit réglage de volume est disponible sur tous les écrans.
 
@@ -1133,6 +1135,7 @@ Utiliser un `localeKey` technique, jamais du texte français comme clé.
 
 - Chaque joueur indique quand il est disponible pour une partie, de manière récurrente (par exemple tous les jeudis soir) ou ponctuelle.
 - Vue commune de la table : les créneaux où tout le monde est disponible.
+- Date fixée, puis un joueur n'est plus disponible : le meneur est prévenu dans le site, avec les autres créneaux communs ; il garde la date ou en choisit une autre (01/01/2027).
 
 **Tests**
 
@@ -1546,7 +1549,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Mini-jeux inspirés des casinos et des bornes d'arcade, surtout celles des jeux Pokémon, qui rapportent des jetons, une monnaie distincte des PtdR.
 - Jeux en V1 (31/12) : machine à sous, « plus ou moins », grille de cases à retourner, plus roulette et dés, blackjack et course de Pokémon (mise sur un Pokémon ; Vitesse + Attaque ou Attaque Spé + dé, d'après `Scenario.docx`).
-- Vendre un Pokémon au Casino (31/12) : contre des jetons, au quart du prix auquel le Casino le vendrait ; c'est le moyen de retrouver des jetons. Le Pokémon vendu devient empruntable au Repère φ2 (slice 26). Les objets ne s'y vendent pas.
+- Vendre un Pokémon au Casino (31/12) : contre des jetons, au quart du prix auquel le Casino le vendrait ; c'est le moyen de retrouver des jetons. Le Pokémon vendu devient empruntable au Repère φ2 (slice 26), par les personnages de la même table seulement, à partir d'un rang de la Team d'autant plus haut que le Pokémon est fort (01/01/2027 ; seuils à proposer). Les objets ne s'y vendent pas.
 - Prix uniquement au Casino, sans vente d'objets (onglet 🎰Casino : objets au-dessus de la ligne de Motisma, Pokémon en dessous) ; prix des Pokémon à fixer par simulation.
 - Le repaire caché de la Team des Teams est dans le Casino (slice 26).
 - Précision (questionnaire 132, 27/12) : les premiers jetons sont donnés au guichet du Casino, la première fois qu'on lui parle ; leur nombre sera fixé par simulation, une fois les jeux du Casino décidés.
@@ -1934,6 +1937,8 @@ Firebase avec Auth/Firestore/Storage offre une intégration simple, mais rend mo
 
 **Mise à jour (questionnaire complet du 24/12/2026)** : un même personnage peut jouer à plusieurs tables, avec la même équipe, le même sac et les mêmes PtdR. La sauvegarde est donc séparée en deux : les données du **compte** (personnage, équipe, sac, PtdR) et celles de la **table** (position, heure, Hameau, apparitions massives, journal, points de restauration). Un retour à un point de restauration remet les données de la table et les personnages qui y jouaient (fiche, équipe, PC, PtdR ; un personnage supprimé revient si son joueur est encore membre de la table) : demande de l'utilisateur à « Code », 27/12/2026, qui remplace « ne touche que les données de la table ». Un meneur ne peut annuler ou modifier que les actions faites à sa propre table ; un retour fait exception, puisqu'il change aussi un personnage commun dans ses autres tables (conséquence rappelée à l'utilisateur, voir I.7). Voir les [décisions du questionnaire complet](#questionnaire-complet).
 
+**Récupération au choix (01/01/2027)** : le fichier de sauvegarde se recharge sur la même table. Pour ce fichier comme pour un point de restauration, le meneur choisit quoi récupérer : un élément, une section, un personnage, ou tout. Si un Pokémon récupéré est passé depuis à un autre personnage, le site montre où il est et le meneur choisit : le reprendre ou le laisser ; jamais de copie.
+
 <a id="s2-donnees"></a>
 ## S2 — Modèle de données par table
 
@@ -2199,7 +2204,7 @@ Questionnaire posé après les 15 questions précédentes, en s'inspirant d'autr
 | Thème | Décision |
 |---|---|
 | Fiche de personnage | Imprimable (PDF par le navigateur). |
-| Sauvegarde de la table | Fichier téléchargeable par le meneur. |
+| Sauvegarde de la table | Fichier téléchargeable par le meneur, qui peut le recharger sur la même table en choisissant quoi récupérer ([S1](#s1-architecture), 01/01/2027). |
 | Export vers le tableur | Fichier `.xlsx` à télécharger, organisé comme le tableur actuel (pas d'écriture directe dans Google Sheets, qui demanderait l'API Google). Option « Exporter mes tables » dans le cadre « Exporter mes données » de « Mon compte » : on coche la ou les tables à exporter ; l'option n'apparaît pas sans table où l'on est meneur (demande de l'utilisateur à « Code », 27/12/2026, qui remplace le Konami code). Le serveur vérifie quand même que la personne est meneur de chaque table. |
 
 ## Conséquences sur le reste du document
@@ -2673,7 +2678,8 @@ Cinq sources du dépôt n'avaient pas encore été reprises en détail : `Scenar
 
 | Sujet | Décision |
 |---|---|
-| PC, Centre et jeu sans meneur, suite (01/01/2027, rapportée par « Code », poussée en 4524507 ; 0025 collée, figée, prochain changement SQL = 0026) | « Oui pour tout » : le meneur a lui aussi besoin d'une zone à Centre, sauf Capstick du personnage ; un PNJ déplace ses Pokémon n'importe où ; sans meneur connecté, les gestes du joueur sur sa fiche s'arrêtent, sauf l'ordre de l'équipe et du PC. La 0025 bloque : tenir, utiliser ou donner un objet, atelier, relâcher, monter de niveau, évoluer, changer de forme ou de capacités, proposer un camp, troquer (les quatre derniers, interprétation de « Code », O.1). Promenade : terrain plus grand avec le nombre de Pokémon (100 au plus). Barre à glisser entre les deux fiches du PC, double-clic pour la remettre au milieu, choix gardé dans le navigateur, absente sur téléphone. Section « PC » de la fiche toujours affichée, même vide. |
+| V0.5 et questions en suspens, questionnaire (01/01/2027) | Équipe : un joueur garde toujours au moins un Pokémon ; le meneur peut vider une équipe. Sans meneur connecté : évoluer, changer de forme ou de capacités, proposer un camp et troquer restent bloqués. Pokémon vendu au Casino : empruntable dans la même table, rang selon sa force. Météo : tirée chaque jour de jeu par zone, modifiable par le meneur. Photos : gain réduit si même espèce, même lieu, même jour. Date de partie : si un joueur n'est plus disponible, le meneur est prévenu et décide. Prologues : un, deux ou aucun ; mêmes personnages en campagne, tout gardé, équipe montée au niveau 5. Sauvegarde : fichier rechargeable sur la même table ; comme pour un point de restauration, choix de ce qu'on récupère (élément, section, personnage, tout) ; Pokémon échangé depuis : le meneur choisit. Musique : liste de base fournie par l'utilisateur. |
+| PC, Centre et jeu sans meneur, suite (01/01/2027, rapportée par « Code », poussée en 4524507 ; 0025 collée, figée, prochain changement SQL = 0026) | « Oui pour tout » : le meneur a lui aussi besoin d'une zone à Centre, sauf Capstick du personnage ; un PNJ déplace ses Pokémon n'importe où ; sans meneur connecté, les gestes du joueur sur sa fiche s'arrêtent, sauf l'ordre de l'équipe et du PC. La 0025 bloque : tenir, utiliser ou donner un objet, atelier, relâcher, monter de niveau, évoluer, changer de forme ou de capacités, proposer un camp, troquer (les quatre derniers, interprétation de « Code », validée par l'utilisateur le 01/01/2027). Promenade : terrain plus grand avec le nombre de Pokémon (100 au plus). Barre à glisser entre les deux fiches du PC, double-clic pour la remettre au milieu, choix gardé dans le navigateur, absente sur téléphone. Section « PC » de la fiche toujours affichée, même vide. |
 | PC et Centre Pokémon, décisions du 01/01/2027 (rapportées par « Code », codées dans l'étape 4, poussée en 5901f2f ; 0024 collée le 01/01/2027, figée) | 🏪 pour la boutique du Centre, 💖 pour le Centre. Un bouton passe de la liste à la promenade ; fond en grille virtuelle sans Capstick, plaine avec, défilement en tirant le fond. Glisser-déposer entre équipe et PC, ordre du PC gardé (« Mon ordre »). Apparence des fiches choisie à part dans le PC. « Intervertir » remplace « Échanger ». Au PC, une Ball n'est plus fermée. V1.1 : ergonomie et affichage du PC. Plus tard : conditions des échanges (O.1). |
 | V0.2, mini-jeux et Métropole Igone, questionnaire (31/12) | Ordre : celui des zones. Difficulté : la même pour tous en V1, réglage par joueur plus tard. Le meneur peut passer un mini-jeu en choisissant le résultat. Tour de combat : seul ou à deux. Casino : roulette et dés, blackjack et course de Pokémon s'ajoutent aux trois jeux validés ; un joueur y vend ses Pokémon au quart du prix, ils deviennent empruntables au Repère φ2. Centre d'échange : pas en V1 ; plus tard, échanges entre toutes les tables façon GTS, ouverts à tous. Braquage : l'alerte lance une course-poursuite. Concours : sans limite, chaque récompense une seule fois. |
 | Étape 4 de la V0 (rapport de « Code », 31/12 ; codée et testée, ni commitée ni poussée ; 0024 écrite, pas collée) | Panneau « 📍 Lieux » (ancien « 🏪 Magasins ») et bouton « 💖 Centre Pokémon » en V1, V3, V4 et V8 : soin gratuit, équipe et PC côte à côte, envoyer, échanger, prendre, Balls fermées envoyées au PC. Objet tenu : question avec « Toujours effectuer ce choix », annulé par « Demander à chaque fois ». PC sur la fiche : liste (recherche, types, six tris) ou promenade, fiche complète d'un clic ; échange avec le Capstick, retour vers l'équipe après le Centre Ranger 8. Journal : filtre « 💻 PC ». Hypothèses à valider en O.1. L'échange au Capstick exige un meneur connecté, comme au Centre (corrigé par « Code » le 31/12) : un meneur de la table, ou, depuis la fiche, de n'importe laquelle des tables du personnage. |
@@ -3702,6 +3708,7 @@ Ajoutée le 28/12/2026 à la demande de l'utilisateur : dans une version ultéri
 - **Prologue 1** (Cité Les Viseurs) : niveau de départ 2, plafond 5 ; Pokémon alliés ou boss sans statistiques, dégâts fixes saisis par le meneur, un combat par joueur.
 - **Prologue 2** (Commune Hiver et Mont Struosité) : niveau de départ 1 ; alliés selon les conditions (Charlotte, Cerise, infirmière), tous au niveau 2 si tous les Pokémon sont battus ; Pokémon et personnages récupérés pour former l'équipe ; Combat des Légendes en Gigamax.
 - **Campagne** : niveau de départ 5.
+- **Passage à la campagne (01/01/2027)** : les mêmes personnages continuent, avec leur équipe, leur sac et leurs PtdR ; les Pokémon de l'équipe sous le niveau 5 passent au niveau 5, les autres ne changent pas. Une table joue un prologue, les deux ou aucun : le meneur change le scénario de la table quand il veut, dans l'ordre qu'il veut.
 - Réglages déjà prévus par le profil de scénario : niveau de départ, plafond, niveau forcé des sauvages, « non évolués seulement », Poké Balls fournies, capture permise, heure de départ.
 
 <a id="n4-editeur"></a>
@@ -3754,10 +3761,7 @@ Réponses (questionnaire 153, 28/12) :
 17. Longueurs (31/12) : compter les limites en points de code comme la base et refuser un texte trop long (proposé), ou garder `maxLength` tel quel (il compte un emoji pour deux et peut couper un drapeau) ?
 18. Écritures sans police sous Windows (31/12) : 33 673 caractères restent des carrés vides (écriture sigillaire, tangoute, hiéroglyphes étendus…) ; les laisser ainsi (proposé), ou télécharger une police par écriture à la demande ?
 19. Bouton de la V1.1 qui met à jour les tableurs à partir du site (31/12) : quels tableurs et quelles données, et qui a le bouton ?
-20. Centre Pokémon et PC (étape 4 de la V0) : hypothèse de « Code » à valider : il reste toujours au moins un Pokémon dans l'équipe.
-21. Sans meneur connecté (0025, 01/01/2027) : interprétation de « Code » à valider : évoluer, changer de forme ou de capacités, proposer un camp et troquer sont bloqués aussi.
-22. Pokémon vendu au Casino (31/12) : à quel rang de la Team des Teams devient-il empruntable, et pour sa table seulement ?
-23. Conditions d'un échange entre personnages (01/01/2027, à voir plus tard) : même zone, PC ou Centre, GTS, ou demander au PNJ de venir par les contacts du Smartphone ? Déjà décidé le 25/12 entre joueurs : même zone pour un Pokémon de l'équipe et un objet, n'importe où pour un Pokémon du PC ou du Centre Ranger.
+20. Conditions d'un échange entre personnages (01/01/2027, à voir plus tard) : même zone, PC ou Centre, GTS, ou demander au PNJ de venir par les contacts du Smartphone ? Déjà décidé le 25/12 entre joueurs : même zone pour un Pokémon de l'équipe et un objet, n'importe où pour un Pokémon du PC ou du Centre Ranger.
 
 <a id="o2-rappels"></a>
 ## O.2 — Rappels promis
@@ -3765,6 +3769,7 @@ Réponses (questionnaire 153, 28/12) :
 - Étiquettes d'illustrations ; propositions de mots-clés du filtre de phobies ; tour des fiches du Pokédex ; propositions d'affichage du sac ; sélecteur de dispositions.
 - « — » pour les puissances non numériques, une fois chaque capacité validée.
 - Seuils d'épice 40/70 de la cuisine, à simuler.
+- V0.5 : demander à l'utilisateur sa liste de musiques de base (adresses YouTube par zone et par situation) ; lui proposer les seuils de rang des Pokémon vendus au Casino.
 - Talents et objets tenus dans le calculateur de dégâts, quand ils seront faits.
 - Après la V1 : liste des textes d'infobulles à résumer.
 - En V1.1 : « Il me manque « Lance électrique » (lien mort) et « Masques » (absent du tableur) ».

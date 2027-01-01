@@ -416,7 +416,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 - Mini-jeux inspirés des casinos et des bornes d'arcade, surtout celles des jeux Pokémon, qui rapportent des jetons, une monnaie distincte des PtdR.
 - Jeux en V1 (31/12) : machine à sous, « plus ou moins », grille de cases à retourner, plus roulette et dés, blackjack et course de Pokémon (mise sur un Pokémon ; Vitesse + Attaque ou Attaque Spé + dé, d'après `Scenario.docx`).
-- Vendre un Pokémon au Casino (31/12) : contre des jetons, au quart du prix auquel le Casino le vendrait ; c'est le moyen de retrouver des jetons. Le Pokémon vendu devient empruntable au Repère φ2 (slice 26). Les objets ne s'y vendent pas.
+- Vendre un Pokémon au Casino (31/12) : contre des jetons, au quart du prix auquel le Casino le vendrait ; c'est le moyen de retrouver des jetons. Le Pokémon vendu devient empruntable au Repère φ2 (slice 26), par les personnages de la même table seulement, à partir d'un rang de la Team d'autant plus haut que le Pokémon est fort (01/01/2027 ; seuils à proposer). Les objets ne s'y vendent pas.
 - Prix uniquement au Casino, sans vente d'objets (onglet 🎰Casino : objets au-dessus de la ligne de Motisma, Pokémon en dessous) ; prix des Pokémon à fixer par simulation.
 - Le repaire caché de la Team des Teams est dans le Casino (slice 26).
 - Précision (questionnaire 132, 27/12) : les premiers jetons sont donnés au guichet du Casino, la première fois qu'on lui parle ; leur nombre sera fixé par simulation, une fois les jeux du Casino décidés.
@@ -805,6 +805,8 @@ Firebase avec Auth/Firestore/Storage offre une intégration simple, mais rend mo
 **Explication (24/12/2026)** : une « sauvegarde concurrente » serait une deuxième version de la même partie qui avance en parallèle (par exemple, rejouer un combat d'une autre façon sans perdre la première). Ma proposition : **une seule sauvegarde vivante par table**, enregistrée en continu et synchronisée en temps réel ; le meneur peut créer des **points de restauration** (avant un combat de champion, en fin de séance) et revenir à l'un d'eux, ce qui remplace la sauvegarde vivante après confirmation. Un joueur qui veut une autre aventure rejoint ou crée une **autre table**, puisque plusieurs tables simultanées sont autorisées, chacune avec sa propre sauvegarde. Les éléments du monde partagé (arbres à baies, Centre Ranger) ne sont pas concernés par la restauration. **Choix retenu : Supabase (PostgreSQL), relationnel.**
 
 **Mise à jour (questionnaire complet du 24/12/2026)** : un même personnage peut jouer à plusieurs tables, avec la même équipe, le même sac et les mêmes PtdR. La sauvegarde est donc séparée en deux : les données du **compte** (personnage, équipe, sac, PtdR) et celles de la **table** (position, heure, Hameau, apparitions massives, journal, points de restauration). Un retour à un point de restauration remet les données de la table et les personnages qui y jouaient (fiche, équipe, PC, PtdR ; un personnage supprimé revient si son joueur est encore membre de la table) : demande de l'utilisateur à « Code », 27/12/2026, qui remplace « ne touche que les données de la table ». Un meneur ne peut annuler ou modifier que les actions faites à sa propre table ; un retour fait exception, puisqu'il change aussi un personnage commun dans ses autres tables (conséquence rappelée à l'utilisateur, voir I.7). Voir les [décisions du questionnaire complet](#questionnaire-complet).
+
+**Récupération au choix (01/01/2027)** : le fichier de sauvegarde se recharge sur la même table. Pour ce fichier comme pour un point de restauration, le meneur choisit quoi récupérer : un élément, une section, un personnage, ou tout. Si un Pokémon récupéré est passé depuis à un autre personnage, le site montre où il est et le meneur choisit : le reprendre ou le laisser ; jamais de copie.
 <!--/docx-->
 
 <a id="s2-donnees"></a>
@@ -1079,7 +1081,7 @@ Questionnaire posé après les 15 questions précédentes, en s'inspirant d'autr
 | Thème | Décision |
 |---|---|
 | Fiche de personnage | Imprimable (PDF par le navigateur). |
-| Sauvegarde de la table | Fichier téléchargeable par le meneur. |
+| Sauvegarde de la table | Fichier téléchargeable par le meneur, qui peut le recharger sur la même table en choisissant quoi récupérer ([S1](#s1-architecture), 01/01/2027). |
 | Export vers le tableur | Fichier `.xlsx` à télécharger, organisé comme le tableur actuel (pas d'écriture directe dans Google Sheets, qui demanderait l'API Google). Option « Exporter mes tables » dans le cadre « Exporter mes données » de « Mon compte » : on coche la ou les tables à exporter ; l'option n'apparaît pas sans table où l'on est meneur (demande de l'utilisateur à « Code », 27/12/2026, qui remplace le Konami code). Le serveur vérifie quand même que la personne est meneur de chaque table. |
 
 ## Conséquences sur le reste du document
