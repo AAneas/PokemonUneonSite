@@ -9,9 +9,9 @@ import { useUserData } from "./userData";
 
 /**
  * Buttons that stay as they are: a switch drawn with its emoji, the small crosses that close or take away, the picture of an
- * object or of a Pokémon that walks about, the signs that add or take one, the hours of the bar of the hour.
+ * object or of a Pokémon that walks about, the signs that add or take one, the hours of the bar of the hour, what stands on a map.
  */
-const KEPT = ".theme-switch, .event-toast-close, .phobia-remove, .color-swatch, .bag-emoji, .pc-walker-body, .bag-stepper button, .quantity-step, .clock-point, .clock-offer-no";
+const KEPT = ".theme-switch, .event-toast-close, .phobia-remove, .color-swatch, .bag-emoji, .pc-walker-body, .bag-stepper button, .quantity-step, .clock-point, .clock-offer-no, .terrain-token, .phone-place, .phone-status button";
 
 /** A text without any letter nor digit: an emoji, a sign. */
 const NO_WORD = /^[^\p{L}\p{N}]*$/u;

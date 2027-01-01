@@ -7,7 +7,7 @@ import { localAccounts, tableOf, type TestAccount } from "../data/localTesting";
 import { ZONES } from "../data/zoneNames";
 import { trainerFight } from "../domain/combat/fightTesting";
 import type { Character, Table, TableCharacter } from "../types";
-import { ShopPanel } from "./ShopPanel";
+import { ShopPanel, type PlaceAsked } from "./ShopPanel";
 
 // The shops on the page of the table (slice 5; decisions of 30 and 31/12/2026), on the local adapter: a basket validated at once,
 // the question of a shop left with something in its basket, what is cancelled, the zone of the table, the workshop; then the order
@@ -44,7 +44,7 @@ describe("the shops on the page of the table", () => {
   const setPtdr = (ptdr: number) => master().updateCharacter(tableId, iris.id, { ptdr });
 
   /** The page of the table: it reads its characters again after each purchase, and the table once it moved. */
-  function Page({ who, on, version }: { who: string; on?: Partial<Table>; version: number }) {
+  function Page({ who, on, version, ask }: { who: string; on?: Partial<Table>; version: number; ask?: PlaceAsked }) {
     const { adapter, user } = accounts[who];
     const [table, setTable] = useState<Table | null>(null);
     const [characters, setCharacters] = useState<TableCharacter[] | null>(null);
@@ -54,7 +54,7 @@ describe("the shops on the page of the table", () => {
     }, [adapter, user.id]);
     useEffect(() => { void read(); }, [read, version]);
     return table && (
-      <ShopPanel adapter={adapter} table={{ ...table, ...on }} master={who === MASTER} userId={user.id} characters={characters} version={version} onMoved={read} onTraded={() => { void read(); }} />
+      <ShopPanel adapter={adapter} table={{ ...table, ...on }} master={who === MASTER} userId={user.id} characters={characters} version={version} ask={ask} onMoved={read} onTraded={() => { void read(); }} />
     );
   }
   const open = async (who = PLAYER, on?: Partial<Table>) => {
@@ -63,7 +63,12 @@ describe("the shops on the page of the table", () => {
     const page = render(<Page who={who} on={on} version={0} />);
     await screen.findByRole("region", { name: /Lieux/ }, SLOW);
     let version = 0;
-    return { news: () => page.rerender(<Page who={who} on={on} version={(version += 1)} />) };
+    let n = 0;
+    return {
+      news: () => page.rerender(<Page who={who} on={on} version={(version += 1)} />),
+      /** A click on a place of the map. */
+      clicks: (opening: PlaceAsked["opening"], characterId: string | null = iris.id) => page.rerender(<Page who={who} on={on} version={version} ask={{ opening, characterId, n: (n += 1) }} />),
+    };
   };
   const enter = async (name = "🏪 Marché") => {
     fireEvent.click(await screen.findByRole("button", { name }, SLOW));
@@ -565,6 +570,28 @@ describe("the shops on the page of the table", () => {
     cleanup();
     await master().listTableEvents(0, null);
     await waitFor(() => expect(inside()).toBe(0), SLOW);
+  }, 20_000);
+
+  it("opens the place clicked on the map, as often as it is clicked, and says why it stays closed (V0, step 7)", async () => {
+    if ((await master().tableMap(tableId)).zone !== "V1") await master().setTableZone(tableId, "V1");
+    const { clicks } = await open(PLAYER);
+    clicks({ kind: "shop", shop: "Marché" });
+    await waitFor(() => expect(shop().getByRole("region", { name: "Panier" })).toBeInTheDocument(), SLOW);
+    const gone = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), SLOW);
+    fireEvent.click(cross());
+    await gone();
+    clicks({ kind: "shop", shop: "Marché" });
+    expect(await screen.findByRole("dialog", { name: /Marché/ }, SLOW)).toBeInTheDocument();
+    await waitFor(() => expect(shop().getByRole("region", { name: "Panier" })).toBeInTheDocument(), SLOW);
+    fireEvent.click(cross());
+    await gone();
+    clicks({ kind: "center" });
+    const center = await screen.findByRole("dialog", { name: /Centre Pokémon/ }, SLOW);
+    fireEvent.click(within(center).getByRole("button", { name: /^(Quitter|Fermer)/ }));
+    await gone();
+    clicks({ kind: "shop", shop: "Musée" });
+    expect(await screen.findByText("Ce lieu n'ouvre rien dans cette zone.")).toHaveAttribute("role", "alert");
+    expect(screen.queryByRole("dialog")).toBeNull();
   }, 20_000);
 
   it("waits for the migration 0021 on a base that has no zone yet: told to a game master only", async () => {

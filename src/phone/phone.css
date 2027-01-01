@@ -1,0 +1,84 @@
+/* The Smartphone of a character (Phone.tsx): over the page at its right, in its dark frame, turned on its side for the map. */
+.phone-overlay { position: fixed; inset: 0; z-index: 55; display: flex; align-items: flex-end; justify-content: flex-end; padding: 16px; }
+.phone { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: min(380px, 100%); height: min(700px, 100%); padding: 0 9px; border: 2px solid #4b4b57; border-radius: 34px; background: #17171d; color: #fff; box-shadow: 0 18px 50px rgba(0, 0, 0, .55); }
+.phone[data-wide] { width: min(800px, 100%); height: min(740px, 100%); }
+.phone:focus { outline: none; }
+.phone-status { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; padding: 2px 4px 0 14px; font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; }
+.phone-status button, .phone-foot button { display: grid; place-items: center; margin: 0; padding: 0; border: 0; background: none; color: inherit; }
+.phone-status button { width: 36px; height: 36px; border-radius: 50%; font-size: 16px; }
+.phone-foot { display: grid; place-items: center; }
+.phone-foot button { width: 96px; height: 34px; }
+.phone-foot i { width: 76px; height: 5px; border-radius: 999px; background: #fff; }
+.phone-foot button:disabled { cursor: default; }
+.phone :is(.phone-status, .phone-foot) button:not(:disabled):hover { background: rgba(255, 255, 255, .16); }
+.phone-foot button { border-radius: 12px; }
+.phone-screen { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 14px 12px; overflow: auto; border-radius: 24px; background: var(--panel) linear-gradient(160deg, var(--soft-strong), var(--panel) 45%); color: var(--text); }
+.phone-screen > *, .phone-map > * { flex: none; margin: 0; }
+.phone-title { color: var(--heading); font-size: calc(18px * var(--font-scale, 1)); }
+.phone-apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 14px 8px; padding: 6px 0 0; list-style: none; }
+.phone-app { display: grid; justify-items: center; gap: 6px; width: 100%; margin: 0; padding: 4px 0; border: 0; border-radius: 16px; background: none; color: var(--text); font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; }
+.phone-icon { display: grid; place-items: center; width: 60px; height: 60px; border: 1px solid var(--line-strong); border-radius: 17px; background: var(--field); box-shadow: 0 3px 8px var(--shadow); font-size: 30px; line-height: 1; }
+.phone-app:hover .phone-icon { border-color: var(--accent); background: var(--hover); }
+
+/* The scanner: what is in sight, then what a scan says. */
+.scan-list { display: grid; gap: 8px; padding: 0; list-style: none; }
+.scan-list button { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 6px 12px 6px 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--field); color: var(--text); text-align: left; }
+.scan-list button:not(:disabled):hover { border-color: var(--accent); background: var(--hover); }
+/* A picture taller than wide stays in its square too: the row does not grow with it. */
+.scan-thumb, .scan-art { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
+.scan-thumb { width: 44px; height: 44px; }
+.scan-thumb > * { width: 100%; height: 100%; object-fit: contain; }
+.scan-name { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.scan-name small { color: var(--muted); }
+.scan-sheet { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.scan-sheet > * { margin: 0; }
+.scan-sheet > button { width: 100%; }
+.scan-sheet h3 { color: var(--heading); font-size: calc(20px * var(--font-scale, 1)); overflow-wrap: anywhere; }
+.scan-art { width: 180px; height: 180px; }
+.scan-art > * { width: 100%; height: 100%; object-fit: contain; }
+.scan-facts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; }
+
+/* The map: that of the zone, whole; that of the region, which a finger or the wheel moves where it is wider than the screen. */
+.phone-map { display: flex; flex: 1 1 0 !important; flex-direction: column; gap: 8px; min-height: 0; }
+.phone-map-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.phone-map-bar .arena-tabs button { padding: 7px 12px; }
+.phone-map-bar .checkbox { margin: 0; }
+.phone-map h3 { color: var(--heading); font-size: calc(15px * var(--font-scale, 1)); }
+.phone-zone-room { flex: 1 1 0; display: grid; place-items: center; min-height: 200px; container-type: size; }
+.phone-zone { --tile: calc(100cqw / var(--w)); position: relative; width: min(100cqw, 100cqh * var(--w) / var(--h)); aspect-ratio: var(--w) / var(--h); overflow: hidden; border-radius: 12px; background: #2f4d38; }
+.phone-zone > :is(.phone-place, .phone-logo) { --half: 12px; top: clamp(var(--half), var(--down), 100% - var(--half)); left: clamp(var(--half), var(--across), 100% - var(--half)); }
+.phone-zone > .phone-place { --half: clamp(12px, 3cqw, 15px); }
+.phone-place { position: absolute; z-index: 1; display: grid; place-items: center; width: calc(2 * var(--half)); height: calc(2 * var(--half)); margin: 0; padding: 0; border: 1px solid rgba(0, 0, 0, .35); border-radius: 50%; background: rgba(255, 252, 244, .93); font-size: 16px; line-height: 1; transform: translate(-50%, -50%); }
+.phone-place:is(:hover, [aria-pressed="true"]) { z-index: 2; background: #fff; box-shadow: 0 0 0 3px var(--accent); }
+.phone-logo { position: absolute; z-index: 3; width: 24px; height: 24px; overflow: hidden; border: 2px solid #fff; border-radius: 50%; background: #f4efe6; box-shadow: 0 1px 4px rgba(0, 0, 0, .6); transform: translate(-50%, -50%); pointer-events: none; }
+.phone-logo .portrait-emoji { font-size: 14px; }
+.phone-logo.is-npc { border-color: #8d6fd1; }
+.phone-logo.is-self { z-index: 4; border-color: var(--accent); box-shadow: 0 0 0 2px #fff, 0 1px 5px 2px rgba(0, 0, 0, .5); }
+.phone-place-note { display: grid; gap: 4px; max-height: 30%; padding: 8px 12px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
+.phone-region { flex: 1 1 0; min-height: 200px; overflow: auto; border-radius: 12px; scrollbar-width: thin; container-type: size; }
+.phone-region:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+/* Whole where it holds, never so small that its names hide one another. */
+.phone-region .region-map-figure { width: max(720px, min(100cqw, 100cqh * 1023 / 768)); margin: 0 auto; }
+.phone-region .region-map-figure > img { border-radius: 0; box-shadow: none; }
+button.region-map-zone { min-width: 0; margin: 0; padding: 0; color: inherit; font: inherit; }
+.phone-region .region-map-label { padding: 0 4px; font-size: calc(10px * var(--font-scale, 1)); }
+/* A zone the table does not know yet: a lighter frame. Its name stays (answer of 31/12/2026). */
+.region-map-zone[data-unknown] { border-style: dashed; background: transparent; }
+.region-map-zone[data-unknown]:is(.rainbow, .trio)::before { opacity: .6; }
+.region-map-zone[data-name="right"] .region-map-label { top: 50%; bottom: auto; left: calc(100% + 3px); transform: translateY(-50%); }
+.region-map-zone[data-name="below"] .region-map-label { top: calc(100% + 3px); bottom: auto; }
+.region-map-zone[data-name="inside"] .region-map-label { top: 2px; bottom: auto; }
+/* The Canal Terre goes under the other zones: its name is at its east end, which none of them covers. */
+.phone-region .region-map-zone[data-name="end"] .region-map-label { top: 50%; bottom: auto; left: calc(100% + 3px); transform: translateY(-50%) rotate(calc(-1 * var(--zone-turn))); transform-origin: 0 50%; }
+.phone-menu { display: grid; gap: 6px; width: max-content; max-width: 230px; padding: 8px 12px 10px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel); color: var(--text); box-shadow: 0 8px 24px rgba(0, 0, 0, .4); }
+.phone-region .phone-menu { position: absolute; z-index: 6; margin: 0 6px; }
+.phone-menu > * { margin: 0; }
+.phone-menu .link-button { margin: 0; }
+.phone-menu > button { padding: 7px 10px; }
+.phone-outside { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.phone-outside > button { margin: 0; padding: 5px 10px; }
+@media (max-width: 640px) {
+  .phone-overlay { padding: 40px 6px 6px; }
+  .phone { width: 100%; height: min(720px, 100%); border-radius: 28px; }
+}
+@media print { .phone-overlay { display: none; } }

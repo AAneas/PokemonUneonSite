@@ -3,6 +3,7 @@
  * the whole fight. Words only: nothing here changes a fight.
  */
 import type { Hazard, Screen, StageName } from "./moveEffect";
+import { HIDDEN_TAG } from "./sharedBattle";
 import { isActive, type BattleState, type Combatant, type Conditions, type Side } from "./state";
 import { STAGE_NAMES, moveAt } from "./turn";
 
@@ -26,7 +27,7 @@ export function conditionLabels(state: BattleState, combatant: Combatant): strin
   const labels: string[] = [];
   const add = (label: string | false | 0 | null | undefined) => { if (label) labels.push(label); };
 
-  add(c.charging && `Prépare ${move(c.charging.move)}${c.charging.hidden ? " (hors d'atteinte)" : ""}`);
+  add(c.charging && `Prépare ${move(c.charging.move)}${c.charging.hidden ? ` ${HIDDEN_TAG}` : ""}`);
   add(c.recharging && "Doit se reposer");
   add(c.locked && `Enchaîne ${move(c.locked.move)}`);
   add(c.substitute && `Clone (${c.substitute.hp} PV)`);

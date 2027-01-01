@@ -48,6 +48,7 @@ export function Zoomable({ label, large, className = "", children }: {
 
 /**
  * Opens the Pokédex on the sheet of a Pokémon (its weaknesses, its evolutions…), from a character sheet
- * (questionnaire 111); null where the Pokédex cannot be opened.
+ * (questionnaire 111), or on the Pokémon of a zone, by its name, from the map of the Smartphone (questionnaire 119); null where the
+ * Pokédex cannot be opened.
  */
-export const PokedexLink = createContext<((pokemonId: string | null, characterId?: string | null) => void) | null>(null);
+export const PokedexLink = createContext<((pokemonId: string | null, characterId?: string | null, zone?: string) => void) | null>(null);

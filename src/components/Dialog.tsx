@@ -1,23 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-
-/**
- * The page does not scroll under what is over it (demand of 31/12/2026); the room its scroll bar took stays empty, so that nothing
- * moves.
- */
-function useStillPage(): void {
-  useEffect(() => {
-    const { documentElement: page, body } = document;
-    const { overflow } = page.style;
-    const { paddingRight } = body.style;
-    const bar = page.clientWidth > 0 ? window.innerWidth - page.clientWidth : 0;
-    page.style.overflow = "hidden";
-    if (bar > 0) body.style.paddingRight = `${bar}px`;
-    return () => {
-      page.style.overflow = overflow;
-      body.style.paddingRight = paddingRight;
-    };
-  }, []);
-}
+import { useStillPage } from "./useStillPage";
 
 /**
  * A window over the page, dressed as « Mon compte »: it takes the focus, and gives it back to the button that opened it;

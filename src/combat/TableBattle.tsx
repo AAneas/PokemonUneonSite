@@ -199,7 +199,9 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
   const [trainer, setTrainer] = useState("");
   const [foes, setFoes] = useState<FighterChoice[]>(() => [choiceOf(DEFAULT_IDS[0] ?? FIGHTERS[0].id, 10)]);
   const [field, setField] = useState(1);
-  const [weather, setWeather] = useState<Weather>("Rien");
+  /** The weather of the zone of the table, unless the game master chooses another one for this fight. */
+  const [chosenWeather, setChosenWeather] = useState<Weather | null>(null);
+  const weather = chosenWeather ?? table?.weather ?? "Rien";
   const [error, setError] = useState("");
   const [starting, setStarting] = useState(false);
   /** The fight on the page was replaced by what another screen made of it. */
@@ -296,10 +298,11 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
           try {
             const changes = encounterChanges(of, battle, encounter);
             if (Object.keys(changes).length > 0) keepEncounter(await adapter.updateEncounter(encounter.id, changes));
-            // K.O., or left by the players: the encounter is over; fled, it says so.
+            // K.O., or left by the players: the encounter is over; fled, it says so. Who runs away from the first one of the zone goes back.
             if (battle.outcome && battle.outcome !== "capture") {
-              const fled = battle.combatants.some((one) => one.id === WILD && one.fled);
-              keepEncounter(await adapter.encounterAction(encounter.id, fled ? "flee" : "end"));
+              const left = battle.combatants.filter((one) => one.fled);
+              const back = encounter.mandatory === true && left.some((one) => one.owner === encounter.metBy);
+              keepEncounter(await adapter.encounterAction(encounter.id, left.some((one) => one.id === WILD) ? "flee" : back ? "escape" : "end"));
             }
           } finally {
             writes.current += 1;
@@ -805,7 +808,7 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
       <div className="arena-setup-row">
         {mastered.length > 1 && (
           <label>Table
-            <select value={tableId} onChange={(event) => { setChosenTable(event.target.value); setTaking({}); setChosenOpponent(null); setChoosing(false); }}>
+            <select value={tableId} onChange={(event) => { setChosenTable(event.target.value); setChosenWeather(null); setTaking({}); setChosenOpponent(null); setChoosing(false); }}>
               {mastered.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
           </label>
@@ -898,7 +901,7 @@ export function TableBattle({ adapter, user, tables, memberships, onPokedex, lau
       )}
       <div className="arena-start">
         <label className="combat-check">Météo{" "}
-          <select value={weather} onChange={(event) => setWeather(event.target.value as Weather)}>{WEATHERS.map((name) => <option key={name} value={name}>{name}</option>)}</select>
+          <select value={weather} onChange={(event) => setChosenWeather(event.target.value as Weather)}>{WEATHERS.map((name) => <option key={name} value={name}>{name}</option>)}</select>
         </label>
         <button className="primary" type="button" disabled={Boolean(missing) || starting || characters === null || met === undefined} onClick={() => void start()}>Lancer le combat</button>
         {characters !== null && missing && <span className="combat-note">{missing}</span>}

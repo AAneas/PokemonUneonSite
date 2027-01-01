@@ -23,6 +23,9 @@ describe("The text of an event", () => {
       .toBe("⬆️ L'équipe de Iris monte d'un niveau : Bubu (Bulbizarre) niv. 6 (depuis « Ailleurs »)");
     expect(eventText(event(3, "evolution", { characterName: "Iris", from: "Bubu (Bulbizarre)", to: "Herbizarre" }), false)).toBe("✨ Bubu (Bulbizarre) (Iris) évolue en Herbizarre");
     expect(eventText(event(4, "heal", { characterName: "Iris" }), false)).toBe("💖 L'équipe de Iris est soignée");
+    expect(eventText(event(5, "zone", { zone: "R1" }), false)).toBe("📍 La table est maintenant ici : ⛺️ Plaine Conscience");
+    expect(eventText(event(6, "zone", { weather: "Pluie" }), false)).toBe("🌧️ Il se met à pleuvoir");
+    expect(eventText(event(7, "zone", { weather: null }), false)).toBe("🌤️ Le temps se calme");
     expect(eventText(event(5, "heal_table", { count: 2 }), false)).toBe("💖 Toute la table est soignée (2 personnages)");
     expect(eventText(event(6, "hp", { characterName: "Iris", label: "Bubu", from: null, to: 7 }), true)).toBe("❤️ Bubu (Iris) : PV pleins → 7");
     expect(eventText(event(6, "hp", { characterName: "Iris", label: "Bubu" }), false)).toBe("❤️ Les PV de Bubu (Iris) ont changé");
@@ -56,6 +59,8 @@ describe("The text of an event", () => {
       .toBe("🌿 Rencontre : Roucool sauvage chromatique ✨, niv. 3 (Hautes herbes)");
     // Without the names (no network): « un Pokémon ».
     expect(eventText(event(13, "encounter", { action: "flee", formId: "U16" }), false)).toBe("💨 Un Pokémon s'enfuit");
+    expect(eventText(event(13, "encounter", { action: "escape", formId: "U16", characterName: "Iris", back: true }), false)).toBe("🏃 Iris fuit un Pokémon et revient sur ses pas");
+    expect(eventText(event(13, "encounter", { action: "escape", formId: "U16", characterName: "Iris", back: false }), false)).toBe("🏃 Iris fuit un Pokémon");
     expect(eventText(event(13, "encounter", { action: "reroll_request", formId: "U16", characterName: "Iris" }), false, names)).toBe("🔁 Iris demande une autre rencontre que Roucool");
     expect(eventText(event(13, "encounter", { action: "throw_request", formId: "U16", characterName: "Zoé", ball: "Super Ball" }), false, names))
       .toBe("🎯 Zoé prépare une Super Ball pour Roucool");

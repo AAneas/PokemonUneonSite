@@ -1,4 +1,5 @@
 import type { FightOrders, PlayerChoice, SeenBattle, ShownBattle } from "./domain/combat/sharedBattle";
+import type { Weather } from "./domain/rules/damage";
 
 export type Role = "mj" | "joueur";
 
@@ -79,6 +80,53 @@ export interface Table {
   dayStart?: number;
   /** The time its game masters are asked to let go by, after a fight or a rest at the camp (migration 0026); null: none. */
   clockOffer?: ClockOffer | null;
+  /**
+   * The zones it went to, the one it is in included; the one it comes from; the weather there, set by its game masters, null: none.
+   * Absent before migration 0028.
+   */
+  visited?: string[];
+  cameFrom?: string | null;
+  weather?: MapWeather | null;
+}
+
+/** The weather of a zone, as that of a fight; « Rien » there is null here. */
+export type MapWeather = Exclude<Weather, "Rien">;
+
+/** A spot on the map of a zone, in tiles from its top left corner. */
+export interface MapSpot {
+  x: number;
+  y: number;
+}
+
+/**
+ * The map of the zone a table is in, as its members see it (migration 0028): who was moved there. A character of a player without a
+ * place stands where the table came in. « searched »: it already had the encounter of the tall grass that nobody escapes, since the
+ * table is there. `places` also gives those of the NPCs in the other zones: every one for a game master, those of the zones
+ * visited for a player.
+ */
+export interface TableMap {
+  zone: string;
+  visited: string[];
+  cameFrom: string | null;
+  weather: MapWeather | null;
+  masterOnline: boolean;
+  /** Of the map its game masters changed; 0: it is that of the site. */
+  mapVersion: number;
+  places: Array<MapSpot & { characterId: string; zone: string; searched: boolean }>;
+  /** The characters in a fight of the table. */
+  fighting: string[];
+}
+
+/** A character moved on the map; an NPC without a spot leaves it. */
+export interface MapMove extends Partial<MapSpot> {
+  characterId: string;
+}
+
+/** The map of a zone as a table keeps it: null when it is that of the site; `readZoneMap` (src/domain/map/zoneMap.ts) checks it. */
+export interface SavedZoneMap {
+  zone: string;
+  version: number;
+  map: unknown;
 }
 
 /** « ⏩ +1 h » after a fight, « +8 h » after a rest at the camp: the base proposes it, a game master decides. */
@@ -586,6 +634,10 @@ export interface Encounter {
   /** The character the game master made meet it (migration 0020); none: drawn for the whole table. */
   metBy?: string | null;
   metByName?: string | null;
+  /** Where on the map who searched the tall grass stood (migration 0028); null: the map chooses a place. */
+  spot?: MapSpot | null;
+  /** The first one in the tall grass of a zone: running away from it takes who met it back where they came from (0028). */
+  mandatory?: boolean;
   /** What it left once beaten or caught; null: nobody has it yet. */
   loot?: Loot | null;
   /** Its HP as the reader may know them (S14, migration 0019): a share, or a word for a beginner. */
@@ -662,7 +714,7 @@ export interface EncounterChanges {
  * What follows in an encounter: a player asks for another one; a game master gives it or refuses it, or says what the
  * wild Pokémon does after a failed Ball (stays, attacks, flees), or ends the encounter.
  */
-export type EncounterAction = "stay" | "attack" | "flee" | "end" | "reroll" | "refuse_reroll" | "request_reroll" | "scan";
+export type EncounterAction = "stay" | "attack" | "flee" | "end" | "escape" | "reroll" | "refuse_reroll" | "request_reroll" | "scan";
 
 /** A fight of a table: against a wild Pokémon, against a trainer, or a duel with a champion of the arena. */
 export type BattleKind = "rencontre" | "dresseur" | "duel";

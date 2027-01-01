@@ -12,13 +12,13 @@ import { isMissingFunction } from "../data/rpc";
 import { HP_TONES, SEX_LABELS, hpText, keptNickname, pokemonName, restsAt } from "../domain/character";
 import { BARTER_PRICE, barterOffer, barterRefusal, traderOf } from "../domain/rules/barter";
 import { MAJOR_STATUSES, VOLATILE_STATUSES } from "../domain/rules/status";
-import { STRENGTH_LABELS, strengthDegree, strengthOf } from "../domain/rules/strength";
 import { log } from "../logger";
 import { FIGHT_POLL_MS, QUIET_POLL_MS, repeat, type Repeated } from "../polling";
 import "../combat/playerBattle.css";
-import type { BallThrow, ChosenEncounter, Encounter, EncounterAction, EncounterChanges, EncounterPlace, Expertise, OwnedPokemon, Scenario, TableCharacter, ThrowRequest } from "../types";
+import type { BallThrow, ChosenEncounter, Encounter, EncounterAction, EncounterChanges, EncounterPlace, Expertise, Scenario, TableCharacter, ThrowRequest } from "../types";
 import { HpControl } from "./SheetActions";
 import { starterOf, starterVariant, startingMoves, usePokemonEntries } from "./pokemonInfo";
+import { scannerOf, strengthBeside, teamOf, type ScanTeam } from "./scan";
 
 const ChosenEncounterForm = lazy(() => import("./ChosenEncounterForm"));
 
@@ -60,7 +60,7 @@ function throwers(characters: TableCharacter[] | null, userId: string, master: b
     .sort((a, b) => Number(b.userId === userId) - Number(a.userId === userId) || Number(b.active) - Number(a.active));
 }
 
-export function EncounterPanel({ adapter, tableId, master, userId, characters, scenario = "campagne", zone, version = 0, onThrown, onReady, onFight }: {
+export function EncounterPanel({ adapter, tableId, master, userId, characters, scenario = "campagne", zone, version = 0, onThrown, onReady, onFight, onEncounter }: {
   adapter: GameAdapter;
   tableId: string;
   /** The user leads the table. */
@@ -80,9 +80,14 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
   onReady?: () => void;
   /** The game master starts the fight against it, with these characters. */
   onFight?: (characters: string[]) => void;
+  /** The encounter as last read, for the map and the scanner; null: none at this table. */
+  onEncounter?: (encounter: Encounter | null) => void;
 }) {
   // undefined until read; null: no encounter at this table.
   const [encounter, setEncounter] = useState<Encounter | null | undefined>(undefined);
+  const tell = useRef(onEncounter);
+  tell.current = onEncounter;
+  useEffect(() => { if (encounter !== undefined) tell.current?.(encounter); }, [encounter]);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -182,14 +187,7 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
   // What was told of a Ball thrown in an encounter before this one is not shown any more.
   const toldHere = told && encounter && told.key.startsWith(`${encounter.id}:`) ? told.ball : null;
   const choices = throwers(characters, userId, master);
-  // The team beside which the scan tells how strong the wild Pokémon is: the character of the player, the active one of
-  // the table for a game master.
-  const reference = master
-    ? (characters ?? []).find((character): character is Extract<TableCharacter, { full: true }> => character.full && character.active && !character.draft)
-    : throwers(characters, userId, false)[0];
-  const referenceTeam = reference
-    ? { name: reference.sheet.name || "votre personnage", pokemon: reference.pokemon.filter((pokemon) => pokemon.slot !== null) }
-    : undefined;
+  const reference = scannerOf(characters, userId, master);
   const speciesName = encounter ? speciesEntries.get(encounter.formId)?.nameFr ?? starterOf(encounter.formId)?.name ?? `Pokémon ${encounter.formId}` : "";
   // The Balls of the same turn thrown before the last one: told at once, above it.
   const turn = encounter?.turnThrows ?? [];
@@ -242,7 +240,7 @@ export function EncounterPanel({ adapter, tableId, master, userId, characters, s
       <header className="sheet-header">
         <h2 id="encounter-title">🌿 Rencontre</h2>
       </header>
-      {encounter && <WildPokemon encounter={encounter} master={master} shaking={shaking !== null} team={referenceTeam} expertise={reference?.expertise ?? "debutant"} />}
+      {encounter && <WildPokemon encounter={encounter} master={master} shaking={shaking !== null} team={teamOf(reference)} expertise={reference?.expertise ?? "debutant"} />}
       {(shaking || toldHere) && earlier.map((ball) => <ThrowShown key={ball.n} ball={ball} shaking={false} />)}
       {shaking ? <ThrowShown ball={shaking} shaking /> : toldHere && <ThrowShown ball={toldHere} shaking={false} stars={told?.stars} />}
       {/* Not while the Ball shakes: the outcome would be known before it closes or opens. */}
@@ -341,20 +339,13 @@ function WildPokemon({ encounter, master, shaking, team, expertise }: {
   encounter: Encounter;
   master: boolean;
   shaking: boolean;
-  team?: { name: string; pokemon: OwnedPokemon[] };
+  team?: ScanTeam;
   /** Of the character of the player: how the HP are told. */
   expertise: Expertise;
 }) {
   const entries = usePokemonEntries([encounter.formId, ...(team?.pokemon.map((pokemon) => pokemon.formId) ?? [])]);
   const entry = entries.get(encounter.formId);
-  const strength = (formId: string, level: number) => {
-    const stats = entries.get(formId)?.baseStats;
-    return stats?.length === 6 ? strengthOf(stats, level) : null;
-  };
-  const wildStrength = strength(encounter.formId, encounter.level);
-  const degree = team && encounter.typesKnown !== false && wildStrength !== null
-    ? strengthDegree(wildStrength, team.pokemon.flatMap((pokemon) => strength(pokemon.formId, pokemon.level) ?? []))
-    : null;
+  const strength = encounter.typesKnown === false ? null : strengthBeside(entries, encounter, team);
   const species = entry?.nameFr ?? starterOf(encounter.formId)?.name ?? `Pokémon ${encounter.formId}`;
   // A base before the migration 0019 sends the share to everyone: the word is then made here.
   const hpPercent = encounter.hpPercent ?? 100;
@@ -386,12 +377,8 @@ function WildPokemon({ encounter, master, shaking, team, expertise }: {
           <span>Statut : {encounter.status ?? "—"}</span>
           {encounter.turns > 0 && <span>Tours : {encounter.turns}</span>}
         </p>
-        {encounter.metByName && <p className="hint">Rencontré par {encounter.metByName}.</p>}
-        {degree && team && (
-          <p className="encounter-strength" data-degree={degree}>
-            📱 {STRENGTH_LABELS[degree]} par rapport à l'équipe {/^[aeiouyhâàäéèêëîïôöûüœ]/i.test(team.name) ? `d'${team.name}` : `de ${team.name}`}.
-          </p>
-        )}
+        {encounter.metByName && <p className="hint">Rencontré par {encounter.metByName}{encounter.mandatory && " dès l'entrée dans les hautes herbes : fuir ramène ce personnage d'où il venait"}.</p>}
+        {strength && <p className="encounter-strength" data-degree={strength.degree}>📱 {strength.text}.</p>}
         {encounter.restricted && <p className="hint">Ce Pokémon ne peut pas être capturé avant l'amélioration finale du Capstick.</p>}
         {/* Not while the Ball shakes: it would tell that the Ball failed. */}
         {encounter.awaiting && !shaking && <p className="hint">Après la Ball ratée, le meneur dit ce que fait le Pokémon.</p>}
@@ -606,6 +593,9 @@ function MasterControls({ encounter, busy, shaking, onChange, onAction, onCancel
       </div>
       <p className="encounter-actions">
         <button type="button" className="secondary" disabled={busy} onClick={() => onAction("flee")}>💨 Il s'enfuit</button>
+        {encounter.mandatory && (
+          <button type="button" className="secondary" disabled={busy} title="Ce personnage fuit la rencontre obligatoire : il revient d'où il venait" onClick={() => onAction("escape")}>🏃 {encounter.metByName || "Le personnage"} s'enfuit</button>
+        )}
         <button type="button" className="secondary" disabled={busy} onClick={() => onAction("reroll")}>🔄 Autre rencontre</button>
         <button type="button" className="secondary" disabled={busy} onClick={() => onAction("end")}>Terminer la rencontre</button>
       </p>
@@ -759,7 +749,7 @@ function FightForm({ characters, tableId, metBy, disabled, onFight }: {
 }
 
 /** The types a character of the table can seek with the Capstick: those of the badges of each one who has it (migration 0016). */
-function soughtTypes(characters: TableCharacter[] | null): string[] {
+export function soughtTypes(characters: TableCharacter[] | null): string[] {
   const types = (characters ?? []).flatMap((character) => (character.full && !character.draft && character.capstick ? badgeTypes(character.badges) : []));
   return [...new Set(types)].sort((a, b) => a.localeCompare(b, "fr"));
 }

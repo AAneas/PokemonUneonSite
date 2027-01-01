@@ -11,7 +11,7 @@ import { clockLabel, durationLabel, isNight } from "./domain/rules/clock";
 import { basketText, signedPtdr, type BasketLine } from "./domain/rules/shop";
 import { isBattleShown } from "./liveBattles";
 import { log } from "./logger";
-import type { Table, TableEvent } from "./types";
+import type { MapWeather, Table, TableEvent } from "./types";
 
 /**
  * The journal of the tables, live (questionnaires 63 and 67, migration 0010): the site reads it again every few
@@ -24,6 +24,14 @@ import type { Table, TableEvent } from "./types";
 export const JOURNAL_POLL_MS = 4000;
 /** How long an announcement stays, in milliseconds. */
 export const TOAST_MS = 8000;
+
+/** What the journal says when a game master changes the weather of the table (migration 0028). */
+const WEATHER_TEXTS: Partial<Record<MapWeather, string>> = {
+  Zénith: "☀️ Le soleil est au zénith",
+  Pluie: "🌧️ Il se met à pleuvoir",
+  Grêle: "🌨️ La grêle se met à tomber",
+  "Tempête de sable": "🌪️ Une tempête de sable se lève",
+};
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 /** The HP before or after a change: none stored means the Pokémon was, or is, at its full HP. */
@@ -180,6 +188,8 @@ function encounterText(payload: Record<string, unknown>, who: string, nameOf?: N
       return `💨 ${upper(name)} s'enfuit`;
     case "end":
       return `🏁 Fin de la rencontre avec ${name}`;
+    case "escape":
+      return `🏃 ${who} fuit ${name}${payload.back === true ? " et revient sur ses pas" : ""}`;
     case "throw_request":
       return `🎯 ${who} prépare une ${text(payload.ball) || "Ball"} pour ${name}`;
     case "throws_left": {
@@ -352,7 +362,9 @@ export function eventText(event: TableEvent, master: boolean, nameOf?: NameOf): 
     case "shop":
       return shopText(payload, who, from);
     case "zone":
-      return `📍 La table est maintenant ici : ${zoneLabel(text(payload.zone)) || "?"}`;
+      // The same kind tells the weather (migration 0028): both are where the table is.
+      return payload.weather === undefined ? `📍 La table est maintenant ici : ${zoneLabel(text(payload.zone)) || "?"}`
+        : WEATHER_TEXTS[text(payload.weather) as MapWeather] ?? "🌤️ Le temps se calme";
     case "pc":
       return pcText(payload, who, from, nameOf);
     case "clock":

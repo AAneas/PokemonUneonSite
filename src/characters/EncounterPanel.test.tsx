@@ -385,6 +385,23 @@ describe("the encounter of a table", () => {
     expect(screen.getByRole("form", { name: "Lancer une rencontre" })).toBeInTheDocument();
   });
 
+  it("says that running away from the first encounter of a zone leads back, which a game master grants (V0, step 7)", async () => {
+    const met = encounter({ metBy: "iris", metByName: "Iris", mandatory: true });
+    show(fakeAdapter(met));
+    expect(await screen.findByText("Rencontré par Iris dès l'entrée dans les hautes herbes : fuir ramène ce personnage d'où il venait.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /s'enfuit/ })).toBeNull();
+    cleanup();
+    const adapter = fakeAdapter(met);
+    show(adapter, true);
+    fireEvent.click(await screen.findByRole("button", { name: "🏃 Iris s'enfuit" }));
+    await waitFor(() => expect(adapter.encounterAction).toHaveBeenCalledWith("e1", "escape"));
+    cleanup();
+    // Any other one is left freely.
+    show(fakeAdapter({ ...met, mandatory: false }), true);
+    expect(await screen.findByText("Rencontré par Iris.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "🏃 Iris s'enfuit" })).toBeNull();
+  });
+
   it("lets a game master order the Balls ready, take one back and throw them, told one after the other", async () => {
     lessMotion();
     const ready = [

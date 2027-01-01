@@ -1,0 +1,62 @@
+import { outOfReach } from "../domain/combat/sharedBattle";
+import type { Encounter, PokemonSex, SharedBattle } from "../types";
+
+/** A Pokémon the scanner has before it. */
+export interface Target {
+  key: string;
+  from: { encounterId: string } | { battleId: string; fighterId: string };
+  /** The Pokémon it is in the Pokédex, and the form whose picture it shows. */
+  species: string;
+  art: string;
+  /** As the fight names it; the wild Pokémon of the encounter has the name of its species. */
+  name: string | null;
+  side: "own" | "ally" | "opponent" | "wild";
+  level: number;
+  sex: PokemonSex | null;
+  shiny: boolean;
+  /** Undefined while the character does not know them: it has never scanned this species. */
+  types: readonly string[] | undefined;
+  /** In the air, under the ground or under the water: the scanner does not see it until it comes back. */
+  hidden: boolean;
+}
+
+/** What is to be seen around a character: the fights of the table and its encounter, as the page last read them. */
+export interface Sight {
+  encounter: Encounter | null;
+  battles: readonly SharedBattle[];
+}
+
+/** In a fight: the Pokémon of the character, their opponents, then those who fight beside them (DOCUMENT_CODAGE.md, §9). */
+const ORDER: readonly Target["side"][] = ["own", "opponent", "ally"];
+
+function fightersOf(battle: SharedBattle): Target[] {
+  return (battle.shown?.fighters ?? []).filter((one) => one.place === "terrain").map((one): Target => ({
+    key: `${battle.id} ${one.id}`,
+    from: { battleId: battle.id, fighterId: one.id },
+    species: one.species,
+    art: one.art ?? one.species,
+    name: one.name,
+    side: one.side === "adversaires" ? "opponent" : one.owner !== undefined && battle.mine.includes(one.owner) ? "own" : "ally",
+    level: one.level,
+    sex: one.sex ?? null,
+    shiny: false,
+    types: one.types,
+    hidden: outOfReach(one),
+  })).sort((a, b) => ORDER.indexOf(a.side) - ORDER.indexOf(b.side));
+}
+
+/**
+ * The Pokémon in sight, in the order of the scanner: the fights of the character first, then the encounter, then the fights of the
+ * others. The wild Pokémon of an encounter that became a fight is there only once. Neither the characters nor the NPCs are scanned.
+ */
+export function inSight({ encounter, battles }: Sight): Target[] {
+  const going = battles.filter((battle) => !battle.ended && battle.shown);
+  const fights = going.map(fightersOf);
+  const own = fights.filter((fight) => fight.some((one) => one.side === "own"));
+  const met = encounter?.state === "active" && !going.some((battle) => battle.encounterId === encounter.id) ? encounter : null;
+  const wild: Target[] = met ? [{
+    key: met.id, from: { encounterId: met.id }, species: met.formId, art: met.formId, name: null, side: "wild", level: met.level, sex: met.sex, shiny: met.shiny,
+    types: met.typesKnown === false ? undefined : met.types, hidden: false,
+  }] : [];
+  return [...own.flat(), ...wild, ...fights.filter((fight) => !own.includes(fight)).flat()];
+}

@@ -1,10 +1,11 @@
 import type {
   AppUser, BagItem, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, ChosenEncounter, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
-  LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, PtdrLine, RestorePoint, RestorePointView, Scenario, SceneNote, SceneNoteDraft, SharedBattle, ShopGood, ShopOperation, ShopVisit,
+  LoadedBattle, MapMove, MapSpot, MapWeather, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, PtdrLine, RestorePoint, RestorePointView, SavedZoneMap, Scenario, SceneNote, SceneNoteDraft, SharedBattle, ShopGood, ShopOperation, ShopVisit,
   SpeciesChanges, Suggestion, TableShopping,
-  SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
+  SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMap, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
 import type { PlayerChoice } from "../domain/combat/sharedBattle";
+import type { ZoneMap } from "../domain/map/zoneMap";
 import type { Trader } from "../domain/rules/barter";
 import type { TradeKind, TradeLine } from "../domain/rules/shop";
 
@@ -280,6 +281,33 @@ export interface GameAdapter {
   startChosenEncounter(tableId: string, chosen: ChosenEncounter): Promise<Encounter>;
   /** The zones the table already met wild Pokémon in (migration 0017). */
   tableZones(tableId: string): Promise<string[]>;
+  // The map of the zone of a table (migration 0028; src/domain/map/zoneMap.ts).
+  /** Who stands where, for the members of the table. */
+  tableMap(tableId: string): Promise<TableMap>;
+  /**
+   * Moves characters on the map of `zone`, refused once the table left it. A player: their own, while a game master is connected, out
+   * of a fight and of the camp. A game master: anyone, several at once; an NPC without a spot leaves the map.
+   */
+  moveOnMap(tableId: string, zone: string, moves: MapMove[]): Promise<TableMap>;
+  /**
+   * A character searches the tall grass where it stands: the encounter of the table from then on, met by it. Its player, as they
+   * move it, or a game master; not while another encounter goes on. `type`: sought with its Capstick, as `startEncounter`. `from`:
+   * where it came from, and goes back to when it runs away (« escape ») from its first encounter in the zone.
+   */
+  searchGrass(tableId: string, characterId: string, zone: string, spot: MapSpot, type?: string | null, from?: MapSpot | null): Promise<Encounter>;
+  /** A player scans a Pokémon on the field of a fight: « vu » for the character they play at the table. Gives its species. */
+  scanFighter(battleId: string, fighterId: string): Promise<string>;
+  /** For a game master of the table: the weather of the zone; null: none. */
+  setTableWeather(tableId: string, weather: MapWeather | null): Promise<Table>;
+  /** For a game master of the table: whether it already went to a zone. The one it is in stays visited. */
+  setZoneVisited(tableId: string, zone: string, visited: boolean): Promise<Table>;
+  /** The map its game masters keep for a zone; `map` null: that of the site. */
+  zoneMap(tableId: string, zone: string): Promise<SavedZoneMap>;
+  /**
+   * A game master of the table keeps this map for the zone; null: back to that of the site. `version`: that of the map they opened,
+   * 0 for that of the site; refused (NOTE_MOVED_ON) when another game master wrote it since.
+   */
+  saveZoneMap(tableId: string, zone: string, map: ZoneMap | null, version: number): Promise<SavedZoneMap>;
   /** The encounter of the table: the current one, else the last ended a few minutes ago; null: none. */
   getTableEncounter(tableId: string): Promise<Encounter | null>;
   /** A game master changes the current encounter of the table. */

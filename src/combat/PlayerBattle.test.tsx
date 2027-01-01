@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { GameAdapter } from "../data/gameAdapter";
 import type { SeenBattle } from "../domain/combat/sharedBattle";
@@ -67,6 +67,24 @@ describe("the fights of a table on the page of a player", () => {
     expect(title()).toBe("⚔️ Noé contre Solal");
     await becomes(fight("Noé", { ended: true }), iris, fight("Zoé"), fight("Léo"));
     expect(title()).toBe("⚔️ Léo contre Solal");
+  });
+
+  it("gives the scanner of the Smartphone what it read, and reads everything again after a scan", async () => {
+    const iris = fight("Iris");
+    const listBattles = vi.fn(async () => [iris]);
+    const [told, scanned] = [vi.fn(), vi.fn()];
+    const adapter = { listBattles } as unknown as GameAdapter;
+    const panel = (scans: number) => <PlayerBattle adapter={adapter} tableId="t1" master={false} scans={scans} onBattles={told} onScan={scanned} />;
+    const page = render(panel(0));
+    await refresh();
+    expect(told).toHaveBeenLastCalledWith([iris]);
+    // The fight did not change: the base is asked for nothing more than that.
+    expect(listBattles).toHaveBeenLastCalledWith("t1", { [iris.id]: iris.seal });
+    listBattles.mockClear();
+    page.rerender(panel(1));
+    await waitFor(() => expect(listBattles).toHaveBeenCalledWith("t1", {}));
+    fireEvent.click(screen.getByRole("button", { name: "Scanner les Pokémon du combat" }));
+    expect(scanned).toHaveBeenCalledOnce();
   });
 
   it("shows nothing while the base has no fight, or does not know them yet", async () => {

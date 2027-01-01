@@ -44,6 +44,11 @@ export interface ShownFighter {
   tags: string[];
 }
 
+/** What follows the move prepared by a Pokémon nobody reaches meanwhile, among its tags: « Prépare Vol (hors d'atteinte) ». */
+export const HIDDEN_TAG = "(hors d'atteinte)";
+/** In the air, under the ground or under the water: the scanner does not see it (DOCUMENT_CODAGE.md, §9). As `scan_fighter` (0028). */
+export const outOfReach = ({ tags }: Pick<ShownFighter, "tags">) => tags.some((tag) => tag.endsWith(HIDDEN_TAG));
+
 /** A line of the journal; `plain` where it tells HP in numbers: what those who may not read them read instead. */
 export interface ShownLine {
   turn: number;

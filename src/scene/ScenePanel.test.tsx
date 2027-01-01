@@ -638,7 +638,8 @@ describe("the panel of the scene notes of a table", () => {
     expect(field(/À dire aux joueurs/)).toHaveValue(VILLAGE);
     submit();
     expect(await status("Note enregistrée.")).toBeInTheDocument();
-    expect(localStorage.getItem(key)).toBeNull();
+    // The draft goes just after the page says it.
+    await waitFor(() => expect(localStorage.getItem(key)).toBeNull());
 
     // A note changed by another game master while the page was closed: said when it is saved.
     const name = "✏️ Modifier la note";

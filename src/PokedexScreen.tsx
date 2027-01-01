@@ -1432,7 +1432,7 @@ function PokemonDetails({
 }
 
 export default function PokedexScreen({
-  onBack, backLabel = "Retour aux tables", isMaster = false, owned = NO_POKEMON, initialPokemonId, adapter, characters = NO_CHARACTERS,
+  onBack, backLabel = "Retour aux tables", isMaster = false, owned = NO_POKEMON, initialPokemonId, initialZone, adapter, characters = NO_CHARACTERS,
   initialCharacterId = null, pick, postGame = false,
 }: {
   onBack: () => void;
@@ -1443,6 +1443,8 @@ export default function PokedexScreen({
   owned?: ReadonlySet<string>;
   /** Opened from a character sheet: on the sheet of this Pokémon, in its tab (questionnaire 111). */
   initialPokemonId?: string;
+  /** Opened from the map of the Smartphone: on the Pokémon of this habitat only, by its name (questionnaire 119). */
+  initialZone?: string;
   /** The base, for the Pokédex of each character (migration 0011, questionnaires 70 to 76). */
   adapter?: Pick<GameAdapter, "loadPokedex" | "setPokedexWanted">;
   /** The characters of the account (not its NPCs): each has a Pokédex of its own. */
@@ -1559,7 +1561,7 @@ export default function PokedexScreen({
   const [query, setQuery] = useState("");
   // The habitat chosen in the list of habitats of each tab; none stands for ALL_ZONES ("Tous"), the whole region
   // of the tab. Each tab keeps its own: what one tab shows never depends on the tab seen before it.
-  const [selectedZones, setSelectedZones] = useState<Partial<Record<Category, string>>>({});
+  const [selectedZones, setSelectedZones] = useState<Partial<Record<Category, string>>>(() => (initialZone ? { uneon: initialZone } : {}));
   const [zonesFolded, setZonesFolded] = useState(storedZonesFolded);
   // The types unticked in the filter: none at first, so every type is shown.
   const [excludedTypes, setExcludedTypes] = useState<ReadonlySet<string>>(() => new Set());

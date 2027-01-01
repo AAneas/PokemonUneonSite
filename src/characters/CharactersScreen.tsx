@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ClockBar } from "../clock/ClockBar";
 import { PokemonArtwork } from "../components/PokemonArtwork";
 import { useFitLevel } from "../components/useFitLevel";
@@ -10,17 +10,25 @@ import { PokedexLink } from "../components/Zoomable";
 import type { GameAdapter } from "../data/gameAdapter";
 import { charactersEmoji, genderOf, pokemonName } from "../domain/character";
 import { isMissingFunction } from "../data/rpc";
+import type { Opening } from "../domain/map/zoneMap";
+import { ofName } from "../domain/words";
 import { log } from "../logger";
+import type { PhoneAppId, PhoneServices } from "../phone/apps";
 import { ScenePanel } from "../scene/ScenePanel";
-import { ShopPanel } from "../shop/ShopPanel";
+import { ShopPanel, type PlaceAsked } from "../shop/ShopPanel";
 import { eventText, isShinyRoll } from "../tableEvents";
-import type { AppUser, Character, FightLaunch, Table, TableCharacter, TableEvent, TableEventType, TableMembership } from "../types";
+import type { AppUser, Character, Encounter, FightLaunch, SharedBattle, Table, TableCharacter, TableEvent, TableEventType, TableMembership } from "../types";
 import { CharacterLabel, characterName, type CharacterView } from "./CharacterPrompts";
 import { BadgePicture, CharacterSheetView } from "./CharacterSheet";
 import { CharacterWizard } from "./CharacterWizard";
 import { DISCOVERIES } from "./discoveries";
 import { EncounterPanel } from "./EncounterPanel";
 import { starterOf, starterVariant, usePokemonEntries } from "./pokemonInfo";
+import { scannerOf, teamOf } from "./scan";
+
+/** The map of the zone, with its drawings. */
+const Terrain = lazy(() => import("../map/Terrain"));
+const Phone = lazy(() => import("../phone/Phone"));
 
 /**
  * The pages of the characters (DOCUMENT_CODAGE.md, §14): « Mes personnages », the creation, a sheet, and the
@@ -382,6 +390,16 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
   const [reloads, setReloads] = useState(0);
   /** The Balls made ready, or taken back, on this page: each stands for a turn of the fight. */
   const [readied, setReadied] = useState(0);
+  /** The encounter of the table, as its panel read it; the searches in the tall grass, after which it reads it again. */
+  const [encounter, setEncounter] = useState<Encounter | null>(null);
+  const [searches, setSearches] = useState(0);
+  /** The last place clicked on the map, which « 📍 Lieux » opens. */
+  const [asked, setAsked] = useState<PlaceAsked | null>(null);
+  /** The fights of the table, as their panel read them; the scans of the Smartphone, after which it reads them again. */
+  const [battles, setBattles] = useState<readonly SharedBattle[]>([]);
+  const [scans, setScans] = useState(0);
+  /** What the Smartphone opens on: an app, or its first page (« accueil »); null: it is closed. */
+  const [phone, setPhone] = useState<PhoneAppId | "accueil" | null>(null);
   const table = tables.find((item) => item.id === tableId);
   const master = memberships.some((item) => item.tableId === tableId && item.userId === user.id && item.role === "mj");
   const openPokedex = useContext(PokedexLink);
@@ -397,6 +415,30 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
   const readBags = () => { setReloads((count) => count + 1); void onChanged(); };
   // The Pokédex opens on that of the character the user plays here (migration 0011).
   const activeCharacter = list?.find((character) => character.userId === user.id && character.active && !character.npc) ?? null;
+  /** Someone goes into a shop, the Centre Pokémon or the workshop: « 📍 Lieux » opens it. */
+  const enter = (opening: Opening, characterId: string | null) => setAsked((before) => ({ opening, characterId, n: (before?.n ?? 0) + 1 }));
+
+  // A Smartphone belongs to a character: the one the user plays here; a game master without one has theirs all the same.
+  const carrier = activeCharacter ?? (master ? null : scannerOf(list, user.id, false) ?? null);
+  const openPhone = master || carrier ? (app: PhoneAppId | "accueil") => setPhone(app) : undefined;
+  const services = (of: Table): PhoneServices => ({
+    team: teamOf(scannerOf(list, user.id, master)),
+    pokedex: ({ pokemonId, zone } = {}) => openPokedex?.(pokemonId ?? null, carrier?.id ?? null, zone),
+    sight: {
+      encounter, battles,
+      scan: async ({ from }) => {
+        if ("encounterId" in from) await adapter.encounterAction(from.encounterId, "scan");
+        else await adapter.scanFighter(from.battleId, from.fighterId);
+        setSearches((count) => count + 1);
+        setScans((count) => count + 1);
+      },
+    },
+    places: {
+      adapter, table: of, master, userId: user.id, characters: list, version: journalVersion,
+      enter: (opening) => { setPhone(null); enter(opening, carrier?.id ?? null); },
+      changed: async () => { await onTablesChanged?.(); },
+    },
+  });
 
   /** A game master heals the teams of every character of the table (questionnaire 67). */
   async function healTable() {
@@ -418,8 +460,21 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
   return (
     <>
     {table && <ClockBar adapter={adapter} table={table} master={master} onChanged={async () => { setReloads((count) => count + 1); await onTablesChanged?.(); }} />}
+    {table && (
+      <Suspense fallback={<section className="panel"><p className="empty" role="status">Chargement du terrain…</p></section>}>
+        <Terrain adapter={adapter} table={table} master={master} userId={user.id} characters={list} encounter={encounter} version={journalVersion}
+          onOpen={enter} onMoved={async () => { await onTablesChanged?.(); }} onMet={() => setSearches((count) => count + 1)}
+          onScan={openPhone && (() => openPhone("scanner"))} onPhone={openPhone && (() => openPhone("accueil"))} />
+      </Suspense>
+    )}
+    {table && phone !== null && (
+      <Suspense fallback={null}>
+        <Phone title={carrier ? `Smartphone ${ofName(carrier.full ? characterName(carrier) : carrier.name || "ce personnage")}` : "Smartphone du meneur"} table={table} services={services(table)}
+          first={phone === "accueil" ? null : phone} onClose={() => setPhone(null)} />
+      </Suspense>
+    )}
     {/* A fight going on comes first: each player chooses there what their character does. */}
-    <PlayerBattle adapter={adapter} tableId={tableId} master={master} version={journalVersion + readied} />
+    <PlayerBattle adapter={adapter} tableId={tableId} master={master} version={journalVersion + readied} scans={scans} onBattles={setBattles} onScan={openPhone && (() => openPhone("scanner"))} />
     <section className="panel" aria-labelledby="table-characters-title">
       <header className="sheet-header">
         <h2 id="table-characters-title">Personnages de « {table?.name ?? "la table"} »</h2>
@@ -470,11 +525,11 @@ function TableCharacters({ adapter, user, memberships, tables, tableId, onView, 
         })}
       </ul>
     </section>
-    <EncounterPanel adapter={adapter} tableId={tableId} master={master} userId={user.id} characters={list} scenario={table?.scenario} zone={table?.zone} version={journalVersion}
-      onThrown={readBags} onReady={() => setReadied((count) => count + 1)}
+    <EncounterPanel adapter={adapter} tableId={tableId} master={master} userId={user.id} characters={list} scenario={table?.scenario} zone={table?.zone} version={journalVersion + searches}
+      onEncounter={setEncounter} onThrown={readBags} onReady={() => setReadied((count) => count + 1)}
       onFight={onFight && ((fighters) => onFight({ tableId, characters: fighters }))} />
     {table && (
-      <ShopPanel adapter={adapter} table={table} master={master} userId={user.id} characters={list} version={journalVersion}
+      <ShopPanel adapter={adapter} table={table} master={master} userId={user.id} characters={list} version={journalVersion} ask={asked}
         onMoved={async () => { await onTablesChanged?.(); }} onTraded={readBags} />
     )}
     {/* The texts of the scenario, which the players never receive. */}

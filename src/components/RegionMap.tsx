@@ -93,26 +93,49 @@ function dwellerSide(box: ZoneBox, { size, columns, rows }: { size: number; colu
   return `max(4px, min(calc(${ofMap(size)}), calc((${ofMap(box[2])} - var(--frame-loss)) / ${columns} - 2px), calc((${ofMap(box[3])} - var(--frame-loss)) / ${rows} - 2px)))`;
 }
 
-/**
- * The map of the region, with the zones of `zones` framed in their colour, and the Pokémon of `dwellers` drawn in them.
- * With `grayOthers`, the other zones are greyed. `chosen` is framed more boldly. A click anywhere, or Échap, closes it.
- */
-export function RegionMap({ zones, label, onClose, dwellers, grayOthers = false, chosen }: {
+const percent = (value: number, total: number) => `${(value / total) * 100}%`;
+
+/** Where a point of a zone is on the map: `across` and `down`, from 0 to 1, say where it is in the frame of the zone. Null: not on the map. */
+export function regionSpot(zone: string, across: number, down: number): { left: string; top: string } | null {
+  const box = ZONE_MAP.zones[zone];
+  if (!box) return null;
+  const [left, top, width, height, turn = 0] = box;
+  const [cos, sin] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+  const [x, y] = [(across - 0.5) * width, (down - 0.5) * height];
+  return { left: percent(left + width / 2 + x * cos - y * sin, ZONE_MAP.width), top: percent(top + height / 2 + x * sin + y * cos, ZONE_MAP.height) };
+}
+
+/** Beside the frame of a zone, toward the middle of the map: where its menu opens. A zone turned around its centre: from there. */
+export function besideZone(zone: string): CSSProperties {
+  const [left, top, width, height, turn] = ZONE_MAP.zones[zone];
+  const [middle, turned] = [{ x: left + width / 2, y: top + height / 2 }, Boolean(turn)];
+  const across = percent(middle.x < ZONE_MAP.width / 2 ? (turned ? middle.x : left + width) : ZONE_MAP.width - (turned ? middle.x : left), ZONE_MAP.width);
+  const down = percent(middle.y < ZONE_MAP.height / 2 ? (turned ? middle.y : top) : ZONE_MAP.height - (turned ? middle.y : top + height), ZONE_MAP.height);
+  return { [middle.x < ZONE_MAP.width / 2 ? "left" : "right"]: across, [middle.y < ZONE_MAP.height / 2 ? "top" : "bottom"]: down };
+}
+
+/** When every zone has its name at once, these names stand elsewhere than over their frame: they would hide, or be hidden by, others. */
+const NAME_PLACES: Readonly<Record<string, "right" | "below" | "inside" | "end">> = { R1: "right", R2: "below", D3: "inside", R5: "end" };
+
+interface FigureProps {
   /** The identifiers of the zones framed. */
   zones: string[];
-  /** What the map shows, for screen readers: « Carte de la région : … ». */
-  label: string;
-  onClose: () => void;
   dwellers?: Record<string, MapDweller[]>;
   grayOthers?: boolean;
   chosen?: string;
-}) {
-  useEffect(() => {
-    const close = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
-    document.addEventListener("keydown", close);
-    return () => document.removeEventListener("keydown", close);
-  }, [onClose]);
-  const percent = (value: number, total: number) => `${(value / total) * 100}%`;
+  /** Each zone is then a button (the map of the Smartphone). */
+  onPick?: (zone: string) => void;
+  /** With `onPick`: those the table knows; the others have a lighter frame. */
+  known?: readonly string[];
+  /** What is drawn over the map. */
+  children?: ReactNode;
+}
+
+/**
+ * The map of the region, with the zones of `zones` framed in their colour, and the Pokémon of `dwellers` drawn in them.
+ * With `grayOthers`, the other zones are greyed. `chosen` is framed more boldly.
+ */
+export function RegionFigure({ zones, dwellers, grayOthers = false, chosen, onPick, known, children }: FigureProps) {
   const place = (box: ZoneBox): CSSProperties => ({
     left: percent(box[0], ZONE_MAP.width), top: percent(box[1], ZONE_MAP.height),
     width: percent(box[2], ZONE_MAP.width), height: percent(box[3], ZONE_MAP.height),
@@ -125,62 +148,85 @@ export function RegionMap({ zones, label, onClose, dwellers, grayOthers = false,
   const absent = grayOthers ? Object.keys(ZONE_MAP.zones).filter((id) => !zones.includes(id)) : [];
   const drawn = behindFirst([...absent, ...zones]);
   return (
-    <div className="artwork-zoom region-map" role="dialog" aria-modal="true" aria-label={`Carte de la région : ${label}`} onClick={onClose}>
-      <figure className="region-map-figure">
-        <img
-          src={`https://drive.google.com/thumbnail?id=${ZONE_MAP.image}&sz=w1000`}
-          alt="Carte de la région d'Uneon"
-          referrerPolicy="no-referrer"
-          width={ZONE_MAP.width}
-          height={ZONE_MAP.height}
-        />
-        {drawn.map((id) => {
-          const box = ZONE_MAP.zones[id];
-          if (!box) return null;
-          if (!zones.includes(id)) {
-            // Where the Pokémon is not: greyed, without a frame (demand of 27/12/2026).
-            return (
-              <span key={id} className={`region-map-zone absent${turned(id)}`} title={nameOf(id)} style={place(box)}>
-                <span className="region-map-label on-light">{nameOf(id)}</span>
-              </span>
-            );
-          }
-          const color = ZONE_MAP.colors[id];
-          const name = nameOf(id);
-          const here = dwellers?.[id] ?? [];
-          const layout = dwellerLayout(box, here.length);
-          const { shown } = layout;
+    <figure className="region-map-figure">
+      <img
+        src={`https://drive.google.com/thumbnail?id=${ZONE_MAP.image}&sz=w1000`}
+        alt="Carte de la région d'Uneon"
+        referrerPolicy="no-referrer"
+        width={ZONE_MAP.width}
+        height={ZONE_MAP.height}
+      />
+      {drawn.map((id) => {
+        const box = ZONE_MAP.zones[id];
+        if (!box) return null;
+        if (!zones.includes(id)) {
+          // Where the Pokémon is not: greyed, without a frame (demand of 27/12/2026).
           return (
-            <span
-              key={id}
-              className={`region-map-zone${color === "rainbow" ? " rainbow" : color === TRIO ? " trio" : ""}${id === chosen ? " chosen" : ""}${turned(id)}`}
-              title={name}
-              style={{ ...place(box), ...(color && color !== "rainbow" && color !== TRIO ? { "--zone-color": color } as CSSProperties : {}) }}
-            >
-              <span className={zoneLabelClass(color)}><ZoneName name={name} color={color} /></span>
-              {here.length > 0 && (
-                <span
-                  className="region-map-dwellers"
-                  role="list"
-                  aria-label={`Pokémon de ${name}`}
-                  style={{ "--map-icon": dwellerSide(box, layout) } as CSSProperties}
-                >
-                  {here.slice(0, shown).map((dweller) => (
-                    <span key={dweller.key} className="region-map-dweller" role="listitem" aria-label={dweller.name} title={dweller.name}>
-                      {dweller.picture}
-                    </span>
-                  ))}
-                  {shown < here.length && (
-                    <span className="region-map-more" role="listitem" title={here.slice(shown).map((dweller) => dweller.name).join(", ")}>
-                      +{here.length - shown}
-                    </span>
-                  )}
-                </span>
-              )}
+            <span key={id} className={`region-map-zone absent${turned(id)}`} title={nameOf(id)} style={place(box)}>
+              <span className="region-map-label on-light">{nameOf(id)}</span>
             </span>
           );
-        })}
-      </figure>
+        }
+        const color = ZONE_MAP.colors[id];
+        const name = nameOf(id);
+        const here = dwellers?.[id] ?? [];
+        const layout = dwellerLayout(box, here.length);
+        const { shown } = layout;
+        const look = {
+          className: `region-map-zone${color === "rainbow" ? " rainbow" : color === TRIO ? " trio" : ""}${id === chosen ? " chosen" : ""}${turned(id)}`,
+          title: name,
+          style: { ...place(box), ...(color && color !== "rainbow" && color !== TRIO ? { "--zone-color": color } as CSSProperties : {}) },
+        };
+        const label = <span className={zoneLabelClass(color)}><ZoneName name={name} color={color} /></span>;
+        if (onPick) {
+          return (
+            <button key={id} type="button" {...look} aria-label={name} aria-pressed={id === chosen} data-unknown={(known && !known.includes(id)) || undefined} data-name={NAME_PLACES[id]} onClick={() => onPick(id)}>{label}</button>
+          );
+        }
+        return (
+          <span key={id} {...look}>
+            {label}
+            {here.length > 0 && (
+              <span
+                className="region-map-dwellers"
+                role="list"
+                aria-label={`Pokémon de ${name}`}
+                style={{ "--map-icon": dwellerSide(box, layout) } as CSSProperties}
+              >
+                {here.slice(0, shown).map((dweller) => (
+                  <span key={dweller.key} className="region-map-dweller" role="listitem" aria-label={dweller.name} title={dweller.name}>
+                    {dweller.picture}
+                  </span>
+                ))}
+                {shown < here.length && (
+                  <span className="region-map-more" role="listitem" title={here.slice(shown).map((dweller) => dweller.name).join(", ")}>
+                    +{here.length - shown}
+                  </span>
+                )}
+              </span>
+            )}
+          </span>
+        );
+      })}
+      {children}
+    </figure>
+  );
+}
+
+/** The map of the region over the page. A click anywhere, or Échap, closes it. */
+export function RegionMap({ label, onClose, ...figure }: Omit<FigureProps, "onPick" | "known" | "children"> & {
+  /** What the map shows, for screen readers: « Carte de la région : … ». */
+  label: string;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [onClose]);
+  return (
+    <div className="artwork-zoom region-map" role="dialog" aria-modal="true" aria-label={`Carte de la région : ${label}`} onClick={onClose}>
+      <RegionFigure {...figure} />
     </div>
   );
 }

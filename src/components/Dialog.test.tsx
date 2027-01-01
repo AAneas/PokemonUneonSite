@@ -43,6 +43,16 @@ describe("a window over the page", () => {
     vi.restoreAllMocks();
   });
 
+  it("lets the page scroll again once the last window is closed, whichever opened first", () => {
+    const { style } = document.documentElement;
+    const open = (title: string) => render(<Dialog className="essai" titleId={title} title={title} onClose={vi.fn()}>Contenu</Dialog>);
+    const [first, second] = [open("un"), open("deux")];
+    first.unmount();
+    expect(style.overflow).toBe("hidden");
+    second.unmount();
+    expect(style.overflow).toBe("");
+  });
+
   it("asks a question over the window: it takes the focus, and a click outside it goes back, unless something is under way", () => {
     const onBack = vi.fn();
     const onClose = vi.fn();

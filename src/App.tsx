@@ -95,6 +95,11 @@ const adapter: GameAdapter = withLogging<GameAdapter>(
     orderSceneNotes: "Rangement des notes de scène",
     importSceneNotes: "Import de notes de scène",
     tellSceneNote: "Envoi d'un texte de scène dans le journal",
+    setTableWeather: "Changement de la météo d'une table",
+    setZoneVisited: "Zone visitée, ou non, par une table",
+    searchGrass: "Fouille des hautes herbes",
+    scanFighter: "Scan d'un Pokémon en combat",
+    saveZoneMap: "Enregistrement de la carte d'une zone",
   },
 );
 
@@ -358,7 +363,7 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
   const [page, setPage] = useState<"tables" | "pokedex" | "combat" | "characters">("tables");
   // The Pokédex opened from a character sheet (on the sheet of a Pokémon, questionnaire 111) or from the page of a table,
   // on the Pokédex of a character (migration 0011), and back to the characters.
-  const [pokedexAt, setPokedexAt] = useState<{ pokemonId: string | null; characterId: string | null; from: "characters" } | null>(null);
+  const [pokedexAt, setPokedexAt] = useState<{ pokemonId: string | null; characterId: string | null; zone?: string; from: "characters" } | null>(null);
   // The characters of the account (DOCUMENT_CODAGE.md, §14), and the page of them to show.
   const [characters, setCharacters] = useState<Character[]>([]);
   const [characterView, setCharacterView] = useState<CharacterView>({ kind: "list" });
@@ -696,10 +701,10 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
   const capstickOpen = isMaster || characters.some((character) => character.capstick === true);
   /**
    * From a character sheet: the Pokédex, on the sheet of one of its Pokémon (questionnaire 111); from the page of a
-   * table, on the Pokédex of the active character of the user there (migration 0011).
+   * table, on the Pokédex of the active character of the user there (migration 0011), or on the Pokémon of a zone.
    */
-  const openPokedexAt = (pokemonId: string | null, characterId: string | null = null) => {
-    setPokedexAt({ pokemonId, characterId, from: "characters" });
+  const openPokedexAt = (pokemonId: string | null, characterId: string | null = null, zone?: string) => {
+    setPokedexAt({ pokemonId, characterId, zone, from: "characters" });
     setPage("pokedex");
   };
   const charactersPage = (view: CharacterView, back: boolean) => (
@@ -736,13 +741,14 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
       <>
         <Suspense fallback={<main className="loading">Chargement du Pokédex…</main>}>
           <PokedexScreen
-            key={`${pokedexAt?.pokemonId ?? ""}:${pokedexAt?.characterId ?? ""}`}
+            key={`${pokedexAt?.pokemonId ?? ""}:${pokedexAt?.characterId ?? ""}:${pokedexAt?.zone ?? ""}`}
             onBack={() => { setPage(pokedexAt?.from ?? "tables"); setPokedexAt(null); }}
-            backLabel={pokedexAt ? (pokedexAt.pokemonId ? "Retour à la fiche" : "Retour à la table") : undefined}
+            backLabel={pokedexAt ? (characterView.kind === "table" ? "Retour à la table" : "Retour à la fiche") : undefined}
             isMaster={isMaster}
             postGame={tables.some((table) => table.discoveries?.includes("apres-jeu"))}
             owned={ownedForms}
             initialPokemonId={pokedexAt?.pokemonId ?? undefined}
+            initialZone={pokedexAt?.zone}
             adapter={adapter}
             characters={pokedexCharacters}
             initialCharacterId={pokedexAt?.characterId ?? null}

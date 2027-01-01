@@ -228,6 +228,33 @@ describe("the fight of a table", () => {
     expect((await adapter.listBattles(tableId, {})).filter((one) => one.encounterId === met.id)).toHaveLength(1);
   }, 20_000);
 
+  it("sends back the character who runs away from the first encounter of the zone, and leaves the next ones where they are (V0, step 7)", async () => {
+    const act = vi.spyOn(adapter, "encounterAction");
+    const [grass, edge] = [{ x: 5, y: 5 }, { x: 5, y: 6 }];
+    const place = async () => (await adapter.tableMap(tableId)).places.find((one) => one.characterId === chars.Iris);
+    const runAway = async (mandatory: boolean) => {
+      const met = await adapter.searchGrass(tableId, chars.Iris, "V1", grass, null, edge);
+      expect(met.mandatory).toBe(mandatory);
+      await open();
+      await launch();
+      sendIn(/Dracaufeu/);
+      sendIn(/Petit Noé/);
+      fireEvent.click(view().getByRole("button", { name: "Fuir" }));
+      await waitFor(async () => expect((await adapter.getTableEncounter(tableId))?.state).toBe("ended"), SLOW);
+      cleanup();
+      localStorage.removeItem(`uneon.combat-table.v1.${master.id}`);
+      return met.id;
+    };
+    const first = await runAway(true);
+    expect(act).toHaveBeenLastCalledWith(first, "escape");
+    expect(await place()).toMatchObject({ ...edge, searched: false });
+    // Faced once.
+    await adapter.encounterAction((await adapter.searchGrass(tableId, chars.Iris, "V1", grass, null, edge)).id, "end");
+    const next = await runAway(false);
+    expect(act).toHaveBeenLastCalledWith(next, "end");
+    expect(await place()).toMatchObject({ ...grass, searched: true });
+  }, 20_000);
+
   it("plays a trainer, as a try that touches no sheet", async () => {
     await open();
     expect(screen.getByRole("radio", { name: "🧑 Dresseur" })).toBeChecked();
@@ -249,6 +276,21 @@ describe("the fight of a table", () => {
     fireEvent.click(view().getByRole("button", { name: "Jouer le tour" }));
     expect(await screen.findByText(/Fin de l'essai/)).toBeInTheDocument();
     expect((await sheet("Iris")).pokemon.map((pokemon) => pokemon.hp)).toEqual(before);
+  });
+
+  it("begins with the weather of the zone of the table, unless the game master chooses another one (V0, step 7)", async () => {
+    await adapter.setTableWeather(tableId, "Pluie");
+    const before = tables;
+    tables = (await adapter.listTables(master.id)).tables;
+    await open();
+    const weather = () => within(screen.getByRole("button", { name: "Lancer le combat" }).closest("section")!).getByLabelText("Météo");
+    expect(weather()).toHaveValue("Pluie");
+    fireEvent.change(weather(), { target: { value: "Rien" } });
+    expect(weather()).toHaveValue("Rien");
+    fireEvent.change(weather(), { target: { value: "Grêle" } });
+    expect(weather()).toHaveValue("Grêle");
+    tables = before;
+    await adapter.setTableWeather(tableId, null);
   });
 
   it("follows the hour of the table: the night of the clock, the forms of the night for a trainer, and who camps stays aside (V0, step 5)", async () => {

@@ -1,8 +1,8 @@
 import type {
   AppUser, BagItem, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, ChosenEncounter, ClockOffer, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
-  LoadedBattle, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, PtdrLine, RestorePoint, RestorePointView, Scenario, SceneNote, SceneNoteDraft, SharedBattle, ShopBagItem, ShopGood, ShopOperation, ShopVisit,
+  LoadedBattle, MapMove, MapSpot, MapWeather, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, PtdrLine, RestorePoint, RestorePointView, SavedZoneMap, Scenario, SceneNote, SceneNoteDraft, SharedBattle, ShopBagItem, ShopGood, ShopOperation, ShopVisit,
   SpeciesChanges, Suggestion, TableShopping,
-  SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
+  SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMap, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
 import {
@@ -12,6 +12,8 @@ import {
 import { isMissingFunction, RpcError, SESSION_REQUIRED, TEMPORARY_PASSWORD, type Rpc } from "./rpc";
 import { cleanAttachments, cleanCategory } from "../suggestions/attachments";
 import type { PlayerChoice } from "../domain/combat/sharedBattle";
+import { MAP_MISSING } from "../domain/map/mapRules";
+import type { ZoneMap } from "../domain/map/zoneMap";
 import type { Trader } from "../domain/rules/barter";
 import type { TradeKind, TradeLine } from "../domain/rules/shop";
 import { cleanSceneNote, cleanSceneNotes, NOTES_MISSING, sortSceneNotes, TELLING_MISSING } from "../domain/rules/sceneNotes";
@@ -54,6 +56,10 @@ type TableRow = {
   clock?: number;
   dayStart?: number;
   clockOffer?: ClockOffer | null;
+  /** From migration 0028 on. */
+  visited?: string[];
+  cameFrom?: string | null;
+  weather?: MapWeather | null;
 };
 type SuggestionRow = Omit<Suggestion, "reactions"> & { up: number; down: number; mine: SuggestionReaction | null };
 
@@ -81,6 +87,7 @@ function toTable(row: TableRow): Table {
     ...(row.discoveries ? { discoveries: row.discoveries } : {}),
     ...(row.zone ? { zone: row.zone } : {}),
     ...(typeof row.clock === "number" ? { clock: row.clock, dayStart: row.dayStart ?? 0, clockOffer: row.clockOffer ?? null } : {}),
+    ...(row.visited ? { visited: row.visited, cameFrom: row.cameFrom ?? null, weather: row.weather ?? null } : {}),
   };
 }
 
@@ -756,6 +763,52 @@ export class SupabaseAdapter implements GameAdapter {
 
   async tableZones(tableId: string): Promise<string[]> {
     return ((await this.call("table_zones", { p_table: tableId })) as string[] | null) ?? [];
+  }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // The map of the zone of a table (migration 0028)
+
+  private async callMap<Answer>(name: string, parameters: Record<string, unknown>): Promise<Answer> {
+    try {
+      return (await this.call(name, parameters)) as Answer;
+    } catch (caught) {
+      if (isMissingFunction(caught)) throw new RpcError(MAP_MISSING, (caught as RpcError).code);
+      throw caught;
+    }
+  }
+
+  async tableMap(tableId: string): Promise<TableMap> {
+    return this.callMap("table_map", { p_table: tableId });
+  }
+
+  async moveOnMap(tableId: string, zone: string, moves: MapMove[]): Promise<TableMap> {
+    return this.callMap("move_on_map", { p_table: tableId, p_zone: zone, p_moves: moves });
+  }
+
+  async searchGrass(tableId: string, characterId: string, zone: string, { x, y }: MapSpot, type: string | null = null, from: MapSpot | null = null): Promise<Encounter> {
+    return this.callMap("search_grass", {
+      p_table: tableId, p_character: characterId, p_zone: zone, p_x: x, p_y: y, p_type: type, p_from_x: from?.x ?? null, p_from_y: from?.y ?? null,
+    });
+  }
+
+  async scanFighter(battleId: string, fighterId: string): Promise<string> {
+    return (await this.callMap<{ species: string }>("scan_fighter", { p_battle: battleId, p_fighter: fighterId })).species;
+  }
+
+  async setTableWeather(tableId: string, weather: MapWeather | null): Promise<Table> {
+    return toTable(await this.callMap<TableRow>("set_table_weather", { p_table: tableId, p_weather: weather }));
+  }
+
+  async setZoneVisited(tableId: string, zone: string, visited: boolean): Promise<Table> {
+    return toTable(await this.callMap<TableRow>("set_zone_visited", { p_table: tableId, p_zone: zone, p_visited: visited }));
+  }
+
+  async zoneMap(tableId: string, zone: string): Promise<SavedZoneMap> {
+    return this.callMap("zone_map", { p_table: tableId, p_zone: zone });
+  }
+
+  async saveZoneMap(tableId: string, zone: string, map: ZoneMap | null, version: number): Promise<SavedZoneMap> {
+    return this.callMap("save_zone_map", { p_table: tableId, p_zone: zone, p_map: map, p_version: version });
   }
 
   async getTableEncounter(tableId: string): Promise<Encounter | null> {

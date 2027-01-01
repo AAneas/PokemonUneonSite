@@ -329,13 +329,19 @@ function ChoicePanel({ battle, name, orders, choice, ball, master, busy, onChoos
   );
 }
 
-export function PlayerBattle({ adapter, tableId, master, version = 0 }: {
+export function PlayerBattle({ adapter, tableId, master, version = 0, scans = 0, onBattles, onScan }: {
   adapter: GameAdapter;
   tableId: string;
   /** The user leads the table: they see all of the fight, and lead it from the page of the fights. */
   master: boolean;
   /** Grows with each new event of the journal (a fight may have started), and with a Ball made ready on this page. */
   version?: number;
+  /** Grows with each Pokémon scanned: the fight did not change, what the reader knows of it did. */
+  scans?: number;
+  /** The fights as last read, for the scanner of the Smartphone. */
+  onBattles?: (battles: readonly SharedBattle[]) => void;
+  /** Opens the scanner on the Pokémon of the fight (§9: « en combat, une icône l'ouvre directement »). */
+  onScan?: () => void;
 }) {
   const [battles, setBattles] = useState<readonly SharedBattle[]>([]);
   const [selected, setSelected] = useState("");
@@ -344,13 +350,20 @@ export function PlayerBattle({ adapter, tableId, master, version = 0 }: {
   const last = useRef<readonly SharedBattle[]>([]);
   const reading = useRef<Repeated | null>(null);
   const versionRead = useRef(version);
+  const scansRead = useRef(scans);
+  /** What was read is no longer what the base would say: all of it is to be read again. */
+  const stale = useRef(false);
+  const tell = useRef(onBattles);
+  tell.current = onBattles;
+  useEffect(() => tell.current?.(battles), [battles]);
 
   useEffect(() => {
     let current = true;
     last.current = [];
     setBattles([]);
     const repeated = repeat(async () => {
-      const known = Object.fromEntries(last.current.filter((one) => one.shown).map((one) => [one.id, one.seal]));
+      const known = stale.current ? {} : Object.fromEntries(last.current.filter((one) => one.shown).map((one) => [one.id, one.seal]));
+      stale.current = false;
       const found = await adapter.listBattles(tableId, known);
       if (!current) return;
       // What did not change since the last reading comes without its content.
@@ -375,6 +388,12 @@ export function PlayerBattle({ adapter, tableId, master, version = 0 }: {
     versionRead.current = version;
     reading.current?.again();
   }, [version]);
+  useEffect(() => {
+    if (scansRead.current === scans) return;
+    scansRead.current = scans;
+    stale.current = true;
+    reading.current?.again();
+  }, [scans]);
 
   const shownBattles = useMemo(() => readable(battles), [battles]);
   const battle = shownBattles.find((one) => one.id === selected) ?? shownBattles[0];
@@ -449,7 +468,10 @@ export function PlayerBattle({ adapter, tableId, master, version = 0 }: {
           ))}
         </div>
       )}
-      <h2 id="player-battle-title">⚔️ {listed(Object.values(shown.trainers))} contre {against(battle)}</h2>
+      <header className="sheet-header">
+        <h2 id="player-battle-title">⚔️ {listed(Object.values(shown.trainers))} contre {against(battle)}</h2>
+        {onScan && !battle.ended && <button type="button" className="secondary" aria-label="Scanner les Pokémon du combat" title="Scanner les Pokémon du combat" onClick={onScan}>📱</button>}
+      </header>
       <p className="combat-note">
         Tour {shown.turn + (shown.outcome ? 0 : 1)} · {shown.weather === "Rien" ? "" : `${shown.weather} · `}{shown.night ? "Nuit" : "Jour"}
         {master && !battle.ended && " · se mène depuis la page ⚔️ Combat"}

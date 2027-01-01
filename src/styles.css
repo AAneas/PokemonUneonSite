@@ -1461,7 +1461,7 @@ html[data-button-labels="label"] .badge-list { display: block; }
    A greyed zone, where the Pokémon is not, only tells its name: the frames stay (27/12/2026). */
 .region-map-zone { transition: opacity .15s; }
 @media (hover: hover) {
-  .region-map-figure:has(.region-map-zone:not(.absent):hover) .region-map-zone:not(:hover) { opacity: 0; }
+  .region-map .region-map-figure:has(.region-map-zone:not(.absent):hover) .region-map-zone:not(:hover) { opacity: 0; }
 }
 .region-map-zone.rainbow { border-color: transparent; background: linear-gradient(135deg, rgba(229, 57, 53, .3), rgba(251, 140, 0, .3), rgba(253, 216, 53, .3), rgba(67, 160, 71, .3), rgba(30, 136, 229, .3), rgba(142, 36, 170, .3), rgba(229, 57, 53, .3)) padding-box; }
 /* The name of each zone in the colour of its frame, on black; on white when it reads badly on black (27/12/2026). */

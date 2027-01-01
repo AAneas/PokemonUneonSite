@@ -6,6 +6,7 @@ import { CENTER_ZONES, shopLabel, ZONES, zoneLabel } from "../data/zoneNames";
 import { WORKSHOP_ITEM, WORKSHOP_ZONE } from "../data/workshop";
 import { characterName } from "../characters/CharacterPrompts";
 import { restsAt } from "../domain/character";
+import type { Opening } from "../domain/map/zoneMap";
 import { basketText, ptdrText } from "../domain/rules/shop";
 import { log, logError } from "../logger";
 import { repeat, type Repeated } from "../polling";
@@ -14,10 +15,10 @@ import { operationText, ShopOperations } from "./ShopOperations";
 import "./shop.css";
 
 /**
- * The places of the zone of the table, on its page until the « terrain » opens them (DOCUMENT_CODAGE.md, decision of
- * 30/12/2026): a click takes a character to its Centre Pokémon (31/12/2026) or to a merchant, out of any fight. Beside them, the
- * workshop: that of the Regroupement Chantier, the Atelier Pokéball of the bag, else its recipes to read, for a game master or
- * who has that object (31/12/2026). A game master moves the table to another zone here, and takes back what was bought or sold.
+ * The places of the zone of the table, on its page: the map opens them too, with a click (DOCUMENT_CODAGE.md, decision of 30/12/2026).
+ * A click takes a character to its Centre Pokémon (31/12/2026) or to a merchant, out of any fight. Beside them, the workshop: that of
+ * the Regroupement Chantier, the Atelier Pokéball of the bag, else its recipes to read, for a game master or who has that object
+ * (31/12/2026). A game master moves the table to another zone here, and takes back what was bought or sold.
  */
 
 // Loaded once the Centre Pokémon, a shop, or the workshop, is entered.
@@ -35,7 +36,18 @@ function shoppers(characters: TableCharacter[] | null, userId: string, master: b
     .sort((a, b) => rank(a) - rank(b));
 }
 
-export function ShopPanel({ adapter, table, master, userId, characters, version, onMoved, onTraded }: {
+const NOBODY = "Il faut un personnage à cette table pour y entrer.";
+const NOTHING_HERE = "Ce lieu n'ouvre rien dans cette zone.";
+
+/** What was clicked on the map: a place of the zone, and who goes there. */
+export interface PlaceAsked {
+  opening: Opening;
+  characterId: string | null;
+  /** Another number for each click. */
+  n: number;
+}
+
+export function ShopPanel({ adapter, table, master, userId, characters, version, ask = null, onMoved, onTraded }: {
   adapter: GameAdapter;
   table: Table;
   master: boolean;
@@ -43,6 +55,7 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
   characters: TableCharacter[] | null;
   /** Grows with the journal of the tables. */
   version: number;
+  ask?: PlaceAsked | null;
   /** The table went to another zone. */
   onMoved: () => Promise<void> | void;
   /** A character changed: its bag and its PtdR, its team. */
@@ -76,6 +89,15 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
     read.current = version;
     reading.current?.again();
   }, [version]);
+  // A click on the map, once the shops and the characters are read.
+  const answered = useRef(0);
+  const enter = useRef<(asked: PlaceAsked) => void>(() => undefined);
+  const ready = shops !== null && characters !== null;
+  useEffect(() => {
+    if (!ask || !ready || answered.current === ask.n) return;
+    answered.current = ask.n;
+    enter.current(ask);
+  }, [ask, ready]);
 
   if (!zone) {
     return master ? (
@@ -103,6 +125,24 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
   const readable = master || candidates.some(portable);
   /** What the button of the workshop opens; null: nothing for this player here. */
   const workshop = shopper && workshopHere ? "Atelier" : portable(shopper) ? WORKSHOP_ITEM : readable ? "Recettes de l'atelier" : null;
+
+  enter.current = ({ opening, characterId }) => {
+    const who = candidates.find((one) => one.id === characterId) ?? shopper;
+    setError("");
+    if (who) setShopper(who.id);
+    if (opening.kind === "workshop") {
+      if ((who && workshopHere) || portable(who) || readable) setCrafting(true);
+      else setError(who ? NOTHING_HERE : NOBODY);
+      return;
+    }
+    const closed = opening.kind === "center" ? !centerHere : opening.kind !== "shop" || !merchants.some(({ name }) => name === opening.shop);
+    if (closed) setError(NOTHING_HERE);
+    else if (!who) setError(NOBODY);
+    else if (inFight(who)) setError(`${characterName(who)} est en combat : ce personnage y entrera après.`);
+    else if (camps(who)) setError(`⛺ ${characterName(who)} campe : ce personnage y entrera quand le meneur aura avancé l'heure.`);
+    else if (opening.kind === "shop") setVisiting({ zone, shop: opening.shop, characterId: who.id });
+    else setHealing({ zone, characterId: who.id });
+  };
 
   async function act(action: () => Promise<void>, failure: string) {
     setError("");
@@ -181,7 +221,7 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
               </label>
             )}
           </div>
-          {!shopper && places && <p className="hint">Il faut un personnage à cette table pour y entrer.</p>}
+          {!shopper && places && <p className="hint">{NOBODY}</p>}
           {places && fighting && <p className="hint">{characterName(shopper)} est en combat : ce personnage y entrera après.</p>}
           {places && resting && !fighting && <p className="hint">⛺ {characterName(shopper)} campe : ce personnage y entrera quand le meneur aura avancé l'heure.</p>}
           {places && shopping?.masterOnline === false && (
