@@ -3766,7 +3766,7 @@ Réponses (questionnaire 153, 28/12) :
 18. Écritures sans police sous Windows (31/12) : 33 673 caractères restent des carrés vides (écriture sigillaire, tangoute, hiéroglyphes étendus…) ; les laisser ainsi (proposé), ou télécharger une police par écriture à la demande ?
 19. Bouton de la V1.1 qui met à jour les tableurs à partir du site (31/12) : quels tableurs et quelles données, et qui a le bouton ?
 20. Conditions d'un échange entre personnages (01/01/2027, à voir plus tard) : même zone, PC ou Centre, GTS, ou demander au PNJ de venir par les contacts du Smartphone ? Déjà décidé le 25/12 entre joueurs : même zone pour un Pokémon de l'équipe et un objet, n'importe où pour un Pokémon du PC ou du Centre Ranger.
-21. Passage du jour à la nuit pendant un combat (0026, 01/01/2027) : hypothèses de « Code » à valider : une Téracristallisation et une Méga-Évolution restent en place ; ce qu'une capacité a changé des types ou des statistiques aussi, jusqu'à la sortie du terrain.
+21. Passage du jour à la nuit pendant un combat (0026, 01/01/2027) : hypothèses de « Code » à valider : une Téracristallisation et une Méga-Évolution restent en place ; ce qu'une capacité a changé des types ou des statistiques aussi, jusqu'à la sortie du terrain. Deux Pokémon qui prennent le même nom en changeant de forme (deux Feuforêve de nuit, mâle et femelle, devenus « Feuforêve de jour ») sont numérotés 1 et 2, et gardent ce numéro ensuite ; un surnom ne change jamais.
 
 <a id="o2-rappels"></a>
 ## O.2 — Rappels promis
