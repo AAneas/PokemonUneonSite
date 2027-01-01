@@ -18,7 +18,7 @@ Finir équipe, surnoms, stockage, niveau, type, talents, objets et PC.
 - Emojis (01/01/2027) : 🏪 pour la boutique du Centre Pokémon, 💖 pour le Centre.
 - L'échange au Capstick exige un meneur connecté, comme au Centre (31/12). Le meneur a lui aussi besoin d'une zone à Centre, sauf si le personnage a le Capstick ; un PNJ déplace ses Pokémon n'importe où (01/01/2027).
 - Promenade et fiches (01/01/2027) : le terrain grandit avec le nombre de Pokémon qui s'y promènent (100 au plus) ; une barre à glisser règle la largeur des deux fiches, un double-clic la remet au milieu (pas sur téléphone).
-- Formes qui dépendent de l'heure ou de la saison (« De jour »/« De nuit », « Été »/« Hiver »…) : type, illustration et statistiques suivent l'horloge du jeu.
+- Formes qui dépendent de l'heure ou de la saison (« De jour »/« De nuit », « Été »/« Hiver »…) : type, illustration et statistiques suivent l'horloge du jeu. Un Pokémon « de jour » devient « de nuit » la nuit, et inversement : il garde PV (plafonnés aux PV max de la nouvelle forme), objet, statut, niveau, sexe, surnom et améliorations (01/01/2027).
 
 **Tests supplémentaires**
 
@@ -1016,7 +1016,7 @@ Questionnaire posé après les 15 questions précédentes, en s'inspirant d'autr
 |---|---|
 | Rythme | On joue surtout en séance avec le meneur. |
 | Mini-jeu solo hebdomadaire | Une fois par semaine, le joueur devine la silhouette d'un Pokémon de sa zone actuelle, en 3 essais au plus, faits depuis l'affichage du Pokédex. S'il trouve, il peut le combattre ou le capturer. |
-| Horloge | Le meneur la contrôle. Après un combat, un repos au camp ou un mini-jeu, un petit logo sous la barre du temps propose d'avancer l'heure. La barre du temps est en haut de la zone de jeu, sauf pendant les mini-jeux. Précisions (31/12/2026) : jour de 6 h à 18 h, nuit de 18 h à 6 h ; avance proposée de 1 h après un combat ou un mini-jeu, de 8 h après un repos au camp ; le meneur peut choisir une autre heure en cliquant sur l'horloge. Une rencontre suit l'heure de la table : plus de choix « Jour » ou « Nuit » au moment de la lancer. |
+| Horloge | Le meneur la contrôle. Après un combat, un repos au camp ou un mini-jeu, un petit logo sous la barre du temps propose d'avancer l'heure. La barre du temps est en haut de la zone de jeu, sauf pendant les mini-jeux. Une table commence le jour 1 à 7 h, à 14 h pour le prologue 1 ; le jour de jeu change à minuit par défaut, à une autre heure si le meneur le choisit (01/01/2027). Précisions (31/12/2026) : jour de 6 h à 18 h, nuit de 18 h à 6 h ; avance proposée de 1 h après un combat ou un mini-jeu, de 8 h après un repos au camp ; le meneur peut choisir une autre heure en cliquant sur l'horloge. Une rencontre suit l'heure de la table : plus de choix « Jour » ou « Nuit » au moment de la lancer. |
 | Joueurs par table | Pas de limite. |
 | Appareils | Ordinateur d'abord, puis tablette, puis téléphone. |
 | Première vraie séance | Il faut au minimum : fiches et équipes, combat et capture, carte de zone, Smartphone et Pokédex. |
