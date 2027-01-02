@@ -166,10 +166,10 @@ Contacts, amitié, publications, revanches, quêtes et échanges.
 <!--docx before="Slice 11 — Concours et Pokéathlon"-->
 **Compléments**
 
-- Échanges entre joueurs : possibles s'ils s'accordent tous les deux. Pokémon et objets seulement, jamais de PtdR (31/12).
-- Publications d'un joueur (31/12) : le meneur décide des PtdR gagnés ; les publications passées en rapportent ensuite une petite part avec le temps, plus grande si elles ont beaucoup de « J'aime » (part et durée à régler par simulation). Visibles au choix du joueur, par défaut des personnages qui ont le sien en contact.
-- Réactions (31/12) : « J'aime » et commentaires, au nom du personnage ; le meneur peut commenter au nom d'un PNJ et supprimer un commentaire.
-- PNJ : si les joueurs conversent bien avec un PNJ, le meneur peut débloquer les échanges avec lui. Les joueurs voient alors sa liste de Pokémon et proposent un des leurs contre un des siens ; l'un des deux côtés peut être vide (c'est un don). Le meneur accepte ou refuse.
+- Échanges entre joueurs : possibles s'ils s'accordent tous les deux. Pokémon et objets seulement, jamais de PtdR (31/12). Le Pokémon de départ s'échange ou se donne comme les autres (02/01/2027).
+- Publications d'un joueur (31/12) : le meneur décide des PtdR gagnés ; les publications passées en rapportent ensuite une petite part avec le temps, plus grande si elles ont beaucoup de « J'aime » (part et durée à régler par simulation). Visibles au choix du joueur, par défaut des personnages qui ont le sien en contact. Contenu en V0.1 : un texte et, au choix, un Pokémon vu ou possédé (02/01/2027) ; les photos viennent avec l'appareil photo (V0.5).
+- Réactions (31/12) : « J'aime » et commentaires, au nom du personnage ; le meneur peut commenter au nom d'un PNJ et supprimer un commentaire. Les PNJ que l'auteur a en contact donnent aussi des « J'aime », tout seuls, au fil des jours de jeu, plus souvent s'ils sont amis ; le meneur peut en ajouter (02/01/2027).
+- PNJ : si les joueurs conversent bien avec un PNJ, le meneur peut débloquer les échanges avec lui. Les joueurs voient alors sa liste de Pokémon et proposent un des leurs contre un des siens ; l'un des deux côtés peut être vide (c'est un don). Le meneur accepte ou refuse. Lieu : mêmes règles qu'entre joueurs, même zone que le PNJ pour un Pokémon de l'équipe ou un objet, à distance par les contacts pour un Pokémon du PC ou du Centre Ranger (02/01/2027).
 - Crystal : sa liste de Pokémon dépend du nombre de badges du joueur (onglet 🪧Lieu, case C10). Les équivalences sont à fixer par simulation, et l'échange doit sembler équitable. Il se fait en personne, par le PC ou par le Capstick (amélioration future). Pas de limite au nombre d'échanges (31/12).
 - Réseau social et amitié (`Mecaniques.docx`) : publications, appels de contacts, conseils, propositions d'échange et de revanche. Un PNJ peut rejoindre momentanément l'équipe sur une route, avec un inventaire limité. Le meneur note le niveau d'amitié, qui décide de la présence des PNJ au combat final ; chaque rival a deux voies possibles selon les interactions.
 - Quêtes visibles des joueurs (31/12) : dans le Smartphone, celles que le meneur a données à la table ou au personnage, en cours et terminées ; les autres restent cachées.
@@ -349,6 +349,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 - Pokémon unique ou très rare : un seul exemplaire. Sinon, en entrant dans la zone, 4 exemplaires et 1 Pokémon tiré parmi tous ceux du jeu attaquent ; si l'on fouille les hautes herbes, une dernière vague de 4 + 1 (différent du premier) ; puis la zone redevient normale.
 - Chromaticité améliorée pour ces 10 Pokémon (question 1).
 - Précisions (questionnaire 131, 27/12) : une vague se joue en combat de horde, les 5 Pokémon sauvages en même temps contre l'équipe active ; les vagues sont partagées par la table : le premier personnage qui entre dans la zone les déclenche, et ceux qui sont présents peuvent combattre ensemble.
+- Précisions (02/01/2027) : une Ball se lance à tout moment, sur n'importe lequel des Pokémon de la vague. Niveau : le plus haut entre le niveau de la zone et un peu en dessous du niveau moyen de la table (écart à régler par simulation). Vague fuie ou perdue : elle attend, avec les Pokémon restants, jusqu'à la fin du jour de jeu, puis elle est perdue.
 
 **Tests**
 
@@ -361,7 +362,7 @@ Scénario, rivalités, badges, ligue, provinces débloquées, sauvegarde finale.
 
 **Travail**
 
-- Bracelet Téra-Méga : une seule utilisation par combat, Téracristallisation ou Méga-évolution, car il doit se recharger.
+- Bracelet Téra-Méga : une seule utilisation par combat, Téracristallisation ou Méga-évolution, car il doit se recharger. Le Bracelet Téracristal est reçu au Regroupement Chantier et devient Téra-Méga à Val Sahérienne (02/01/2027).
 - Téracristallisation : tout Pokémon prend, le temps d'un combat, le type du badge inséré. Piment = Plante, Eau ou Feu ; Fossile = Roche ; Mineur = Acier ; Boue = Sol ; Poing = Combat ; Draconique = Dragon ; Valkyrie = Vol ; Pixie = Fée ; Kunai = Poison ; Cinéma = Ténèbres ; Papillon = Insecte ; Diadème = Glace ; Microphone = Électrique ; Masque = Spectre ou Normal ; Pensées = Psy. Un badge prêté pour fabriquer un Leurre n'est pas utilisable pour la Téracristallisation pendant ce combat.
 - Méga-évolution : +100 points de BST (§16), changement possible de type et d'illustration.
 - Les titres Héritier de la Méga-Évolution et Téracristalliseur ajoutent leurs bonus.
