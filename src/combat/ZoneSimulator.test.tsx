@@ -49,6 +49,32 @@ describe("the zones for the game master (29/12/2026)", () => {
     expect(document.querySelectorAll(".zone-table tr[data-sought]").length).toBeGreaterThan(0);
   }, 20000);
 
+  it("adds to the tall grass the range of the rare Pokémon of the title Pokéfan, and marks them", async () => {
+    await open("❗ Rencontres", "Lieu");
+    pick("Lieu", "R1");
+    pick("Milieu", "herbes");
+    pick("Moment", "jour");
+    pick("Saison", "automne-hiver");
+    pick("Nombre", "1");
+    const die = () => Number(/^Dé à (\d+) faces/.exec(screen.getByText(/^Dé à \d+ faces/).textContent!)![1]);
+    const faces = die();
+    const marked = () => screen.queryAllByTitle("Rare, pour le titre Pokéfan").map((star) => star.closest("td")!.textContent!);
+    expect(screen.queryByText(/titre Pokéfan :/)).toBeNull();
+    expect(marked()).toEqual([]);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Titre Pokéfan" }));
+    expect(screen.getByText(/^Dé à/)).toHaveTextContent(`Dé à ${faces} faces, ${faces + Math.round(faces / 6)} avec le titre Pokéfan : les derniers résultats donnent un Pokémon rare (⭐ dans la liste).`);
+    expect(marked()).toHaveLength(14);
+    expect(marked()).toEqual(expect.arrayContaining([expect.stringContaining("Roucarnage ⭐"), expect.stringContaining("Shaymin ⭐")]));
+    vi.spyOn(Math, "random").mockReturnValue(0.99999);
+    fireEvent.click(screen.getByRole("button", { name: "🎲 Lancer" }));
+    const drawn = within(within(screen.getByRole("region", { name: "Pokémon rencontrés" })).getByRole("list")).getByRole("listitem");
+    expect(drawn).toHaveTextContent(`Dé : ${faces + Math.round(faces / 6)} / ${faces + Math.round(faces / 6)} · zone bonus du titre Pokéfan`);
+    // Under water, the title does nothing.
+    pick("Milieu", "eau");
+    expect(screen.queryByText(/titre Pokéfan :/)).toBeNull();
+    expect(marked()).toEqual([]);
+  }, 20000);
+
   it("lists the objects the Pokémon of a zone leave, and rolls them", async () => {
     await open("🎁 Drops", "Lieu");
     pick("Lieu", "V1");

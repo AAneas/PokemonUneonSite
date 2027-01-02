@@ -3,20 +3,23 @@ import {
 } from "../domain/character";
 import { cleanSpeciesChanges } from "../speciesChanges";
 import type {
-  AppUser, BagItem, BallThrow, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, CharacterSummary, ChosenEncounter, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile,
+  AppUser, BagItem, BallThrow, BattleDraft, BattleSave, CampMeal, CapstickAction, Character, CharacterChanges, CharacterSheet, CharacterSummary, ChosenEncounter, Encounter, EncounterAction, EncounterChanges, EncounterPlace, GroundItem, GroundTaken, IllustrationFile,
   IllustrationList, ItemChoice, LoadedBattle, MapMove, MapPokemon, MapSpot, MapWeather, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PokemonSex, PseudonymeLookup, PtdrLine, PtdrReason, RestorePoint, RestorePointView, RestoreReason, SavedZoneMap, Scenario, SceneNote, SceneNoteDraft, SharedBattle,
   ShopGood, ShopOperation, ShopVisit, SpeciesChanges, TableShopping,
   Suggestion, SuggestionAttachment, SuggestionCategory, SuggestionComment, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table,
   TableCharacter, TableEvent, TableExport, TableItem, TableMap, TableMembership, TableState, ThrowRequest, ThrowResult, ThrowsResolved, UserSettings,
 } from "../types";
-import { outOfReach, seenBattle, type PlayerChoice } from "../domain/combat/sharedBattle";
-import { BAD_MOVE, GONE, IN_ENCOUNTER, isSpot, MAP_CHANGED, MAP_TOO_HEAVY, MAP_WEATHERS, MAP_WEIGHT_MAX, MEETING, MOVED_ZONE, NOT_YOUR_CHARACTER, OUT_OF_SIGHT } from "../domain/map/mapRules";
+import { encountersOf, outOfReach, seenBattle, type PlayerChoice } from "../domain/combat/sharedBattle";
+import {
+  BAD_MOVE, BUSY, CROWDED, FED, FEED_BEFORE, FEED_TRADER, FIGHTING, FOUGHT, GONE, HONEY, IN_ENCOUNTER, isSpot, MAP_CHANGED, MAP_TOO_HEAVY, MAP_WEATHERS, MAP_WEIGHT_MAX, MOST_IN_SIGHT, MOVED_ZONE, NO_GROUND,
+  NOT_YOUR_CHARACTER, NOT_YOURS, NOTHING_COMES, NOTHING_TO_REPEL, OUT_OF_SIGHT, REPEL, REPELLED, SCENT, TABLE_BUSY, TAKEN, WHICH_TABLE,
+} from "../domain/map/mapRules";
 import type { ZoneMap } from "../domain/map/zoneMap";
 import { cleanAnswer, cleanComment, cleanSuggestion, cleanTableName, type GameAdapter } from "./gameAdapter";
 import { BATTLE_MOVED_ON, BATTLE_OVER, NOTE_MOVED_ON, RpcError } from "./rpc";
 import { attachmentsFor, cleanAttachments, cleanCategory } from "../suggestions/attachments";
 import { cleanPseudonyme, pseudonymeKey } from "./pseudonyme";
-import { baseHpOf, evolutionHourOf, evolvesByItem, evolvesByLevel } from "./localRules";
+import { baseHpOf, evolutionHourOf, evolvedForms, evolvesByItem, evolvesByLevel } from "./localRules";
 import { badgeTypes, orderedBadges, BADGES } from "./badges";
 import TITLE_FORMS_DATA from "./trainerTitleForms.json";
 import TRAINER_TITLES from "./trainerTitles.json";
@@ -28,13 +31,14 @@ import {
   addMade, cheapestMade, craftedValue, LEAST_AFTER_PURCHASE, madeCount, MOST_IN_BASKET, MOST_POKEMON, MOST_PTDR, resaleIn, type MadeByValue, type TradeKind, type TradeLine,
 } from "../domain/rules/shop";
 import { BONUS_SPICE, CAMPER_TITLE, campHeal, chosenEffects, COOK_TITLE, effectsLabel, foodCures, foodHeal, isFood, spiceBonus, TENT } from "../domain/rules/camping";
-import { captureScore, CAPTURE_THRESHOLD, TEAM_SIZE, type Ball } from "../domain/rules/capture";
+import { capstickRefusal, captureScore, CAPTURE_THRESHOLD, NANAB_BONUS, TEAM_SIZE, type Ball } from "../domain/rules/capture";
 import { pcAccess } from "../domain/rules/pc";
 import {
   cleanSceneNote, cleanSceneNotes, NOTE_CHANGED, NOTE_GONE, NOTES_CHANGED, NOTES_FOR_MASTERS, NOTES_MAX, NOTHING_TO_TELL, notePlace, sortSceneNotes, TOO_MANY_NOTES,
 } from "../domain/rules/sceneNotes";
 import { MAJOR_STATUSES, VOLATILE_STATUSES, type StatusName } from "../domain/rules/status";
-import { currentSeason, drawEncounterSlot, encounterBlock, loadEncounters, type EncounterData } from "./encounterRules";
+import { currentSeason, drawEncounterSlot, encounterBlock, FAN_TITLE, loadEncounters, rareForms, type EncounterData, type EncounterSlot } from "./encounterRules";
+import { GROUND_CHANCE, loadGroundForms, looksLike } from "./groundItems";
 import { hourBaseHp, hourForm, hourTypes, isDayNightForm } from "./dayForms";
 import { evolutionHour } from "./evolution";
 import { seasonalForm, seasonalTypes } from "./seasonForms";
@@ -130,17 +134,37 @@ const MAP_PLACES_KEY = "capture-styler.map-places";
 type StoredPlace = TableMap["places"][number] & { tableId: string };
 const ZONE_MAPS_KEY = "capture-styler.zone-maps";
 type StoredMap = SavedZoneMap & { tableId: string };
-/** As `map_pokemon` (0029): those in sight in a zone, two each game day, `n` being 1 or 2; `goneAt`: beaten, caught or fled since. */
+/**
+ * As `map_pokemon` (0029, 0030): those in sight in a zone, two each game day, `n` being 1 or 2; those a character made come that day, and
+ * those left behind until the table leaves the zone, without a number. `goneAt`: beaten, caught or fled since.
+ */
 const MAP_POKEMON_KEY = "capture-styler.map-pokemon";
-interface StoredVisible extends MapPokemon {
+interface StoredVisible extends Omit<MapPokemon, "left" | "fed"> {
   tableId: string;
   zone: string;
   day: number;
-  n: number;
+  n: number | null;
   types: string[];
   restricted: boolean;
   goneAt: string | null;
+  leftBehind?: boolean;
+  /** As it was when its character left it, since `hurtAt`. */
+  hp?: number | null;
+  status?: string | null;
+  bonus?: number;
+  hurtAt?: string | null;
+  fedAt?: string | null;
+  capstickAt?: string | null;
+  carries?: string | null;
+  bartered?: string[];
+  createdAt?: string;
 }
+/** As `map_items` (0030): the object on the ground of a zone, each game day. */
+const MAP_ITEMS_KEY = "capture-styler.map-items";
+type StoredGround = GroundItem & { tableId: string; zone: string; day: number; takenAt: string | null; takenBy: string | null };
+/** As `map_places.repelled_at` (0030): the characters whose Repousse acts in the zone of their table. */
+const REPELLED_KEY = "capture-styler.repelled";
+type StoredRepel = { tableId: string; characterId: string; zone: string; at: string };
 /** The rank of a note that comes in or changes of zone, until they are numbered again: after all the others. */
 const LAST_NOTE = 1_000_000;
 const MINUTE = 60 * 1000;
@@ -226,6 +250,13 @@ async function hpAfter(hp: number | null, formId: string, from: number, to: numb
 const ILLUSTRATION_REF = /^(drive:[A-Za-z0-9_-]{10,80}|fichier:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 
 type StoredEvent = Omit<TableEvent, "authorName" | "id" | "tableId"> & { id: number; tableId: string };
+
+/** As `battle_event` and `start_battles` (0030): the wild Pokémon of these encounters, for the journal; `formIds` when there are several. */
+function metForms(ids: readonly string[]): { formId: string | null; formIds?: string[] } {
+  const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
+  const forms = ids.flatMap((id) => encounters.find((item) => item.id === id)?.formId ?? []);
+  return { formId: forms[0] ?? null, ...(ids.length > 1 ? { formIds: forms } : {}) };
+}
 
 /** As event_label: a label of a Pokémon sent by the site, cleaned. */
 function eventLabel(value: unknown): string {
@@ -670,10 +701,12 @@ function teamOf(character: StoredCharacter): OwnedPokemon[] {
 type StoredThrowRequest = ThrowRequest & { moves: string[] };
 
 /** As `table_encounters` (0011, 0012): an encounter, with what only the game masters see. */
-interface StoredEncounter extends Omit<Encounter, "capturedByName" | "hpPercent" | "hp" | "maxHp" | "bonus" | "wantsToJoin" | "throwRequests" | "capturedPokemonId" | "typesKnown" | "metByName" | "mandatory"> {
+interface StoredEncounter extends Omit<Encounter, "capturedByName" | "hpPercent" | "hp" | "maxHp" | "bonus" | "wantsToJoin" | "throwRequests" | "capturedPokemonId" | "typesKnown" | "metByName" | "mandatory" | "fed"> {
   throwRequests?: StoredThrowRequest[];
   /** As `from_x` and `from_y` (0028): where who met it came from, when it is the first one of the zone. */
   from?: MapSpot | null;
+  /** As `fed_at` (0030). */
+  fedAt?: string | null;
   hp: number | null;
   maxHp: number | null;
   bonus: number;
@@ -683,30 +716,65 @@ interface StoredEncounter extends Omit<Encounter, "capturedByName" | "hpPercent"
 }
 
 /**
- * As `draw_pokemon` (0029): the wild Pokémon that the die of a place of a zone gives, at the hour and the season of a table; null: none is
- * met there at this moment. `capstick`: the level of the one that seeks the type.
+ * As `encounter_block` (0030), the block of a place of a zone: the scenario, the hour of the table (0026), the phase of the game (the flag
+ * « Partie terminée », 0015) and the season count only when it depends on them.
  */
-function drawPokemon(data: EncounterData, table: Table | undefined, zone: string, place: EncounterPlace, type: string | null = null, capstick = 0) {
+function blockAt(data: EncounterData, table: Table | undefined, zone: string, place: EncounterPlace) {
+  return Object.hasOwn(data, zone)
+    ? encounterBlock(data[zone], place, momentOf(clockOf(table)), currentSeason(), (table?.discoveries ?? []).includes("apres-jeu"), table?.scenario ?? DEFAULT_SCENARIO) : null;
+}
+
+/**
+ * The wild Pokémon of a slot, at the hour of the table. Larveyette, Couverdure and Manternel are met in the form of the season, with its
+ * types, whatever the block says; those of day and night, in that of the hour.
+ */
+function metFrom(table: Table | undefined, season: string | null, slot: EncounterSlot, shiny = rollD1000() === SHINY_ROLL, male = false) {
   const moment = momentOf(clockOf(table));
-  // The block of the zone: the scenario, the hour of the table (0026), the phase of the game (the flag « Partie terminée », 0015) and the
-  // season count only when it depends on them.
-  const block = Object.hasOwn(data, zone)
-    ? encounterBlock(data[zone], place, moment, currentSeason(), (table?.discoveries ?? []).includes("apres-jeu"), table?.scenario ?? DEFAULT_SCENARIO) : null;
-  const slot = block && drawEncounterSlot(block, type, capstick)?.slot;
-  if (!block || !slot) return null;
-  // Larveyette, Couverdure and Manternel are met in the form of the season, with its types, whatever the block says; those of day and
-  // night, in that of the hour.
-  const sex: PokemonSex | null = slot.femaleRatio === null ? null : Math.random() < slot.femaleRatio ? "f" : "m";
+  const sex: PokemonSex | null = slot.femaleRatio === null ? null : !male && Math.random() < slot.femaleRatio ? "f" : "m";
   const formId = hourForm(seasonalForm(slot.pokemonId), sex, moment);
   return {
-    period: moment, season: block.season ?? "", formId, level: slot.level, sex, shiny: rollD1000() === SHINY_ROLL,
+    period: moment, season: season ?? "", formId, level: slot.level, sex, shiny,
     types: hourTypes(formId, seasonalTypes(slot.pokemonId, slot.types)), restricted: slot.restricted,
   };
 }
 
+/**
+ * As `draw_pokemon` (0030): the wild Pokémon that the die of a place of a zone gives, at the hour and the season of a table; null: none is
+ * met there at this moment. `capstick`: the level of the one that seeks the type; `evolved`: the evolved Pokémon, when who meets it has the
+ * title Pokéfan (`evolvedFor`).
+ */
+function drawPokemon(data: EncounterData, table: Table | undefined, zone: string, place: EncounterPlace, type: string | null = null, capstick = 0, evolved: ReadonlySet<string> | null = null) {
+  const block = blockAt(data, table, zone, place);
+  const slot = block && drawEncounterSlot(block, type, capstick, Math.random, evolved ? rareForms(data, zone, block, evolved) : undefined)?.slot;
+  return block && slot ? metFrom(table, block.season, slot) : null;
+}
+
+/** What tells the rare Pokémon to who has the title Pokéfan; null for every other. */
+async function evolvedFor(characterId: string | null | undefined): Promise<ReadonlySet<string> | null> {
+  return readCharacters().some((character) => character.id === characterId && character.title === FAN_TITLE) ? evolvedForms() : null;
+}
+
+/** As `draw_ground` (0030): the Pokémon an object on the ground may be, among those met in the zone at this moment; null: none. */
+async function drawGround(data: EncounterData, table: Table, zone: string, item: string) {
+  const forms = (await loadGroundForms()).filter((one) => one.item === item);
+  const shiny = rollD1000() === SHINY_ROLL;
+  const moment = momentOf(clockOf(table));
+  const found = (["herbes", "visible", "eau"] as const).flatMap((place) => {
+    const block = blockAt(data, table, zone, place);
+    return (block?.slots ?? []).flatMap((slot) => {
+      const like = forms.find((one) => one.formId === slot.pokemonId || one.formId === hourForm(seasonalForm(slot.pokemonId), null, moment));
+      if (!like || !looksLike(like.condition, shiny, slot.femaleRatio, table.weather ?? null)) return [];
+      return [{ slot, season: block!.season, male: like.condition === "mâle", share: (slot.max - slot.min + 1) / block!.sides }];
+    });
+  });
+  let left = Math.random() * found.reduce((sum, one) => sum + one.share, 0);
+  const one = found.find((candidate) => (left -= candidate.share) < 0) ?? found.at(-1);
+  return one ? metFrom(table, one.season, one.slot, shiny, one.male) : null;
+}
+
 /** As `draw_visible` (0029): one in sight in a zone. */
-function drawVisible(data: EncounterData, table: Table | undefined, zone: string) {
-  const { period: _period, season: _season, ...pokemon } = drawPokemon(data, table, zone, "visible") ?? { formId: null };
+function drawVisible(data: EncounterData, table: Table | undefined, zone: string, place: EncounterPlace = "visible", evolved: ReadonlySet<string> | null = null) {
+  const { period: _period, season: _season, ...pokemon } = drawPokemon(data, table, zone, place, null, 0, evolved) ?? { formId: null };
   return pokemon.formId === null ? null : pokemon;
 }
 
@@ -1350,15 +1418,15 @@ export class LocalAdapter implements GameAdapter {
     return table();
   }
 
-  /** As `apply_hour_to_encounter` (0026): a wild Pokémon changes its form with the hour too. */
+  /** As `apply_hour_to_encounter` (0026, 0030): the wild Pokémon met change their form with the hour too. */
   private hourToEncounter(userId: string, tableId: string, characters: StoredCharacter[]): void {
     const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
-    const encounter = encounters.find((one) => one.tableId === tableId && one.state === "active");
-    if (!encounter) return;
     const moment = momentOf(clockOf(read<Table[]>(TABLES_KEY, []).find((one) => one.id === tableId)));
-    const form = hourForm(encounter.formId, encounter.sex, moment);
-    encounter.period = moment;
-    if (form !== encounter.formId) {
+    const met = encounters.filter((one) => one.tableId === tableId && one.state === "active");
+    for (const encounter of met) {
+      const form = hourForm(encounter.formId, encounter.sex, moment);
+      encounter.period = moment;
+      if (form === encounter.formId) continue;
       const base = hourFormHp(form);
       Object.assign(encounter, {
         formId: form, types: hourTypes(form, encounter.types), hp: hpInForm(encounter, form),
@@ -1366,7 +1434,7 @@ export class LocalAdapter implements GameAdapter {
       });
       this.markPokedexSeen(userId, tableId, form, characters);
     }
-    write(ENCOUNTERS_KEY, encounters);
+    if (met.length > 0) write(ENCOUNTERS_KEY, encounters);
   }
 
   /** As `offer_clock` (0029): several fights only propose an hour; a rest at the camp comes before them. For as long, the last reason is told. */
@@ -1397,8 +1465,52 @@ export class LocalAdapter implements GameAdapter {
       Object.assign(table, { cameFrom: from, visited: [...new Set([...visitedBy(table), zone])].sort() });
       const npcs = new Set(readCharacters().filter((character) => character.npc).map((character) => character.id));
       this.keepPlaces((place) => place.tableId !== table.id || npcs.has(place.characterId));
+      this.leaveZone(table.id, zone);
     }
     table.zone = zone;
+  }
+
+  /**
+   * As `follow_table_day` (0030), when a table leaves a zone for another: the encounters it had there end, but those of a fight that goes on;
+   * the Pokémon left behind go; neither a Capstick nor a Repousse holds any longer.
+   */
+  private leaveZone(tableId: string, zone: string): void {
+    const fought = this.foughtAt(tableId);
+    const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
+    const over = encounters.filter((one) => one.tableId === tableId && one.state === "active" && one.zone !== zone && !fought.includes(one.id));
+    for (const one of over) {
+      Object.assign(one, { state: "ended", endedAt: new Date().toISOString(), awaiting: false, throwRequests: [] });
+      this.noteVisibleGone(one);
+    }
+    if (over.length > 0) write(ENCOUNTERS_KEY, encounters);
+    this.changeVisible((one) => one.tableId === tableId, (one) => {
+      const gone = one.leftBehind === true && one.goneAt === null && one.zone !== zone;
+      return { ...one, heldBy: null, triedBy: null, ...(gone ? { goneAt: stamp() } : {}) };
+    });
+    write(REPELLED_KEY, read<StoredRepel[]>(REPELLED_KEY, []).filter((one) => one.tableId !== tableId));
+  }
+
+  /**
+   * As the trigger `table_events_bring_visible_back` (0029, 0030), after a return to a restore point: what was in sight and went since is there
+   * again, as it was then; those that came since go; neither an attempt with the Capstick nor a Repousse of after the point holds.
+   */
+  private undoOnMap(tableId: string, at: string): void {
+    const after = (date: string | null | undefined) => date != null && date > at;
+    write(MAP_POKEMON_KEY, read<StoredVisible[]>(MAP_POKEMON_KEY, []).filter((one) => one.tableId !== tableId || one.n !== null || !after(one.createdAt)).map((one) => {
+      if (one.tableId !== tableId) return one;
+      const back = { ...one, triedBy: null, ...(after(one.goneAt) ? { goneAt: null } : {}) };
+      if (after(one.hurtAt)) Object.assign(back, { hp: null, status: null, hurtAt: null, bartered: [], bonus: one.fedAt ? NANAB_BONUS : 0 });
+      if (after(one.fedAt)) Object.assign(back, { fedAt: null, bonus: Math.max(0, (back.bonus ?? 0) - NANAB_BONUS) });
+      if (after(one.capstickAt)) Object.assign(back, { capstick: null, capstickAt: null, heldBy: null });
+      return back;
+    }));
+    write(MAP_ITEMS_KEY, read<StoredGround[]>(MAP_ITEMS_KEY, []).map((one) => (one.tableId === tableId && after(one.takenAt) ? { ...one, takenAt: null, takenBy: null } : one)));
+    write(REPELLED_KEY, read<StoredRepel[]>(REPELLED_KEY, []).filter((one) => one.tableId !== tableId || !after(one.at)));
+  }
+
+  private changeVisible(which: (one: StoredVisible) => boolean, change: (one: StoredVisible) => StoredVisible): void {
+    const known = read<StoredVisible[]>(MAP_POKEMON_KEY, []);
+    if (known.some(which)) write(MAP_POKEMON_KEY, known.map((one) => (which(one) ? change(one) : one)));
   }
 
   private keepPlaces(kept: (place: StoredPlace) => boolean): void {
@@ -1409,14 +1521,15 @@ export class LocalAdapter implements GameAdapter {
   /** As `on delete cascade`: the places, the maps and the Pokémon in sight of a table go with it. */
   private forgetLostMaps(): void {
     const tables = new Set(read<Table[]>(TABLES_KEY, []).map((table) => table.id));
-    for (const key of [MAP_PLACES_KEY, ZONE_MAPS_KEY, MAP_POKEMON_KEY]) {
+    for (const key of [MAP_PLACES_KEY, ZONE_MAPS_KEY, MAP_POKEMON_KEY, MAP_ITEMS_KEY, REPELLED_KEY]) {
       const kept = read<Array<{ tableId: string }>>(key, []);
       if (kept.some((one) => !tables.has(one.tableId))) write(key, kept.filter((one) => tables.has(one.tableId)));
     }
   }
 
   // ---------------------------------------------------------------------------------------------------------
-  // The map of the zone of a table: as the functions of the migrations 0028_carte_de_zone.sql and 0029_pokemon_visibles.sql do.
+  // The map of the zone of a table: as the functions of the migrations 0028_carte_de_zone.sql, 0029_pokemon_visibles.sql and
+  // 0030_rencontres_par_personnage.sql do.
 
   /** The table of a member of it. */
   private memberTable(userId: string, tableId: string): Table {
@@ -1429,43 +1542,83 @@ export class LocalAdapter implements GameAdapter {
     return this.fightersOf(tableId).includes(characterId);
   }
 
-  /** As `table_day` and `table_zone` say it: this Pokémon is in sight at the table now. */
+  /** As `in_sight`: this Pokémon is in sight at the table now, one of the day or one left behind. */
   private isInSight(table: Table, one: StoredVisible): boolean {
-    return one.tableId === table.id && one.zone === zoneOf(table) && one.day === dayOf(table) && one.goneAt === null;
+    return one.tableId === table.id && one.zone === zoneOf(table) && one.goneAt === null && (one.leftBehind === true || one.day === dayOf(table));
   }
 
-  /** As `fill_map`: the two of the zone of a table, drawn the first time it is there in the game day; none in a zone without any. */
+  /** Those of a table, as the map shows them: the two of the day first, then as they came. */
+  private sightsOf(table: Table): StoredVisible[] {
+    return read<StoredVisible[]>(MAP_POKEMON_KEY, []).filter((one) => this.isInSight(table, one))
+      .sort((a, b) => (a.n ?? 3) - (b.n ?? 3) || (a.createdAt ?? "").localeCompare(b.createdAt ?? "") || a.id.localeCompare(b.id));
+  }
+
+  /**
+   * As `fill_map`: the two Pokémon in sight of the zone of a table, and its object on the ground, drawn the first time it is there in the game
+   * day; none in a zone without any.
+   */
   private async fillMap(tableId: string): Promise<void> {
-    const data = await loadEncounters();
+    const [data, drops] = await Promise.all([loadEncounters(), loadDrops()]);
     const table = read<Table[]>(TABLES_KEY, []).find((one) => one.id === tableId);
     if (!table) return;
     const here = { tableId, zone: zoneOf(table), day: dayOf(table) };
+    const isHere = (one: { tableId: string; zone: string; day: number }) => one.tableId === tableId && one.zone === here.zone && one.day === here.day;
     const known = read<StoredVisible[]>(MAP_POKEMON_KEY, []);
-    const drawn = [1, 2].filter((n) => !known.some((one) => one.tableId === tableId && one.zone === here.zone && one.day === here.day && one.n === n))
+    const drawn = [1, 2].filter((n) => !known.some((one) => isHere(one) && one.n === n))
       .flatMap((n): StoredVisible[] => {
         const pokemon = drawVisible(data, table, here.zone);
         return pokemon ? [{ id: crypto.randomUUID(), ...here, n, ...pokemon, goneAt: null }] : [];
       });
     if (drawn.length > 0) write(MAP_POKEMON_KEY, [...known, ...drawn]);
+    const grounds = read<StoredGround[]>(MAP_ITEMS_KEY, []);
+    const item = grounds.some(isHere) ? null : drawDrop(drops[here.zone], { finder: false, refused: () => false });
+    if (item !== null) write(MAP_ITEMS_KEY, [...grounds, { id: crypto.randomUUID(), ...here, item, takenAt: null, takenBy: null }]);
   }
 
   /** As the trigger `table_encounters_visible_gone`: beaten, caught or fled, one that was in sight is no longer there. */
   private noteVisibleGone({ visibleId, state, hp }: StoredEncounter): void {
     if (!visibleId || (state === "ended" && hp !== 0)) return;
     const goneAt = stamp();
-    write(MAP_POKEMON_KEY, read<StoredVisible[]>(MAP_POKEMON_KEY, []).map((one) => (one.id === visibleId ? { ...one, goneAt } : one)));
+    this.changeVisible((one) => one.id === visibleId, (one) => ({ ...one, goneAt }));
   }
 
-  /** As `meet_visible`: the encounter of one in sight, by a character or by the whole table. `beforeWrite`: as `drawEncounter`. */
+  /** As `stay_on_map`: a Pokémon that its character leaves stays in sight as it is, when it still stands. Says whether it does. */
+  private stayOnMap(encounter: StoredEncounter): boolean {
+    const { id, tableId, zone, place, spot, formId, level, sex, shiny, types, restricted, hp, bonus, visibleId, carries, createdAt } = encounter;
+    if (hp === 0) return false;
+    const state = {
+      formId, level, hp, bonus, status: (MAJOR_STATUSES as readonly string[]).includes(encounter.status ?? "") ? encounter.status : null,
+      hurtAt: stamp(), fedAt: encounter.fedAt ?? null, bartered: [...(encounter.bartered ?? [])],
+    };
+    const known = read<StoredVisible[]>(MAP_POKEMON_KEY, []);
+    if (visibleId) {
+      const there = known.some((one) => one.id === visibleId && one.goneAt === null);
+      if (there) write(MAP_POKEMON_KEY, known.map((one) => (one.id === visibleId ? { ...one, ...state } : one)));
+      return there;
+    }
+    const table = read<Table[]>(TABLES_KEY, []).find((one) => one.id === tableId)!;
+    if (zone !== zoneOf(table)) return false;
+    write(MAP_POKEMON_KEY, [...known, {
+      id, tableId, zone, day: dayOf(table), n: null, leftBehind: true, place, spot: spot ?? null, sex, shiny, types: [...types], restricted, goneAt: null,
+      carries: carries ?? null, createdAt, ...state,
+    }]);
+    return true;
+  }
+
+  /** As `meet_visible`: the encounter of one in sight, as it is, by a character or by the whole table. `beforeWrite`: as `drawEncounter`. */
   private async meetVisible(user: { id: string }, { id, tableId, zone, level, sex, shiny, restricted, ...one }: StoredVisible, metBy: string | null, beforeWrite: () => void): Promise<Encounter> {
     const moment = momentOf(clockOf(read<Table[]>(TABLES_KEY, []).find((table) => table.id === tableId)));
     const formId = hourForm(one.formId, sex, moment);
     const base = await formBaseHp(formId);
+    this.checkReplaced(tableId, metBy);
     beforeWrite();
     return this.beginEncounter(user, {
-      tableId, zone, place: "visible", period: moment, season: currentSeason(), formId, level, sex, shiny, types: hourTypes(formId, one.types), restricted,
-      metBy, spot: null, from: null, visibleId: id,
-    }, base, readCharacters().find((character) => character.id === metBy)?.sheet.name ?? (metBy ? "" : undefined));
+      tableId, zone, place: one.place ?? "visible", period: moment, season: currentSeason(), formId, level, sex, shiny, types: hourTypes(formId, one.types), restricted,
+      metBy, spot: null, from: null, visibleId: id, capstick: one.capstick ?? null, carries: one.carries ?? null,
+    }, base, readCharacters().find((character) => character.id === metBy)?.sheet.name ?? (metBy ? "" : undefined), {
+      hp: one.hp == null ? null : hpInForm({ formId: one.formId, hp: one.hp, level }, formId), status: one.status ?? null, bonus: one.bonus ?? 0,
+      fedAt: one.fedAt ?? null, bartered: [...(one.bartered ?? [])],
+    });
   }
 
   /** As `knows_species`: the character the user plays at the table saw or owns the species. */
@@ -1495,10 +1648,18 @@ export class LocalAdapter implements GameAdapter {
       mapVersion: read<StoredMap[]>(ZONE_MAPS_KEY, []).find((one) => one.tableId === tableId && one.zone === zone)?.version ?? 0,
       places: read<StoredPlace[]>(MAP_PLACES_KEY, []).filter((place) => place.tableId === tableId && seen(place))
         .sort((a, b) => (a.characterId < b.characterId ? -1 : 1)).map(({ tableId: _table, ...place }) => place),
+      repelled: read<StoredRepel[]>(REPELLED_KEY, []).filter((one) => one.tableId === tableId && one.zone === zone).map((one) => one.characterId).sort(),
       fighting: this.fightersOf(tableId),
-      pokemon: read<StoredVisible[]>(MAP_POKEMON_KEY, []).filter((one) => this.isInSight(table, one)).sort((a, b) => a.n - b.n).map(({ id, level, sex, shiny, ...one }) => {
+      fights: this.goingOn(tableId).map((battle) => ({ characters: [...battle.characters], encounters: encountersOf(battle) })),
+      ground: read<StoredGround[]>(MAP_ITEMS_KEY, []).filter((one) => one.tableId === tableId && one.zone === zone && one.day === dayOf(table) && one.takenAt === null)
+        .map(({ id, item }) => ({ id, item }))[0] ?? null,
+      pokemon: this.sightsOf(table).map(({ id, level, sex, shiny, ...one }) => {
         const formId = hourForm(one.formId, sex, momentOf(clockOf(table)));
-        return { id, formId, level, sex, shiny, types: master || this.knowsSpecies(tableId, formId, [...characters.values()]) ? hourTypes(formId, one.types) : null };
+        return {
+          id, formId, level, sex, shiny, types: master || this.knowsSpecies(tableId, formId, [...characters.values()]) ? hourTypes(formId, one.types) : null,
+          place: one.place ?? "visible", spot: one.spot ?? null, left: one.leftBehind === true, fed: Boolean(one.fedAt), capstick: one.capstick ?? null,
+          heldBy: one.heldBy ?? null, triedBy: one.triedBy ?? null,
+        };
       }),
     };
   }
@@ -1510,7 +1671,6 @@ export class LocalAdapter implements GameAdapter {
     if (!Array.isArray(moves) || moves.length < 1 || moves.length > 100) throw new Error(BAD_MOVE);
     if (zone !== zoneOf(table)) throw new Error(MOVED_ZONE);
     const characters = readCharacters();
-    const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
     let places = read<StoredPlace[]>(MAP_PLACES_KEY, []);
     for (const { characterId, x, y } of moves) {
       const character = characters.find((one) => one.id === characterId && !one.draft && this.tablesOf(one).includes(tableId));
@@ -1519,7 +1679,7 @@ export class LocalAdapter implements GameAdapter {
         if (character.npc || character.userId !== user.id) throw new Error(NOT_YOUR_CHARACTER);
         this.checkPresence(user, tableId, character);
         if (this.fightsAt(tableId, character.id)) throw new Error("Ce personnage est en combat : il bougera après.");
-        if (encounters.some((one) => one.tableId === tableId && one.state === "active" && one.metBy === character.id && one.zone === zone)) throw new Error(IN_ENCOUNTER);
+        if (this.meets(tableId, character.id)) throw new Error(IN_ENCOUNTER);
       }
       const before = places.find((place) => place.tableId === tableId && place.characterId === characterId);
       places = places.filter((place) => place !== before);
@@ -1541,12 +1701,13 @@ export class LocalAdapter implements GameAdapter {
     const check = () => {
       if (zone !== zoneOf(read<Table[]>(TABLES_KEY, []).find((table) => table.id === tableId)!)) throw new Error(MOVED_ZONE);
       if (this.fightsAt(tableId, characterId)) throw new Error("Ce personnage est en combat : il fouillera après.");
-      this.checkNoEncounter(tableId);
+      if (this.meets(tableId, characterId)) throw new Error(BUSY);
     };
     check();
     // Again once the data of the zones are read: another tab may have started one meanwhile.
     const before = this.placeOf(tableId, characterId);
-    const first = isRoute(zone) && !character.npc && (before?.zone !== zone || !before.searched);
+    const repelled = read<StoredRepel[]>(REPELLED_KEY, []).some((one) => one.tableId === tableId && one.characterId === characterId && one.zone === zone);
+    const first = isRoute(zone) && !character.npc && !repelled && (before?.zone !== zone || !before.searched);
     const { x, y } = from ?? spot;
     const encounter = await this.drawEncounter(user, { tableId, zone, place: "herbes", metBy: characterId, spot: { x: spot.x, y: spot.y }, from: first ? { x, y } : null }, type || null, check);
     this.stand({ tableId, characterId, zone, x: spot.x, y: spot.y, searched: true });
@@ -1563,8 +1724,175 @@ export class LocalAdapter implements GameAdapter {
     return read<StoredPlace[]>(MAP_PLACES_KEY, []).find((place) => place.tableId === tableId && place.characterId === characterId);
   }
 
-  private checkNoEncounter(tableId: string): void {
-    if (read<StoredEncounter[]>(ENCOUNTERS_KEY, []).some((item) => item.tableId === tableId && item.state === "active")) throw new Error(MEETING);
+  /** As `meets`: this character has an encounter that goes on; null: that of the whole table. */
+  private meets(tableId: string, characterId: string | null): boolean {
+    return read<StoredEncounter[]>(ENCOUNTERS_KEY, []).some((item) => item.tableId === tableId && item.state === "active" && (item.metBy ?? null) === characterId);
+  }
+
+  /** As `begin_encounter`: another one takes the place of that of this character (null: of the whole table), unless a fight goes on against it. */
+  private checkReplaced(tableId: string, characterId: string | null): void {
+    const fought = this.foughtAt(tableId);
+    if (read<StoredEncounter[]>(ENCOUNTERS_KEY, []).some((one) => one.state === "active" && (one.metBy ?? null) === characterId && fought.includes(one.id))) throw new Error(FOUGHT);
+  }
+
+  /** As `check_idle`: neither in a fight, nor in an encounter. */
+  private checkIdle(tableId: string, characterId: string): void {
+    if (this.fightsAt(tableId, characterId)) throw new Error(FIGHTING);
+    if (this.meets(tableId, characterId)) throw new Error(BUSY);
+  }
+
+  /** As `check_actor`: the character, for its player or a game master of the table, while one is connected, and not asleep at the camp. */
+  private actorOf(user: LocalUser, tableId: string, characterId: string | null, characters: StoredCharacter[]): StoredCharacter {
+    const character = characters.find((one) => one.id === characterId && !one.draft && this.tablesOf(one).includes(tableId));
+    if (!character) throw new Error("Ce personnage ne joue pas à cette table.");
+    if (character.userId !== user.id && this.roleIn(user.id, tableId) !== "mj") throw new Error(NOT_YOURS);
+    this.checkPresence(user, tableId, character);
+    return character;
+  }
+
+  /** What the journal of the table says a character did there. */
+  private noteDeed(authorId: string, tableId: string, character: StoredCharacter, payload: Record<string, unknown>): void {
+    this.addEvents([{ tableId, authorId, characterId: character.id, type: "encounter", secret: false, payload: { ...payload, characterName: character.sheet.name ?? "" } }]);
+  }
+
+  /** As `attract_pokemon`: one more in sight, beside this character, for the day. Gives its form. */
+  private attract(data: EncounterData, tableId: string, characterId: string): string {
+    const table = read<Table[]>(TABLES_KEY, []).find((one) => one.id === tableId)!;
+    const drawn = drawVisible(data, table, zoneOf(table));
+    if (!drawn) throw new Error(NOTHING_COMES);
+    if (this.sightsOf(table).length >= MOST_IN_SIGHT) throw new Error(CROWDED);
+    const place = this.placeOf(tableId, characterId);
+    const spot = place?.zone === zoneOf(table) ? { x: place.x, y: place.y } : null;
+    write(MAP_POKEMON_KEY, [...read<StoredVisible[]>(MAP_POKEMON_KEY, []), {
+      id: crypto.randomUUID(), tableId, zone: zoneOf(table), day: dayOf(table), n: null, ...drawn, spot, goneAt: null, createdAt: stamp(),
+    }]);
+    return drawn.formId;
+  }
+
+  /** As `repel_pokemon`: no first encounter for this character until the table leaves the zone; refused where it would do nothing. */
+  private repel(tableId: string, character: StoredCharacter): void {
+    const zone = zoneOf(read<Table[]>(TABLES_KEY, []).find((one) => one.id === tableId)!);
+    const repelled = read<StoredRepel[]>(REPELLED_KEY, []);
+    if (repelled.some((one) => one.tableId === tableId && one.characterId === character.id && one.zone === zone)) throw new Error(REPELLED);
+    const place = this.placeOf(tableId, character.id);
+    if (!isRoute(zone) || character.npc || (place?.zone === zone && place.searched)) throw new Error(NOTHING_TO_REPEL);
+    write(REPELLED_KEY, [...repelled, { tableId, characterId: character.id, zone, at: stamp() }]);
+  }
+
+  async sweetScent(tableId: string, characterId: string, pokemonId: string, label: string): Promise<TableMap> {
+    const data = await loadEncounters();
+    const user = this.actingUser();
+    const character = this.actorOf(user, tableId, characterId, readCharacters());
+    this.checkIdle(tableId, characterId);
+    const one = character.pokemon.find((pokemon) => pokemon.id === pokemonId && pokemon.slot !== null && !pokemon.sealed);
+    if (!one) throw new Error("Ce Pokémon n'est pas dans l'équipe de ce personnage.");
+    if (!one.moves.includes(SCENT)) throw new Error(`Ce Pokémon ne connaît pas ${SCENT}.`);
+    if (one.hp === 0) throw new Error(`Ce Pokémon est K.O. : il ne peut pas utiliser ${SCENT}.`);
+    this.noteDeed(user.id, tableId, character, { action: "scent", pokemon: eventLabel(label), formId: this.attract(data, tableId, characterId) });
+    return this.tableMap(tableId);
+  }
+
+  async takeGround(tableId: string, groundId: string, characterId: string, spot: MapSpot): Promise<GroundTaken> {
+    const data = await loadEncounters();
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const character = this.actorOf(user, tableId, characterId, characters);
+    if (!isSpot(spot)) throw new Error(BAD_MOVE);
+    const table = read<Table[]>(TABLES_KEY, []).find((one) => one.id === tableId)!;
+    const zone = zoneOf(table);
+    const find = () => {
+      this.checkIdle(tableId, characterId);
+      const ground = read<StoredGround[]>(MAP_ITEMS_KEY, [])
+        .find((one) => one.id === groundId && one.tableId === tableId && one.zone === zone && one.day === dayOf(table) && one.takenAt === null);
+      if (!ground) throw new Error(NO_GROUND);
+      return ground;
+    };
+    const { item } = find();
+    const drawn = Math.random() < GROUND_CHANCE ? await drawGround(data, table, zone, item) : null;
+    const base = drawn ? await formBaseHp(drawn.formId) : undefined;
+    find();
+    if (!drawn) bagAdd(character, item, 1);
+    write(MAP_ITEMS_KEY, read<StoredGround[]>(MAP_ITEMS_KEY, []).map((one) => (one.id === groundId ? { ...one, takenAt: stamp(), takenBy: characterId } : one)));
+    const before = this.placeOf(tableId, characterId);
+    this.stand({ tableId, characterId, zone, x: spot.x, y: spot.y, searched: before?.zone === zone && before.searched });
+    if (!drawn) {
+      character.updatedAt = new Date().toISOString();
+      writeCharacters(characters);
+      this.logCharacterEvent(user.id, character, tableId, "item", { action: "ground", item, quantity: 1 });
+      return { item, encounter: null };
+    }
+    this.noteDeed(user.id, tableId, character, { action: "ground", item, formId: drawn.formId });
+    const encounter = this.beginEncounter(user, {
+      tableId, zone, place: "visible", ...drawn, metBy: characterId, spot: { x: spot.x, y: spot.y }, from: null, visibleId: null, carries: item,
+    }, base, character.sheet.name ?? "");
+    return { item, encounter };
+  }
+
+  async feedPokemon(tableId: string, characterId: string, targetId: string): Promise<TableMap> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    const character = this.actorOf(user, tableId, characterId, characters);
+    const table = read<Table[]>(TABLES_KEY, []).find((one) => one.id === tableId)!;
+    const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
+    const met = encounters.find((one) => one.tableId === tableId && one.state === "active" && (one.id === targetId || one.visibleId === targetId));
+    const seen = met ? undefined : this.sightsOf(table).find((one) => one.id === targetId);
+    const formId = met?.formId ?? (seen && hourForm(seen.formId, seen.sex, momentOf(clockOf(table))));
+    if (formId === undefined) throw new Error(GONE);
+    if (this.fightsAt(tableId, characterId) || (met && this.foughtAt(tableId).includes(met.id))) throw new Error(FEED_BEFORE);
+    if (traderOf(formId)) throw new Error(FEED_TRADER);
+    if ((met ?? seen)?.fedAt) throw new Error(FED);
+    if (((character.items ?? []).find((line) => line.item === BARTER_PRICE)?.quantity ?? 0) < 1) throw new Error(`Il n'y a pas de « ${BARTER_PRICE} » dans le sac.`);
+    bagAdd(character, BARTER_PRICE, -1);
+    character.updatedAt = new Date().toISOString();
+    writeCharacters(characters);
+    const fed = { fedAt: stamp(), bonus: Math.min(100, ((met ?? seen)?.bonus ?? 0) + NANAB_BONUS) };
+    if (met) {
+      Object.assign(met, fed);
+      write(ENCOUNTERS_KEY, encounters);
+    } else this.changeVisible((one) => one.id === targetId, (one) => ({ ...one, ...fed }));
+    this.noteDeed(user.id, tableId, character, { action: "nanab", formId });
+    return this.tableMap(tableId);
+  }
+
+  async capstickPokemon(tableId: string, pokemonId: string, action: CapstickAction, characterId: string | null = null): Promise<TableMap> {
+    const user = this.actingUser();
+    const characters = readCharacters();
+    if (!["try", "stop", "caught", "attack", "flee", "stay", "free"].includes(action)) throw new Error("Action inconnue.");
+    const actor = action === "try" || action === "stop" ? this.actorOf(user, tableId, characterId, characters) : null;
+    if (!actor) this.requireMaster(tableId, "Seul un meneur de la table dit ce que donne le Capstick.");
+    const table = read<Table[]>(TABLES_KEY, []).find((one) => one.id === tableId)!;
+    const one = this.sightsOf(table).find((item) => item.id === pokemonId);
+    if (!one) throw new Error(GONE);
+    const formId = hourForm(one.formId, one.sex, momentOf(clockOf(table)));
+    const here = (item: StoredVisible) => item.id === pokemonId;
+    let who = actor;
+    if (actor && action === "try") {
+      this.checkIdle(tableId, actor.id);
+      if (read<StoredEncounter[]>(ENCOUNTERS_KEY, []).some((item) => item.tableId === tableId && item.state === "active" && item.visibleId === pokemonId)) {
+        throw new Error("Ce Pokémon est déjà en pleine rencontre.");
+      }
+      const refusal = !actor.capstick ? "Ce personnage n'a pas de Capstick." : one.heldBy ? "Un Capstick contrôle déjà ce Pokémon."
+        : one.triedBy && one.triedBy !== actor.id ? "Un autre personnage essaie déjà de le capsticker."
+          : capstickRefusal(actor.capstickUpgrades ?? 0, { types: hourTypes(formId, one.types), water: one.place === "eau", restricted: one.restricted });
+      if (refusal) throw new Error(refusal);
+      this.changeVisible((item) => item.tableId === tableId && item.triedBy === actor.id, (item) => ({ ...item, triedBy: null }));
+      this.changeVisible(here, (item) => ({ ...item, triedBy: actor.id }));
+    } else if (action === "free") {
+      if (!one.heldBy) throw new Error("Aucun Capstick ne contrôle ce Pokémon.");
+      who = characters.find((item) => item.id === one.heldBy) ?? null;
+      this.changeVisible(here, (item) => ({ ...item, heldBy: null }));
+    } else {
+      if (!one.triedBy || (action === "stop" && one.triedBy !== actor?.id)) throw new Error("Personne n'essaie de capsticker ce Pokémon.");
+      who = characters.find((item) => item.id === one.triedBy) ?? null;
+      if (action === "attack") this.checkIdle(tableId, one.triedBy);
+      this.changeVisible(here, (item) => ({
+        ...item, triedBy: null, ...(action === "flee" ? { goneAt: stamp() } : {}),
+        ...(action === "caught" ? { heldBy: one.triedBy, capstick: who?.capstickUpgrades ?? 0, capstickAt: stamp() } : {}),
+      }));
+    }
+    if (who) this.noteDeed(user.id, tableId, who, { action: "capstick", outcome: action, formId });
+    if (action === "attack" && who) await this.meetVisible(user, { ...one, triedBy: null }, who.id, () => undefined);
+    return this.tableMap(tableId);
   }
 
   async approachPokemon(tableId: string, pokemonId: string, characterId: string | null, spot: MapSpot | null): Promise<Encounter> {
@@ -1582,7 +1910,8 @@ export class LocalAdapter implements GameAdapter {
       const found = read<StoredVisible[]>(MAP_POKEMON_KEY, []).find((one) => one.id === pokemonId && this.isInSight(table, one));
       if (!found) throw new Error(GONE);
       if (character && this.fightsAt(tableId, character.id)) throw new Error("Ce personnage est en combat : il bougera après.");
-      this.checkNoEncounter(tableId);
+      if (this.meets(tableId, character?.id ?? null)) throw new Error(character ? BUSY : TABLE_BUSY);
+      if (read<StoredEncounter[]>(ENCOUNTERS_KEY, []).some((item) => item.tableId === tableId && item.state === "active" && item.visibleId === pokemonId)) throw new Error(TAKEN);
       return found;
     };
     const one = find();
@@ -2418,6 +2747,7 @@ export class LocalAdapter implements GameAdapter {
     const stat = LOCAL_VITAMINS[name.toLowerCase()];
     const kept = ct || /^Leurre\s/i.test(name) || LOCAL_KEPT_ITEMS.has(name);
     const payload: Record<string, unknown> = { action: "use", item: name };
+    let where = tableId;
     let pokemon: StoredCharacter["pokemon"][number] | undefined;
     if (pokemonId !== null) {
       pokemon = character.pokemon.find((one) => one.id === pokemonId && one.slot !== null && !one.sealed);
@@ -2528,13 +2858,31 @@ export class LocalAdapter implements GameAdapter {
       if (!badgeTypes(character.badges).includes(choice.type)) throw new Error("Ce type ne vient d'aucun badge de ce personnage.");
       character.teraType = choice.type;
       payload.teraType = choice.type;
+    } else if (name === HONEY || name === REPEL) {
+      // They act on the map of the zone: neither in a fight, nor in an encounter, and only where they are of some use (0030).
+      const data = await loadEncounters();
+      where = this.tableOfUse(tableId, character);
+      this.checkIdle(where, character.id);
+      if (name === HONEY) payload.attracted = this.attract(data, where, character.id);
+      else {
+        this.repel(where, character);
+        payload.repels = true;
+      }
     }
     if (kept) payload.kept = true;
     else bagAdd(character, name, -1);
     character.updatedAt = new Date().toISOString();
     writeCharacters(characters);
-    this.logCharacterEvent(user.id, character, tableId, "item", payload);
+    this.logCharacterEvent(user.id, character, where, "item", payload);
     return this.toCharacter(character, characters);
+  }
+
+  /** As `table_of_use` (0030): the table on whose map an object of the bag acts, the one that is open, else the only one it plays at. */
+  private tableOfUse(tableId: string | null, character: StoredCharacter): string {
+    const tables = this.tablesOf(character);
+    if (tableId !== null && tables.includes(tableId)) return tableId;
+    if (tables.length !== 1) throw new Error(WHICH_TABLE);
+    return tables[0];
   }
 
   async craftItem(tableId: string | null, characterId: string, result: string, option: number): Promise<Character> {
@@ -2782,7 +3130,7 @@ export class LocalAdapter implements GameAdapter {
    * share, then the numbers too for an expert; all, with the bonus and « wants to join », for game masters. The types for game masters, else for a player whose active character saw or owns the species.
    */
   private encounterJson(encounter: StoredEncounter, master: boolean, characters = readCharacters()): Encounter {
-    const { hp, maxHp, bonus, wantsToJoin, startedBy: _startedBy, pokemonId, throwRequests = [], turnThrows = [], from, ...seen } = encounter;
+    const { hp, maxHp, bonus, wantsToJoin, startedBy: _startedBy, pokemonId, throwRequests = [], turnThrows = [], from, fedAt, ...seen } = encounter;
     const viewer = this.sessionUser();
     const activeId = viewer ? this.activeCharacterOf(encounter.tableId, viewer.id, characters) : null;
     const expertise = characters.find((item) => item.id === activeId)?.expertise ?? "debutant";
@@ -2804,6 +3152,9 @@ export class LocalAdapter implements GameAdapter {
       spot: encounter.spot ?? null,
       mandatory: Boolean(from),
       visibleId: encounter.visibleId ?? null,
+      fed: Boolean(fedAt),
+      capstick: encounter.capstick ?? null,
+      carries: encounter.carries ?? null,
       ...(master || expertise !== "debutant"
         ? { hpPercent: maxHp === null || current === null ? 100 : Math.round((100 * current) / maxHp) }
         : { hpWord: hpText(current ?? 1, maxHp ?? 1, "debutant", false) }),
@@ -2812,14 +3163,22 @@ export class LocalAdapter implements GameAdapter {
     };
   }
 
-  async startEncounter(tableId: string, zone: string, place: EncounterPlace, type: string | null = null): Promise<Encounter> {
+  async startEncounter(tableId: string, zone: string, place: EncounterPlace, type: string | null = null, characterId: string | null = null): Promise<Encounter> {
     const user = this.actingUser();
     if (this.roleIn(user.id, tableId) !== "mj") throw new Error("Seul un meneur de la table lance une rencontre.");
-    return this.drawEncounter(user, { tableId, zone, place, metBy: null, spot: null, from: null }, type);
+    if (characterId !== null && !readCharacters().some((one) => one.id === characterId && !one.draft && this.tablesOf(one).includes(tableId))) throw new Error("Ce personnage ne joue pas à cette table.");
+    if (characterId !== null && this.fightsAt(tableId, characterId)) throw new Error("Ce personnage est en combat : il fera une rencontre après.");
+    return this.drawEncounter(user, { tableId, zone, place, metBy: characterId, spot: this.spotOf(tableId, characterId, zone), from: null }, type);
+  }
+
+  /** Where a character stands on the map of a zone, when it was moved there. */
+  private spotOf(tableId: string, characterId: string | null, zone: string): MapSpot | null {
+    const place = characterId === null ? undefined : this.placeOf(tableId, characterId);
+    return place?.zone === zone ? { x: place.x, y: place.y } : null;
   }
 
   /** As `draw_encounter` (0028): `beforeWrite` runs once everything was checked, before anything is saved. */
-  private async drawEncounter(user: LocalUser, { tableId, zone, place, metBy, spot, from }: Pick<StoredEncounter, "tableId" | "zone" | "place" | "metBy" | "spot" | "from">, type: string | null = null, beforeWrite: () => void = () => undefined): Promise<Encounter> {
+  private async drawEncounter(user: LocalUser, { tableId, zone, place, metBy, spot, from, carries }: Pick<StoredEncounter, "tableId" | "zone" | "place" | "metBy" | "spot" | "from" | "carries">, type: string | null = null, beforeWrite: () => void = () => undefined): Promise<Encounter> {
     if (!["herbes", "visible", "eau"].includes(place)) throw new Error("Lieu de rencontre inconnu.");
     // The type sought with the Capstick: one of the badges of who meets it, or of a character of the table, who has it (migration 0016).
     // The most upgraded of their Capsticks counts (migration 0017).
@@ -2830,11 +3189,12 @@ export class LocalAdapter implements GameAdapter {
     }
     const data = await loadEncounters();
     const table = read<Table[]>(TABLES_KEY, []).find((item) => item.id === tableId);
-    const drawn = drawPokemon(data, table, zone, place, type, Math.max(0, ...seekers.map((character) => character.capstickUpgrades ?? 0)));
+    const drawn = drawPokemon(data, table, zone, place, type, Math.max(0, ...seekers.map((character) => character.capstickUpgrades ?? 0)), await evolvedFor(metBy));
     if (!drawn) throw new Error("Aucun Pokémon ne se rencontre ici à ce moment.");
     const base = await formBaseHp(drawn.formId);
+    this.checkReplaced(tableId, metBy ?? null);
     beforeWrite();
-    return this.beginEncounter(user, { tableId, zone, place, ...drawn, metBy, spot, from, visibleId: null }, base,
+    return this.beginEncounter(user, { tableId, zone, place, ...drawn, metBy, spot, from, visibleId: null, carries: carries ?? null }, base,
       readCharacters().find((one) => one.id === metBy)?.sheet.name ?? (metBy ? "" : undefined));
   }
 
@@ -2848,36 +3208,46 @@ export class LocalAdapter implements GameAdapter {
     if (!character) throw new Error("Ce personnage ne joue pas à cette table.");
     if (!/^[A-Za-z0-9+-]{1,20}$/.test(chosen.formId) || !["m", "f"].includes(chosen.sex) || chosen.types.length < 1 || chosen.types.length > 2) throw new Error("Pokémon illisible.");
     if (!Number.isInteger(chosen.level) || chosen.level < 1 || chosen.level > 100) throw new Error("Le niveau doit être un nombre entier de 1 à 100.");
+    if (this.fightsAt(tableId, character.id)) throw new Error("Ce personnage est en combat : il fera une rencontre après.");
+    this.checkReplaced(tableId, character.id);
     const moment = momentOf(clockOf(read<Table[]>(TABLES_KEY, []).find((one) => one.id === tableId)));
     const formId = hourForm(seasonalForm(chosen.formId), chosen.sex, moment);
     return this.beginEncounter(user, {
       tableId, zone: chosen.zone, place: chosen.place, period: moment, season: currentSeason(), formId, level: chosen.level, sex: chosen.sex,
-      shiny: chosen.shiny, types: hourTypes(formId, seasonalTypes(chosen.formId, chosen.types)), restricted: chosen.restricted, metBy: character.id, spot: null, from: null, visibleId: null,
+      shiny: chosen.shiny, types: hourTypes(formId, seasonalTypes(chosen.formId, chosen.types)), restricted: chosen.restricted, metBy: character.id, spot: this.spotOf(tableId, character.id, chosen.zone), from: null, visibleId: null,
     }, await formBaseHp(formId), character.sheet.name ?? "");
   }
 
-  /** The encounter of the table from now on; `characterName`: who the game master made meet it. */
-  private beginEncounter(user: { id: string }, met: Pick<StoredEncounter, "tableId" | "zone" | "place" | "period" | "season" | "formId" | "level" | "sex" | "shiny" | "types" | "restricted" | "metBy" | "spot" | "from" | "visibleId">,
-    base: number | undefined, characterName?: string): Encounter {
+  /**
+   * The encounter of this character (or of the whole table) from now on, instead of the one it still had; `characterName`: who meets it.
+   * `state`: that of one in sight, which was hurt, fed or traded with before.
+   */
+  private beginEncounter(user: { id: string }, met: Pick<StoredEncounter, "tableId" | "zone" | "place" | "period" | "season" | "formId" | "level" | "sex" | "shiny" | "types" | "restricted" | "metBy" | "spot" | "from" | "visibleId" | "capstick" | "carries">,
+    base: number | undefined, characterName?: string, state: Partial<Pick<StoredEncounter, "hp" | "status" | "bonus" | "fedAt" | "bartered">> = {}): Encounter {
     const { tableId } = met;
-    const now = new Date().toISOString();
+    const now = stamp();
     const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
-    // One encounter at a time in a table: the one before ends.
     for (const item of encounters) {
-      if (item.tableId !== tableId || item.state !== "active") continue;
+      if (item.tableId !== tableId || item.state !== "active" || (item.metBy ?? null) !== (met.metBy ?? null)) continue;
       Object.assign(item, { state: "ended", endedAt: now });
       // Drawn again once beaten, one in sight left its place to another, which is there.
       if (item.visibleId !== met.visibleId) this.noteVisibleGone(item);
     }
+    this.changeVisible((one) => one.id === met.visibleId, (one) => ({ ...one, goneAt: null, heldBy: null, triedBy: null }));
+    this.changeVisible((one) => one.tableId === tableId && Boolean(met.metBy) && one.triedBy === met.metBy, (one) => ({ ...one, triedBy: null }));
+    const maxHp = base !== undefined ? Math.max(1, hpAtLevel(base, met.level)) : null;
+    const { hp = null, ...kept } = state;
     const encounter: StoredEncounter = {
       id: crypto.randomUUID(), ...met,
-      maxHp: base !== undefined ? Math.max(1, hpAtLevel(base, met.level)) : null, hp: null, status: null,
+      maxHp, hp: hp !== null && maxHp !== null && hp < maxHp ? hp : null, status: null,
       turns: 0, attacked: false, bonus: 0, wantsToJoin: false, awaiting: false, rerollRequest: null, throws: 0, lastThrow: null,
-      throwRequests: [], turnThrows: [], state: "active", startedBy: user.id, capturedBy: null, pokemonId: null, createdAt: now, endedAt: null,
+      throwRequests: [], turnThrows: [], state: "active", startedBy: user.id, capturedBy: null, pokemonId: null, createdAt: now, endedAt: null, ...kept,
     };
-    // The browser keeps the last 20 encounters of each table.
-    const ofTable = encounters.filter((item) => item.tableId === tableId).slice(-19);
-    write(ENCOUNTERS_KEY, [...encounters.filter((item) => item.tableId !== tableId), ...ofTable, encounter]);
+    // The browser keeps the last 20 encounters of each table, and those that go on.
+    const ofTable = encounters.filter((item) => item.tableId === tableId);
+    write(ENCOUNTERS_KEY, [
+      ...encounters.filter((item) => item.tableId !== tableId), ...ofTable.filter((item, index) => item.state === "active" || index >= ofTable.length - 19), encounter,
+    ]);
     // As the trigger `table_encounters_move_table` (0021): a wild Pokémon is met where the table is.
     this.moveTable(tableId, encounter.zone);
     this.addEvents([{
@@ -2893,6 +3263,19 @@ export class LocalAdapter implements GameAdapter {
   async tableZones(tableId: string): Promise<string[]> {
     if (this.roleIn(this.actingUser().id, tableId) === null) throw new Error("Vous n'êtes pas dans cette table.");
     return [...new Set(read<StoredEncounter[]>(ENCOUNTERS_KEY, []).filter((item) => item.tableId === tableId).map((item) => item.zone))];
+  }
+
+  async listEncounters(tableId: string): Promise<Encounter[]> {
+    const role = this.roleIn(this.actingUser().id, tableId);
+    if (role === null) throw new Error("Vous n'êtes pas dans cette table.");
+    const since = Date.now() - 5 * 60 * 1000;
+    const last = new Map<string | null, StoredEncounter>();
+    for (const one of read<StoredEncounter[]>(ENCOUNTERS_KEY, []).sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+      if (one.tableId !== tableId || (one.state !== "active" && !(one.endedAt !== null && Date.parse(one.endedAt) > since))) continue;
+      const who = one.metBy ?? null;
+      if (one.state === "active" || last.get(who)?.state !== "active") last.set(who, one);
+    }
+    return [...last.values()].sort(byCreation).map((one) => this.encounterJson(one, role === "mj"));
   }
 
   async getTableEncounter(tableId: string): Promise<Encounter | null> {
@@ -2984,7 +3367,7 @@ export class LocalAdapter implements GameAdapter {
         this.noteVisibleGone(encounter);
         if (action === "escape" && encounter.from) this.goBack(encounter, encounter.from);
         note({
-          action, formId: encounter.formId,
+          action, formId: encounter.formId, ...(action !== "flee" && this.stayOnMap(encounter) ? { stays: true } : {}),
           ...(action === "escape" ? { back: Boolean(encounter.from), characterName: characters.find((one) => one.id === encounter.metBy)?.sheet.name ?? "" } : {}),
         });
         break;
@@ -2995,11 +3378,15 @@ export class LocalAdapter implements GameAdapter {
       case "reroll": {
         const noted = () => { note({ action: "reroll", formId: encounter.formId }); };
         const seen = read<StoredVisible[]>(MAP_POKEMON_KEY, []).find((one) => one.id === encounter.visibleId);
-        // Another encounter at the same place, for the same character.
+        // Another encounter at the same place, for the same character; the object on the ground it was stays with it.
         if (!seen) return this.drawEncounter(user, encounter, null, noted);
-        // Instead of one in sight, another one comes there, on the map too.
+        // Instead of one in sight, another one comes there, on the map too, unhurt.
         const data = await loadEncounters();
-        const other: StoredVisible = { ...seen, ...drawVisible(data, read<Table[]>(TABLES_KEY, []).find((one) => one.id === encounter.tableId), seen.zone) };
+        const evolved = await evolvedFor(encounter.metBy);
+        const other: StoredVisible = {
+          ...seen, ...drawVisible(data, read<Table[]>(TABLES_KEY, []).find((one) => one.id === encounter.tableId), seen.zone, seen.place, evolved),
+          hp: null, status: null, bonus: 0, hurtAt: null, fedAt: null, capstick: null, capstickAt: null, heldBy: null, triedBy: null, bartered: [],
+        };
         return this.meetVisible(user, other, encounter.metBy ?? null, () => {
           noted();
           write(MAP_POKEMON_KEY, read<StoredVisible[]>(MAP_POKEMON_KEY, []).map((one) => (one.id === other.id ? other : one)));
@@ -3161,6 +3548,7 @@ export class LocalAdapter implements GameAdapter {
     return this.toCharacter(character, characters);
   }
 
+  /** As `throw_ball` (0030). */
   async throwBall(encounterId: string, characterId: string, ball: string, moves: string[]): Promise<ThrowResult> {
     const user = this.actingUser();
     const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
@@ -3185,6 +3573,11 @@ export class LocalAdapter implements GameAdapter {
       ...(encounter.throwRequests ?? []).filter((request) => request.characterId !== character.id),
       { characterId: character.id, characterName: name, ball: ballName, moves: cleanMoves(moves, 4), at: new Date().toISOString() },
     ];
+    // It stands for a turn: the one made ready against another Pokémon of the table goes back to the bag.
+    for (const other of encounters) {
+      if (other.tableId !== encounter.tableId || other.state !== "active" || other.id === encounter.id) continue;
+      other.throwRequests = (other.throwRequests ?? []).filter((request) => request.characterId !== character.id);
+    }
     write(ENCOUNTERS_KEY, encounters);
     this.addEvents([{
       tableId: encounter.tableId, authorId: user.id, characterId: character.id, type: "encounter", secret: false,
@@ -3233,10 +3626,10 @@ export class LocalAdapter implements GameAdapter {
   /** As `leave_drop`: an encounter gives one object, once, at once in the bag. The caller saves both. */
   private leaveDrop(userId: string, encounter: StoredEncounter, character: StoredCharacter, drops: Record<string, DropTable>): void {
     if (encounter.loot) return;
-    const item = drawDrop(drops[encounter.zone], {
-      finder: character.title === FINDER_TITLE,
-      refused: (one) => isUnique(character, one) && (character.items ?? []).some((line) => line.item === one),
-    });
+    const refused = (one: string) => isUnique(character, one) && (character.items ?? []).some((line) => line.item === one);
+    // One that was an object on the ground leaves it (0030), but a unique one the character has already.
+    const item = encounter.carries && !refused(encounter.carries) ? encounter.carries
+      : drawDrop(drops[encounter.zone], { finder: character.title === FINDER_TITLE, refused });
     if (item !== null) {
       bagAdd(character, item, 1);
       character.updatedAt = new Date().toISOString();
@@ -3315,7 +3708,7 @@ export class LocalAdapter implements GameAdapter {
       payload: {
         action, kind: battle.kind, opponent: battle.title,
         names: battle.characters.flatMap((id) => characters.find((character) => character.id === id)?.sheet.name ?? []),
-        formId: read<StoredEncounter[]>(ENCOUNTERS_KEY, []).find((item) => item.id === battle.encounterId)?.formId ?? null,
+        ...metForms(encountersOf(battle)),
         ...(action === "end" ? { outcome: battle.shown.outcome } : {}),
       },
     }]);
@@ -3328,6 +3721,7 @@ export class LocalAdapter implements GameAdapter {
     const characters = readCharacters();
     const encounters = read<StoredEncounter[]>(ENCOUNTERS_KEY, []);
     const fighting: string[] = [];
+    const met: string[] = [];
     for (const battle of battles) {
       checkBattleSave(battle.save);
       if (!["rencontre", "dresseur", "duel"].includes(battle.kind) || battle.title.length > 80) throw new Error("Combat illisible.");
@@ -3337,25 +3731,25 @@ export class LocalAdapter implements GameAdapter {
       }
       if (battle.characters.some((id) => fighting.includes(id))) throw new Error("Un personnage ne mène qu'un combat à la fois.");
       fighting.push(...battle.characters);
-      if (battle.encounterId !== null && !encounters.some((item) => item.id === battle.encounterId && item.tableId === tableId && item.state === "active")) {
-        throw new Error("Cette rencontre est terminée.");
-      }
+      const faced = encountersOf(battle);
+      if (faced.length > 12 || new Set(faced).size < faced.length || faced.some((id) => met.includes(id))) throw new Error("Combat illisible.");
+      if (!faced.every((id) => encounters.some((item) => item.id === id && item.tableId === tableId && item.state === "active"))) throw new Error("Cette rencontre est terminée.");
+      met.push(...faced);
     }
-    const met = battles.flatMap((battle) => battle.encounterId ?? []);
     this.addRestorePoint(tableId, "battle", {
       kind: battles[0].kind,
       opponent: [...new Set(battles.map((battle) => battle.title).filter(Boolean))].sort().join(", ").slice(0, 200) || null,
-      formId: encounters.find((item) => item.id === met[0])?.formId ?? null,
+      ...metForms(met),
     }, characters);
     // Those these characters still had are over; those they ended, and one over for a day, are forgotten.
     const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
     const before = read<StoredBattle[]>(BATTLES_KEY, []);
     for (const battle of before) {
-      if (battle.tableId === tableId && (battle.characters.some((id) => fighting.includes(id)) || (battle.encounterId !== null && met.includes(battle.encounterId)))) closeBattle(battle);
+      if (battle.tableId === tableId && (battle.characters.some((id) => fighting.includes(id)) || encountersOf(battle).some((id) => met.includes(id)))) closeBattle(battle);
     }
     const now = new Date().toISOString();
     const started = battles.map(({ save: { used: _used, ...save }, ...battle }): StoredBattle => ({
-      ...battle, ...save, id: crypto.randomUUID(), tableId, version: 1, seen: [], closed: false,
+      ...battle, ...save, encounterId: encountersOf(battle)[0] ?? null, encounterIds: encountersOf(battle), id: crypto.randomUUID(), tableId, version: 1, seen: [], closed: false,
       createdAt: now, updatedAt: now, endedAt: save.step === "fin" ? now : null, choices: [], lastRev: 0,
     }));
     for (const battle of started) {
@@ -3419,7 +3813,7 @@ export class LocalAdapter implements GameAdapter {
     if (!battle) throw new RpcError("Ce combat n'existe plus.", BATTLE_OVER);
     if (this.roleIn(user.id, battle.tableId) !== "mj") throw new Error("Seul un meneur de la table peut mener ce combat.");
     const { id, tableId, kind, title, encounterId, characters, step, version, writer, closed, endedAt, state } = battle;
-    return { id, tableId, kind, title, encounterId, characters, step, version, writer, closed, ended: endedAt !== null, state };
+    return { id, tableId, kind, title, encounterId, encounterIds: encountersOf(battle), characters, step, version, writer, closed, ended: endedAt !== null, state };
   }
 
   async listBattles(tableId: string, known: Record<string, string>): Promise<SharedBattle[]> {
@@ -3443,10 +3837,10 @@ export class LocalAdapter implements GameAdapter {
         const chosen = battle.choices.filter((one) => one.step === battle.step).sort((a, b) => a.rev - b.rev);
         const knows = (species: string) => reader?.pokedex?.some((mark) => mark.pokemonId === species && (mark.seen || mark.owned)) === true;
         return {
-          id: battle.id, tableId, kind: battle.kind, title: battle.title, encounterId: battle.encounterId, characters: battle.characters, mine,
+          id: battle.id, tableId, kind: battle.kind, title: battle.title, encounterId: battle.encounterId, encounterIds: encountersOf(battle), characters: battle.characters, mine,
           step: battle.step, version: battle.version, seal, ended: battle.endedAt !== null, createdAt: battle.createdAt,
           chosen: chosen.map((one) => one.character),
-          balls: encounters.find((item) => item.id === battle.encounterId && item.state === "active")?.throwRequests?.map((request) => request.characterId) ?? [],
+          balls: encounters.filter((item) => item.state === "active" && encountersOf(battle).includes(item.id)).flatMap((item) => (item.throwRequests ?? []).map((request) => request.characterId)),
           choices: chosen.filter((one) => master || mine.includes(one.character)).map(({ character, rev, choice }) => ({ character, rev, choice })),
           ...(master ? { writer: battle.writer, closed: battle.closed } : {}),
           ...(known[battle.id] === seal ? {} : {
@@ -3494,7 +3888,7 @@ export class LocalAdapter implements GameAdapter {
     const maxHp = encounter.maxHp ?? 0;
     const score = captureScore({
       roll: Math.min(100, Math.floor(Math.random() * 100) + 1), ball: ballName as Ball, hp: Math.min(encounter.hp ?? maxHp, maxHp), maxHp,
-      level: encounter.level, statuses: encounter.status ? [encounter.status as StatusName] : [], capstickLevel: 0, bonus: encounter.bonus,
+      level: encounter.level, statuses: encounter.status ? [encounter.status as StatusName] : [], capstickLevel: encounter.capstick ?? 0, bonus: encounter.bonus,
       types: encounter.types, attacked: encounter.attacked, turns: encounter.turns,
     });
     const captured = encounter.wantsToJoin || ballName === "Master Ball" || score >= CAPTURE_THRESHOLD;
@@ -3534,7 +3928,7 @@ export class LocalAdapter implements GameAdapter {
       this.pokedexRewards(userId, character, encounter.tableId);
       // Out of a fight, its object goes at once to the character who met it, else to the one who caught it; in a fight, the end of
       // this fight tells who gets it (giveDrop).
-      if (!read<StoredBattle[]>(BATTLES_KEY, []).some((battle) => battle.encounterId === encounter.id && !battle.closed && battle.endedAt === null)) {
+      if (!this.foughtAt(encounter.tableId).includes(encounter.id)) {
         const meeter = characters.find((one) => one.id === encounter.metBy && !one.draft && this.tablesOf(one).includes(encounter.tableId));
         this.leaveDrop(userId, encounter, meeter ?? character, drops);
       }
@@ -3569,10 +3963,17 @@ export class LocalAdapter implements GameAdapter {
     return visit?.userId === userId && !visit.closed;
   }
 
-  /** As `in_fight`: the characters in a fight of the table that goes on. */
+  private goingOn(tableId: string): StoredBattle[] {
+    return read<StoredBattle[]>(BATTLES_KEY, []).filter((battle) => battle.tableId === tableId && !battle.closed && battle.endedAt === null);
+  }
+
+  /** As `in_fight`: the characters in a fight of the table that goes on; then the encounters these fights bring together. */
   private fightersOf(tableId: string): string[] {
-    return [...new Set(read<StoredBattle[]>(BATTLES_KEY, []).filter((battle) => battle.tableId === tableId && !battle.closed && battle.endedAt === null)
-      .flatMap((battle) => battle.characters))];
+    return [...new Set(this.goingOn(tableId).flatMap((battle) => battle.characters))];
+  }
+
+  private foughtAt(tableId: string): string[] {
+    return this.goingOn(tableId).flatMap(encountersOf);
   }
 
   /** As `check_shopper`: the character, for its player or a game master of the table. */
@@ -4550,10 +4951,8 @@ export class LocalAdapter implements GameAdapter {
     }
     write(SHOP_OPERATIONS_KEY, operations);
     this.closeShops(tableId);
-    // As the trigger `table_events_bring_visible_back` (0029): those in sight that went since the point are there again.
-    write(MAP_POKEMON_KEY, read<StoredVisible[]>(MAP_POKEMON_KEY, [])
-      .map((one) => (one.tableId === tableId && one.goneAt !== null && one.goneAt > point.createdAt ? { ...one, goneAt: null } : one)));
     if (snapshot.zone !== undefined) this.arriveIn(table, snapshot.zone);
+    this.undoOnMap(tableId, point.createdAt);
     if (snapshot.clock !== undefined) table.clock = snapshot.clock;
     if (snapshot.dayStart !== undefined) table.dayStart = snapshot.dayStart;
     table.clockAt = new Date().toISOString();

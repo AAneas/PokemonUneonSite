@@ -4,6 +4,7 @@ import captureIcon from "../assets/capture.png";
 import type { GameAdapter } from "../data/gameAdapter";
 import { isMissingFunction } from "../data/rpc";
 import { DICE_LABELS, diceOutcome, rollD1000 } from "../domain/character";
+import { ofName } from "../domain/words";
 import { log } from "../logger";
 import type { Character, Table } from "../types";
 
@@ -116,7 +117,7 @@ export function DiceBox({ adapter, character, tables, contextTable, masteredTabl
       const text = `d${sides}${labelText} : ${value}`;
       setResult({ value, detail: `${text} — ${where}` });
       setFlash(diceOutcome(sides, value, label));
-      log("action", `Dé de la fiche de ${name} — ${text}, ${where}`);
+      log("action", `Dé de la fiche ${ofName(name)} — ${text}, ${where}`);
     } catch (caught) {
       setError(reason(caught, "Lancer impossible."));
     } finally {
@@ -184,7 +185,7 @@ export function HpControl({ hp, max, label, onSet }: { hp: number | null; max: n
 
   const submit = (event: FormEvent) => { event.preventDefault(); if (valid) void apply(value); };
   return (
-    <form className="hp-control" onSubmit={submit} aria-label={`PV de ${label}`}>
+    <form className="hp-control" onSubmit={submit} aria-label={`PV ${ofName(label)}`}>
       <label>
         PV
         <input

@@ -52,8 +52,9 @@ describe("the fight of a table", () => {
   });
   beforeEach(async () => {
     localStorage.removeItem(`uneon.combat-table.v1.${master.id}`);
-    const current = await adapter.getTableEncounter(tableId);
-    if (current?.state === "active") await adapter.encounterAction(current.id, "end");
+    // A character is in one fight at a time: none of the test before goes on.
+    for (const battle of await adapter.listBattles(tableId, {})) if (!battle.closed) await adapter.closeBattle(battle.id, battle.version);
+    for (const one of await adapter.listEncounters(tableId)) if (one.state === "active") await adapter.encounterAction(one.id, "end");
   });
   afterEach(() => { cleanup(); vi.restoreAllMocks(); });
   afterAll(async () => {
@@ -124,7 +125,7 @@ describe("the fight of a table", () => {
     await waitFor(async () => expect((await sheet("Noé")).ptdr).toBe(before.Noé + won), SLOW);
     expect((await sheet("Iris")).ptdr).toBe(before.Iris + won);
     const level = (await sheet("Iris")).pokemon[0].level;
-    const raise = within(end.getByRole("group", { name: "Récompenses de Iris" })).getByRole("button", { name: /Monter l'équipe/ });
+    const raise = within(end.getByRole("group", { name: "Récompenses d'Iris" })).getByRole("button", { name: /Monter l'équipe/ });
     await waitFor(() => expect(raise).toBeEnabled(), SLOW);
     fireEvent.click(raise);
     await waitFor(async () => expect((await sheet("Iris")).pokemon[0].level).toBe(level + 1), SLOW);
@@ -208,15 +209,18 @@ describe("the fight of a table", () => {
     expect(await adapter.getTableEncounter(tableId)).toMatchObject({ formId: "U6", level: 12, sex: "f", state: "active", metBy: chars.Noé, metByName: "Noé" });
     expect(screen.getByRole("combobox", { name: /Personnage qui rencontre/ })).toHaveValue(chars.Noé);
     expect(screen.getByRole("button", { name: "Lancer le combat" })).toBeEnabled();
-    // Another one drawn on the page of the table takes its place here by itself.
-    const drawn = await adapter.startEncounter(tableId, "V1", "herbes");
+    // Another one drawn on the page of the table joins it here by itself: the fight is still against the first one.
+    const drawn = await adapter.startEncounter(tableId, "V1", "herbes", null, chars.Iris);
     document.dispatchEvent(new Event("visibilitychange"));
-    await waitFor(() => expect(screen.getByText(new RegExp(`niveau ${drawn.level} `))).not.toHaveTextContent("rencontré par"), SLOW);
+    const list = within(await screen.findByRole("list", { name: "Pokémon sauvages du combat" }, SLOW));
+    expect(list.getAllByRole("checkbox").map((box) => (box as HTMLInputElement).checked)).toEqual([true, false]);
+    expect(list.getAllByRole("listitem")[1]).toHaveTextContent(`niveau ${drawn.level} `);
+    expect(list.getAllByRole("listitem")[1]).toHaveTextContent("rencontré par Iris");
   }, 20_000);
 
   it("starts at once the fight asked for from the page of the table, with its characters; a second time, it says it goes on", async () => {
     const met = await adapter.startEncounter(tableId, "V1", "herbes");
-    const launch = { tableId, characters: [chars.Noé] };
+    const launch = { tableId, characters: [chars.Noé], encounters: [met.id] };
     const { unmount } = render(<CombatScreen onBack={() => undefined} adapter={adapter} user={master} tables={tables} memberships={memberships} launch={launch} />);
     await screen.findByRole("region", { name: "Combat de la table" }, SLOW);
     const [battle] = (await adapter.listBattles(tableId, {})).filter((one) => one.encounterId === met.id);
@@ -224,7 +228,14 @@ describe("the fight of a table", () => {
     unmount();
     localStorage.removeItem(`uneon.combat-table.v1.${master.id}`);
     render(<CombatScreen onBack={() => undefined} adapter={adapter} user={master} tables={tables} memberships={memberships} launch={launch} />);
-    expect(await screen.findByText(/est déjà lancé/, {}, SLOW)).toBeInTheDocument();
+    expect(await screen.findByText("Le combat contre ce Pokémon est déjà lancé : reprenez-le ci-dessus.", {}, SLOW)).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Combat de la table" })).toBeNull();
+    expect((await adapter.listBattles(tableId, {})).filter((one) => one.encounterId === met.id)).toHaveLength(1);
+    cleanup();
+    // « Mener le combat » on the page of the table: this screen goes on with it.
+    render(<CombatScreen onBack={() => undefined} adapter={adapter} user={master} tables={tables} memberships={memberships} launch={{ ...launch, characters: [] }} />);
+    await screen.findByRole("region", { name: "Combat de la table" }, SLOW);
+    expect(screen.queryByRole("list", { name: "Combats déjà lancés" })).toBeNull();
     expect((await adapter.listBattles(tableId, {})).filter((one) => one.encounterId === met.id)).toHaveLength(1);
   }, 20_000);
 
@@ -272,7 +283,7 @@ describe("the fight of a table", () => {
     sendIn(/Dracaufeu/);
     // Against a trainer: no Ball.
     expect(view().queryByText("Capture")).toBeNull();
-    expect(JSON.parse(localStorage.getItem(`uneon.combat-table.v1.${master.id}`)!)).toMatchObject({ bracelet: { tera: ["Eau"], mega: true } });
+    expect(JSON.parse(localStorage.getItem(`uneon.combat-table.v1.${master.id}`)!)).toMatchObject([{ bracelet: { tera: ["Eau"], mega: true } }]);
     adjustHp("Dracaufeu", 5);
     adjustHp(wildName(), 0);
     fireEvent.click(view().getByRole("button", { name: "Jouer le tour" }));

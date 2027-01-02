@@ -15,6 +15,7 @@ import {
   cleanHeight, DEFAULT_AGE, DEFAULT_SHELL, drawSex, GENDERS, genderOf, keptNickname, MISSING_LABELS, missingFields, movesByLevel, SCENARIOS,
   SEX_EMOJIS, SEX_LABELS, SHEET_LIMITS, sexOptions, speciesName, withSexEmojis, withStarter, type MissingField,
 } from "../domain/character";
+import { ofName } from "../domain/words";
 import { log } from "../logger";
 import { playNegative, playPositive } from "../sounds";
 import type { Character, CharacterSheet, PokemonSex, Table, TableMembership } from "../types";
@@ -34,11 +35,6 @@ import { FixedSizeSwitch, portraitSizes, TrainerPortrait, useFixedSize } from ".
  */
 
 export const ZONES = zoneData as Array<{ id: string; name: string; emoji: string; kind: string }>;
-
-/** « de Tropius », « d'Agrenon ». */
-function ofName(name: string): string {
-  return /^[aeiouyhâàäéèêëîïôöûüœ]/i.test(name) ? `d'${name}` : `de ${name}`;
-}
 
 const STEPS = [
   { key: "partie", label: "Partie" },
@@ -145,7 +141,7 @@ function RegionalFormDialog({ official, forms, entries, onPick }: {
       <div className="panel regional-forms" role="dialog" aria-modal="true" aria-labelledby="regional-forms-title">
         <h2 id="regional-forms-title">{several ? "Des formes régionales" : "Une forme régionale"}</h2>
         <p>
-          Dans ce jeu de rôle, il existe {several ? "des formes régionales" : "une forme régionale"} de {withSexEmojis(official.pokedexName)}.
+          Dans ce jeu de rôle, il existe {several ? "des formes régionales" : "une forme régionale"} {ofName(withSexEmojis(official.pokedexName))}.
           <br />
           Quelle forme voulez-vous pour votre Pokémon ?
         </p>
@@ -407,7 +403,7 @@ function StarterPicker({ sheet, onChange, missing, officialsOnly, discoveries, m
               className="starter-details-zoom"
               role="button"
               tabIndex={0}
-              aria-label={`Agrandir l'illustration de ${shownName}`}
+              aria-label={`Agrandir l'illustration ${ofName(shownName)}`}
               title="Agrandir"
               onClick={() => setZoomed(true)}
               onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setZoomed(true); } }}
@@ -416,7 +412,7 @@ function StarterPicker({ sheet, onChange, missing, officialsOnly, discoveries, m
             </div>
           )}
           {entry && zoomed && (
-            <div className="artwork-zoom" role="dialog" aria-modal="true" aria-label={`Illustration de ${shownName}`} onClick={() => setZoomed(false)}>
+            <div className="artwork-zoom" role="dialog" aria-modal="true" aria-label={`Illustration ${ofName(shownName)}`} onClick={() => setZoomed(false)}>
               <LargePokemon pokemon={entry} variant={variant} />
             </div>
           )}
@@ -881,7 +877,7 @@ export function CharacterWizard({ adapter, draft, tables, memberships, userId, c
         <div className="wizard-section">
           <h2>Récapitulatif</h2>
           <div className="wizard-recap">
-            <TrainerPortrait adapter={adapter} illustration={sheet.illustration} trainerHeightCm={sheet.heightCm} pokemon={portraitPokemon} alt={`Illustration de ${sheet.name || "votre dresseur"}`} height={RECAP_HEIGHT} />
+            <TrainerPortrait adapter={adapter} illustration={sheet.illustration} trainerHeightCm={sheet.heightCm} pokemon={portraitPokemon} alt={`Illustration ${ofName(sheet.name || "votre dresseur")}`} height={RECAP_HEIGHT} />
             <dl className="character-facts">
               <dt>Dresseur</dt>
               <dd className={missing.has("name") ? "missing" : undefined}>
@@ -963,7 +959,7 @@ function ShinyCompare({ entry, sex }: { entry: PokemonEntry; sex: PokemonSex | n
         className="starter-details-zoom"
         role="button"
         tabIndex={0}
-        aria-label={`Agrandir l'illustration de ${entry.nameFr}`}
+        aria-label={`Agrandir l'illustration ${ofName(entry.nameFr)}`}
         title="Agrandir"
         onClick={() => setZoomed(true)}
         onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setZoomed(true); } }}
@@ -971,7 +967,7 @@ function ShinyCompare({ entry, sex }: { entry: PokemonEntry; sex: PokemonSex | n
         {pictures("starter-details-art", false)}
       </div>
       {zoomed && (
-        <div className="artwork-zoom" role="dialog" aria-modal="true" aria-label={`Illustration de ${entry.nameFr}`} onClick={() => setZoomed(false)}>
+        <div className="artwork-zoom" role="dialog" aria-modal="true" aria-label={`Illustration ${ofName(entry.nameFr)}`} onClick={() => setZoomed(false)}>
           <LargePokemon pokemon={entry} variant={starterVariant(entry, sex, true)}>{pictures(undefined, true)}</LargePokemon>
         </div>
       )}

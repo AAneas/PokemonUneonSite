@@ -4,6 +4,7 @@
  */
 import { useState } from "react";
 import { HoldButton } from "../components/HoldButton";
+import { listed } from "../domain/words";
 import type { SharedBattle } from "../types";
 
 export const NOT_SHARED_YET = "la base n'est pas encore à jour (migration 0018)";
@@ -41,7 +42,7 @@ export function OtherBattles({ battles, busy, nameOf, onResume, onStop }: {
     <ul className="combat-elsewhere" aria-label="Combats déjà lancés">
       {battles.map((battle) => {
         const names = battle.characters.flatMap((id) => nameOf(id) ?? []);
-        const who = names.length > 1 ? `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}` : names[0] ?? "un personnage";
+        const who = listed(names) || "un personnage";
         return (
           <li key={battle.id}>
             <span>

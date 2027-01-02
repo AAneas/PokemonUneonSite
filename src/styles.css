@@ -917,6 +917,11 @@ pre, code, kbd, samp { font-family: var(--font-flags), ui-monospace, Consolas, "
 .combat-capture { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
 .combat-capture label { display: grid; gap: 2px; margin: 0; font-size: calc(13px * var(--font-scale, 1)); }
 .combat-capture input, .combat-capture select { width: 120px; }
+/* The Balls ready for one wild Pokémon; several of them one under the other. */
+.combat-capture-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; flex-basis: 100%; }
+.combat-capture-row .combat-note { margin: 0; }
+.combat-actions .combat-flee { width: auto; margin: 8px 0 0; }
+.combat-after-ball > .combat-note .combat-flee { margin: 0; }
 .combat-outcome { margin: 0 0 16px; padding: 14px; border: 1px solid var(--accent); border-radius: 12px; background: var(--soft); color: var(--heading); text-align: center; font-size: calc(18px * var(--font-scale, 1)); font-weight: 800; }
 .combat-log { margin-top: 16px; }
 .combat-log ol, .combat-log ul { margin: 0; padding: 0; list-style: none; }
@@ -1765,6 +1770,12 @@ html[data-button-labels="label"] .badge-list { display: block; }
 .encounter-throw-form, .encounter-start { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
 /* The encounter chosen by the game master (migration 0020), here and in « Combat de la table ». */
 .encounter-fight { width: auto; margin: 0; }
+/* One tab for each encounter of the table, and the Pokémon of the others that fight beside this one (migration 0030). */
+.encounter-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.encounter-tabs button { width: auto; max-width: 100%; margin: 0; overflow-wrap: anywhere; }
+.encounter-tabs button[aria-selected="true"] { background: var(--soft-strong); border-color: var(--accent); color: var(--heading); }
+.encounter-tabs button[data-over] { opacity: .7; }
+.encounter-foes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; flex-basis: 100%; }
 .encounter-choice { margin-top: 12px; }
 .encounter-choice > summary { cursor: pointer; font-weight: 600; }
 .encounter-chosen { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; margin-top: 10px; }

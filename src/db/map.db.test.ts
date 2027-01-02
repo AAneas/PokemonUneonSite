@@ -37,8 +37,9 @@ tellMapStory("the map of the zone of the base", async () => {
     async kept(tableId) {
       const [row] = await base.admin("select (select count(*) from public.map_places where table_id = $1)::integer as places,"
         + " (select count(*) from public.zone_maps where table_id = $1)::integer as maps,"
-        + " (select count(*) from public.map_pokemon where table_id = $1)::integer as pokemon", [tableId]);
-      return row as { places: number; maps: number; pokemon: number };
+        + " (select count(*) from public.map_pokemon where table_id = $1)::integer as pokemon,"
+        + " (select count(*) from public.map_items where table_id = $1)::integer as items", [tableId]);
+      return row as { places: number; maps: number; pokemon: number; items: number };
     },
     close: () => base.close(),
   };

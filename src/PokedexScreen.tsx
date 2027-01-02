@@ -27,6 +27,7 @@ import { isPhobic, setPokedexColumns, setStatsView, setSpoilers, toggleWanted, u
 import { ColumnSplitter } from "./components/ColumnSplitter";
 import { MAP_ZONES, mapZoneId, RegionMap, ZONE_MAP, type MapDweller } from "./components/RegionMap";
 import type { PokedexColumns } from "./types";
+import { ofName } from "./domain/words";
 
 const STAT_LABELS = ["PV", "Attaque", "Défense", "Att. spéciale", "Déf. spéciale", "Vitesse"];
 const MASTER_ONLY_HABITAT = /Ville que l'on crée\s*:\s*Hameau De Lait|Échange avec Crystal|Repère Team des Teams\s*:\s*Repère φ2 \(Phi-deux\)|Colonnes Lances?/i;
@@ -658,7 +659,7 @@ function EnglishName({ pokemon, showNames }: { pokemon: PokemonEntry; showNames:
           : tooltipId ? <span tabIndex={0} aria-describedby={tooltipId}>{pokemon.nameEn}</span> : pokemon.nameEn}
         {tooltipId && (
           <span className="other-names" role="tooltip" id={tooltipId}>
-            {speciesName && <span className="other-names-title">Noms de {speciesName}</span>}
+            {speciesName && <span className="other-names-title">Noms {ofName(speciesName)}</span>}
             {names.map(({ language, flag, name }) => (
               <span className="other-name" key={language}>
                 <span className="flag" role="img" aria-label={language} title={language}>{flag}</span> {name}
@@ -1170,7 +1171,7 @@ function PokemonDetails({
         {...(zoomable ? {
           role: "button",
           tabIndex: 0,
-          "aria-label": `Agrandir l’illustration de ${pokemon.nameFr}`,
+          "aria-label": `Agrandir l’illustration ${ofName(pokemon.nameFr)}`,
           title: "Agrandir",
           onClick: () => setZoomed(true),
           onKeyDown: (event: React.KeyboardEvent) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setZoomed(true); } },
@@ -1179,7 +1180,7 @@ function PokemonDetails({
         <PokemonArtwork pokemon={pokemon} className="pokemon-detail-art" variant={artwork.variant} />
       </div>
       {zoomed && (
-        <div className="artwork-zoom" role="dialog" aria-modal="true" aria-label={`Illustration de ${pokemon.nameFr}`} onClick={() => setZoomed(false)}>
+        <div className="artwork-zoom" role="dialog" aria-modal="true" aria-label={`Illustration ${ofName(pokemon.nameFr)}`} onClick={() => setZoomed(false)}>
           <LargePokemon pokemon={pokemon} variant={artwork.variant} />
         </div>
       )}

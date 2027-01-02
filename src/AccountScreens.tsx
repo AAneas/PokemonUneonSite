@@ -5,6 +5,7 @@ import type { GameAdapter } from "./data/gameAdapter";
 import type { ExportFormat } from "./exportData";
 import type { AppUser, Character, MasterlessTable, PasswordResetRequest, Table, TableMembership } from "./types";
 import { currentUserSettings } from "./userData";
+import { ofName } from "./domain/words";
 
 /**
  * What an account needs besides signing in (DOCUMENT_CODAGE.md, §13 and annexe I.7): another password after a
@@ -404,7 +405,7 @@ export function PasswordResetRequests({ adapter, requests, onDone }: {
                     autoCapitalize="off"
                     spellCheck={false}
                   />
-                  <button className="primary" type="submit" disabled={loading} aria-label={`Enregistrer le mot de passe temporaire de ${request.displayName}`}>Enregistrer</button>
+                  <button className="primary" type="submit" disabled={loading} aria-label={`Enregistrer le mot de passe temporaire ${ofName(request.displayName)}`}>Enregistrer</button>
                 </form>
               </li>
             ))}

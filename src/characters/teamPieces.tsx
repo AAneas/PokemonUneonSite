@@ -5,6 +5,7 @@ import { useFitLevel } from "../components/useFitLevel";
 import { getTypeMatchups } from "../data/typeEffectiveness";
 import { MAJOR_STATUSES } from "../domain/rules/status";
 import type { Stats } from "../domain/rules/stats";
+import { ofName } from "../domain/words";
 import type { Expertise } from "../types";
 
 /** Pieces of the cards of a team, in every layout (demands of 28/12/2026). */
@@ -182,7 +183,7 @@ export function StatusPicker({ label, value, types, onChange }: { label: string;
   const choose = (status: string) => { onChange(status); setOpen(false); };
   return (
     <span className="status-picker" ref={host} onKeyDown={(event) => { if (event.key === "Escape" && open) { event.stopPropagation(); setOpen(false); } }}>
-      <button type="button" className="secondary status-picker-button" aria-haspopup="listbox" aria-expanded={open} aria-label={`Statut de ${label} : ${value || "aucun"}`} title="Changer le statut" onClick={() => setOpen((shown) => !shown)}>
+      <button type="button" className="secondary status-picker-button" aria-haspopup="listbox" aria-expanded={open} aria-label={`Statut ${ofName(label)} : ${value || "aucun"}`} title="Changer le statut" onClick={() => setOpen((shown) => !shown)}>
         {value ? <StatusIcon status={value} size="large" /> : <span className="status-picker-none" aria-hidden="true">—</span>}
       </button>
       {open && (

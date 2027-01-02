@@ -145,7 +145,7 @@ describe("the objects of the bag in a fight", () => {
     const cured = applyBattleItem(start, "Baie Ceriz", "a");
     expect(get(cured, "a").status).toBeNull();
     expect(told(cured, 1)).toEqual(["Baie Ceriz : Alpha n'est plus paralysé."]);
-    expect(battleItemRefusal(start, "Baie Fraive", "a")).toBe("« Baie Fraive » ne soigne pas l'état de Alpha.");
+    expect(battleItemRefusal(start, "Baie Fraive", "a")).toBe("« Baie Fraive » ne soigne pas l'état d'Alpha.");
     expect(battleItemRefusal(start, "Potion", "c")).toBe("Charlie est K.O. : il lui faut un Rappel.");
     const revived = applyBattleItem(start, "Rappel", "c");
     expect(get(revived, "c").hp).toBe(200);

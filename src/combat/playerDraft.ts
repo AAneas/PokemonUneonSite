@@ -5,6 +5,7 @@
  */
 import { DIVINE_TYPE, typeMultiplierAgainst } from "../data/typeEffectiveness";
 import type { ActorOrders, ActorPick, FightOrders, MoveOrder, PlayerChoice, PokemonOrders, SeenBattle } from "../domain/combat/sharedBattle";
+import { ofName } from "../domain/words";
 
 /** What is chosen for the Pokémon that plays. */
 export interface PokemonDraft {
@@ -71,7 +72,7 @@ export function composed(orders: FightOrders, draft: Draft): { choice: PlayerCho
     const play = draft.plays[playing.id] ?? {};
     const move = moveOf(playing, play.move);
     if (!move) {
-      missing ||= `Choisissez la capacité de ${playing.name}.`;
+      missing ||= `Choisissez la capacité ${ofName(playing.name)}.`;
       return pick;
     }
     const targets = targetsOf(move, play.targets);

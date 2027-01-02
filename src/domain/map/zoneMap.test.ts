@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { Encounter } from "../../types";
 import { TILES, tileOfChar, tileOfId } from "./tiles";
 import {
-  around, arrivalOf, distance, doorOf, encounterSpot, entranceOf, grasslessWays, isFree, MAP_MAX, nearestFree, openingOf, pathTo, placeAt, PLACE_NAME_MAX, PLACE_NOTE_MAX, PLACES_MAX, readZoneMap, standing,
-  tileAt, visibleSpots,
-  type MapPlace, type ZoneMap,
+  around, arrivalOf, distance, doorOf, entranceOf, grassAt, grasslessWays, isFree, MAP_MAX, nearestFree, openingOf, pathTo, placeAt, PLACE_NAME_MAX, PLACE_NOTE_MAX, PLACES_MAX, readZoneMap, sectionOf,
+  standing, tileAt, wildSpots,
+  type Found, type MapPlace, type ZoneMap,
 } from "./zoneMap";
 
 const place = (one: Partial<MapPlace>): MapPlace => ({ x: 0, y: 0, w: 1, h: 1, emoji: "📍", name: "Lieu", look: "rien", ...one });
@@ -144,6 +144,17 @@ describe("where a click on a place leads", () => {
     expect(entranceOf(map, lake, from(7, 7))).toEqual({ x: 7, y: 5 });
   });
 
+  it("is where nobody else stands, as long as there is another spot, and never on what one goes to", () => {
+    const wild = { x: 2, y: 6, w: 1, h: 1, look: "rien", solid: true } as const;
+    expect(entranceOf(map, wild, from(1, 6))).toEqual({ x: 1, y: 6 });
+    const other = entranceOf(map, wild, from(1, 6), [from(1, 6)]);
+    expect(other).not.toEqual({ x: 1, y: 6 });
+    expect(distance(other, wild)).toBe(1);
+    const all = [from(1, 6), from(3, 6), from(2, 5), from(2, 7)];
+    expect(entranceOf(map, wild, from(1, 6), all)).toEqual({ x: 1, y: 6 });
+    expect(distance(entranceOf(map, wild, from(2, 6)), wild)).toBe(1);
+  });
+
   it("is as near as one can when no way leads there", () => {
     const shut = mapOf(["..T.....", "..T.....", ...Array.from({ length: 6 }, () => "TTT.....")], { places: [place({ x: 5, y: 3, name: "Île" })] });
     expect(pathTo(shut, from(0, 0), entranceOf(shut, shut.places[0], from(0, 0))).at(-1)).toEqual({ x: 1, y: 1 });
@@ -214,34 +225,38 @@ describe("where a wild Pokémon stands", () => {
     "......~~",
     "......~~",
   ], { arrivals: { "": { x: 0, y: 7 } } });
-  const met = (one: Partial<Encounter>) => ({ id: "e1", zone: "R1", place: "herbes", spot: null, ...one }) as Encounter;
+  const one = (found: Omit<Found, "id">, id = "e1", on = map) => wildSpots(on, [{ id, ...found }]).get(id)!;
   const ids = Array.from({ length: 40 }, (_, index) => `rencontre ${index}`);
 
-  it("is beside who met it, in the tall grass when there is some", () => {
+  it("is beside who met it, in the tall grass or in the water when there is some", () => {
     for (const id of ids) {
-      expect(["0,1", "1,0"]).toContain(spots([encounterSpot(map, "R1", met({ id, spot: { x: 0, y: 0 } }))!]));
-      expect(["1,5", "0,6", "2,6", "1,7"]).toContain(spots([encounterSpot(map, "R1", met({ id, spot: { x: 1, y: 6 } }))!]));
+      expect(["0,1", "1,0"]).toContain(spots([one({ place: "herbes", spot: { x: 0, y: 0 } }, id)]));
+      expect(["1,5", "0,6", "2,6", "1,7"]).toContain(spots([one({ place: "herbes", spot: { x: 1, y: 6 } }, id)]));
+      expect(spots([one({ place: "eau", spot: { x: 5, y: 6 } }, id)])).toBe("6,6");
+      // Far from the water, it is in the water all the same.
+      expect(one({ place: "eau", spot: { x: 1, y: 6 } }, id).x).toBe(6);
     }
   });
 
   it("is on the ground of its place when nobody in particular met it, the same for everyone", () => {
-    const tiles = (place: Encounter["place"]) => new Set(ids.map((id) => tileAt(map, encounterSpot(map, "R1", met({ id, place }))!)!.id));
+    const tiles = (place?: Encounter["place"]) => new Set(ids.map((id) => tileAt(map, one({ place }, id))!.id));
     expect(tiles("herbes")).toEqual(new Set(["hautes"]));
     expect(tiles("eau")).toEqual(new Set(["eau"]));
     expect(tiles("visible")).toEqual(new Set(["herbe"]));
+    expect(tiles()).toEqual(new Set(["herbe"]));
     // Near the bank, and never behind the trees, where nobody would go.
     for (const id of ids) {
-      expect(encounterSpot(map, "R1", met({ id, place: "eau" }))!.x).toBe(6);
-      expect(encounterSpot(map, "R1", met({ id, place: "visible" }))).not.toEqual({ x: 3, y: 3 });
-      expect(encounterSpot(map, "R1", met({ id, place: "visible" }))).toEqual(encounterSpot(map, "R1", met({ id, place: "visible" })));
+      expect(one({ place: "eau" }, id).x).toBe(6);
+      expect(one({ place: "visible" }, id)).not.toEqual({ x: 3, y: 3 });
+      expect(one({ place: "visible", spot: null }, id)).toEqual(one({ place: "visible" }, id));
     }
-    expect(new Set(ids.map((id) => spots([encounterSpot(map, "R1", met({ id, place: "visible" }))!]))).size).toBeGreaterThan(10);
+    expect(new Set(ids.map((id) => spots([one({ place: "visible" }, id)]))).size).toBeGreaterThan(10);
   });
 
   it("is, when it was in sight, where nobody walks by: away from the roads, from the places and from where one comes in", () => {
     const rows = Array.from({ length: 20 }, (_, y) => (y < 3 ? "w".repeat(30) : `${".".repeat(12)}::${".".repeat(16)}`));
     const wide = mapOf(rows, { arrivals: { "": { x: 12, y: 19 }, V1: { x: 2, y: 4 } }, places: [place({ x: 20, y: 10, w: 4, h: 3, look: "maison" })] });
-    const seen = ids.map((id) => visibleSpots(wide, [id]).get(id)!);
+    const seen = ids.map((id) => one({}, id, wide));
     for (const spot of seen) {
       expect(tileAt(wide, spot)?.id).toBe("herbe");
       for (const arrival of Object.values(wide.arrivals)) expect(distance(arrival, spot)).toBeGreaterThanOrEqual(4);
@@ -249,16 +264,58 @@ describe("where a wild Pokémon stands", () => {
     }
     expect(new Set(seen.map(({ x, y }) => `${x},${y}`)).size).toBeGreaterThan(25);
     // The same place for everyone; never one on another, however little room there is.
-    expect(visibleSpots(wide, ids.slice(0, 2)).get(ids[0])).toEqual(seen[0]);
+    expect(wildSpots(wide, ids.slice(0, 2).map((id) => ({ id }))).get(ids[0])).toEqual(seen[0]);
     const tight = mapOf(["TTTTTTTT", "T..TTTTT", "T.TTTTTT", ...Array.from({ length: 5 }, () => "TTTTTTTT")], { arrivals: { "": { x: 1, y: 1 } } });
-    const all = visibleSpots(tight, ids.slice(0, 5));
+    const all = wildSpots(tight, ids.slice(0, 5).map((id) => ({ id })));
     expect(all.size).toBe(3);
     expect(new Set([...all.values()].map(({ x, y }) => `${x},${y}`)).size).toBe(3);
   });
 
-  it("is nowhere on the map of another zone, and on open ground where the map has neither grass nor water", () => {
-    expect(encounterSpot(map, "V1", met({}))).toBeNull();
+  it("is never on another, nor on a character who met one: farther when there is no room beside its own", () => {
+    const beside = { x: 1, y: 6 };
+    const near = ids.slice(0, 12).map((id) => ({ id, place: "herbes" as const, spot: beside }));
+    const taken = [beside, { x: 1, y: 5 }];
+    const found = [...wildSpots(map, near, taken).values()];
+    expect(new Set(found.map((spot) => spots([spot]))).size).toBe(12);
+    expect(found).not.toContainEqual(taken[0]);
+    expect(found).not.toContainEqual(taken[1]);
+    // The first ones right beside it; the next ones as near as they can.
+    expect(new Set(found.slice(0, 3).map((spot) => distance(spot, beside)))).toEqual(new Set([1]));
+    expect(Math.max(...found.map((spot) => distance(spot, beside)))).toBeLessThanOrEqual(4);
+    // Those that nobody met do not move because of a character.
+    expect(wildSpots(map, [{ id: ids[0] }], [one({}, ids[0])]).get(ids[0])).toEqual(one({}, ids[0]));
+  });
+
+  it("is on open ground where the map has neither grass nor water", () => {
     const bare = mapOf(Array.from({ length: 8 }, () => "::::::::"));
-    for (const place of ["herbes", "eau", "visible"] as const) expect(tileAt(bare, encounterSpot(bare, "R1", met({ place }))!)?.id).toBe("chemin");
+    for (const place of ["herbes", "eau", "visible"] as const) expect(tileAt(bare, one({ place }, "e1", bare))?.id).toBe("chemin");
+  });
+});
+
+describe("the sections of a fight", () => {
+  const map = mapOf([
+    "ww..ww..",
+    "ww..ww..",
+    "....w...",
+    "........",
+    "...~~...",
+    "........",
+    "........",
+    "ww......",
+  ]);
+  const met = (found: Partial<Encounter>) => ({ id: "e1", place: "herbes", spot: null, ...found }) as Encounter;
+
+  it("are each stretch of tall grass, those in sight together, and each Pokémon fished", () => {
+    expect([{ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 4, y: 0 }, { x: 4, y: 2 }, { x: 1, y: 7 }, { x: 3, y: 3 }].map((spot) => grassAt(map, spot))).toEqual([0, 0, 4, 4, 56, null]);
+    expect(sectionOf(map, met({}), { x: 1, y: 1 })).toBe(sectionOf(map, met({ id: "e2" }), { x: 0, y: 0 }));
+    expect(sectionOf(map, met({}), { x: 1, y: 1 })).not.toBe(sectionOf(map, met({ id: "e2" }), { x: 4, y: 2 }));
+    expect(sectionOf(map, met({ place: "visible" }), { x: 1, y: 1 })).toBe(sectionOf(map, met({ id: "e2", place: "visible" }), { x: 7, y: 7 }));
+    expect(sectionOf(map, met({ place: "eau" }), { x: 3, y: 4 })).not.toBe(sectionOf(map, met({ id: "e2", place: "eau" }), { x: 4, y: 4 }));
+  });
+
+  it("follow the character when its Pokémon found no room in the grass; without any grass, each is alone", () => {
+    expect(sectionOf(map, met({ spot: { x: 4, y: 2 } }), { x: 3, y: 2 })).toBe("herbes 4");
+    expect(sectionOf(map, met({ spot: { x: 3, y: 3 } }), { x: 3, y: 2 })).toBe("e1");
+    expect(sectionOf(map, met({}), undefined)).toBe("e1");
   });
 });

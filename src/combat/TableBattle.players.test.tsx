@@ -177,7 +177,7 @@ describe("the fight of a table on the screen of each player", () => {
     fireEvent.click(view.getByRole("button", { name: "Accepter (Iris)" }));
     await waitFor(async () => expect((await master().getTableEncounter(tableId))?.state).toBe("ended"), SLOW);
     await until(() => expect(iris.getByText(/fuite/i, { selector: ".combat-outcome" })).toBeInTheDocument());
-    expect(iris.queryByRole("region", { name: "Choix de Iris" })).toBeNull();
+    expect(iris.queryByRole("region", { name: "Choix d'Iris" })).toBeNull();
   }, 40_000);
 
   it("lets the game master play in the place of a player, then follow their choice again", async () => {
@@ -267,7 +267,7 @@ describe("the fight of a table on the screen of each player", () => {
     await until(() => expect(iris.getByText("Tour 2")).toBeInTheDocument());
 
     // Left with a long click: it is over for the players too.
-    await hold(again.getByRole("button", { name: "Nouveau combat" }));
+    await hold(again.getByRole("button", { name: "Arrêter ce combat" }));
     await again.findByRole("list", { name: "Personnages qui combattent" }, SLOW);
     await until(() => expect(iris.queryByRole("region", { name: /contre/ })).toBeNull());
     expect(again.queryByRole("list", { name: "Combats déjà lancés" })).toBeNull();

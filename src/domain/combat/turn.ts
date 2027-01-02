@@ -13,6 +13,7 @@ import {
 import { clampStage, stageMultiplier, type StatName } from "../rules/stats";
 import { turnOrder } from "../rules/turnOrder";
 import { typeMultiplier, typeMultiplierAgainst } from "../../data/typeEffectiveness";
+import { ofName } from "../words";
 import {
   effectOf, type Aim, type Condition, type Hazard, type Hidden, type MoveEffect, type Screen, type StageChanges, type StageName, type Who,
 } from "./moveEffect";
@@ -210,7 +211,7 @@ function welcome(state: BattleState, entrant: Combatant, tell: Tell, turn: numbe
   }
   if (side.hazards["Toile Gluante"] && entrant.hp > 0 && entrant.stages.speed > clampStage(-99)) {
     entrant.stages.speed -= 1;
-    tell("stage", `${STAGE_TEXTS.speed} de ${entrant.name} baisse (−1) (Toile Gluante).`, { target: entrant.id });
+    tell("stage", `${STAGE_TEXTS.speed} ${ofName(entrant.name)} baisse (−1) (Toile Gluante).`, { target: entrant.id });
   }
   if (entrant.hp > 0) return false;
   side.fell = turn;
@@ -633,7 +634,7 @@ class Turn {
     }
     const healed = Math.min(target.stats.hp - target.hp, Math.floor(amount));
     if (healed <= 0) {
-      if (!quiet) this.tell("no-effect", `Les PV de ${target.name} sont déjà au maximum.`, { target: target.id });
+      if (!quiet) this.tell("no-effect", `Les PV ${ofName(target.name)} sont déjà au maximum.`, { target: target.id });
       return 0;
     }
     target.hp += healed;
@@ -699,7 +700,7 @@ class Turn {
       }
       const before = target.stages[name];
       const after = clampStage(before + change);
-      const label = `${STAGE_TEXTS[name]} de ${target.name}`;
+      const label = `${STAGE_TEXTS[name]} ${ofName(target.name)}`;
       if (after === before) {
         this.tell("stage", `${label} ne peut plus ${change > 0 ? "augmenter" : "baisser"}.`, { target: target.id });
         continue;
@@ -906,7 +907,7 @@ class Turn {
     const c = actor.conditions;
     for (const effect of effects) {
       if (effect.kind === "needs") {
-        if (effect.what === "first-turn" && (c.turns ?? 0) > 1) return `ce n'est plus le premier tour de ${actor.name} au combat`;
+        if (effect.what === "first-turn" && (c.turns ?? 0) > 1) return `ce n'est plus le premier tour ${ofName(actor.name)} au combat`;
         if (effect.what === "target-attacking" && !use.targets.some((target) => this.attacksLater(target))) return "la cible ne prépare pas d'attaque";
         if (effect.what === "asleep" && actor.status?.name !== "Sommeil") return `${actor.name} ne dort pas`;
         if (effect.what === "others-used") {
@@ -1163,11 +1164,11 @@ class Turn {
     if (clone) {
       const damage = Math.min(clone.hp, raw);
       clone.hp -= damage;
-      this.tell("damage", `Le clone de ${target.name} perd ${damage} PV${tail}`, { ...details, damage });
+      this.tell("damage", `Le clone ${ofName(target.name)} perd ${damage} PV${tail}`, { ...details, damage });
       const melts = Boolean(clone.melts) && use.type === "Feu";
       if (clone.hp <= 0 || melts) {
         delete target.conditions.substitute;
-        this.tell("effect", `Le clone de ${target.name} ${melts ? "fond" : "disparaît"}.`, { target: target.id });
+        this.tell("effect", `Le clone ${ofName(target.name)} ${melts ? "fond" : "disparaît"}.`, { target: target.id });
       }
       return { damage, clone: true };
     }
@@ -1381,7 +1382,7 @@ class Turn {
 
   private help(one: Combatant, factor: number) {
     one.conditions.helped = (one.conditions.helped ?? 1) * factor;
-    this.tell("effect", `Les capacités de ${one.name} sont renforcées ce tour.`, { target: one.id });
+    this.tell("effect", `Les capacités ${ofName(one.name)} sont renforcées ce tour.`, { target: one.id });
   }
 
   private focus(one: Combatant, effect: Extract<MoveEffect, { kind: "focus" }>) {
@@ -1506,7 +1507,7 @@ class Turn {
           } else if (!actor.item) {
             actor.item = target.item;
             target.item = null;
-            this.tell("effect", `${actor.name} vole l'objet de ${target.name} (${actor.item}).`, details);
+            this.tell("effect", `${actor.name} vole l'objet ${ofName(target.name)} (${actor.item}).`, details);
           }
           break;
         case "types":
@@ -1514,7 +1515,7 @@ class Turn {
           break;
         case "retypes":
           tc.retyped = effect.type;
-          this.tell("effect", `La prochaine capacité de ${target.name} sera de type ${effect.type}.`, details);
+          this.tell("effect", `La prochaine capacité ${ofName(target.name)} sera de type ${effect.type}.`, details);
           break;
         case "grounds":
           if (!tc.grounded) {
@@ -1541,7 +1542,7 @@ class Turn {
           const even = Math.floor((actor.hp + target.hp) / 2);
           actor.hp = Math.min(actor.stats.hp, even);
           target.hp = Math.min(target.stats.hp, even);
-          this.tell("effect", `Les PV de ${actor.name} et de ${target.name} s'équilibrent (${actor.hp} et ${target.hp}).`, details);
+          this.tell("effect", `Les PV ${ofName(actor.name)} et ${ofName(target.name)} s'équilibrent (${actor.hp} et ${target.hp}).`, details);
           break;
         }
         case "aim":
@@ -1685,15 +1686,15 @@ class Turn {
       }
       case "copy-stages":
         actor.stages = { ...target.stages };
-        this.tell("effect", `${actor.name} copie les changements de statistiques de ${target.name}.`, details);
+        this.tell("effect", `${actor.name} copie les changements de statistiques ${ofName(target.name)}.`, details);
         break;
       case "reset-target":
         target.stages = { ...NO_STAGES };
-        this.tell("effect", `Les changements de statistiques de ${target.name} sont annulés.`, details);
+        this.tell("effect", `Les changements de statistiques ${ofName(target.name)} sont annulés.`, details);
         break;
       case "invert":
         for (const name of Object.keys(NO_STAGES) as StageName[]) target.stages[name] = target.stages[name] === 0 ? 0 : -target.stages[name];
-        this.tell("effect", `Les changements de statistiques de ${target.name} sont inversés.`, details);
+        this.tell("effect", `Les changements de statistiques ${ofName(target.name)} sont inversés.`, details);
         break;
       default:
         break;
@@ -1835,7 +1836,7 @@ class Turn {
       case "protect":
         if (effect.variant === "wide") {
           state.sides[actor.side].wideGuard = true;
-          this.tell("field", `Garde Large protège le camp de ${actor.name} ce tour.`, details);
+          this.tell("field", `Garde Large protège le camp ${ofName(actor.name)} ce tour.`, details);
         } else if (this.holdsOn(use)) {
           c.protect = effect.variant ?? "plain";
           this.tell("effect", `${actor.name} se protège.`, details);
@@ -1852,7 +1853,7 @@ class Turn {
         if (screens[effect.screen]) this.tell("fail", `${effect.screen} est déjà en place.`, details);
         else {
           screens[effect.screen] = FIELD_TURNS;
-          this.tell("field", `${effect.screen} protège le camp de ${actor.name} pendant ${FIELD_TURNS} tours.`, details);
+          this.tell("field", `${effect.screen} protège le camp ${ofName(actor.name)} pendant ${FIELD_TURNS} tours.`, details);
         }
         break;
       }
@@ -1945,7 +1946,7 @@ class Turn {
         break;
       case "imprison":
         c.imprisons = true;
-        this.tell("effect", `Les adversaires de ${actor.name} ne peuvent plus utiliser les capacités qu'il connaît.`, details);
+        this.tell("effect", `Les adversaires ${ofName(actor.name)} ne peuvent plus utiliser les capacités qu'il connaît.`, details);
         break;
       case "center":
         c.center = true;
@@ -2036,7 +2037,7 @@ class Turn {
     const target = this.find(item.target);
     if (!actor || !target || !isActive(target)) return;
     const move: Move = { ...item.move, effects: (item.move.effects ?? []).filter((effect) => effect.kind !== "future") };
-    this.tell("move", `${move.name} de ${actor.name} frappe ${target.name}.`, { actor: actor.id, target: target.id, move: move.name });
+    this.tell("move", `${move.name} ${ofName(actor.name)} frappe ${target.name}.`, { actor: actor.id, target: target.id, move: move.name });
     const use: Use = {
       actor, move, index: STRUGGLE, action: { kind: "move", actor: actor.id, move: STRUGGLE, target: target.id }, effects: move.effects ?? NONE,
       called: true, aim: "adversaire", targets: [target], type: move.type, damaging: true, landed: false, dealt: 0, struck: 0, felled: false,
@@ -2062,7 +2063,7 @@ class Turn {
       const maker = this.find(by);
       const receiver = maker && isActive(maker) ? maker : state.combatants.find((combatant) => combatant.side === name && isActive(combatant));
       if (!receiver) continue;
-      this.tell("field", `Le vœu de ${maker?.name ?? "son camp"} se réalise.`, { target: receiver.id });
+      this.tell("field", `Le vœu ${ofName(maker?.name ?? "son camp")} se réalise.`, { target: receiver.id });
       this.heal(receiver, amount);
     }
 

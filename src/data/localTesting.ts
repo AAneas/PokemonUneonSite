@@ -4,6 +4,7 @@
  * of them go one after the other, so that none runs with the session of another.
  */
 import { emptySheet } from "../domain/character";
+import { clockDay } from "../domain/rules/clock";
 import type { AppUser, Character, OwnedPokemon, Table, TableMembership } from "../types";
 import type { GameAdapter } from "./gameAdapter";
 import { CHARACTERS_KEY, LocalAdapter } from "./localAdapter";
@@ -67,6 +68,15 @@ export async function tableOf(accounts: Record<string, TestAccount>, leader: str
     characters[name] = await player.adapter.completeCharacter(draft.id, { 5: ["Charge"] });
   }
   return { tableId: table.id, characters, ...await adapter.listTables(user.id) };
+}
+
+/** The object on the ground of the zone where a table is, this game day, from now on. */
+export function layOnGround(tableId: string, item: string): void {
+  const read = <T>(key: string) => JSON.parse(localStorage.getItem(key) ?? "[]") as T[];
+  const table = read<{ id: string; zone: string; clock: number; dayStart?: number }>("capture-styler.tables").find((one) => one.id === tableId)!;
+  const here = { tableId, zone: table.zone, day: clockDay(table.clock, table.dayStart) };
+  const others = read<typeof here>("capture-styler.map-items").filter((one) => one.tableId !== tableId || one.zone !== here.zone || one.day !== here.day);
+  localStorage.setItem("capture-styler.map-items", JSON.stringify([...others, { id: crypto.randomUUID(), ...here, item, takenAt: null, takenBy: null }]));
 }
 
 /** A Pokémon put in the team of a character, whatever the rules say. */

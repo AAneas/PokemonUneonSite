@@ -1,5 +1,5 @@
 /**
- * The story of the map of the zone of a table (migration 0028) and of the Pokémon in sight there (0029), told once to both adapters:
+ * The story of the map of the zone of a table (migration 0028) and of the Pokémon in sight there (0029, 0030), told once to both adapters:
  * that of the browser (localAdapter.map.test.ts) and that of the base, on the migrations kept in memory (src/db/map.db.test.ts). The
  * same rights, the same places, the same messages.
  */
@@ -8,7 +8,7 @@ import { emptySheet } from "../domain/character";
 import { createBattle, sendIn } from "../domain/combat/battle";
 import { mon, plain } from "../domain/combat/fightTesting";
 import { shownOf, stepOf } from "../domain/combat/shownBattle";
-import { BAD_MOVE, GONE, IN_ENCOUNTER, MAP_CHANGED, MAP_TOO_HEAVY, MAP_WEIGHT_MAX, MEETING, MOVED_ZONE, NOT_YOUR_CHARACTER, OUT_OF_SIGHT } from "../domain/map/mapRules";
+import { BAD_MOVE, BUSY, GONE, IN_ENCOUNTER, MAP_CHANGED, MAP_TOO_HEAVY, MAP_WEIGHT_MAX, MOVED_ZONE, NOT_YOUR_CHARACTER, OUT_OF_SIGHT, TAKEN } from "../domain/map/mapRules";
 import type { ZoneMap } from "../domain/map/zoneMap";
 import { clockAt } from "../domain/rules/clock";
 import type { BattleDraft, Character, MapMove, MapPokemon, MapSpot, MapWeather, Table, TableMap } from "../types";
@@ -20,8 +20,8 @@ export interface MapStage {
   as: (pseudonyme: string) => Promise<GameAdapter>;
   /** As if an account had not called the base for that many minutes. */
   seenAgo: (pseudonyme: string, minutes: number) => Promise<void>;
-  /** How many places, maps and Pokémon in sight of a table are still kept. */
-  kept: (tableId: string) => Promise<{ places: number; maps: number; pokemon: number }>;
+  /** How many places, maps, Pokémon in sight and objects on the ground of a table are still kept. */
+  kept: (tableId: string) => Promise<{ places: number; maps: number; pokemon: number; items: number }>;
   close: () => Promise<void>;
 }
 
@@ -57,8 +57,7 @@ export function tellMapStory(name: string, open: () => Promise<MapStage>): void 
     const search = async (character: Character, pseudonyme: string, zone = "R1", spot = { x: 9, y: 8 }, type: string | null = null, from: MapSpot | null = null) =>
       (await as(pseudonyme)).searchGrass(table.id, character.id, zone, spot, type, from);
     const end = async () => {
-      const going = await (await as(MASTER)).getTableEncounter(table.id);
-      if (going?.state === "active") await (await as(MASTER)).encounterAction(going.id, "end");
+      for (const one of await (await as(MASTER)).listEncounters(table.id)) if (one.state === "active") await (await as(MASTER)).encounterAction(one.id, "end");
     };
     const events = async (type: "zone" | "encounter") => (await (await as(NOE)).listTableEvents(0, table.id)).filter((event) => event.type === type).map((event) => event.payload);
 
@@ -80,9 +79,12 @@ export function tellMapStory(name: string, open: () => Promise<MapStage>): void 
     it("is empty at first, for the members of the table only", async () => {
       expect(table).toMatchObject({ zone: "V1", visited: ["V1"], cameFrom: null, weather: null });
       for (const reader of [MASTER, IRIS]) {
-        const { pokemon, ...empty } = await map(reader);
-        expect(empty).toEqual({ zone: "V1", visited: ["V1"], cameFrom: null, weather: null, masterOnline: true, mapVersion: 0, places: [], fighting: [] });
+        const { pokemon, ground, ...empty } = await map(reader);
+        expect(empty).toEqual({
+          zone: "V1", visited: ["V1"], cameFrom: null, weather: null, masterOnline: true, mapVersion: 0, places: [], fighting: [], fights: [], repelled: [],
+        });
         expect(pokemon).toHaveLength(2);
+        expect(ground).toEqual({ id: expect.any(String), item: expect.any(String) });
       }
       await expect(map(OTHER)).rejects.toThrow(STRANGER);
       await expect(move([{ characterId: iris.id, x: 1, y: 1 }], OTHER)).rejects.toThrow(STRANGER);
@@ -164,8 +166,8 @@ export function tellMapStory(name: string, open: () => Promise<MapStage>): void 
       expect(met).not.toHaveProperty("bonus");
       expect(told(await map())).toEqual(["Garde V2 2,2", "Iris R1 9,8 (a fouillé)"]);
       expect((await events("encounter")).at(-1)).toMatchObject({ action: "start", place: "herbes", characterName: "Iris", formId: met.formId });
-      // One at a time, for the whole table.
-      await expect(search(noe, NOE)).rejects.toThrow(MEETING);
+      // One at a time (the others have theirs: encounterTesting.ts).
+      await expect(search(iris, IRIS)).rejects.toThrow(BUSY);
       // Her player does not take her out of it; a game master may, and the others go on.
       await expect(move([{ characterId: iris.id, x: 9, y: 9 }], IRIS, "R1")).rejects.toThrow(IN_ENCOUNTER);
       expect(told(await move([{ characterId: noe.id, x: 2, y: 9 }], NOE, "R1"))).toEqual(["Iris R1 9,8 (a fouillé)", "Noé R1 2,9"]);
@@ -201,7 +203,7 @@ export function tellMapStory(name: string, open: () => Promise<MapStage>): void 
       await expect(escape(again.id, IRIS)).rejects.toThrow("Seul un meneur de la table décide de la suite de la rencontre.");
       expect(await escape(again.id)).toMatchObject({ state: "ended", mandatory: true });
       expect(told(await map())).toEqual(["Garde V2 2,2", "Iris R1 9,9"]);
-      expect((await events("encounter")).at(-1)).toEqual({ action: "escape", formId: again.formId, characterName: "Iris", back: true });
+      expect((await events("encounter")).at(-1)).toEqual({ action: "escape", formId: again.formId, characterName: "Iris", back: true, stays: true });
       // Put in the tall grass, she searches it where she stands: there she stays, and the first encounter still waits for her.
       await escape((await search(iris, IRIS, "R1", { x: 4, y: 4 })).id);
       expect(told(await map())).toEqual(["Garde V2 2,2", "Iris R1 4,4"]);
@@ -386,7 +388,8 @@ export function tellMapStory(name: string, open: () => Promise<MapStage>): void 
       });
       expect(told(await map())).toEqual(["Garde V2 2,2", "Iris V1 3,3"]);
       expect((await events("encounter")).at(-1)).toMatchObject({ action: "start", place: "visible", characterName: "Iris", formId: one.formId });
-      await expect(approach(other.id, noe, NOE)).rejects.toThrow(MEETING);
+      await expect(approach(other.id, iris, IRIS)).rejects.toThrow(BUSY);
+      await expect(approach(one.id, noe, NOE)).rejects.toThrow(TAKEN);
       await act(met.id, "end");
       expect(await ids()).toEqual([one.id, other.id]);
 
@@ -404,7 +407,7 @@ export function tellMapStory(name: string, open: () => Promise<MapStage>): void 
       const instead = await act(beaten.id, "reroll");
       expect(instead).toMatchObject({ visibleId: other.id, metBy: noe.id, place: "visible", hp: null });
       await act(instead.id, "end");
-      expect(await inSight()).toEqual([{ id: other.id, formId: instead.formId, level: instead.level, sex: instead.sex, shiny: instead.shiny, types: instead.types }]);
+      expect(await inSight()).toMatchObject([{ id: other.id, formId: instead.formId, level: instead.level, sex: instead.sex, shiny: instead.shiny, types: instead.types, place: "visible", left: false }]);
 
       await (await as(MASTER)).addItem(table.id, iris.id, "Master Ball", 1);
       const last = await approach(other.id, iris, IRIS);
@@ -458,10 +461,12 @@ export function tellMapStory(name: string, open: () => Promise<MapStage>): void 
       await (await as(NOE)).setCharacterTable(noe.id, table.id, true);
       expect(told(await map())).toEqual(["Garde V2 2,2", "Iris V1 1,1", "Noé V1 2,1"]);
       await (await as(NOE)).deleteCharacter(noe.id);
-      expect(await stage.kept(table.id)).toEqual({ places: 2, maps: 1, pokemon: expect.any(Number) });
-      expect((await stage.kept(table.id)).pokemon).toBeGreaterThanOrEqual(6);
+      const kept = await stage.kept(table.id);
+      expect(kept).toMatchObject({ places: 2, maps: 1 });
+      expect(kept.pokemon).toBeGreaterThanOrEqual(6);
+      expect(kept.items).toBeGreaterThanOrEqual(4);
       await (await as(MASTER)).deleteTable(table.id);
-      expect(await stage.kept(table.id)).toEqual({ places: 0, maps: 0, pokemon: 0 });
+      expect(await stage.kept(table.id)).toEqual({ places: 0, maps: 0, pokemon: 0, items: 0 });
     });
   });
 }

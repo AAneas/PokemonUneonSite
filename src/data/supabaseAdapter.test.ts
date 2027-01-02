@@ -128,6 +128,31 @@ describe("the adapter of the site for the database", () => {
     expect(told).toHaveBeenCalledTimes(1);
   });
 
+  it("reads the encounters of a table, or its only one with the base of before, which is asked for the others a minute later", async () => {
+    vi.useFakeTimers();
+    const base = database({ sign_in: opened, list_encounters: () => [{ id: "e1" }, { id: "e2" }] });
+    const site = new SupabaseAdapter(base.rpc);
+    await site.signIn("Sacha", "");
+    expect(await site.listEncounters("t1")).toEqual([{ id: "e1" }, { id: "e2" }]);
+    expect(base.last()).toEqual({ name: "list_encounters", parameters: { p_token: "token-1", p_table: "t1" } });
+
+    // Before the migration 0030: the last encounter of the table, whoever met it; none: an empty list.
+    const before = database({ sign_in: opened, list_encounters: refuse("PGRST202", "Could not find the function"), get_table_encounter: () => ({ id: "e1" }) });
+    const other = new SupabaseAdapter(before.rpc);
+    await other.signIn("Sacha", "");
+    expect(await other.listEncounters("t1")).toEqual([{ id: "e1" }]);
+    before.handlers.get_table_encounter = () => null;
+    expect(await other.listEncounters("t1")).toEqual([]);
+    // The list is not asked for at each reading.
+    expect(before.names()).toEqual(["sign_in", "list_encounters", "get_table_encounter", "get_table_encounter"]);
+    vi.advanceTimersByTime(61_000);
+    before.handlers.list_encounters = () => [{ id: "e2" }];
+    expect(await other.listEncounters("t1")).toEqual([{ id: "e2" }]);
+    // Anything else is told as it is.
+    before.handlers.list_encounters = refuse("P0001", "Vous ne participez pas à cette table.");
+    await expect(other.listEncounters("t1")).rejects.toThrow("Vous ne participez pas à cette table.");
+  });
+
   it("keeps the session when a temporary password is to be changed first, and tells the page", async () => {
     const base = database({
       sign_in: opened,

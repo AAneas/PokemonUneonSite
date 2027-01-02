@@ -59,7 +59,7 @@ function open(overrides: Partial<Character> = {}, more: { master?: boolean; tabl
   const closed = vi.fn();
   render(<CampingPanel adapter={adapter as unknown as GameAdapter} character={one} tableId={more.tableId === undefined ? "t1" : more.tableId} master={more.master ?? false}
     team={one.pokemon.filter((each) => each.slot !== null)} onChanged={changed} onClose={closed} />);
-  return { adapter, changed, closed, dialog: screen.getByRole("dialog", { name: "Camping de Iris" }) };
+  return { adapter, changed, closed, dialog: screen.getByRole("dialog", { name: "Camping d'Iris" }) };
 }
 
 const heat = () => Number(screen.getByRole("meter", { name: "Chaleur de la marmite" }).getAttribute("aria-valuenow"));
@@ -330,7 +330,7 @@ describe("the camping of the Tente", () => {
     vi.useRealTimers();
     // A game master validates at once.
     fireEvent.click(screen.getByRole("button", { name: "Valider le repas" }));
-    expect(await screen.findByText("Repas validé : épice Vitesse +10 % pour les Pokémon de Iris.")).toBeInTheDocument();
+    expect(await screen.findByText("Repas validé : épice Vitesse +10 % pour les Pokémon d'Iris.")).toBeInTheDocument();
     expect(adapter.proposeCamp).toHaveBeenCalledWith("t1", "iris", { food: "Miel", effects: ["Vitesse"], score: 0 });
     expect(adapter.answerCamp).toHaveBeenCalledWith("t1", "iris", true);
   });
@@ -374,7 +374,7 @@ describe("the camping of the Tente", () => {
   it("takes the keys the player chooses: Q and D rather than E and D, ← and → rather than ↑ and ↓", async () => {
     open({ pokemon: [pokemon("p1", ["Flammèche"]), pokemon("p2", ["Poudreuse"], { slot: 2, formId: "U1" })] });
     fireEvent.click(food("Baie Oran"));
-    const dialog = screen.getByRole("dialog", { name: "Camping de Iris" });
+    const dialog = screen.getByRole("dialog", { name: "Camping d'Iris" });
     fireEvent.change(screen.getByRole("combobox", { name: "Lettres" }), { target: { value: "QD" } });
     fireEvent.change(screen.getByRole("combobox", { name: "Flèches" }), { target: { value: "horizontal" } });
     expect(dialog).toHaveTextContent("Q ou ← · clic gauche");

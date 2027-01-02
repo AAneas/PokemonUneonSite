@@ -83,7 +83,7 @@ describe("the map of the zone and the Smartphone on the page of a table", () => 
     });
     const panel = () => within(screen.getByRole("region", { name: "🌿 Rencontre" }));
     await waitFor(() => expect(panel().getByRole("button", { name: "📱 Scanner" })).toBeInTheDocument(), SLOW);
-    fireEvent.click(await terrain.findByRole("button", { name: /sauvage$/ }, SLOW));
+    fireEvent.click(await terrain.findByRole("button", { name: "Rattata sauvage, rencontré par Iris" }, SLOW));
     fireEvent.click(terrain.getByRole("button", { name: "📱 Scanner" }));
     // The one met comes first, then the two in sight on the map.
     const rows = within(await screen.findByRole("list", { name: "Pokémon en vue" }, SLOW)).getAllByRole("button");

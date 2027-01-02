@@ -1,13 +1,15 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import CombatScreen from "../CombatScreen";
+import { hold } from "./playersTesting";
+import { ofName } from "../domain/words";
 
 // The bracelet, the objects of the bag and « Auto » in the fight to try the rules (questionnaires 99, 131 and 145):
 // Mimiqui against Hippopotas mâle, both with a bracelet that allows every type and the Méga-evolution.
 
 const logText = (container: HTMLElement) => container.querySelector(".combat-log")?.textContent ?? "";
 const hpOf = (container: HTMLElement) => Array.from(container.querySelectorAll(".combat-hp-text"), (element) => element.textContent ?? "");
-const braceletOf = (name: string) => within(screen.getByRole("group", { name: `Bracelet de ${name}` }));
+const braceletOf = (name: string) => within(screen.getByRole("group", { name: `Bracelet ${ofName(name)}` }));
 
 function startFight(distortion = false) {
   const view = render(<CombatScreen onBack={() => undefined} />);
@@ -89,6 +91,42 @@ describe("the change of Pokémon in the fight to try the rules", () => {
   });
 });
 
+describe("a Ball among several wild Pokémon in the fight to try the rules (V0, step 8)", () => {
+  /** Mimiqui against two Hippopotas; the Ball aimed at the second one fails, whatever the die. */
+  function failedBall() {
+    const view = render(<CombatScreen onBack={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter un Pokémon : Pokémon sauvages" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lancer le combat" }));
+    fireEvent.change(screen.getByLabelText("Bonus"), { target: { value: "-500" } });
+    fireEvent.change(screen.getByLabelText("Pokémon visé"), { target: { value: "s2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lancer la Ball" }));
+    expect(logText(view.container)).toContain("Poké Ball sur Hippopotas mâle 2 : raté");
+    return { ...view, after: () => within(screen.getByRole("region", { name: "Après la Ball ratée" })) };
+  }
+
+  it("asks what the one that came out does, while the others play the turn", () => {
+    const { container, after } = failedBall();
+    fireEvent.click(after().getByRole("button", { name: "Il s'enfuit" }));
+    expect(logText(container)).toContain("Hippopotas mâle 2 prend la fuite");
+    // The other one plays (or is kept from it); who threw the Ball does not.
+    expect(logText(container)).toMatch(/Hippopotas mâle 1 (utilise|ne peut|a peur)/);
+    expect(logText(container)).not.toMatch(/Mimiqui utilise/);
+    expect(screen.queryByRole("status")).toBeNull();
+
+    // One left: it ends the fight when it flees.
+    fireEvent.click(screen.getByRole("button", { name: "Lancer la Ball" }));
+    fireEvent.click(after().getByRole("button", { name: "Il s'enfuit" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Le combat s'arrête sur une fuite.");
+  });
+
+  it("makes all of them flee when the button is held", async () => {
+    const { container, after } = failedBall();
+    await hold(after().getByRole("button", { name: "Il s'enfuit" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Le combat s'arrête sur une fuite.");
+    expect(logText(container)).not.toMatch(/Hippopotas mâle 1 utilise/);
+  });
+});
+
 describe("the objects of the bag and « Auto » in the fight to try the rules", () => {
   it("uses an object on a Pokémon of the players without taking its turn, one a turn (V1)", async () => {
     const { container } = startFight();
@@ -121,7 +159,7 @@ describe("the objects of the bag and « Auto » in the fight to try the rules", 
     // Over the choice of the moves of the other side, under that of the players (demand of 28/12/2026).
     const before = (one: Element, other: Element) => Boolean(one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(before(screen.getByRole("group", { name: "Capacité de Mimiqui" }), box)).toBe(true);
-    expect(before(box, screen.getByRole("group", { name: "Capacité de Hippopotas mâle (jouée par le meneur)" }))).toBe(true);
+    expect(before(box, screen.getByRole("group", { name: "Capacité d'Hippopotas mâle (jouée par le meneur)" }))).toBe(true);
     fireEvent.click(box);
     const played = screen.getByRole("group", { name: "Hippopotas mâle (joué par le site)" });
     expect(within(played).getByText(/^Le site joue .+ sur Mimiqui\.$/)).toBeInTheDocument();

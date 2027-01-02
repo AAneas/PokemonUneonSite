@@ -126,9 +126,9 @@ describe("the sheet of a character", () => {
     );
 
     // The trainer: large over the page, then closed by a click anywhere.
-    fireEvent.click(await screen.findByRole("button", { name: "Agrandir l’illustration de Iris" }));
-    const trainer = screen.getByRole("dialog", { name: "Illustration de Iris" });
-    expect(within(trainer).getByRole("img", { name: "Illustration de Iris" })).toHaveAttribute("src", "https://example.com/iris.png");
+    fireEvent.click(await screen.findByRole("button", { name: "Agrandir l’illustration d'Iris" }));
+    const trainer = screen.getByRole("dialog", { name: "Illustration d'Iris" });
+    expect(within(trainer).getByRole("img", { name: "Illustration d'Iris" })).toHaveAttribute("src", "https://example.com/iris.png");
     fireEvent.click(trainer);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     // The Pokémon too; the Escape key closes it as well.

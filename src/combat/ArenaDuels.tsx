@@ -38,6 +38,7 @@ import {
   type Champion, type EvolveAt,
 } from "../domain/rules/gym";
 import { signedPtdr } from "../domain/rules/shop";
+import { ofName } from "../domain/words";
 import { showBattleOf } from "../liveBattles";
 import { log } from "../logger";
 import type { AppUser, BagItem, Character, LoadedBattle, OwnedPokemon, SharedBattle, Table, TableMembership } from "../types";
@@ -612,7 +613,7 @@ export function ArenaDuels({ adapter, user, tables, memberships, onTablesChanged
     if (end.saved === "simulation") {
       return (
         <div className="panel arena-reward" role="status" aria-label="Fin du duel">
-          <p>Fin de la simulation : ni badge ni PV reportés sur la fiche de {name}, sauf avec « Reporter sur la fiche ».</p>
+          <p>Fin de la simulation : ni badge ni PV reportés sur la fiche {ofName(name)}, sauf avec « Reporter sur la fiche ».</p>
         </div>
       );
     }
@@ -633,7 +634,7 @@ export function ArenaDuels({ adapter, user, tables, memberships, onTablesChanged
           </p>
         )}
         <p className="combat-note">
-          {end.saved === "pending" ? "Enregistrement des PV et des statuts…" : end.saved === "done" ? `PV et statuts enregistrés sur la fiche de ${name}.` : `PV et statuts non enregistrés : ${end.saved}`}
+          {end.saved === "pending" ? "Enregistrement des PV et des statuts…" : end.saved === "done" ? `PV et statuts enregistrés sur la fiche ${ofName(name)}.` : `PV et statuts non enregistrés : ${end.saved}`}
         </p>
         {end.error && <p className="error" role="alert">{end.error}</p>}
         {ptdrRow(duel, end)}
@@ -659,7 +660,7 @@ export function ArenaDuels({ adapter, user, tables, memberships, onTablesChanged
     const gap = proposal.theirs - proposal.mine;
     const how = gap === 0 ? "même niveau" : `niveau ${proposal.theirs} contre ${proposal.mine}`;
     return (
-      <div className="arena-reward-row" role="group" aria-label={`PtdR de ${name}`}>
+      <div className="arena-reward-row" role="group" aria-label={`PtdR ${ofName(name)}`}>
         <label>{won ? "PtdR gagnés" : "PtdR perdus"}{" "}
           <input
             type="number" min={0} step={1} value={typed ?? String(proposed)} aria-label={won ? `PtdR gagnés par ${name}` : `PtdR perdus par ${name}`}
@@ -685,16 +686,16 @@ export function ArenaDuels({ adapter, user, tables, memberships, onTablesChanged
     const badges = orderedBadges(duel.character.badges).length + (end.reward === "badge" && end.given ? 1 : 0);
     const advised = badges < BADGE_LEVELS.length ? championLevel(badges) : null;
     return (
-      <div className="arena-reward-row" role="group" aria-label={`Niveaux de l'équipe de ${name}`}>
+      <div className="arena-reward-row" role="group" aria-label={`Niveaux de l'équipe ${ofName(name)}`}>
         <button
           className="secondary" type="button" disabled={rewarding === duel.key || end.saved === "pending"}
-          title={`Toute l'équipe de ${name} monte d'un niveau, comme avec le bouton de sa fiche ; à répéter autant que voulu`}
+          title={`Toute l'équipe ${ofName(name)} monte d'un niveau, comme avec le bouton de sa fiche ; à répéter autant que voulu`}
           onClick={() => void raiseTeam(duel)}
         >
           ⬆️ Monter l'équipe d'un niveau
         </button>
         <small className="combat-note">
-          {end.levels ? `Équipe de ${name} montée de ${end.levels} niveau${end.levels > 1 ? "x" : ""}. ` : ""}
+          {end.levels ? `Équipe ${ofName(name)} montée de ${end.levels} niveau${end.levels > 1 ? "x" : ""}. ` : ""}
           {advised === null ? "Le meneur décide des niveaux." : `Niveau conseillé contre le prochain champion : ${advised}. Le meneur décide.`}
         </small>
       </div>
@@ -709,14 +710,14 @@ export function ArenaDuels({ adapter, user, tables, memberships, onTablesChanged
       <div className="arena-sheet">
         {duel.official === false ? (
           <>
-            <span className="combat-note">🧪 Simulation{duel.trueTeam ? " contre la vraie équipe" : ""} ({duel.badges ?? 0} badge{(duel.badges ?? 0) > 1 ? "s" : ""}) : la fiche de {name} ne change pas.</span>
-            <button className="secondary" type="button" disabled={duel.sheet === "pending"} title={`Écrit sur la fiche de ${name} les PV et statuts de ses Pokémon qui ont changé pendant la simulation`} onClick={() => void writeSheet(duel, duel.battle)}>
+            <span className="combat-note">🧪 Simulation{duel.trueTeam ? " contre la vraie équipe" : ""} ({duel.badges ?? 0} badge{(duel.badges ?? 0) > 1 ? "s" : ""}) : la fiche {ofName(name)} ne change pas.</span>
+            <button className="secondary" type="button" disabled={duel.sheet === "pending"} title={`Écrit sur la fiche ${ofName(name)} les PV et statuts de ses Pokémon qui ont changé pendant la simulation`} onClick={() => void writeSheet(duel, duel.battle)}>
               Reporter sur la fiche
             </button>
-            {duel.sheet === "done" && <span className="combat-note">PV et statuts reportés sur la fiche de {name}.</span>}
+            {duel.sheet === "done" && <span className="combat-note">PV et statuts reportés sur la fiche {ofName(name)}.</span>}
           </>
         ) : (
-          <span className="combat-note">⚔️ Combat officiel : chaque changement de PV ou de statut est reporté aussitôt sur la fiche de {name}.</span>
+          <span className="combat-note">⚔️ Combat officiel : chaque changement de PV ou de statut est reporté aussitôt sur la fiche {ofName(name)}.</span>
         )}
         {state && <span className={duel.sheet === "pending" ? "combat-note" : "error"} role={duel.sheet === "pending" ? undefined : "alert"}>{state}</span>}
       </div>
@@ -837,14 +838,14 @@ export function ArenaDuels({ adapter, user, tables, memberships, onTablesChanged
                     <div className="arena-champion-choice">
                       <span className="arena-picks-title">
                         Champion : {champion.name} · arène {champion.arena}, badge {champion.badge}
-                        {hostOf(champion) ? ` (à la place de ${hostOf(champion)!.name})` : ""}
+                        {hostOf(champion) ? ` (à la place ${ofName(hostOf(champion)!.name)})` : ""}
                       </span>
-                      <ChampionPicker label={`Champion de ${name}`} value={champion.id} onChange={(id) => changeSetup(character, { champion: id, count: undefined })} />
+                      <ChampionPicker label={`Champion ${ofName(name)}`} value={champion.id} onChange={(id) => changeSetup(character, { champion: id, count: undefined })} />
                     </div>
                     {champion.trueTeam.length > 0 && (
                       <label className="combat-check" title="L'équipe des revanches et du combat final, Téracristallisation libre">
                         <input type="checkbox" checked={setup.trueTeam} onChange={(event) => changeSetup(character, { trueTeam: event.target.checked, count: undefined })} />
-                        Vraie équipe de {champion.name}
+                        Vraie équipe {ofName(champion.name)}
                       </label>
                     )}
                     {isPair(champion) && (
@@ -863,7 +864,7 @@ export function ArenaDuels({ adapter, user, tables, memberships, onTablesChanged
                           />
                         </label>
                         <label>PV au départ{" "}
-                          <select aria-label={`PV de départ de ${name}`} value={setup.fullHp ? "max" : "fiche"} onChange={(event) => changeSetup(character, { fullHp: event.target.value === "max" })}>
+                          <select aria-label={`PV de départ ${ofName(name)}`} value={setup.fullHp ? "max" : "fiche"} onChange={(event) => changeSetup(character, { fullHp: event.target.value === "max" })}>
                             <option value="fiche">Ceux de la fiche</option>
                             <option value="max">Tous ses PV</option>
                           </select>
@@ -872,18 +873,18 @@ export function ArenaDuels({ adapter, user, tables, memberships, onTablesChanged
                     )}
                     <p className="combat-note">
                       {setup.trueTeam
-                        ? `Vraie équipe de ${champion.name} au niveau ${level}, son dernier Pokémon deux niveaux au-dessus, Téracristallisation libre ; ${setup.most} Pokémon au plus.`
-                        : `Copie de ${champion.name} au niveau ${level}, son dernier Pokémon deux niveaux au-dessus ; ${setup.most} Pokémon au plus.`}
+                        ? `Vraie équipe ${ofName(champion.name)} au niveau ${level}, son dernier Pokémon deux niveaux au-dessus, Téracristallisation libre ; ${setup.most} Pokémon au plus.`
+                        : `Copie ${ofName(champion.name)} au niveau ${level}, son dernier Pokémon deux niveaux au-dessus ; ${setup.most} Pokémon au plus.`}
                       {owned ? ` ${name} a déjà le badge ${champion.badge}.` : ""}
                     </p>
                     <label title="Choisi par les dresseurs : le champion en envoie autant ; le challenger les choisit dans son équipe au fil du combat">Nombre de Pokémon{" "}
                       <input
-                        type="number" min={setup.duo ? 2 : 1} max={setup.most} value={setup.count} aria-label={`Nombre de Pokémon de ${name}`}
+                        type="number" min={setup.duo ? 2 : 1} max={setup.most} value={setup.count} aria-label={`Nombre de Pokémon ${ofName(name)}`}
                         onChange={(event) => changeSetup(character, { count: Math.max(1, Math.min(setup.most, Math.floor(Number(event.target.value) || 1))) })}
                       />
                     </label>
-                    <div className="arena-picks" role="group" aria-label={`Équipe de ${name}`}>
-                      <span className="arena-picks-title">Équipe de {name}</span>
+                    <div className="arena-picks" role="group" aria-label={`Équipe ${ofName(name)}`}>
+                      <span className="arena-picks-title">Équipe {ofName(name)}</span>
                       <p className="combat-note">
                         {name} envoie ses Pokémon au fil du combat, parmi toute son équipe ; une fois {setup.count} Pokémon engagés, les autres ne peuvent plus entrer.
                       </p>

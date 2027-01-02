@@ -1,6 +1,6 @@
 /* The map of the zone of a table (Terrain.tsx), then its editor (MapEditor.tsx). A tile is 32 pixels wide: twice its drawing. */
 .terrain { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.terrain .sheet-header, .terrain > .error, .terrain > .hint, .terrain > .empty { margin: 0; }
+.terrain .sheet-header, .terrain > .error, .terrain > .hint, .terrain > .empty, .terrain-message { margin: 0; }
 .terrain h2 small { color: var(--muted); font-size: .75em; font-weight: 400; }
 .terrain .sheet-actions select { width: auto; margin: 0; padding: 8px 10px; }
 .terrain-stage { --tile: 32px; position: relative; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 14px; background: #2f4d38; }
@@ -41,7 +41,16 @@ div.terrain-token { pointer-events: none; }
 .terrain-token.is-npc .terrain-figure { border-color: #8d6fd1; }
 .terrain-token.is-wild .terrain-figure { border-color: #7fb23a; }
 .terrain-token.is-met .terrain-figure { border-color: #ffb300; animation: terrain-hop 1.6s ease-in-out infinite; }
+.terrain-token[data-beaten] .terrain-figure { border-color: #8b8b93; animation: none; filter: grayscale(1); opacity: .6; }
+.terrain-token[data-held] .terrain-figure { border-color: #3d8fe0; }
+/* Someone stands on its tile: it shows behind them, still within reach of a click. */
+.terrain-token[data-under] { translate: calc(var(--x) * var(--tile) - 18px) calc(var(--y) * var(--tile) - 22px); }
+/* An object on the ground is smaller than who is there, and lies on its tile. */
+.terrain-token.is-ground { z-index: 9; }
+.terrain-token.is-ground .terrain-figure { bottom: 1px; width: 30px; height: 30px; border-color: #e5b64a; background: #fffbee; }
+.terrain-token.is-ground .portrait-emoji { font-size: 17px; }
 .terrain-shiny { position: absolute; top: -14px; right: -6px; font-size: 15px; line-height: 1; }
+.terrain-mark { position: absolute; top: -14px; left: -6px; font-size: 15px; line-height: 1; }
 .terrain-token[data-walking] .terrain-figure { animation: terrain-walk .3s ease-in-out infinite; }
 .terrain-token:focus-visible { outline: none; }
 .terrain-token:focus-visible .terrain-figure, .terrain-token[aria-pressed="true"] .terrain-figure { outline: 3px dashed #fff; outline-offset: 2px; }
@@ -60,9 +69,16 @@ div.terrain-token { pointer-events: none; }
 .terrain-facts .pokemon-type-icon { width: 20px; height: 20px; }
 .map-menu-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--heading); }
 .map-menu-title button { flex: none; padding: 2px 4px; }
+/* Large enough for a finger. */
+@media (pointer: coarse) { .map-menu-title button { min-width: 36px; min-height: 36px; margin: -7px -8px -7px 0; } }
 /* A note as it was typed (DOCUMENT_CODAGE.md, annexe P). */
 .terrain-note { white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; font-size: calc(13px * var(--font-scale, 1)); line-height: 1.4; }
 .terrain-follow { position: absolute; z-index: 2; bottom: 14px; left: 50%; margin: 0; padding: 7px 12px; box-shadow: 0 3px 10px rgba(0, 0, 0, .4); transform: translateX(-50%); }
+/* Someone tries the Capstick: what comes of it. */
+.terrain-notice { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 12px; background: var(--soft); }
+.terrain-notice p { margin: 0; }
+.terrain-answers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.terrain-answers button { margin: 0; padding: 8px 12px; }
 .terrain-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .terrain-bar:empty { display: none; }
 .terrain-bar label { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; }

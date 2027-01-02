@@ -13,7 +13,8 @@ import { usePokemonEntries } from "../characters/pokemonInfo";
 import type { GameAdapter } from "../data/gameAdapter";
 import { BATTLE_MOVED_ON, RpcError } from "../data/rpc";
 import { HP_TONES, SEX_LABELS } from "../domain/character";
-import { choiceText, cleanChoice, type ActorOrders, type FightOrders, type MoveOrder, type PlayerChoice, type SeenBattle, type SeenFighter } from "../domain/combat/sharedBattle";
+import { choiceText, cleanChoice, encountersOf, type ActorOrders, type FightOrders, type MoveOrder, type PlayerChoice, type SeenBattle, type SeenFighter } from "../domain/combat/sharedBattle";
+import { listed, ofName } from "../domain/words";
 import { showBattleOf } from "../liveBattles";
 import { log } from "../logger";
 import { FIGHT_POLL_MS, QUIET_POLL_MS, repeat, type Repeated } from "../polling";
@@ -25,7 +26,6 @@ import "./playerBattle.css";
 
 const SEX_SIGNS = { m: "♂", f: "♀" } as const;
 const PLACES: Partial<Record<SeenFighter["place"], string>> = { ko: "K.O.", parti: "A quitté le combat", capturé: "Capturé" };
-const listed = (names: readonly string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}` : names[0] ?? "");
 
 /** A fight whose content was read. */
 type ReadBattle = SharedBattle & { shown: SeenBattle };
@@ -75,8 +75,8 @@ function Card({ one, entry, trainer, master }: { one: SeenFighter; entry: Pokemo
       {one.types ? (
         <p className="combat-types">{one.types.map((type) => <TypeIcon key={type} type={type} isMaster={master} />)}</p>
       ) : <p className="combat-note" title="Ce Pokémon n'est pas encore dans le Pokédex de votre personnage">Types inconnus</p>}
-      {one.hp !== undefined && <progress className="combat-hp" max={one.maxHp} value={one.hp} aria-label={`PV de ${one.name}`} />}
-      {one.percent !== undefined && <progress className="combat-hp" max={100} value={one.percent} aria-label={`PV de ${one.name}`} />}
+      {one.hp !== undefined && <progress className="combat-hp" max={one.maxHp} value={one.hp} aria-label={`PV ${ofName(one.name)}`} />}
+      {one.percent !== undefined && <progress className="combat-hp" max={100} value={one.percent} aria-label={`PV ${ofName(one.name)}`} />}
       {(text || place || one.statuses.length > 0) && (
         <p className="combat-hp-text">
           {text && <span className={one.word ? `player-hp-word is-${HP_TONES[one.word] ?? "good"}` : undefined}>{text}</span>}
@@ -84,7 +84,7 @@ function Card({ one, entry, trainer, master }: { one: SeenFighter; entry: Pokemo
         </p>
       )}
       {tags.length > 0 && (
-        <ul className="combat-tags" aria-label={`État de ${one.name}`}>
+        <ul className="combat-tags" aria-label={`État ${ofName(one.name)}`}>
           {tags.map(({ label, tone }) => <li key={label} className={`combat-tag ${tone}`}>{label}</li>)}
         </ul>
       )}
@@ -107,7 +107,7 @@ function Bench({ side, fighters }: { side: SeenFighter["side"]; fighters: readon
 }
 
 /** What a character does now, for its player to choose. */
-function ChoicePanel({ battle, name, orders, choice, ball, master, busy, onChoose }: {
+function ChoicePanel({ battle, name, orders, choice, ball, master, busy, onChoose, onBall }: {
   battle: ReadBattle;
   name: string;
   orders: FightOrders;
@@ -119,6 +119,8 @@ function ChoicePanel({ battle, name, orders, choice, ball, master, busy, onChoos
   busy: boolean;
   /** null: what was validated is taken back. */
   onChoose: (choice: PlayerChoice | null) => void;
+  /** Shows the encounter, where a Ball is made ready. */
+  onBall: () => void;
 }) {
   const [draft, setDraft] = useState<Draft>(NO_DRAFT);
   const { fighters } = battle.shown;
@@ -190,13 +192,13 @@ function ChoicePanel({ battle, name, orders, choice, ball, master, busy, onChoos
         {move?.text && <p className="combat-note combat-move-text"><strong>{move.name}</strong> : {move.text}</p>}
         {most === 1 && among.length > 1 && (
           <label>Cible
-            <select aria-label={`Cible de ${playing.name}`} value={targets[0]} onChange={(event) => play(playing.id, { targets: [event.target.value] })}>
+            <select aria-label={`Cible ${ofName(playing.name)}`} value={targets[0]} onChange={(event) => play(playing.id, { targets: [event.target.value] })}>
               {among.map((id) => <option key={id} value={id}>{nameOf(id)}{sideOf(id)}</option>)}
             </select>
           </label>
         )}
         {most > 1 && (
-          <div className="combat-targets" role="group" aria-label={`Cibles de ${playing.name}`}>
+          <div className="combat-targets" role="group" aria-label={`Cibles ${ofName(playing.name)}`}>
             <span>Cibles ({most} au plus{move?.split ? ", la puissance est partagée entre elles" : ""})</span>
             {among.map((id) => {
               const aimed = targets.includes(id);
@@ -221,7 +223,7 @@ function ChoicePanel({ battle, name, orders, choice, ball, master, busy, onChoos
           </label>
         )}
         {!playing.held && (playing.tera || playing.mega) && (
-          <div className="combat-transform" role="group" aria-label={`Bracelet de ${playing.name}`}>
+          <div className="combat-transform" role="group" aria-label={`Bracelet ${ofName(playing.name)}`}>
             {playing.tera && (
               <span className="combat-transform-part" title={playing.tera.refusal}>
                 <label className="combat-check">
@@ -231,7 +233,7 @@ function ChoicePanel({ battle, name, orders, choice, ball, master, busy, onChoos
                   /> 💎 Téracristalliser{playing.tera.types.length === 1 ? ` (${playing.tera.types[0]})` : ""}
                 </label>
                 {playing.tera.types.length > 1 && chosen.tera !== undefined && !playing.tera.refusal && (
-                  <select aria-label={`Type Téra de ${playing.name}`} value={chosen.tera} onChange={(event) => play(playing.id, { tera: event.target.value })}>
+                  <select aria-label={`Type Téra ${ofName(playing.name)}`} value={chosen.tera} onChange={(event) => play(playing.id, { tera: event.target.value })}>
                     {playing.tera.types.map((type) => <option key={type} value={type}>{type}</option>)}
                   </select>
                 )}
@@ -246,7 +248,7 @@ function ChoicePanel({ battle, name, orders, choice, ball, master, busy, onChoos
                   /> 🧬 Méga-évoluer{playing.mega.forms.length === 1 ? ` (${playing.mega.forms[0].name})` : ""}
                 </label>
                 {playing.mega.forms.length > 1 && chosen.mega !== undefined && !playing.mega.refusal && (
-                  <select aria-label={`Forme Méga de ${playing.name}`} value={chosen.mega} onChange={(event) => play(playing.id, { mega: event.target.value })}>
+                  <select aria-label={`Forme Méga ${ofName(playing.name)}`} value={chosen.mega} onChange={(event) => play(playing.id, { mega: event.target.value })}>
                     {playing.mega.forms.map((form) => <option key={form.id} value={form.id}>{form.name}</option>)}
                   </select>
                 )}
@@ -313,8 +315,8 @@ function ChoicePanel({ battle, name, orders, choice, ball, master, busy, onChoos
         <button className="primary" type="button" disabled={busy || missing !== ""} onClick={() => onChoose(answer)}>
           {orders.asks === "entree" ? "Envoyer en combat" : orders.asks === "rien" ? "Utiliser l'objet" : "Valider"}
         </button>
-        {battle.encounterId && orders.asks === "action" && (
-          <button className="secondary" type="button" title="La Ball se prépare depuis la rencontre, plus bas ; elle prend votre tour" onClick={() => document.getElementById("encounter-title")?.scrollIntoView({ block: "start" })}>
+        {encountersOf(battle).length > 0 && orders.asks === "action" && (
+          <button className="secondary" type="button" title="La Ball se prépare depuis la rencontre, plus bas ; elle prend votre tour" onClick={onBall}>
             🎯 Préparer une Ball
           </button>
         )}
@@ -329,7 +331,7 @@ function ChoicePanel({ battle, name, orders, choice, ball, master, busy, onChoos
   );
 }
 
-export function PlayerBattle({ adapter, tableId, master, version = 0, scans = 0, onBattles, onScan }: {
+export function PlayerBattle({ adapter, tableId, master, version = 0, scans = 0, onBattles, onScan, onBall }: {
   adapter: GameAdapter;
   tableId: string;
   /** The user leads the table: they see all of the fight, and lead it from the page of the fights. */
@@ -342,6 +344,8 @@ export function PlayerBattle({ adapter, tableId, master, version = 0, scans = 0,
   onBattles?: (battles: readonly SharedBattle[]) => void;
   /** Opens the scanner on the Pokémon of the fight (§9: « en combat, une icône l'ouvre directement »). */
   onScan?: () => void;
+  /** Shows one of these encounters, those of a fight, where a Ball is made ready. */
+  onBall?: (encounters: string[]) => void;
 }) {
   const [battles, setBattles] = useState<readonly SharedBattle[]>([]);
   const [selected, setSelected] = useState("");
@@ -494,11 +498,11 @@ export function PlayerBattle({ adapter, tableId, master, version = 0, scans = 0,
             const name = shown.trainers[character] ?? "Votre personnage";
             const choice = battle.choices.find((one) => one.character === character)?.choice;
             return [
-              <section key={`${battle.id}:${character}:${shown.turn}`} className="combat-actions player-choice" aria-label={`Choix de ${name}`}>
+              <section key={`${battle.id}:${character}:${shown.turn}`} className="combat-actions player-choice" aria-label={`Choix ${ofName(name)}`}>
                 <h3>{name}</h3>
                 <ChoicePanel
                   battle={battle} name={name} orders={orders} choice={choice && cleanChoice(choice)} ball={battle.balls.includes(character)}
-                  master={master} busy={busy} onChoose={(one) => void choose(battle, character, one)}
+                  master={master} busy={busy} onChoose={(one) => void choose(battle, character, one)} onBall={() => onBall?.(encountersOf(battle))}
                 />
               </section>,
             ];

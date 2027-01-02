@@ -10,6 +10,7 @@ import {
   stirringSpeed, STIR_RANGE, STIR_TURN, turnBetween,
   type Cooking, type PotAction, type PotHelper, type PotSide, type SpiceEffect,
 } from "../domain/rules/camping";
+import { ofName } from "../domain/words";
 import type { Character, CookingArrows, CookingLetters, OwnedPokemon, TableCharacter } from "../types";
 import { setCookingKeys, useUserData } from "../userData";
 import { moveData, starterOf, usePokemonEntries } from "./pokemonInfo";
@@ -360,8 +361,8 @@ export function CampingPanel({ adapter, character, tableId, master, team, onChan
       if (master) changed = await adapter.answerCamp(tableId, character.id, true);
       onChanged(changed);
       setSent(!master ? "Repas proposé au meneur : il le valide ou le refuse."
-        : chosen.length > 0 ? `Repas validé : épice ${spiceText({ effects: chosen, bonus: spiceBonus(score) })} pour les Pokémon de ${name}.`
-        : again ? "Repas validé, sans PV ni épice." : `Repas validé : les Pokémon de ${name} regagnent des PV, sans épice.`);
+        : chosen.length > 0 ? `Repas validé : épice ${spiceText({ effects: chosen, bonus: spiceBonus(score) })} pour les Pokémon ${ofName(name)}.`
+        : again ? "Repas validé, sans PV ni épice." : `Repas validé : les Pokémon ${ofName(name)} regagnent des PV, sans épice.`);
     } catch (caught) {
       // The adapter tells when the base still waits for the migration 0015.
       setError(caught instanceof Error ? caught.message : "Camping impossible.");
@@ -602,8 +603,8 @@ export function CampingPanel({ adapter, character, tableId, master, team, onChan
 
   return createPortal(
     <div className="camping-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
-      <div ref={dialog} className={`camping${!launched && sent === "" && foods.length > 0 ? " is-choosing" : ""}`} role="dialog" aria-modal="true" aria-label={`Camping de ${name}`} tabIndex={-1}>
-        <h2 className="camping-title">⛺ Camping de {name}</h2>
+      <div ref={dialog} className={`camping${!launched && sent === "" && foods.length > 0 ? " is-choosing" : ""}`} role="dialog" aria-modal="true" aria-label={`Camping ${ofName(name)}`} tabIndex={-1}>
+        <h2 className="camping-title">⛺ Camping {ofName(name)}</h2>
         {!tableId ? <p className="hint">Ouvrez la fiche depuis une table où joue {name} pour camper.</p>
           : sent ? (
             <>

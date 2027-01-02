@@ -1,4 +1,6 @@
 import type { EncounterPlace, Scenario } from "../types";
+import { hourForm } from "./dayForms";
+import { seasonalForm } from "./seasonForms";
 
 /**
  * The encounters of the zones (src/data/encounters.json, read from the tab of each zone of the workbook by
@@ -117,28 +119,56 @@ export function capstickRange(block: EncounterBlock, type: string | null, level 
   return Math.max(1, Math.round((blockDie(block) * share) / 100));
 }
 
+/** What the title Pokéfan adds to the die of the tall grass: a sixth of it, as « d140 au lieu de d120 » for Pokémon Ranger. */
+export const FAN_TITLE = "Pokéfan";
+const FAN_SHARE = 6;
+
+/** One Pokémon, whatever its sex, the hour and the season: Évoli de jour and Évoli de nuit are the same (as `public.form_kind`). */
+const kindOf = (formId: string) => hourForm(seasonalForm(formId), null, "jour").replace(/[mf]$/, "");
+
+/**
+ * The rare Pokémon of a block of a zone, for the title Pokéfan (as `public.rare_forms`; rule of 02/01/2027): the quarter of its evolved
+ * Pokémon with the smallest shares of the die (one at least, with those that have the same share as the last of them), and those met in no
+ * other zone. `evolved`: the Pokémon that another one evolves into (`evolvedForms`).
+ */
+export function rareForms(data: EncounterData, zoneId: string, block: EncounterBlock, evolved: ReadonlySet<string>): Set<string> {
+  const shares = new Map<string, number>();
+  for (const slot of block.slots) shares.set(slot.pokemonId, (shares.get(slot.pokemonId) ?? 0) + slot.max - slot.min + 1);
+  const grown = [...shares].filter(([id]) => evolved.has(id)).map(([, share]) => share).sort((a, b) => a - b);
+  const most = grown[Math.max(1, Math.floor(grown.length / 4)) - 1] ?? 0;
+  const elsewhere = new Set(Object.entries(data).flatMap(([id, zone]) => (id === zoneId ? [] : zone.blocks.flatMap((other) => other.slots.map((slot) => kindOf(slot.pokemonId))))));
+  return new Set([...shares].filter(([id, share]) => (evolved.has(id) && share <= most) || !elsewhere.has(kindOf(id))).map(([id]) => id));
+}
+
+/** The bonus range of the title Pokéfan: for the tall grass only; 0 when the block has none of the rare Pokémon. */
+export function fanRange(block: EncounterBlock, rare: ReadonlySet<string>): number {
+  return block.place === "herbes" && block.slots.some((slot) => rare.has(slot.pokemonId)) ? Math.max(1, Math.round(blockDie(block) / FAN_SHARE)) : 0;
+}
+
 export interface EncounterDraw {
   slot: EncounterSlot;
   roll: number;
   /** The faces of the die thrown, the bonus range included. */
   faces: number;
-  /** The roll fell in the bonus range: the Pokémon has the type sought. */
+  /** The roll fell in a bonus range: the Pokémon has the type sought, or is a rare one of the title Pokéfan. */
   bonus: boolean;
 }
 
 /**
- * Draws a Pokémon of a block, as `public.start_encounter`: a roll in the bonus range of the Capstick gives one of the
- * type sought, each with its usual share. null: the block has no Pokémon for the roll.
+ * Draws a Pokémon of a block, as `public.draw_pokemon`: a roll in the bonus range of the Capstick gives one of the
+ * type sought, one in that of the title Pokéfan one of the rare ones (`rare`: `rareForms` for who has the title, else none), each with its
+ * usual share. null: the block has no Pokémon for the roll.
  */
-export function drawEncounterSlot(block: EncounterBlock, type: string | null = null, level = 0, random: () => number = Math.random): EncounterDraw | null {
+export function drawEncounterSlot(block: EncounterBlock, type: string | null = null, level = 0, random: () => number = Math.random, rare: ReadonlySet<string> = new Set()): EncounterDraw | null {
   const die = blockDie(block);
-  const faces = die + capstickRange(block, type, level);
+  const sides = die + capstickRange(block, type, level);
+  const faces = sides + fanRange(block, rare);
   const roll = Math.min(faces, Math.floor(random() * faces) + 1);
   if (roll <= die) {
     const slot = block.slots.find((item) => roll >= item.min && roll <= item.max);
     return slot ? { slot, roll, faces, bonus: false } : null;
   }
-  const sought = block.slots.filter((slot) => type !== null && slot.types.includes(type));
+  const sought = block.slots.filter((slot) => (roll <= sides ? type !== null && slot.types.includes(type) : rare.has(slot.pokemonId)));
   let left = random() * sought.reduce((sum, slot) => sum + slot.max - slot.min + 1, 0);
   const slot = sought.find((one) => (left -= one.max - one.min + 1) < 0) ?? sought.at(-1)!;
   return { slot, roll, faces, bonus: true };

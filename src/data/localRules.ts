@@ -4,7 +4,8 @@ import { evolutionHour } from "./evolution";
 
 /**
  * The rules of the Pokédex that the local adapter applies as the database does (migration 0010): the base HP of the
- * Pokémon and the evolutions of their lines. The Pokédex is loaded at first need, never with « Mes tables ».
+ * Pokémon and the evolutions of their lines. The page of the zones reads the evolved Pokémon too. The Pokédex is loaded at first need,
+ * never with « Mes tables ».
  */
 
 let loading: Promise<{ baseHp: Map<string, number>; evolutions: Map<string, { level: number | null; items: string[]; condition: string | null }> }> | null = null;
@@ -26,6 +27,11 @@ function rules() {
 /** The base HP of a Pokémon; undefined when the Pokédex does not give its statistics. */
 export async function baseHpOf(formId: string): Promise<number | undefined> {
   return (await rules()).baseHp.get(formId);
+}
+
+/** The Pokémon that another one evolves into. */
+export async function evolvedForms(): Promise<ReadonlySet<string>> {
+  return new Set([...(await rules()).evolutions.keys()].map((pair) => pair.split("→")[1]));
 }
 
 /** True when `from` evolves into `to` within its line by a level, reached at `level`. */

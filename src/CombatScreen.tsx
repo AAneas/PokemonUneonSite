@@ -296,9 +296,10 @@ export default function CombatScreen({ onBack, adapter, user, tables = [], membe
       {tableOpened && adapter && user && (
         <div hidden={mode !== "table"}>
           <p className="combat-intro">
-            Combat des personnages d'une table contre la rencontre en cours ou contre un dresseur. Le meneur le mène ici ;
-            chaque joueur le suit et choisit ses actions sur la page de la table, d'où il prépare aussi ses Balls. À la fin,
-            le site propose au meneur l'objet laissé, des PtdR et une montée de niveau.
+            Combat des personnages d'une table contre les Pokémon sauvages des rencontres en cours ou contre un dresseur ;
+            plusieurs combats peuvent avoir lieu en même temps, un par onglet. Le meneur les mène ici ; chaque joueur suit le
+            sien et choisit ses actions sur la page de la table, d'où il prépare aussi ses Balls. À la fin, le site propose
+            au meneur l'objet laissé, des PtdR et une montée de niveau.
           </p>
           <TableBattle
             adapter={adapter} user={user} tables={tables} memberships={memberships} launch={launch} onTablesChanged={onTablesChanged}

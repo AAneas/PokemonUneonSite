@@ -16,6 +16,7 @@ import { itemInfo, type ItemsData } from "../data/itemsData";
 import { shownTypes } from "../data/workshop";
 import { hpText, SEX_LABELS, showsStats } from "../domain/character";
 import { statsAtLevel, withVitamins, type Stats } from "../domain/rules/stats";
+import { ofName } from "../domain/words";
 import type { Expertise, OwnedPokemon, TeamCardLayout, TeamStatsView, TeamStrip } from "../types";
 import type { PokemonEntry } from "../types/pokemon";
 import { setPcSheets, setTeamCard, setTeamStats, setTeamStrip, useUserData } from "../userData";
@@ -225,7 +226,7 @@ function HpGauge({ current, max, label, onSet, compact }: { current: number; max
             <input
               type="number"
               className="team-view-hp-current"
-              aria-label={`PV actuels de ${label}`}
+              aria-label={`PV actuels ${ofName(label)}`}
               min={0}
               max={max}
               value={draft ?? String(shown)}
@@ -261,7 +262,7 @@ function HpGauge({ current, max, label, onSet, compact }: { current: number; max
             className="team-view-hp-thumb"
             role="slider"
             tabIndex={0}
-            aria-label={`Régler les PV de ${label}`}
+            aria-label={`Régler les PV ${ofName(label)}`}
             aria-valuemin={0}
             aria-valuemax={max}
             aria-valuenow={shown}

@@ -41,7 +41,7 @@ describe("The restore points of a table", () => {
     await waitFor(() => expect(rows()).toHaveLength(2));
     expect(adapter.listRestorePoints).toHaveBeenCalledWith("t1");
     expect(rows().map((row) => row.textContent)).toEqual([
-      "26/12/2026 à 15:30 — avant le retrait de Iris de la tableExplorerRevenir🗑️",
+      "26/12/2026 à 15:30 — avant le retrait d'Iris de la tableExplorerRevenir🗑️",
       "26/12/2026 à 14:03 — avant l'évolution de Bulbizarre en Herbizarre (Iris)ExplorerRevenir🗑️",
     ]);
     // The cross, the Escape key or a click beside the window closes it.

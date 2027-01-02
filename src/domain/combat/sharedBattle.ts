@@ -11,8 +11,13 @@
  *   - what the player of a character may choose (`FightOrders`, made by src/combat/battleOrders.ts) and what they answer
  *     (`PlayerChoice`), for one step of the fight (`stepOf`).
  */
-import type { Expertise } from "../../types";
+import type { Expertise, SharedBattle } from "../../types";
+import { ofName } from "../words";
 import type { BattleEventKind, BattleOutcome, CombatantSex, Side } from "./state";
+
+/** The encounters a fight brings together (migration 0030); the only one of a fight of before. */
+export const encountersOf = ({ encounterId, encounterIds }: Pick<SharedBattle, "encounterId" | "encounterIds">): string[] =>
+  encounterIds?.length ? encounterIds : encounterId ? [encounterId] : [];
 
 /** Where a Pokémon is: on the field, in reserve, K.O., gone, caught. */
 export type Place = "terrain" | "réserve" | "ko" | "parti" | "capturé";
@@ -275,7 +280,7 @@ export function choiceText(choice: PlayerChoice, { nameOf, moveOf, leave = "fuir
   for (const pick of choice.actors ?? []) {
     const id = pick.swap ?? pick.id;
     const several = (choice.actors?.length ?? 0) > 1;
-    if (pick.swap !== undefined) parts.push(`🔄 ${nameOf(pick.swap)} à la place de ${nameOf(pick.id)}`);
+    if (pick.swap !== undefined) parts.push(`🔄 ${nameOf(pick.swap)} à la place ${ofName(nameOf(pick.id))}`);
     if (pick.tera !== undefined) parts.push(`💎 Téra ${pick.tera}`);
     if (pick.mega !== undefined) parts.push("🧬 Méga-évolution");
     if (pick.move !== undefined) {

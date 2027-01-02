@@ -20,9 +20,9 @@ describe("The text of an event", () => {
     expect(eventText(event(1, "dice", { sides: 1000, value: 777, label: "chromaticité", characterName: "Iris" }, "chen", true), true))
       .toBe("🎲 Iris : d1000 (chromaticité) → 777 — en secret");
     expect(eventText(event(2, "level_up", { characterName: "Iris", pokemon: [{ label: "Bubu (Bulbizarre)", level: 6 }], fromTable: "Ailleurs" }), false))
-      .toBe("⬆️ L'équipe de Iris monte d'un niveau : Bubu (Bulbizarre) niv. 6 (depuis « Ailleurs »)");
+      .toBe("⬆️ L'équipe d'Iris monte d'un niveau : Bubu (Bulbizarre) niv. 6 (depuis « Ailleurs »)");
     expect(eventText(event(3, "evolution", { characterName: "Iris", from: "Bubu (Bulbizarre)", to: "Herbizarre" }), false)).toBe("✨ Bubu (Bulbizarre) (Iris) évolue en Herbizarre");
-    expect(eventText(event(4, "heal", { characterName: "Iris" }), false)).toBe("💖 L'équipe de Iris est soignée");
+    expect(eventText(event(4, "heal", { characterName: "Iris" }), false)).toBe("💖 L'équipe d'Iris est soignée");
     expect(eventText(event(5, "zone", { zone: "R1" }), false)).toBe("📍 La table est maintenant ici : ⛺️ Plaine Conscience");
     expect(eventText(event(6, "zone", { weather: "Pluie" }), false)).toBe("🌧️ Il se met à pleuvoir");
     expect(eventText(event(7, "zone", { weather: null }), false)).toBe("🌤️ Le temps se calme");
@@ -33,8 +33,8 @@ describe("The text of an event", () => {
 
   it("says the objects, the releases, the tiers of the Pokédex, the encounters and the Balls thrown (migration 0011)", () => {
     const names = (formId: string) => ({ U16: "Roucool" } as Record<string, string>)[formId];
-    expect(eventText(event(10, "item", { characterName: "Iris", action: "add", item: "Poké Ball", quantity: 5 }), false)).toBe("🎒 Ajout au sac de Iris : Poké Ball ×5");
-    expect(eventText(event(10, "item", { characterName: "Iris", action: "remove", item: "Potion", quantity: 1 }), false)).toBe("🎒 Retrait du sac de Iris : Potion");
+    expect(eventText(event(10, "item", { characterName: "Iris", action: "add", item: "Poké Ball", quantity: 5 }), false)).toBe("🎒 Ajout au sac d'Iris : Poké Ball ×5");
+    expect(eventText(event(10, "item", { characterName: "Iris", action: "remove", item: "Potion", quantity: 1 }), false)).toBe("🎒 Retrait du sac d'Iris : Potion");
     expect(eventText(event(10, "item", { characterName: "Iris", action: "give", item: "Potion", quantity: 2, toName: "Zoé", fromTable: "Ailleurs" }), false))
       .toBe("🎁 Iris donne Potion ×2 à Zoé (depuis « Ailleurs »)");
     expect(eventText(event(10, "item", { characterName: "Iris", action: "hold", item: "Potion", pokemon: "Bubu" }), false)).toBe("🎒 Bubu (Iris) tient Potion");
@@ -52,9 +52,9 @@ describe("The text of an event", () => {
       ingredients: [{ item: "Potion", quantity: 1 }, { item: "Baie Sitrus", quantity: 1 }] }), false))
       .toBe("🛠️ Iris fabrique Super Potion avec Potion + Baie Sitrus");
     expect(eventText(event(11, "release", { characterName: "Iris", pokemon: "Bubu" }), false)).toBe("🕊️ Iris relâche Bubu");
-    expect(eventText(event(12, "pokedex", { characterName: "Iris", kind: "seen", count: 10, ptdr: 50 }), false)).toBe("📕 Pokédex de Iris : 10 Pokémon vus → +50 PtdR");
-    expect(eventText(event(12, "pokedex", { characterName: "Iris", kind: "owned", count: 20, ptdr: 100 }), false)).toBe("📕 Pokédex de Iris : 20 Pokémon possédés → +100 PtdR");
-    expect(eventText(event(13, "encounter", { action: "start", formId: "U16", level: 3, place: "herbes", characterName: "Iris" }), false, names)).toMatch(/^🌿 Rencontre de Iris : /);
+    expect(eventText(event(12, "pokedex", { characterName: "Iris", kind: "seen", count: 10, ptdr: 50 }), false)).toBe("📕 Pokédex d'Iris : 10 Pokémon vus → +50 PtdR");
+    expect(eventText(event(12, "pokedex", { characterName: "Iris", kind: "owned", count: 20, ptdr: 100 }), false)).toBe("📕 Pokédex d'Iris : 20 Pokémon possédés → +100 PtdR");
+    expect(eventText(event(13, "encounter", { action: "start", formId: "U16", level: 3, place: "herbes", characterName: "Iris" }), false, names)).toMatch(/^🌿 Rencontre d'Iris : /);
     expect(eventText(event(13, "encounter", { action: "start", formId: "U16", level: 3, shiny: true, place: "herbes" }), false, names))
       .toBe("🌿 Rencontre : Roucool sauvage chromatique ✨, niv. 3 (Hautes herbes)");
     // Without the names (no network): « un Pokémon ».
@@ -67,12 +67,31 @@ describe("The text of an event", () => {
     expect(eventText(event(13, "encounter", { action: "throws_left", formId: "U16", names: ["Zoé"], captured: true }), false, names))
       .toBe("🎯 Roucool est capturé : la Ball de Zoé n'est pas partie : Zoé choisit à nouveau quoi faire");
     expect(eventText(event(13, "encounter", { action: "throws_left", formId: "U16", names: ["Zoé", "Lou", "Iris"], captured: false }), false, names))
-      .toBe("🎯 Les Balls de Zoé, Lou et Iris ne sont pas parties : Zoé, Lou et Iris choisissent à nouveau quoi faire");
+      .toBe("🎯 Les Balls de Zoé, de Lou et d'Iris ne sont pas parties : Zoé, Lou et Iris choisissent à nouveau quoi faire");
     expect(eventText(event(13, "encounter", { action: "scan", formId: "U16", characterName: "Iris" }), false, names)).toBe("📱 Iris scanne Roucool");
     expect(eventText(event(14, "capture", { characterName: "Iris", ball: "Super Ball", outcome: "captured", shakes: 3, destination: "team", formId: "U16", level: 3, shiny: false }), false, names))
       .toBe("🎉 Iris capture Roucool (niv. 3) avec une Super Ball → équipe");
     expect(eventText(event(14, "capture", { characterName: "Iris", ball: "Poké Ball", outcome: "failed", shakes: 1, destination: null, formId: "U16", level: 3, shiny: false }), false, names))
-      .toBe("💢 Roucool sort de la Poké Ball de Iris après 1 secousse");
+      .toBe("💢 Roucool sort de la Poké Ball d'Iris après 1 secousse");
+  });
+
+  it("says what a character does with what is in sight on the map, and what stays there (migration 0030)", () => {
+    const names = (formId: string) => ({ U16: "Roucool", U223: "Rémoraid" } as Record<string, string>)[formId];
+    const met = (payload: Record<string, unknown>) => eventText(event(15, "encounter", { formId: "U16", characterName: "Iris", ...payload }), false, names);
+    const item = (payload: Record<string, unknown>) => eventText(event(15, "item", { characterName: "Iris", ...payload }), false, names);
+    expect(met({ action: "end", stays: true })).toBe("🏁 Fin de la rencontre avec Roucool, qui reste là");
+    expect(met({ action: "escape", stays: true, back: false })).toBe("🏃 Iris fuit Roucool, qui reste là");
+    expect(met({ action: "escape", stays: true, back: true })).toBe("🏃 Iris fuit Roucool, qui reste là, et revient sur ses pas");
+    expect(met({ action: "nanab" })).toBe("🍌 Iris donne une Baie Nanab à Roucool");
+    expect(met({ action: "scent", pokemon: "Odile (Mystherbe)" })).toBe("🌸 Le Doux Parfum d'Odile (Mystherbe) (Iris) attire Roucool");
+    expect(met({ action: "ground", item: "Potion", formId: "U223" })).toBe("❗ Iris veut ramasser Potion : c'était Rémoraid !");
+    expect(["try", "stop", "caught", "attack", "flee", "stay", "free", "autre"].map((outcome) => met({ action: "capstick", outcome }))).toEqual([
+      "🌀 Iris essaie de capsticker Roucool", "🌀 Iris renonce à capsticker Roucool", "🌀 Iris prend le contrôle de Roucool", "🌀 Capstick raté : Roucool attaque Iris",
+      "🌀 Capstick raté : Roucool s'enfuit", "🌀 Capstick raté : Roucool reste là", "🌀 Roucool est libéré", "🌀 Capstick d'Iris sur Roucool",
+    ]);
+    expect(item({ action: "ground", item: "Potion", quantity: 1 })).toBe("🎒 Iris ramasse Potion au sol");
+    expect(item({ action: "use", item: "Miel", attracted: "U16" })).toBe("🎒 Iris utilise Miel (attire Roucool)");
+    expect(item({ action: "use", item: "Repousse", repels: true })).toBe("🎒 Iris utilise Repousse (pas de rencontre obligatoire avant de changer de zone)");
   });
 
   it("says what is bought and sold in the shops, where the table goes and what a wild Pokémon leaves (migration 0021)", () => {
@@ -81,8 +100,8 @@ describe("The text of an event", () => {
     const basket = { characterName: "Iris", zone: "V2", shop: "Marché", total: 1400, lines: [{ item: "Poké Ball", quantity: 5 }, { item: "Potion", quantity: 2 }] };
     expect(plain({ ...basket, action: "purchase" })).toBe("🛒 Iris achète Poké Ball ×5, Potion ×2 → −1 400 PtdR (Marché, Coin Plante-au-feu)");
     expect(plain({ ...basket, action: "sale", shop: "Boutique" })).toBe("💰 Iris vend Poké Ball ×5, Potion ×2 → +1 400 PtdR (Boutique du Centre Pokémon, Coin Plante-au-feu)");
-    expect(plain({ ...basket, action: "purchase_cancelled" })).toBe("↩️ Achat de Iris annulé : Poké Ball ×5, Potion ×2 → +1 400 PtdR (Marché, Coin Plante-au-feu)");
-    expect(plain({ ...basket, action: "sale_cancelled" })).toBe("↩️ Vente de Iris annulée : Poké Ball ×5, Potion ×2 → −1 400 PtdR (Marché, Coin Plante-au-feu)");
+    expect(plain({ ...basket, action: "purchase_cancelled" })).toBe("↩️ Achat d'Iris annulé : Poké Ball ×5, Potion ×2 → +1 400 PtdR (Marché, Coin Plante-au-feu)");
+    expect(plain({ ...basket, action: "sale_cancelled" })).toBe("↩️ Vente d'Iris annulée : Poké Ball ×5, Potion ×2 → −1 400 PtdR (Marché, Coin Plante-au-feu)");
     const many = ["Poké Ball", "Potion", "Miel", "Engrais", "Repousse", "Rappel"].map((item) => ({ item, quantity: 1 }));
     expect(plain({ ...basket, action: "purchase", lines: many })).toBe("🛒 Iris achète Poké Ball, Potion, Miel, Engrais et 2 autres objets → −1 400 PtdR (Marché, Coin Plante-au-feu)");
     expect(plain({ action: "purchase", lines: "?" })).toBe("🛒 Un personnage achète un objet → 0 PtdR");
@@ -94,8 +113,8 @@ describe("The text of an event", () => {
     expect(plain({ characterName: "Iris", action: "drop", item: "Baie Oran", quantity: 1, formId: "U16" }, "item")).toBe("🎁 Roucool laisse Baie Oran à Iris");
     expect(eventText(event(31, "item", { characterName: "Iris", action: "drop", item: "Baie Oran", quantity: 1, formId: "U16" }), false)).toBe("🎁 Un Pokémon laisse Baie Oran à Iris");
 
-    expect(restoreReasonText("purchase", basket)).toBe("avant l'achat de Iris : Poké Ball ×5, Potion ×2 (Marché, Coin Plante-au-feu)");
-    expect(restoreReasonText("sale", { ...basket, shop: "Musée", zone: "V3" })).toBe("avant la vente de Iris : Poké Ball ×5, Potion ×2 (Musée, Regroupement Chantier)");
+    expect(restoreReasonText("purchase", basket)).toBe("avant l'achat d'Iris : Poké Ball ×5, Potion ×2 (Marché, Coin Plante-au-feu)");
+    expect(restoreReasonText("sale", { ...basket, shop: "Musée", zone: "V3" })).toBe("avant la vente d'Iris : Poké Ball ×5, Potion ×2 (Musée, Regroupement Chantier)");
     expect(restoreReasonText("zone", { from: "V1", to: "R1" })).toBe("avant le départ de la table : Bourg Saint Fines-Herbes → Plaine Conscience");
     expect(restoreReasonText("zone", {})).toBe("avant le départ de la table : ? → ?");
   });
@@ -109,31 +128,31 @@ describe("The text of an event", () => {
     expect(said({ action: "swap", formId: "U16", nickname: "Coco", outFormId: "U4", outNickname: "" })).toBe("🔁 Iris prend Coco dans son équipe à la place de Salamèche, envoyé au PC");
     expect(said({ action: "swap", formId: "U16", nickname: "", outFormId: "U4", outNickname: "Sala", item: "Restes" }))
       .toBe("🔁 Iris prend Roucool dans son équipe à la place de Sala, envoyé au PC (Restes revient dans le sac)");
-    expect(eventText(event(41, "heal", { characterName: "Iris", place: "center" }), false)).toBe("💖 L'équipe de Iris est soignée au Centre Pokémon");
-    expect(restoreReasonText("deposit", { characterName: "Iris", formId: "U4", nickname: "" }, names)).toBe("avant que Iris envoie Salamèche au PC");
+    expect(eventText(event(41, "heal", { characterName: "Iris", place: "center" }), false)).toBe("💖 L'équipe d'Iris est soignée au Centre Pokémon");
+    expect(restoreReasonText("deposit", { characterName: "Iris", formId: "U4", nickname: "" }, names)).toBe("avant qu'Iris envoie Salamèche au PC");
   });
 
   it("says the meals of the camping, proposed, validated or refused (migration 0015)", () => {
     expect(eventText(event(15, "camp", { action: "propose", characterName: "Iris", food: "Baie Oran", effect: "Attaque", score: 94 }), false))
       .toBe("⛺ Iris propose un repas de camping : Baie Oran, épice Attaque, score 94 / 100");
     expect(eventText(event(16, "camp", { action: "accept", characterName: "Iris", food: "Baie Oran", effect: "Tout", bonus: 30, score: 94, healed: 2 }), false))
-      .toBe("⛺ Repas de Iris validé : Baie Oran, épice tout +30 %, 2 Pokémon soignés");
+      .toBe("⛺ Repas d'Iris validé : Baie Oran, épice tout +30 %, 2 Pokémon soignés");
     expect(eventText(event(17, "camp", { action: "accept", characterName: "Iris", food: "Miel", effect: "XP", bonus: 10, score: 5, healed: 0 }), false))
-      .toBe("⛺ Repas de Iris validé : Miel, épice XP +10 %");
-    expect(eventText(event(18, "camp", { action: "refuse", characterName: "Iris", food: "Miel" }), false)).toBe("⛺ Repas de Iris refusé (Miel)");
+      .toBe("⛺ Repas d'Iris validé : Miel, épice XP +10 %");
+    expect(eventText(event(18, "camp", { action: "refuse", characterName: "Iris", food: "Miel" }), false)).toBe("⛺ Repas d'Iris refusé (Miel)");
     // One Épice bonus by effect (demand of 28/12/2026): the list of the effects, or no spice at all.
     expect(eventText(event(19, "camp", { action: "propose", characterName: "Iris", food: "Miel", effects: ["Attaque", "Vitesse"], effect: "Attaque, Vitesse", score: 72 }), false))
       .toBe("⛺ Iris propose un repas de camping : Miel, épice Attaque et Vitesse, score 72 / 100");
     expect(eventText(event(20, "camp", { action: "accept", characterName: "Iris", food: "Miel", effects: ["Attaque", "Vitesse"], effect: "Attaque, Vitesse", bonus: 30, score: 72, healed: 1 }), false))
-      .toBe("⛺ Repas de Iris validé : Miel, épice Attaque et Vitesse +30 %, 1 Pokémon soigné");
+      .toBe("⛺ Repas d'Iris validé : Miel, épice Attaque et Vitesse +30 %, 1 Pokémon soigné");
     expect(eventText(event(21, "camp", { action: "propose", characterName: "Iris", food: "Baie Oran", effects: [], effect: "", score: 50 }), false))
       .toBe("⛺ Iris propose un repas de camping : Baie Oran, sans épice, score 50 / 100");
     expect(eventText(event(22, "camp", { action: "accept", characterName: "Iris", food: "Baie Oran", effects: [], effect: "", bonus: null, score: 50, healed: 3 }), false))
-      .toBe("⛺ Repas de Iris validé : Baie Oran, sans épice, 3 Pokémon soignés");
+      .toBe("⛺ Repas d'Iris validé : Baie Oran, sans épice, 3 Pokémon soignés");
     // A second meal the same game day, then the end of the rest without moving the clock (migration 0026).
     expect(eventText(event(23, "camp", { action: "accept", characterName: "Iris", food: "Miel", effects: [], effect: "", bonus: null, score: 50, healed: 0, again: true }), false))
-      .toBe("⛺ Repas de Iris validé : Miel, sans épice, sans PV : un repas en a déjà rendu aujourd'hui");
-    expect(eventText(event(24, "camp", { action: "end", characterName: "Iris" }), false)).toBe("⛺ Fin du camping de Iris");
+      .toBe("⛺ Repas d'Iris validé : Miel, sans épice, sans PV : un repas en a déjà rendu aujourd'hui");
+    expect(eventText(event(24, "camp", { action: "end", characterName: "Iris" }), false)).toBe("⛺ Fin du camping d'Iris");
   });
 
   it("says how long the clock of the table went on, the hour it is, and whether night fell (migration 0026)", () => {
@@ -149,9 +168,9 @@ describe("The text of an event", () => {
     expect(eventText(event(50, "clock", { dayStart: 0 }), false)).toBe("🕒 Le jour de jeu change désormais à minuit");
     expect(eventText(event(50, "clock", {}), false)).toBe("🕒 L'heure de la table a changé");
     // A whole game day in the PC.
-    expect(eventText(event(51, "heal", { characterName: "Iris", place: "pc", count: 1 }), false)).toBe("💖 Après un jour au PC, un Pokémon de Iris n'a plus son statut");
+    expect(eventText(event(51, "heal", { characterName: "Iris", place: "pc", count: 1 }), false)).toBe("💖 Après un jour au PC, un Pokémon d'Iris n'a plus son statut");
     expect(eventText(event(51, "heal", { characterName: "Iris", place: "pc", count: 3, fromTable: "Ailleurs" }), false))
-      .toBe("💖 Après un jour au PC, 3 Pokémon de Iris n'ont plus leur statut (depuis « Ailleurs »)");
+      .toBe("💖 Après un jour au PC, 3 Pokémon d'Iris n'ont plus leur statut (depuis « Ailleurs »)");
   });
 });
 
@@ -166,28 +185,31 @@ describe("The restore points, in words", () => {
 
   it("says before what each point was made", () => {
     expect(restoreReasonText("evolution", { characterName: "Iris", from: "Bubu (Bulbizarre)", to: "Herbizarre" })).toBe("avant l'évolution de Bubu (Bulbizarre) en Herbizarre (Iris)");
-    expect(restoreReasonText("character_added", { characterName: "Iris" })).toBe("avant l'arrivée de Iris dans la table");
-    expect(restoreReasonText("character_removed", { characterName: "Iris" })).toBe("avant le retrait de Iris de la table");
-    expect(restoreReasonText("character_deleted", { characterName: "Iris" })).toBe("avant la suppression de Iris");
+    expect(restoreReasonText("character_added", { characterName: "Iris" })).toBe("avant l'arrivée d'Iris dans la table");
+    expect(restoreReasonText("character_removed", { characterName: "Iris" })).toBe("avant le retrait d'Iris de la table");
+    expect(restoreReasonText("character_deleted", { characterName: "Iris" })).toBe("avant la suppression d'Iris");
     expect(restoreReasonText("restore", { pointAt: moment })).toBe("avant le retour au point du 26/12/2026 à 14:03");
     // Migration 0011: after a Ball thrown, before a Pokémon released or sent to the PC, or an object given.
     const names = (formId: string) => (formId === "U16" ? "Roucool" : undefined);
     expect(restoreReasonText("capture", { characterName: "Iris", formId: "U16", outcome: "captured" }, names)).toBe("après la capture de Roucool par Iris");
-    expect(restoreReasonText("capture", { characterName: "Iris", formId: "U16", outcome: "failed" })).toBe("après le lancer raté de Iris sur un Pokémon");
-    expect(restoreReasonText("release", { characterName: "Iris", pokemon: "Bubu" })).toBe("avant que Iris relâche Bubu");
-    expect(restoreReasonText("gift", { characterName: "Iris", toName: "Zoé", item: "Potion", quantity: 2 })).toBe("avant le don de Potion ×2 de Iris à Zoé");
-    expect(restoreReasonText("deposit", { characterName: "Iris", formId: "U16", nickname: "" }, names)).toBe("avant que Iris envoie Roucool au PC");
-    expect(restoreReasonText("deposit", { characterName: "Iris", formId: "U16", nickname: "Bubu" }, names)).toBe("avant que Iris envoie Bubu au PC");
+    expect(restoreReasonText("capture", { characterName: "Iris", formId: "U16", outcome: "failed" })).toBe("après le lancer raté d'Iris sur un Pokémon");
+    expect(restoreReasonText("release", { characterName: "Iris", pokemon: "Bubu" })).toBe("avant qu'Iris relâche Bubu");
+    expect(restoreReasonText("gift", { characterName: "Iris", toName: "Zoé", item: "Potion", quantity: 2 })).toBe("avant le don de Potion ×2 d'Iris à Zoé");
+    expect(restoreReasonText("deposit", { characterName: "Iris", formId: "U16", nickname: "" }, names)).toBe("avant qu'Iris envoie Roucool au PC");
+    expect(restoreReasonText("deposit", { characterName: "Iris", formId: "U16", nickname: "Bubu" }, names)).toBe("avant qu'Iris envoie Bubu au PC");
     // What is not readable is said without it, rather than breaking the list.
-    expect(restoreReasonText("evolution", null)).toBe("avant l'évolution de un Pokémon en ? (un personnage)");
-    expect(restoreReasonText("character_added", "Iris")).toBe("avant l'arrivée de un personnage dans la table");
+    expect(restoreReasonText("evolution", null)).toBe("avant l'évolution d'un Pokémon en ? (un personnage)");
+    expect(restoreReasonText("character_added", "Iris")).toBe("avant l'arrivée d'un personnage dans la table");
     expect(restoreReasonText("autre", {})).toBe("");
   });
 
   it("says the fights of the table, who fights whom and how it ended, and the point made before each (migration 0018)", () => {
-    const names = (formId: string) => ({ U16: "Roucool" } as Record<string, string>)[formId];
+    const names = (formId: string) => ({ U16: "Roucool", U19: "Rattata" } as Record<string, string>)[formId];
     const wild = { action: "start", kind: "rencontre", names: ["Iris", "Noé"], opponent: "", formId: "U16" };
     expect(eventText(event(20, "battle", wild), false, names)).toBe("⚔️ Combat : Iris et Noé contre Roucool");
+    // Several encounters in one fight (migration 0030).
+    expect(eventText(event(20, "battle", { ...wild, formIds: ["U16", "U19"] }), false, names)).toBe("⚔️ Combat : Iris et Noé contre Roucool et Rattata");
+    expect(restoreReasonText("battle", { kind: "rencontre", opponent: null, formId: "U16", formIds: ["U16", "U19"] }, names)).toBe("avant le combat contre Roucool et Rattata");
     expect(eventText(event(20, "battle", { ...wild, action: "end", outcome: "capture" }), false, names)).toBe("⚔️ Fin du combat (capture) : Iris et Noé contre Roucool");
     expect(eventText(event(20, "battle", { ...wild, names: ["Iris"], formId: null }), false)).toBe("⚔️ Combat : Iris contre un Pokémon sauvage");
     expect(eventText(event(20, "battle", { action: "end", kind: "duel", names: ["Iris"], opponent: "Marion", outcome: "défaite" }), false)).toBe("⚔️ Fin du duel (défaite) : Iris contre Marion");
@@ -201,7 +223,7 @@ describe("The restore points, in words", () => {
 
   it("notes a return in the journal of the table: to which point, made before what", () => {
     expect(eventText(event(7, "restore", { pointAt: moment, reason: "character_removed", point: { characterName: "Iris" } }), false))
-      .toBe("⏪ La table revient à son point de restauration du 26/12/2026 à 14:03 (avant le retrait de Iris de la table)");
+      .toBe("⏪ La table revient à son point de restauration du 26/12/2026 à 14:03 (avant le retrait d'Iris de la table)");
     expect(eventText(event(8, "restore", { pointAt: moment, reason: "restore", point: { pointAt: moment } }), true))
       .toBe("⏪ La table revient à son point de restauration du 26/12/2026 à 14:03 (avant le retour au point du 26/12/2026 à 14:03)");
     expect(eventText(event(9, "restore", {}), false)).toBe("⏪ La table revient à son point de restauration du ?");
@@ -299,7 +321,7 @@ describe("The journal of the tables, live", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
     await act(async () => { await vi.advanceTimersByTimeAsync(JOURNAL_POLL_MS); });
     const toasts = screen.getByRole("status", { name: "Annonces des tables" });
-    expect(toasts).toHaveTextContent("💖 L'équipe de Ondine est soignée");
+    expect(toasts).toHaveTextContent("💖 L'équipe d'Ondine est soignée");
     expect(toasts).not.toHaveTextContent("Stari");
     hide();
     await act(async () => { await vi.advanceTimersByTimeAsync(JOURNAL_POLL_MS); });

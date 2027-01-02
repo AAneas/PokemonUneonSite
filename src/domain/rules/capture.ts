@@ -32,15 +32,20 @@ export function capstickUpgradeLabel(upgrades: number): string {
   return center ? `Centre Ranger ${center.slice(1)}` : "Sans amélioration";
 }
 
+/** What a Baie Nanab adds to the capture of the Pokémon that ate it (« 🎒Sac » of the workbook). */
+export const NANAB_BONUS = 15;
+
 /**
  * Why the Capstick cannot take control of a Pokémon with these upgrades, or null (questionnaire 138): not before R2;
- * under water and with two types from R5; the flying Pokémon (type Vol) from R6, with its laser.
+ * under water and with two types from R5; the flying Pokémon (type Vol) from R6, with its laser; the legendary ones from R8. As
+ * `capstick_refusal` (migration 0030).
  */
-export function capstickRefusal(upgrades: number, target: { types: readonly string[]; water?: boolean }): string | null {
+export function capstickRefusal(upgrades: number, target: { types: readonly string[]; water?: boolean; restricted?: boolean }): string | null {
   if (upgrades < 1) return "Le Capstick ne prend le contrôle d'un Pokémon qu'après l'amélioration du Centre Ranger 2.";
   if (target.water && upgrades < 2) return "Sous l'eau, il faut l'amélioration du Centre Ranger 5.";
   if (target.types.length >= 2 && upgrades < 2) return "Un Pokémon à deux types demande l'amélioration du Centre Ranger 5.";
   if (target.types.includes("Vol") && upgrades < 3) return "Un Pokémon volant demande le laser du Centre Ranger 6.";
+  if (target.restricted && upgrades < CAPSTICK_FINAL_LEVEL) return "Un Pokémon légendaire demande l'amélioration du Centre Ranger 8.";
   return null;
 }
 export const TEAM_SIZE = 6;
@@ -68,7 +73,7 @@ export interface CaptureInput {
   statuses?: readonly StatusName[];
   /** 0: the Capstick did not take control of the Pokémon; 1 to 4: it did, with the upgrades of R2 to R8 (+5 to +15). */
   capstickLevel?: number;
-  /** What is added after rounding: a title, a Baie Nanab (+15)… */
+  /** What is added after rounding: a title, a Baie Nanab (`NANAB_BONUS`)… */
   bonus?: number;
   /** The types of the wild Pokémon, for the Filet Ball. */
   types?: readonly string[];

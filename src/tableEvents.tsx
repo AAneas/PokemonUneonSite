@@ -9,6 +9,7 @@ import { diceOutcome } from "./domain/character";
 import { effectsText, spiceEffects } from "./domain/rules/camping";
 import { clockLabel, durationLabel, isNight } from "./domain/rules/clock";
 import { basketText, signedPtdr, type BasketLine } from "./domain/rules/shop";
+import { listed, ofName, ofNames, thatName } from "./domain/words";
 import { isBattleShown } from "./liveBattles";
 import { log } from "./logger";
 import type { MapWeather, Table, TableEvent } from "./types";
@@ -42,10 +43,8 @@ const upper = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 /** Objects of a bag: « Potion », « Poké Ball ×5 ». */
 const amount = (item: unknown, quantity: unknown) => `${text(item) || "un objet"}${typeof quantity === "number" && quantity > 1 ? ` ×${quantity}` : ""}`;
 /** « Iris », « Iris et Noé », « Iris, Noé et Zoé »; « certains personnages » when there is none. */
-const list = (names: unknown) => {
-  const all = Array.isArray(names) ? names.map(text).filter(Boolean) : [];
-  return all.length > 1 ? `${all.slice(0, -1).join(", ")} et ${all[all.length - 1]}` : all[0] ?? "certains personnages";
-};
+const namesIn = (names: unknown) => (Array.isArray(names) ? names.map(text).filter(Boolean) : []);
+const list = (names: unknown) => listed(namesIn(names)) || "certains personnages";
 /** What a basket of a shop held (migration 0021), its first lines in the journals. */
 export const goodsOf = (lines: unknown, most = 4) => basketText(
   (Array.isArray(lines) ? lines as Array<Partial<BasketLine> | null> : []).map((line) => ({
@@ -62,7 +61,7 @@ const DESTINATIONS: Record<string, string> = { team: "équipe", pc: "PC", "close
 
 /** The events that name a Pokémon by its form: the names are loaded before they are said. */
 export function namesPokemon(event: TableEvent): boolean {
-  return typeof event.payload.formId === "string";
+  return typeof event.payload.formId === "string" || typeof event.payload.attracted === "string";
 }
 
 /** The moment of a restore point, as the lists show it: « 26/12/2026 à 14:03 ». */
@@ -78,35 +77,35 @@ export function restoreReasonText(reason: unknown, payload: unknown, nameOf?: Na
   const who = text(details.characterName) || "un personnage";
   switch (reason) {
     case "evolution":
-      return `avant l'évolution de ${text(details.from) || "un Pokémon"} en ${text(details.to) || "?"} (${who})`;
+      return `avant l'évolution ${ofName(text(details.from) || "un Pokémon")} en ${text(details.to) || "?"} (${who})`;
     case "character_added":
-      return `avant l'arrivée de ${who} dans la table`;
+      return `avant l'arrivée ${ofName(who)} dans la table`;
     case "character_removed":
-      return `avant le retrait de ${who} de la table`;
+      return `avant le retrait ${ofName(who)} de la table`;
     case "character_deleted":
-      return `avant la suppression de ${who}`;
+      return `avant la suppression ${ofName(who)}`;
     case "restore":
       return `avant le retour au point du ${restorePointDate(details.pointAt)}`;
     // Migration 0011: a point follows each Ball thrown, and comes before a Pokémon released or sent to the PC, or an
     // object given.
     case "capture":
       return details.outcome === "captured"
-        ? `après la capture de ${species(details.formId, nameOf)} par ${who}`
-        : `après le lancer raté de ${who} sur ${species(details.formId, nameOf)}`;
+        ? `après la capture ${ofName(species(details.formId, nameOf))} par ${who}`
+        : `après le lancer raté ${ofName(who)} sur ${species(details.formId, nameOf)}`;
     case "release":
-      return `avant que ${who} relâche ${text(details.pokemon) || "un Pokémon"}`;
+      return `avant ${thatName(who)} relâche ${text(details.pokemon) || "un Pokémon"}`;
     case "gift":
-      return `avant le don de ${amount(details.item, details.quantity)} de ${who} à ${text(details.toName) || "un personnage"}`;
+      return `avant le don ${ofName(amount(details.item, details.quantity))} ${ofName(who)} à ${text(details.toName) || "un personnage"}`;
     case "deposit":
-      return `avant que ${who} envoie ${text(details.nickname) || species(details.formId, nameOf)} au PC`;
+      return `avant ${thatName(who)} envoie ${text(details.nickname) || species(details.formId, nameOf)} au PC`;
     // Migration 0018: before each fight.
     case "battle":
-      return `avant le ${details.kind === "duel" ? "duel" : "combat"} contre ${text(details.opponent) || species(details.formId, nameOf)}`;
+      return `avant le ${details.kind === "duel" ? "duel" : "combat"} contre ${text(details.opponent) || opponents(details, nameOf)}`;
     // Migration 0021: before a basket is bought or sold, and before the table goes to another zone.
     case "purchase":
-      return `avant l'achat de ${who} : ${goodsOf(details.lines)}${shopOf(details)}`;
+      return `avant l'achat ${ofName(who)} : ${goodsOf(details.lines)}${shopOf(details)}`;
     case "sale":
-      return `avant la vente de ${who} : ${goodsOf(details.lines)}${shopOf(details)}`;
+      return `avant la vente ${ofName(who)} : ${goodsOf(details.lines)}${shopOf(details)}`;
     case "zone":
       return `avant le départ de la table : ${zoneName(text(details.from)) || "?"} → ${zoneName(text(details.to)) || "?"}`;
     default:
@@ -119,17 +118,24 @@ const restoreReason = (reason: unknown, payload: unknown, nameOf?: NameOf) => {
   return words ? ` (${words})` : "";
 };
 
+/** The Pokémon a fight faces: several of them (migration 0030), or one. */
+const opponents = (payload: Record<string, unknown>, nameOf?: NameOf) => (Array.isArray(payload.formIds) ? list(payload.formIds.map((id) => species(id, nameOf)))
+  : typeof payload.formId === "string" ? species(payload.formId, nameOf) : "un Pokémon sauvage");
+
 /** What the journal says of an object of a bag (migration 0011). */
 function itemText(payload: Record<string, unknown>, who: string, from: string, nameOf?: NameOf): string {
   const pokemon = text(payload.pokemon) || "un Pokémon";
   switch (payload.action) {
     case "add":
-      return `🎒 Ajout au sac de ${who} : ${amount(payload.item, payload.quantity)}${from}`;
+      return `🎒 Ajout au sac ${ofName(who)} : ${amount(payload.item, payload.quantity)}${from}`;
     case "remove":
-      return `🎒 Retrait du sac de ${who} : ${amount(payload.item, payload.quantity)}${from}`;
+      return `🎒 Retrait du sac ${ofName(who)} : ${amount(payload.item, payload.quantity)}${from}`;
     // Migration 0021: a wild Pokémon beaten or caught.
     case "drop":
       return `🎁 ${upper(species(payload.formId, nameOf))} laisse ${text(payload.item) || "un objet"} à ${who}${from}`;
+    // Migration 0030: the one of the day, in the zone.
+    case "ground":
+      return `🎒 ${who} ramasse ${amount(payload.item, payload.quantity)} au sol${from}`;
     case "give":
       return `🎁 ${who} donne ${amount(payload.item, payload.quantity)} à ${text(payload.toName) || "un personnage"}${from}`;
     case "hold":
@@ -143,12 +149,15 @@ function itemText(payload: Record<string, unknown>, who: string, from: string, n
         typeof payload.revived === "number" ? (payload.revived > 1 ? `${payload.revived} Pokémon ranimés` : "ranimé") : "",
         typeof payload.cured === "string" ? `${payload.cured.toLowerCase()} soignée` : "",
         typeof payload.level === "number" ? `niveau ${payload.level}` : "",
-        typeof payload.learned === "string" ? `apprend ${payload.learned}${typeof payload.forgot === "string" ? ` à la place de ${payload.forgot}` : ""}` : "",
+        typeof payload.learned === "string" ? `apprend ${payload.learned}${typeof payload.forgot === "string" ? ` à la place ${ofName(payload.forgot)}` : ""}` : "",
         typeof payload.raised === "string" ? `${RAISED[payload.raised] ?? payload.raised} +2` : "",
         typeof payload.evolved === "string" ? `évolue en ${payload.evolved}` : "",
         typeof payload.teraType === "string" ? `type Téra ${payload.teraType}` : "",
         typeof payload.form === "string" ? `prend la forme ${payload.form}` : "",
         typeof payload.mainType === "string" ? `devient de type ${payload.mainType}` : "",
+        // Migration 0030: a Miel, a Repousse.
+        typeof payload.attracted === "string" ? `attire ${species(payload.attracted, nameOf)}` : "",
+        payload.repels === true ? "pas de rencontre obligatoire avant de changer de zone" : "",
       ].filter(Boolean).join(", ");
       return `🎒 ${who} utilise ${text(payload.item) || "un objet"}${payload.pokemon ? ` sur ${text(payload.pokemon)}` : ""}${did ? ` (${did})` : ""}${from}`;
     }
@@ -160,13 +169,24 @@ function itemText(payload: Record<string, unknown>, who: string, from: string, n
       return `🛠️ ${who} fabrique ${amount(payload.item, payload.quantity)}${used ? ` avec ${used}` : ""}${from}`;
     }
     default:
-      return `🎒 Le sac de ${who} change${from}`;
+      return `🎒 Le sac ${ofName(who)} change${from}`;
   }
 }
 
 /** The statistics a vitamin raises (migration 0013). */
 const RAISED: Record<string, string> = {
   hp: "PV", attack: "Attaque", defense: "Défense", specialAttack: "Attaque spéciale", specialDefense: "Défense spéciale", speed: "Vitesse",
+};
+
+/** What the journal says of the Capstick, a Pokémon and who uses it (migration 0030). */
+const CAPSTICK_TEXTS: Record<string, (pokemon: string, who: string) => string> = {
+  try: (pokemon, who) => `${who} essaie de capsticker ${pokemon}`,
+  stop: (pokemon, who) => `${who} renonce à capsticker ${pokemon}`,
+  caught: (pokemon, who) => `${who} prend le contrôle ${ofName(pokemon)}`,
+  attack: (pokemon, who) => `Capstick raté : ${pokemon} attaque ${who}`,
+  flee: (pokemon) => `Capstick raté : ${pokemon} s'enfuit`,
+  stay: (pokemon) => `Capstick raté : ${pokemon} reste là`,
+  free: (pokemon) => `${upper(pokemon)} est libéré`,
 };
 
 /** What the journal says of an encounter (migration 0011, slice 1). */
@@ -176,30 +196,41 @@ function encounterText(payload: Record<string, unknown>, who: string, nameOf?: N
     case "start": {
       const place = PLACE_LABELS[text(payload.place) as keyof typeof PLACE_LABELS];
       const met = text(payload.characterName);
-      return `🌿 Rencontre${met ? ` de ${met}` : ""} : ${name} sauvage${payload.shiny === true ? " chromatique ✨" : ""}, niv. ${String(payload.level ?? "?")}${place ? ` (${place})` : ""}`;
+      return `🌿 Rencontre${met ? ` ${ofName(met)}` : ""} : ${name} sauvage${payload.shiny === true ? " chromatique ✨" : ""}, niv. ${String(payload.level ?? "?")}${place ? ` (${place})` : ""}`;
     }
     case "reroll_request":
-      return `🔁 ${who} demande une autre rencontre que ${name}`;
+      return `🔁 ${who} demande une autre rencontre ${thatName(name)}`;
     case "reroll_refused":
       return `🔁 Relance refusée : la rencontre avec ${name} continue (demandée par ${who})`;
     case "reroll":
       return `🔁 Rencontre relancée : ${name} s'en va`;
     case "flee":
       return `💨 ${upper(name)} s'enfuit`;
+    // Migration 0030: it stays in sight, until the table leaves the zone.
     case "end":
-      return `🏁 Fin de la rencontre avec ${name}`;
-    case "escape":
-      return `🏃 ${who} fuit ${name}${payload.back === true ? " et revient sur ses pas" : ""}`;
+      return `🏁 Fin de la rencontre avec ${name}${payload.stays === true ? ", qui reste là" : ""}`;
+    case "escape": {
+      const back = payload.back === true;
+      return `🏃 ${who} fuit ${name}${payload.stays === true ? `, qui reste là${back ? "," : ""}` : ""}${back ? " et revient sur ses pas" : ""}`;
+    }
     case "throw_request":
       return `🎯 ${who} prépare une ${text(payload.ball) || "Ball"} pour ${name}`;
     case "throws_left": {
       const names = list(payload.names);
-      const plural = Array.isArray(payload.names) && payload.names.filter((name) => text(name)).length > 1;
-      const balls = plural ? `les Balls de ${names} ne sont pas parties` : `la Ball de ${names} n'est pas partie`;
+      const plural = namesIn(payload.names).length > 1;
+      const balls = plural ? `les Balls ${ofNames(namesIn(payload.names))} ne sont pas parties` : `la Ball ${ofName(names)} n'est pas partie`;
       return `🎯 ${payload.captured === true ? `${upper(name)} est capturé : ${balls}` : upper(balls)} : ${names} ${plural ? "choisissent" : "choisit"} à nouveau quoi faire`;
     }
     case "scan":
       return `📱 ${who} scanne ${name}`;
+    case "scent":
+      return `🌸 Le Doux Parfum ${ofName(text(payload.pokemon) || "un Pokémon")} (${who}) attire ${name}`;
+    case "ground":
+      return `❗ ${who} veut ramasser ${text(payload.item) || "un objet"} : c'était ${name} !`;
+    case "nanab":
+      return `🍌 ${who} donne une Baie Nanab à ${name}`;
+    case "capstick":
+      return `🌀 ${CAPSTICK_TEXTS[text(payload.outcome)]?.(name, who) ?? `Capstick ${ofName(who)} sur ${name}`}`;
     case "barter":
       return `🔁 ${who} échange une Baie Nanab contre ${text(payload.item) || "un objet"} avec ${name}`;
     default:
@@ -216,7 +247,7 @@ function captureText(payload: Record<string, unknown>, who: string, from: string
     const where = DESTINATIONS[text(payload.destination)];
     return `🎉 ${who} capture ${name}${payload.shiny === true ? " chromatique ✨" : ""} (niv. ${String(payload.level ?? "?")}) avec une ${ball}${where ? ` → ${where}` : ""}${from}`;
   }
-  return `💢 ${upper(name)} sort de la ${ball} de ${who} après ${shakes} secousse${shakes > 1 ? "s" : ""}${from}`;
+  return `💢 ${upper(name)} sort de la ${ball} ${ofName(who)} après ${shakes} secousse${shakes > 1 ? "s" : ""}${from}`;
 }
 
 /**
@@ -233,16 +264,16 @@ function campText(payload: Record<string, unknown>, who: string): string {
       return `⛺ ${who} propose un repas de camping : ${food}, ${effects ? `épice ${effects}` : "sans épice"}, score ${String(payload.score ?? "?")} / 100`;
     case "accept": {
       const healed = typeof payload.healed === "number" ? payload.healed : 0;
-      return `⛺ Repas de ${who} validé : ${food}, ${effects ? `épice ${effects} +${String(payload.bonus ?? "?")} %` : "sans épice"}${
+      return `⛺ Repas ${ofName(who)} validé : ${food}, ${effects ? `épice ${effects} +${String(payload.bonus ?? "?")} %` : "sans épice"}${
         healed ? `, ${healed} Pokémon soigné${healed > 1 ? "s" : ""}` : payload.again === true ? ", sans PV : un repas en a déjà rendu aujourd'hui" : ""}`;
     }
     case "refuse":
-      return `⛺ Repas de ${who} refusé (${food})`;
+      return `⛺ Repas ${ofName(who)} refusé (${food})`;
     // A game master moved nothing but put the end of the rest (migration 0026).
     case "end":
-      return `⛺ Fin du camping de ${who}`;
+      return `⛺ Fin du camping ${ofName(who)}`;
     default:
-      return `⛺ Camping de ${who}`;
+      return `⛺ Camping ${ofName(who)}`;
   }
 }
 
@@ -260,7 +291,7 @@ function clockText(payload: Record<string, unknown>): string {
 
 /** What the journal says of a fight (migration 0018): who fights whom, then how it ended. */
 function battleText(payload: Record<string, unknown>, nameOf?: NameOf): string {
-  const sides = `${list(payload.names)} contre ${text(payload.opponent) || (typeof payload.formId === "string" ? species(payload.formId, nameOf) : "un Pokémon sauvage")}`;
+  const sides = `${list(payload.names)} contre ${text(payload.opponent) || opponents(payload, nameOf)}`;
   const kind = payload.kind === "duel" ? "duel" : "combat";
   if (payload.action !== "end") return `⚔️ ${upper(kind)} : ${sides}`;
   // Nobody flees from a trainer: the players gave up.
@@ -277,9 +308,9 @@ function shopText(payload: Record<string, unknown>, who: string, from: string): 
     case "sale":
       return `💰 ${who} vend ${end}`;
     case "purchase_cancelled":
-      return `↩️ Achat de ${who} annulé : ${end}`;
+      return `↩️ Achat ${ofName(who)} annulé : ${end}`;
     case "sale_cancelled":
-      return `↩️ Vente de ${who} annulée : ${end}`;
+      return `↩️ Vente ${ofName(who)} annulée : ${end}`;
     default:
       return `🛒 ${who} achète ${end}`;
   }
@@ -293,7 +324,7 @@ function pcText(payload: Record<string, unknown>, who: string, from: string, nam
     case "take":
       return `💻 ${who} prend ${name} dans son équipe${from}`;
     case "swap":
-      return `🔁 ${who} prend ${name} dans son équipe à la place de ${text(payload.outNickname) || species(payload.outFormId, nameOf)}, envoyé au PC${back}${from}`;
+      return `🔁 ${who} prend ${name} dans son équipe à la place ${ofName(text(payload.outNickname) || species(payload.outFormId, nameOf))}, envoyé au PC${back}${from}`;
     default:
       return `💻 ${who} envoie ${name} au PC${back}${from}`;
   }
@@ -317,11 +348,11 @@ export function eventText(event: TableEvent, master: boolean, nameOf?: NameOf): 
       const levels = pokemon.map((item) => `${text(item.label)} niv. ${String(item.level)}`).join(", ");
       // A game master brings it down by one, or takes back a rise (migration 0010).
       if (payload.delta === -1) {
-        return `⬇️ L'équipe de ${who} redescend d'un niveau${payload.undoes ? " (montée annulée)" : ""} : ${levels}${from}`;
+        return `⬇️ L'équipe ${ofName(who)} redescend d'un niveau${payload.undoes ? " (montée annulée)" : ""} : ${levels}${from}`;
       }
       // One Pokémon alone, raised by its player or a game master (migration 0015).
       if (payload.single === true) return `⬆️ ${who} fait monter d'un niveau ${levels}${from}${payload.undone ? " — annulée" : ""}`;
-      return `⬆️ L'équipe de ${who} monte d'un niveau : ${levels}${from}${payload.undone ? " — annulée" : ""}`;
+      return `⬆️ L'équipe ${ofName(who)} monte d'un niveau : ${levels}${from}${payload.undone ? " — annulée" : ""}`;
     }
     case "level":
       return `📏 ${text(payload.label) || "Un Pokémon"} (${who}) passe du niveau ${String(payload.from)} au niveau ${String(payload.to)}${from}`;
@@ -330,11 +361,11 @@ export function eventText(event: TableEvent, master: boolean, nameOf?: NameOf): 
     case "heal":
       // A whole game day in the PC (migration 0026).
       if (payload.place === "pc") {
-        return Number(payload.count) > 1 ? `💖 Après un jour au PC, ${String(payload.count)} Pokémon de ${who} n'ont plus leur statut${from}`
-          : `💖 Après un jour au PC, un Pokémon de ${who} n'a plus son statut${from}`;
+        return Number(payload.count) > 1 ? `💖 Après un jour au PC, ${String(payload.count)} Pokémon ${ofName(who)} n'ont plus leur statut${from}`
+          : `💖 Après un jour au PC, un Pokémon ${ofName(who)} n'a plus son statut${from}`;
       }
       // By its player or a game master there (migration 0024), else by a game master.
-      return `💖 L'équipe de ${who} est soignée${payload.place === "center" ? " au Centre Pokémon" : ""}${from}`;
+      return `💖 L'équipe ${ofName(who)} est soignée${payload.place === "center" ? " au Centre Pokémon" : ""}${from}`;
     case "heal_table": {
       const count = typeof payload.count === "number" ? payload.count : 0;
       return `💖 Toute la table est soignée (${count} personnage${count > 1 ? "s" : ""})`;
@@ -344,13 +375,13 @@ export function eventText(event: TableEvent, master: boolean, nameOf?: NameOf): 
     case "hp":
       return master && ("from" in payload || "to" in payload)
         ? `❤️ ${text(payload.label)} (${who}) : PV ${hpValue(payload.from)} → ${hpValue(payload.to)}${from}`
-        : `❤️ Les PV de ${text(payload.label)} (${who}) ont changé${from}`;
+        : `❤️ Les PV ${ofName(text(payload.label))} (${who}) ont changé${from}`;
     case "item":
       return itemText(payload, who, from, nameOf);
     case "release":
       return `🕊️ ${who} relâche ${text(payload.pokemon) || "un Pokémon"}${from}`;
     case "pokedex":
-      return `📕 Pokédex de ${who} : ${String(payload.count ?? "?")} Pokémon ${payload.kind === "owned" ? "possédés" : "vus"} → +${String(payload.ptdr ?? 0)} PtdR${from}`;
+      return `📕 Pokédex ${ofName(who)} : ${String(payload.count ?? "?")} Pokémon ${payload.kind === "owned" ? "possédés" : "vus"} → +${String(payload.ptdr ?? 0)} PtdR${from}`;
     case "encounter":
       return encounterText(payload, who, nameOf);
     case "capture":

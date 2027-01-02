@@ -17,9 +17,11 @@ import { FORM_ITEMS, otherForms, shownTypes, SILVALLY_ROBOT, SILVALLY_TYPES, WOR
 import { rememberLure } from "../fishingLure";
 import { log } from "../logger";
 import type { BagItem, Character, ItemChoice, OwnedPokemon, Table, TableItem } from "../types";
+import { HONEY, REPEL } from "../domain/map/mapRules";
 import { TRADER_NAMES, type Trader } from "../domain/rules/barter";
 import { TENT } from "../domain/rules/camping";
 import { UNIQUE_POCKETS, uniqueRefusal } from "../domain/rules/uniqueItems";
+import { ofName, thatName } from "../domain/words";
 import { CampingPanel, CampStatus } from "./CampingPanel";
 import { CtPicker } from "./CtPicker";
 import { MarketBarter } from "./MarketBarter";
@@ -215,7 +217,7 @@ function ItemUseForm({ item, info, use, team, labelOf, stagesOf, learnsCt, teraT
       {mustForget && pokemon && (
         <label>
           <span>Oublier</span>
-          <select aria-label={`Capacité que ${labelOf(pokemon)} oublie`} value={forget} onChange={(event) => setForget(event.target.value)}>
+          <select aria-label={`Capacité ${thatName(labelOf(pokemon))} oublie`} value={forget} onChange={(event) => setForget(event.target.value)}>
             <option value="" disabled>Choisir une capacité…</option>
             {pokemon.moves.map((move) => <option key={move} value={move}>{move}</option>)}
           </select>
@@ -238,6 +240,8 @@ function ItemUseForm({ item, info, use, team, labelOf, stagesOf, learnsCt, teraT
         </label>
       )}
       {lure && <p className="hint">Il est mis d'office dans le mini-jeu de pêche.</p>}
+      {item === HONEY && <p className="hint">Hors combat : un Pokémon visible de plus apparaît dans la zone de la table.</p>}
+      {item === REPEL && <p className="hint">Pour ce personnage, jusqu'à ce que la table change de zone : pas de rencontre obligatoire dans les hautes herbes.</p>}
       {use?.target === "team" && <p className="hint">Sur toute l'équipe.</p>}
       {withPokemon && use.target === "pokemon" && candidates.length === 0 && (
         <p className="hint">
@@ -280,7 +284,7 @@ export function ItemPicture({ item, info, onClose }: { item: string; info: ItemI
   }, [onClose]);
   const image = info?.image && !broken ? info.image : null;
   return (
-    <div ref={box} className="artwork-zoom bag-picture" role="dialog" aria-modal="true" aria-label={`Illustration de ${item}`} tabIndex={-1} onClick={onClose}>
+    <div ref={box} className="artwork-zoom bag-picture" role="dialog" aria-modal="true" aria-label={`Illustration ${ofName(item)}`} tabIndex={-1} onClick={onClose}>
       <figure className="large-figure">
         {image
           ? <img className="zoomed-illustration" src={image} alt={item} referrerPolicy="no-referrer" onError={() => setBroken(true)} />
@@ -473,7 +477,7 @@ export function BagPanel({ adapter, character, own, away = "", masterTable, cont
    */
   const removeCapstick = async () => {
     if (!masterTable || stepping) return;
-    if ((character.capstickUpgrades ?? 0) > 0 && !window.confirm(`Retirer le Capstick de ${character.sheet.name} ? Ses améliorations seront perdues.`)) return;
+    if ((character.capstickUpgrades ?? 0) > 0 && !window.confirm(`Retirer le Capstick ${ofName(character.sheet.name)} ? Ses améliorations seront perdues.`)) return;
     setStepping("Capstick");
     setStepError("");
     try {
@@ -576,7 +580,7 @@ export function BagPanel({ adapter, character, own, away = "", masterTable, cont
     setStepError("");
     try {
       onChanged(await adapter.answerCamp(masterTable, character.id, accept));
-      log("action", `⛺ Repas de camping de ${character.sheet.name} ${accept ? "validé" : "refusé"}`);
+      log("action", `⛺ Repas de camping ${ofName(character.sheet.name)} ${accept ? "validé" : "refusé"}`);
     } catch (caught) {
       setStepError(bagFailure(caught, accept ? "Validation impossible." : "Refus impossible.", "0015"));
     } finally {
@@ -591,7 +595,7 @@ export function BagPanel({ adapter, character, own, away = "", masterTable, cont
     try {
       await adapter.addItem(masterTable, character.id, TERA_MEGA_BRACELET, 1);
       const items = await adapter.addItem(masterTable, character.id, TERA_BRACELET, -1);
-      log("action", `💍 ${TERA_BRACELET} de ${character.sheet.name} changé en ${TERA_MEGA_BRACELET}`);
+      log("action", `💍 ${TERA_BRACELET} ${ofName(character.sheet.name)} changé en ${TERA_MEGA_BRACELET}`);
       onChanged({ ...character, items });
       setUsing(null);
     } catch (caught) {
@@ -913,7 +917,7 @@ function BagFiller({ adapter, character, tableId, data, onChanged }: {
       const one = unique || (pocket !== undefined && UNIQUE_POCKETS.includes(pocket));
       const many = one ? 1 : count;
       const items = await adapter.addItem(tableId, character.id, name.trim(), sign * many);
-      log("action", `🎒 ${sign > 0 ? "Ajout" : "Retrait"} de ${name.trim()}${one ? "" : ` ×${many}`} (${character.sheet.name})`);
+      log("action", `🎒 ${sign > 0 ? "Ajout" : "Retrait"} ${ofName(name.trim())}${one ? "" : ` ×${many}`} (${character.sheet.name})`);
       onChanged({ ...character, items });
       setName("");
       setQuantity("1");
@@ -932,7 +936,7 @@ function BagFiller({ adapter, character, tableId, data, onChanged }: {
       return;
     }
     if (!given && (character.capstickUpgrades ?? 0) > 0
-      && !window.confirm(`Retirer le Capstick de ${character.sheet.name} ? Ses améliorations seront perdues.`)) return;
+      && !window.confirm(`Retirer le Capstick ${ofName(character.sheet.name)} ? Ses améliorations seront perdues.`)) return;
     setError("");
     setBusy(true);
     try {

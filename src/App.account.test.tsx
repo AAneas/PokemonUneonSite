@@ -5,6 +5,7 @@ import { LocalAdapter, writeLocalUserSettings } from "./data/localAdapter";
 import { workbookPokedex } from "./data/pokemonData";
 import { clearLogs, getLogs, installGlobalLogging, logUserName, setLogUser } from "./logger";
 import { currentUserSettings, endUserSession } from "./userData";
+import { ofName } from "./domain/words";
 
 // The account of a user beyond signing in: a forgotten password, another pseudonym, the end of a session. The
 // site saves in the browser here; `npm run test:db` checks the same paths on the database.
@@ -53,7 +54,7 @@ async function tableOfChen() {
 }
 
 const card = (name: string) =>
-  screen.getByRole("button", { name: `Copier le code d'invitation de ${name}` }).closest(".table-card") as HTMLElement;
+  screen.getByRole("button", { name: `Copier le code d'invitation ${ofName(name)}` }).closest(".table-card") as HTMLElement;
 
 /** What a file handed to the browser holds. */
 function read(blob: Blob, how: "readAsText" | "readAsArrayBuffer"): Promise<string | ArrayBuffer | null> {

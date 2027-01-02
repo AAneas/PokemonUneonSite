@@ -116,8 +116,12 @@ describe("migration 0013: the objects used from the bag", () => {
     expect((await use(player, "Nectar", first.id)).items).toContainEqual({ item: "Nectar", quantity: 1 });
     await setHp(2);
     expect((await use(player, "Potion", first.id)).items).not.toContainEqual(expect.objectContaining({ item: "Potion" }));
+    // One that would do nothing there stays in the bag (0030): no first encounter waits for anyone in a town.
+    await expect(use(player, "Repousse", null)).rejects.toThrow("Une Repousse ne servirait à rien");
+    await call("set_table_zone", master.token, table.id, "R1");
     await use(player, "Repousse", null);
     expect((await bagOf()).map((line) => line.item)).not.toContain("Repousse");
+    await call("set_table_zone", master.token, table.id, "V1");
   });
 
   it("teaches the move of a CT, the player choosing the one forgotten beyond four", async () => {

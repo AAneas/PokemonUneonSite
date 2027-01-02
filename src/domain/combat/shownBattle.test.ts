@@ -77,7 +77,7 @@ describe("what the base keeps of a fight", () => {
       ["Alpha est confus : il se blesse (12 PV).", "Alpha est confus : il se blesse."],
       ["Alpha crée un clone de 100 PV contre 100 PV.", "Alpha crée un clone."],
       ["Rappel : Alpha revient avec 200 PV.", "Rappel : Alpha revient."],
-      ["Les PV de Alpha et de Bêta s'équilibrent (120 et 130).", "Les PV de Alpha et de Bêta s'équilibrent."],
+      ["Les PV d'Alpha et de Bêta s'équilibrent (120 et 130).", "Les PV d'Alpha et de Bêta s'équilibrent."],
       ["Alpha a déjà tous ses PV.", "Alpha a déjà tous ses PV."],
     ]) expect(withoutHp(text)).toBe(plain_);
   });
@@ -187,7 +187,7 @@ describe("what a player answers", () => {
     expect(words({ leave: true })).toBe("🏳️ demande à fuir");
     expect(words({ leave: true }, "abandonner")).toBe("🏳️ demande à abandonner");
     expect(words({ actors: [{ id: "i1", move: 0, targets: ["w1"] }], item: { item: "Potion", on: "i1" } })).toBe("Charge sur W1 · 🎒 Potion sur I1");
-    expect(words({ actors: [{ id: "i1", swap: "i2", tera: "Feu", move: 1, bet: "pair" }] })).toBe("🔄 I2 à la place de I1 · 💎 Téra Feu · Trempette (pari pair)");
+    expect(words({ actors: [{ id: "i1", swap: "i2", tera: "Feu", move: 1, bet: "pair" }] })).toBe("🔄 I2 à la place d'I1 · 💎 Téra Feu · Trempette (pari pair)");
     expect(words({ actors: [{ id: "i1", move: 0 }, { id: "i2" }] })).toBe("I1 : Charge · I2 : continue sa capacité");
   });
 });

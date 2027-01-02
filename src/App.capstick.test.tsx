@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { LocalAdapter } from "./data/localAdapter";
 import { emptySheet, withStarter } from "./domain/character";
+import { ofName } from "./domain/words";
 import { endUserSession } from "./userData";
 
 /** Signs in with an account that exists, and waits for the tables. */
@@ -70,7 +71,7 @@ describe("Capstick and game masters of a table", () => {
       const { memberships } = await adapter.listTables(chen.id);
       expect(memberships.find((member) => member.displayName === "Ondine")?.role).toBe("mj");
     });
-    const card = screen.getByRole("button", { name: `Copier le code d'invitation de ${table.name}` }).closest(".table-card") as HTMLElement;
+    const card = screen.getByRole("button", { name: `Copier le code d'invitation ${ofName(table.name)}` }).closest(".table-card") as HTMLElement;
     // Ondine is now among the game masters, who can make her a player again with a click.
     await waitFor(() => expect(within(card).getByRole("button", { name: "Ondine" })).toHaveAttribute("title", "Faire repasser joueur"));
   }, 20000);

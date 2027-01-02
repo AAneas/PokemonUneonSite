@@ -170,7 +170,7 @@ describe("a clone", () => {
   it("costs a quarter of the HP and takes the hits in place of its Pokémon", () => {
     const start = fight([mon("a", ["Clonage"]), mon("b", [charge, "Rugissement", "Mégaphone", "Flammèche"])]);
     const cloned = playTurn(start, [act("a", "a"), act("b", "a")], loaded());
-    expect(told(cloned)).toEqual(["Alpha utilise Clonage.", "Alpha crée un clone de 100 PV contre 100 PV.", "Bêta utilise Charge sur Alpha.", `Le clone de Alpha perd ${dmg(40)} PV.`]);
+    expect(told(cloned)).toEqual(["Alpha utilise Clonage.", "Alpha crée un clone de 100 PV contre 100 PV.", "Bêta utilise Charge sur Alpha.", `Le clone d'Alpha perd ${dmg(40)} PV.`]);
     expect(get(cloned, "a").hp).toBe(300);
     expect(get(cloned, "a").conditions.substitute).toEqual({ hp: 100 - dmg(40) });
     // It stops what the moves of the others would do to its Pokémon…
@@ -182,7 +182,7 @@ describe("a clone", () => {
     expect(get(playTurn(cloned, [act("b", "a", 2)], loaded()), "a").hp).toBe(300 - dmg(90));
     // It disappears with its last HP, and what is left of the hit is lost.
     const broken = after(cloned, [act("b", "a")], [act("b", "a")], [act("b", "a")]);
-    expect(told(broken)).toContain("Le clone de Alpha disparaît.");
+    expect(told(broken)).toContain("Le clone d'Alpha disparaît.");
     expect(get(broken, "a").hp).toBe(300);
     expect(get(broken, "a").conditions.substitute).toBeUndefined();
   });
@@ -200,7 +200,7 @@ describe("a clone", () => {
     expect(get(snow("Rien"), "a")).toMatchObject({ hp: 400, conditions: { substitute: { hp: 80, melts: true } } });
     expect(get(snow("Grêle"), "a").conditions.substitute?.hp).toBe(100);
     const melted = playTurn(snow("Rien"), [act("b", "a")], loaded());
-    expect(told(melted)).toContain("Le clone de Alpha fond.");
+    expect(told(melted)).toContain("Le clone d'Alpha fond.");
     expect(get(melted, "a").conditions.substitute).toBeUndefined();
   });
 });
@@ -258,7 +258,7 @@ describe("the HP a move gives back", () => {
     expect([heal("Aurore"), heal("Aurore", { weather: "Zénith" }), heal("Aurore", { weather: "Pluie" })]).toEqual([200, 266, 100]);
     expect([heal("Synthèse"), heal("Synthèse", { night: true }), heal("Synthèse", { night: true, weather: "Zénith" })]).toEqual([200, 133, 266]);
     const full = playTurn(fight([mon("a", ["Soin"]), mon("b", [charge])]), [act("a", "a")], loaded());
-    expect(told(full)).toContain("Les PV de Alpha sont déjà au maximum.");
+    expect(told(full)).toContain("Les PV d'Alpha sont déjà au maximum.");
   });
 
   it("are all of them for « Repos », which puts its user to sleep for 2 turns", () => {
@@ -275,7 +275,7 @@ describe("the HP a move gives back", () => {
     const wished = playTurn(start, [act("a", "a")], loaded());
     expect(get(wished, "a").hp).toBe(100);
     const granted = playTurn(wished, [], loaded());
-    expect(told(granted)).toEqual(["Le vœu de Alpha se réalise.", "Alpha récupère 200 PV."]);
+    expect(told(granted)).toEqual(["Le vœu d'Alpha se réalise.", "Alpha récupère 200 PV."]);
     const given = playTurn(start, [act("a", "a", 1)], loaded());
     expect(told(given)).toEqual(expect.arrayContaining(["Alpha est K.O.", "Réserve entre en combat.", "Vœu Soin : Réserve est entièrement soigné."]));
     expect(get(given, "r")).toMatchObject({ hp: 400, status: null });

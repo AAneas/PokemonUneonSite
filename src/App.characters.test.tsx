@@ -392,10 +392,10 @@ describe("The characters", () => {
     expect(within(journal).getAllByRole("listitem").map((item) => item.textContent?.replace(/^[^C]*Chen/, ""))).toEqual([
       "✨ Salamèche (Iris) évolue en Reptincel",
       expect.stringMatching(/^🎲 Iris : d1000 \(chromaticité\) → \d+ — en secret$/),
-      "⬆️ L'équipe de Iris monte d'un niveau : Salamèche niv. 3Annuler",
-      "⬇️ L'équipe de Iris redescend d'un niveau : Salamèche niv. 2",
-      "⬆️ L'équipe de Iris monte d'un niveau : Salamèche niv. 3Annuler",
-      "💖 L'équipe de Iris est soignée",
+      "⬆️ L'équipe d'Iris monte d'un niveau : Salamèche niv. 3Annuler",
+      "⬇️ L'équipe d'Iris redescend d'un niveau : Salamèche niv. 2",
+      "⬆️ L'équipe d'Iris monte d'un niveau : Salamèche niv. 3Annuler",
+      "💖 L'équipe d'Iris est soignée",
       "❤️ Salamèche (Iris) : PV 5 → 3",
       "❤️ Salamèche (Iris) : PV pleins → 5",
     ]);

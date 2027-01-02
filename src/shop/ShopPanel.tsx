@@ -8,6 +8,7 @@ import { characterName } from "../characters/CharacterPrompts";
 import { restsAt } from "../domain/character";
 import type { Opening } from "../domain/map/zoneMap";
 import { basketText, ptdrText } from "../domain/rules/shop";
+import { ofName } from "../domain/words";
 import { log, logError } from "../logger";
 import { repeat, type Repeated } from "../polling";
 import type { Character, ShopOperation, Table, TableCharacter, TableShopping } from "../types";
@@ -176,8 +177,8 @@ export function ShopPanel({ adapter, table, master, userId, characters, version,
   const cancel = (operation: ShopOperation) => {
     const who = operation.characterName || "ce personnage";
     const change = operation.kind === "purchase"
-      ? `Les objets quittent le sac de ${who}, qui retrouve ${ptdrText(operation.total)}.`
-      : `Les objets reviennent dans le sac de ${who}, qui rend ${ptdrText(operation.total)}.`;
+      ? `Les objets quittent le sac ${ofName(who)}, qui retrouve ${ptdrText(operation.total)}.`
+      : `Les objets reviennent dans le sac ${ofName(who)}, qui rend ${ptdrText(operation.total)}.`;
     if (!window.confirm(`Annuler ${operationText(operation)} ?\n\n${change}`)) return;
     void act(async () => {
       await adapter.cancelShopOperation(operation.id);

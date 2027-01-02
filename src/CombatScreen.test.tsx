@@ -4,6 +4,7 @@ import App from "./App";
 import CombatScreen from "./CombatScreen";
 import { LocalAdapter } from "./data/localAdapter";
 import { endUserSession } from "./userData";
+import { ofName } from "./domain/words";
 
 const logOf = (container: HTMLElement) => within(container.querySelector<HTMLElement>(".combat-log")!);
 const hpOf = (container: HTMLElement) => Array.from(container.querySelectorAll(".combat-hp-text"), (element) => element.textContent ?? "");
@@ -245,7 +246,7 @@ describe("the effects of the moves in the fight to try the rules", () => {
   }
   const play = () => fireEvent.click(screen.getByRole("button", { name: "Jouer le tour" }));
   const cardOf = (name: string) => within(screen.getByRole("article", { name }));
-  const panelOf = (name: string) => within(screen.getByRole("group", { name: new RegExp(`^Capacité de ${name}`) }));
+  const panelOf = (name: string) => within(screen.getByRole("group", { name: new RegExp(`^Capacité ${ofName(name)}`) }));
 
   it("plays what a move does by itself, says it under the move and shows it on the Pokémon", () => {
     const { container } = fightWith(["Danse Lames"], ["Armure"]);

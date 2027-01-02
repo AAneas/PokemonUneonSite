@@ -4,6 +4,7 @@ import App from "./App";
 import { LocalAdapter } from "./data/localAdapter";
 import { resetOfficials } from "./data/pokemonData";
 import { emptySheet } from "./domain/character";
+import { ofName } from "./domain/words";
 import { setAppliedSpeciesChanges } from "./speciesChanges";
 import { endUserSession } from "./userData";
 
@@ -38,7 +39,7 @@ async function tableOfChen() {
 }
 
 const card = (name: string) =>
-  within(screen.getByRole("button", { name: `Copier le code d'invitation de ${name}` }).closest(".table-card") as HTMLElement);
+  within(screen.getByRole("button", { name: `Copier le code d'invitation ${ofName(name)}` }).closest(".table-card") as HTMLElement);
 
 /** Opens « Mon compte » and gives its panel « Exporter mes données ». */
 async function exportPanel() {
@@ -177,7 +178,7 @@ describe("The export of a table and its restore points, on « Mes tables »", ()
 
     fireEvent.click(card("Table de Chen").getByRole("button", { name: "Points de restauration (Table de Chen)" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Points de restauration — Table de Chen" }));
-    const point = await dialog.findByText(/avant l'arrivée de Iris dans la table$/);
+    const point = await dialog.findByText(/avant l'arrivée d'Iris dans la table$/);
     fireEvent.click(within(point.closest("li") as HTMLElement).getByRole("button", { name: "Revenir" }));
     expect(await dialog.findByText(/^La table est revenue au point du /)).toBeInTheDocument();
     // Before Iris came: she no longer plays there, and the return itself may be undone.

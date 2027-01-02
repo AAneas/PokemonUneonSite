@@ -421,7 +421,7 @@ describe("what a move does for its user and its side", () => {
     expect(told(playTurn(seen, [act("a", "b")], loaded()))).toContain("Prescience échoue : une attaque est déjà en route vers Bêta.");
     const second = playTurn(seen, [], loaded());
     expect(get(second, "b").hp).toBe(400);
-    expect(told(playTurn(second, [], loaded()))).toEqual(["Prescience de Alpha frappe Bêta.", `Bêta perd ${dmg(120)} PV.`]);
+    expect(told(playTurn(second, [], loaded()))).toEqual(["Prescience d'Alpha frappe Bêta.", `Bêta perd ${dmg(120)} PV.`]);
   });
 
   it("gives it the HP of both with « Balance »", () => {

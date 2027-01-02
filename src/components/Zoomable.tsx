@@ -1,4 +1,5 @@
 import { createContext, useEffect, useState, type ReactNode } from "react";
+import { ofName } from "../domain/words";
 
 /**
  * Shows an image large over the page after a click on it, as the artwork of a sheet of the Pokédex does: a second click
@@ -30,7 +31,7 @@ export function Zoomable({ label, large, className = "", children }: {
         className={`zoomable${className ? ` ${className}` : ""}`}
         role="button"
         tabIndex={0}
-        aria-label={`Agrandir l’illustration de ${label}`}
+        aria-label={`Agrandir l’illustration ${ofName(label)}`}
         title="Agrandir"
         onClick={() => setZoomed(true)}
         onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setZoomed(true); } }}
@@ -38,7 +39,7 @@ export function Zoomable({ label, large, className = "", children }: {
         {children}
       </div>
       {zoomed && (
-        <div className="artwork-zoom" role="dialog" aria-modal="true" aria-label={`Illustration de ${label}`} onClick={() => setZoomed(false)}>
+        <div className="artwork-zoom" role="dialog" aria-modal="true" aria-label={`Illustration ${ofName(label)}`} onClick={() => setZoomed(false)}>
           {large}
         </div>
       )}

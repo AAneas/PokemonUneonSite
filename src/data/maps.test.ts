@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distance, doorOf, grasslessWays, isFree, openingOf, pathTo, placeAt, standsInTheWay, tileAt, visibleSpots, type MapPlace, type ZoneMap } from "../domain/map/zoneMap";
+import { distance, doorOf, grasslessWays, isFree, openingOf, pathTo, placeAt, standsInTheWay, tileAt, wildSpots, type MapPlace, type ZoneMap } from "../domain/map/zoneMap";
 import { ENCOUNTER_ZONES } from "./encounterRules";
 import data from "./maps.json";
 import { siteMap } from "./maps";
@@ -68,7 +68,7 @@ describe("the maps of the site", () => {
     for (const { id } of ZONES) {
       const map = siteMap(id);
       const ids = Array.from({ length: 40 }, (_, index) => `${id} ${index}`);
-      const spots = [...visibleSpots(map, ids).values()];
+      const spots = [...wildSpots(map, ids.map((id) => ({ id }))).values()];
       expect(spots, id).toHaveLength(ids.length);
       for (const spot of spots) for (const arrival of Object.values(map.arrivals)) expect(distance(arrival, spot), id).toBeGreaterThanOrEqual(4);
     }

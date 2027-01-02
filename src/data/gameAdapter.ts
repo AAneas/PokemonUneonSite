@@ -1,5 +1,5 @@
 import type {
-  AppUser, BagItem, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, ChosenEncounter, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
+  AppUser, BagItem, BattleDraft, BattleSave, CampMeal, CapstickAction, Character, CharacterChanges, CharacterSheet, ChosenEncounter, Encounter, EncounterAction, EncounterChanges, EncounterPlace, GroundTaken, IllustrationFile, IllustrationList, ItemChoice,
   LoadedBattle, MapMove, MapSpot, MapWeather, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, PtdrLine, RestorePoint, RestorePointView, SavedZoneMap, Scenario, SceneNote, SceneNoteDraft, SharedBattle, ShopGood, ShopOperation, ShopVisit,
   SpeciesChanges, Suggestion, TableShopping,
   SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMap, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
@@ -274,10 +274,11 @@ export interface GameAdapter {
   /**
    * A game master of the table starts an encounter: a wild Pokémon drawn by the database for the place and the hour of the table
    * (migration 0026). With `type`, the Capstick makes the Pokémon of this type more likely (migration 0016): one of the types of the
-   * badges of a character of the table who has the Capstick.
+   * badges of a character of the table who has the Capstick. `characterId`: who meets it (migration 0030), instead of the encounter it
+   * still had; none: the whole table. Refused for a character who fights.
    */
-  startEncounter(tableId: string, zone: string, place: EncounterPlace, type?: string | null): Promise<Encounter>;
-  /** A game master chooses the Pokémon met and the character who meets it (migration 0020): the encounter of the table from then on. */
+  startEncounter(tableId: string, zone: string, place: EncounterPlace, type?: string | null, characterId?: string | null): Promise<Encounter>;
+  /** A game master chooses the Pokémon met and the character who meets it (migration 0020): its encounter from then on. */
   startChosenEncounter(tableId: string, chosen: ChosenEncounter): Promise<Encounter>;
   /** The zones the table already met wild Pokémon in (migration 0017). */
   tableZones(tableId: string): Promise<string[]>;
@@ -290,17 +291,29 @@ export interface GameAdapter {
    */
   moveOnMap(tableId: string, zone: string, moves: MapMove[]): Promise<TableMap>;
   /**
-   * A character searches the tall grass where it stands: the encounter of the table from then on, met by it. Its player, as they
-   * move it, or a game master; not while another encounter goes on. `type`: sought with its Capstick, as `startEncounter`. `from`:
-   * where it came from, and goes back to when it runs away (« escape ») from its first encounter, on a Route.
+   * A character searches the tall grass where it stands: its encounter from then on. Its player, as they move it, or a game master; not
+   * while it already has one (migration 0030; before it, one at a time for the whole table). `type`: sought with its Capstick, as
+   * `startEncounter`. `from`: where it came from, and goes back to when it runs away (« escape ») from its first encounter, on a Route,
+   * which a Repousse spares it.
    */
   searchGrass(tableId: string, characterId: string, zone: string, spot: MapSpot, type?: string | null, from?: MapSpot | null): Promise<Encounter>;
   /**
-   * A character approaches a Pokémon in sight (`TableMap.pokemon`), and stands at `spot` from then on: the encounter of the table, met
-   * by it (migration 0029). The same people and the same moment as `searchGrass`; without a character, a game master starts it for
-   * the whole table. Beaten, caught or fled, the Pokémon is no longer there; otherwise it stays.
+   * A character approaches a Pokémon in sight (`TableMap.pokemon`), and stands at `spot` from then on: its encounter (migration 0029).
+   * The same people and the same moment as `searchGrass`, and only while nobody meets this Pokémon; without a character, a game master
+   * starts it for the whole table. Beaten, caught or fled, the Pokémon is no longer there; otherwise it stays, as hurt as it is.
    */
   approachPokemon(tableId: string, pokemonId: string, characterId: string | null, spot: MapSpot | null): Promise<Encounter>;
+  /**
+   * A character takes the object on the ground (migration 0030), and stands at `spot` from then on: in its bag; or, once in ten, it is
+   * the Pokémon that looks like it, and the encounter of the character: beaten or caught, it leaves the object.
+   */
+  takeGround(tableId: string, groundId: string, characterId: string, spot: MapSpot): Promise<GroundTaken>;
+  /** A Baie Nanab of the bag of a character, out of a fight, to a Pokémon in sight or to that of an encounter: +15 to its capture, once (0030). */
+  feedPokemon(tableId: string, characterId: string, targetId: string): Promise<TableMap>;
+  /** The Capstick on a Pokémon in sight (0030); `characterId` for « try » and « stop » only. */
+  capstickPokemon(tableId: string, pokemonId: string, action: CapstickAction, characterId?: string | null): Promise<TableMap>;
+  /** A Pokémon of the team that knows Doux Parfum makes one more come in sight, out of a fight (0030); `label`: its name, for the journal. */
+  sweetScent(tableId: string, characterId: string, pokemonId: string, label: string): Promise<TableMap>;
   /** A player scans a Pokémon on the field of a fight: « vu » for the character they play at the table. Gives its species. */
   scanFighter(battleId: string, fighterId: string): Promise<string>;
   /** As `scanFighter`, for a Pokémon in sight on the map (migration 0029). */
@@ -316,9 +329,14 @@ export interface GameAdapter {
    * 0 for that of the site; refused (NOTE_MOVED_ON) when another game master wrote it since.
    */
   saveZoneMap(tableId: string, zone: string, map: ZoneMap | null, version: number): Promise<SavedZoneMap>;
-  /** The encounter of the table: the current one, else the last ended a few minutes ago; null: none. */
+  /**
+   * The encounters of the table, from the oldest to the newest: the last one of each character, and that of the whole table, going on or
+   * ended a few minutes ago (migration 0030; before it, one at most).
+   */
+  listEncounters(tableId: string): Promise<Encounter[]>;
+  /** The last of them, the current ones first; null: none. */
   getTableEncounter(tableId: string): Promise<Encounter | null>;
-  /** A game master changes the current encounter of the table. */
+  /** A game master changes a current encounter of the table. */
   updateEncounter(encounterId: string, changes: EncounterChanges): Promise<Encounter>;
   /** What follows in the encounter (see `EncounterAction`); a new encounter for « reroll ». */
   encounterAction(encounterId: string, action: EncounterAction): Promise<Encounter>;

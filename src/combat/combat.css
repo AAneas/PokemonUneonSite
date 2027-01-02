@@ -184,3 +184,6 @@
 .combat-elsewhere span { flex: 1 1 220px; min-width: 0; }
 .combat-elsewhere button { width: auto; margin: 0; }
 .encounter-other { width: auto; margin: 0; }
+/* The fights of a table: those led elsewhere, then one tab for each of this page. */
+.table-fights { display: grid; gap: 12px; margin: 0 0 12px; }
+.table-fights .arena-tabs button { max-width: 100%; overflow-wrap: anywhere; }

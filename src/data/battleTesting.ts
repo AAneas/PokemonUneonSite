@@ -231,7 +231,7 @@ export function tellBattleStory(name: string, open: () => Promise<Stage>): void 
       await expect((await as("Joueur d'Iris")).loadBattle(battleId)).rejects.toThrow("Seul un meneur de la table peut mener ce combat.");
       const whole = await (await as("Meneuse")).loadBattle(battleId);
       expect(whole).toEqual({
-        id: battleId, tableId, kind: "rencontre", title: "", encounterId: encounter.id, characters: [iris.id, noe.id], step: "3:action", version, writer: "écran 1",
+        id: battleId, tableId, kind: "rencontre", title: "", encounterId: encounter.id, encounterIds: [encounter.id], characters: [iris.id, noe.id], step: "3:action", version, writer: "écran 1",
         closed: false, ended: false, state: JSON.parse(JSON.stringify(state)),
       });
       await save(state, "écran 2");

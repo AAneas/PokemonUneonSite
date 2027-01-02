@@ -6,6 +6,7 @@ import { giveLocalPokemon, localAccounts, tableOf, type TestAccount } from "../d
 import { resetOfficials } from "../data/pokemonData";
 import type { Character, Table, TableMembership } from "../types";
 import { SLOW, attacks, choiceOf, hold, openPlayer, refresh, seat, sendsIn, until, type View } from "./playersTesting";
+import { ofName } from "../domain/words";
 
 // The official duels of an arena on the screen of each challenger (migration 0018), in the browser (local mode): the game
 // master leads several of them at once, each player chooses for their own.
@@ -55,7 +56,7 @@ describe("the duels of an arena on the screen of each challenger", () => {
     const page = openMaster();
     const list = within(await page.view.findByRole("list", { name: "Challengers" }, SLOW));
     fireEvent.click(page.view.getByRole("radio", { name: "⚔️ Combat officiel" }));
-    for (const name of ["Iris", "Noé"]) fireEvent.change(list.getByRole("spinbutton", { name: `Nombre de Pokémon de ${name}` }), { target: { value: name === "Iris" ? "2" : "1" } });
+    for (const name of ["Iris", "Noé"]) fireEvent.change(list.getByRole("spinbutton", { name: `Nombre de Pokémon ${ofName(name)}` }), { target: { value: name === "Iris" ? "2" : "1" } });
     fireEvent.click(page.view.getByRole("button", { name: "Lancer les 2 duels" }));
     await page.view.findByRole("tab", { name: "⚔️ Iris contre Solal" }, SLOW);
     return { ...page, iris: openPlayer(accounts["Joueur d'Iris"], tableId), noe: openPlayer(accounts["Joueur de Noé"], tableId) };

@@ -5,8 +5,9 @@ import type { GameAdapter } from "../data/gameAdapter";
 import { loadItems } from "../data/itemsData";
 import { RpcError } from "../data/rpc";
 import { emptySheet } from "../domain/character";
-import type { BallThrow, Encounter, EncounterAction, EncounterChanges, TableCharacter, ThrowResult, ThrowsResolved } from "../types";
-import { ENCOUNTER_POLL_MS, EncounterPanel, SHAKE_MS, STARS_MS, WILD_BALLS } from "./EncounterPanel";
+import type { BallThrow, Encounter, EncounterAction, EncounterChanges, FightLaunch, TableCharacter, ThrowResult, ThrowsResolved } from "../types";
+import { ENCOUNTER_POLL_MS, EncounterPanel } from "./EncounterPanel";
+import { SHAKE_MS, STARS_MS, WILD_BALLS } from "./EncounterView";
 
 // The encounter of a table (migration 0011, slice 1): a game master starts it and says what follows, the players throw
 // the Balls of their bag, the Ball shakes, then closes or opens.
@@ -44,7 +45,7 @@ function fakeAdapter(initial: Encounter | null) {
   const state = { current: initial };
   return {
     state,
-    getTableEncounter: vi.fn(async () => state.current),
+    listEncounters: vi.fn(async () => (state.current ? [state.current] : [])),
     startEncounter: vi.fn(async (): Promise<Encounter> => (state.current = encounter())),
     updateEncounter: vi.fn(async (_id: string, changes: EncounterChanges): Promise<Encounter> => (state.current = { ...state.current!, ...changes })),
     encounterAction: vi.fn(async (_id: string, action: EncounterAction): Promise<Encounter> => (state.current = action === "request_reroll"
@@ -156,7 +157,7 @@ describe("the encounter of a table", () => {
     ] as const) {
       const other = fakeAdapter(shown);
       show(other, master);
-      await waitFor(() => expect(other.getTableEncounter).toHaveBeenCalled());
+      await waitFor(() => expect(other.listEncounters).toHaveBeenCalled());
       await act(async () => undefined);
       expect(screen.queryByRole("form", { name: "Objet laissé" })).toBeNull();
       cleanup();
@@ -166,13 +167,13 @@ describe("the encounter of a table", () => {
   it("shows nothing to a player without an encounter, and tells only a game master when the base lacks the capture", async () => {
     const none = fakeAdapter(null);
     const view = show(none);
-    await waitFor(() => expect(none.getTableEncounter).toHaveBeenCalled());
+    await waitFor(() => expect(none.listEncounters).toHaveBeenCalled());
     expect(view.container).toBeEmptyDOMElement();
     view.unmount();
     const old = fakeAdapter(null);
-    old.getTableEncounter.mockRejectedValue(new RpcError("Could not find the function", "PGRST202"));
+    old.listEncounters.mockRejectedValue(new RpcError("Could not find the function", "PGRST202"));
     const player = show(old);
-    await waitFor(() => expect(old.getTableEncounter).toHaveBeenCalled());
+    await waitFor(() => expect(old.listEncounters).toHaveBeenCalled());
     expect(player.container).toBeEmptyDOMElement();
     player.unmount();
     show(old, true);
@@ -211,7 +212,7 @@ describe("the encounter of a table", () => {
     adapter.state.current = captured();
     fireEvent.click(form.getByRole("button", { name: "Lancer" }));
     await waitFor(() => expect(adapter.throwBall).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText("🎉 Capturé avec la Poké Ball de Iris après 3 secousses, dans l'équipe !")).toBeInTheDocument();
+    expect(await screen.findByText("🎉 Capturé avec la Poké Ball d'Iris après 3 secousses, dans l'équipe !")).toBeInTheDocument();
     expect(prompt).toHaveBeenCalledWith(expect.stringMatching(/^Quel surnom donner à Bulbizarre \?/), "Bulbizarre");
     await waitFor(() => expect(adapter.updatePokemon).toHaveBeenCalledWith(null, "p9", { nickname: "Bubu" }));
     expect(onThrown).toHaveBeenCalled();
@@ -276,13 +277,13 @@ describe("the encounter of a table", () => {
     expect(form.getByRole("checkbox", { name: "Prof (PNJ)" })).not.toBeChecked();
     fireEvent.click(form.getByRole("checkbox", { name: "Léo" }));
     fireEvent.click(form.getByRole("button", { name: "⚔️ Lancer le combat" }));
-    expect(onFight).toHaveBeenCalledWith(["iris"]);
+    expect(onFight).toHaveBeenCalledWith({ characters: ["iris"], encounters: ["e1"] });
   });
 
   it("keeps the Balls of who camps until a game master moves the clock, and leaves them out of the fight (V0, step 5)", async () => {
     const iris = { ...CHARACTERS[0], restingIn: ["t1"] } as TableCharacter & { full: true };
     const adapter = fakeAdapter(encounter());
-    const panel = (master: boolean, characters: TableCharacter[], onFight?: (ids: string[]) => void) =>
+    const panel = (master: boolean, characters: TableCharacter[], onFight?: (launch: Omit<FightLaunch, "tableId">) => void) =>
       <EncounterPanel adapter={adapter as unknown as GameAdapter} tableId="t1" master={master} userId="me" characters={characters} onThrown={() => undefined} onFight={onFight} />;
     const view = render(panel(false, [iris]));
     const balls = () => within(screen.getByRole("form", { name: "Lancer une Ball" }));
@@ -306,7 +307,7 @@ describe("the encounter of a table", () => {
     fireEvent.click(fight.getByRole("button", { name: "⚔️ Lancer le combat" }));
     fireEvent.click(fight.getByRole("checkbox", { name: "Iris (⛺ au camp)" }));
     fireEvent.click(fight.getByRole("button", { name: "⚔️ Lancer le combat" }));
-    expect(onFight.mock.calls).toEqual([[["leo"]], [["iris", "leo"]]]);
+    expect(onFight.mock.calls).toEqual([[{ characters: ["leo"], encounters: ["e1"] }], [{ characters: ["iris", "leo"], encounters: ["e1"] }]]);
   });
 
   it("draws each Ball in its own colour, and tells a player how the fight starts", async () => {
@@ -358,7 +359,7 @@ describe("the encounter of a table", () => {
     expect(screen.getByRole("meter", { name: "PV du Pokémon sauvage" })).toHaveAttribute("aria-valuetext", "60 % (12 / 20)");
     // The Ball thrown before the page opened is told at once, without shaking (the effect that tells it follows the
     // first rendering: under load, the line comes a moment after the wild Pokémon).
-    expect(await screen.findByText("💢 Le Pokémon sort de la Poké Ball de Iris après 2 secousses.")).toBeInTheDocument();
+    expect(await screen.findByText("💢 Le Pokémon sort de la Poké Ball d'Iris après 2 secousses.")).toBeInTheDocument();
     expect(document.querySelector(".encounter-throw.is-shaking")).toBeNull();
 
     fireEvent.change(orders.getByRole("combobox", { name: "Statut" }), { target: { value: "Sommeil" } });
@@ -418,7 +419,7 @@ describe("the encounter of a table", () => {
     fireEvent.click(queue.getByRole("button", { name: "🎯 Lancer dans cet ordre" }));
     await waitFor(() => expect(adapter.resolveThrows).toHaveBeenCalledWith("e1", ["iris", "zoe"]));
     // Both Balls failed: the first is told above the last.
-    expect(await screen.findByText("💢 Le Pokémon sort de la Poké Ball de Iris après 1 secousse.")).toBeInTheDocument();
+    expect(await screen.findByText("💢 Le Pokémon sort de la Poké Ball d'Iris après 1 secousse.")).toBeInTheDocument();
     expect(screen.getByText("💢 Le Pokémon sort de la Super Ball de Zoé après 2 secousses.")).toBeInTheDocument();
     // What the Pokémon does comes first, before other Balls.
     expect(screen.getByRole("button", { name: "attaque" })).toBeInTheDocument();
@@ -505,7 +506,7 @@ describe("the encounter of a table", () => {
     expect(document.querySelector(".encounter-throw.is-shaking")).not.toBeNull();
     await act(async () => { vi.advanceTimersByTime(2 * SHAKE_MS); });
     expect(document.querySelector(".encounter-throw.is-shaking")).toBeNull();
-    expect(screen.getByText("💢 Le Pokémon sort de la Poké Ball de Iris après 2 secousses.")).toBeInTheDocument();
+    expect(screen.getByText("💢 Le Pokémon sort de la Poké Ball d'Iris après 2 secousses.")).toBeInTheDocument();
     expect(screen.getByText(/Après la Ball ratée, le meneur dit ce que fait le Pokémon/)).toBeInTheDocument();
   });
 });

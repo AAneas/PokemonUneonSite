@@ -8,10 +8,11 @@ import { useEffect, useMemo, useState } from "react";
 import { PokemonArtwork } from "../components/PokemonArtwork";
 import { TypeIcon } from "../components/TypeIcon";
 import {
-  capstickRange, blockDie, currentSeason, drawEncounterSlot, encounterBlock, loadEncounters, PLACE_LABELS,
+  capstickRange, blockDie, currentSeason, drawEncounterSlot, encounterBlock, FAN_TITLE, fanRange, loadEncounters, PLACE_LABELS, rareForms,
   type EncounterBlock, type EncounterData, type EncounterDraw, type EncounterPeriod, type EncounterPlace, type EncounterSeason,
 } from "../data/encounterRules";
 import { itemEffectText, itemInfo, useItems } from "../data/itemsData";
+import { evolvedForms } from "../data/localRules";
 import { dropShare, FINDER_TITLE, loadDrops, loadShops, rollDrop, type DropRoll, type DropTable, type ZoneShops } from "../data/zoneGoods";
 import { zoneLabel } from "../data/zoneNames";
 import { drawSex, SEX_LABELS, SHINY_ROLL } from "../domain/character";
@@ -82,13 +83,15 @@ function DropLine({ drop, die }: { drop: DropRoll; die: number }) {
 
 interface Met extends EncounterDraw {
   key: number;
+  /** The bonus range it fell in is that of the title Pokéfan, not that of the Capstick. */
+  rare: boolean;
   sex: PokemonSex | null;
   shinyRoll: number;
   shiny: boolean;
   drop: DropRoll | null;
 }
 
-function EncounterTab({ data, drops }: { data: EncounterData; drops: Record<string, DropTable> }) {
+function EncounterTab({ data, drops, evolved }: { data: EncounterData; drops: Record<string, DropTable>; evolved: ReadonlySet<string> }) {
   const ids = Object.keys(data);
   const [zoneId, setZoneId] = useState(ids[0]);
   const [wantedPlace, setPlace] = useState<EncounterPlace>("herbes");
@@ -100,6 +103,7 @@ function EncounterTab({ data, drops }: { data: EncounterData; drops: Record<stri
   const [wantedScenario, setScenario] = useState<Scenario>("campagne");
   const [charm, setCharm] = useState(false);
   const [finder, setFinder] = useState(false);
+  const [fan, setFan] = useState(false);
   const [count, setCount] = useState(1);
   const [met, setMet] = useState<{ block: EncounterBlock; zoneId: string; list: Met[] } | null>(null);
 
@@ -114,17 +118,18 @@ function EncounterTab({ data, drops }: { data: EncounterData; drops: Record<stri
   const type = types.includes(wantedType) ? wantedType : "";
   const entries = usePokemonEntries(useMemo(() => [...(block?.slots ?? []), ...(met?.list.map((one) => one.slot) ?? [])].map((slot) => slot.pokemonId), [block, met]));
   const nameOf = (id: string) => entries.get(id)?.nameFr ?? id;
+  const rare = useMemo(() => (fan && block?.place === "herbes" ? rareForms(data, zoneId, block, evolved) : new Set<string>()), [fan, data, zoneId, block, evolved]);
   const table = drops[zoneId];
 
   function draw() {
     if (!block) return;
     const list: Met[] = [];
     for (let index = 0; index < count; index += 1) {
-      const drawn = drawEncounterSlot(block, type || null, capstick);
+      const drawn = drawEncounterSlot(block, type || null, capstick, Math.random, rare);
       if (!drawn) continue;
       const shinyRoll = Math.floor(Math.random() * CHARM_ROLL) + 1;
       list.push({
-        ...drawn, key: index, sex: drawn.slot.femaleRatio === null ? null : drawSex(drawn.slot.femaleRatio),
+        ...drawn, key: index, rare: drawn.bonus && drawn.roll > blockDie(block) + capstickRange(block, type || null, capstick), sex: drawn.slot.femaleRatio === null ? null : drawSex(drawn.slot.femaleRatio),
         shinyRoll, shiny: shinyRoll === SHINY_ROLL || (charm && shinyRoll === CHARM_ROLL),
         drop: table ? rollDrop(table, finder) : null,
       });
@@ -181,6 +186,7 @@ function EncounterTab({ data, drops }: { data: EncounterData; drops: Record<stri
         <label className="combat-check"><input type="checkbox" checked={ended} onChange={(event) => setEnded(event.target.checked)} /> Partie terminée</label>
         <label className="combat-check" title="1000 au d1000 donne aussi un chromatique"><input type="checkbox" checked={charm} onChange={(event) => setCharm(event.target.checked)} /> Charme Chroma</label>
         <label className="combat-check" title="Deux jets d'objet, le plus rare est gardé"><input type="checkbox" checked={finder} onChange={(event) => setFinder(event.target.checked)} /> Titre {FINDER_TITLE}</label>
+        <label className="combat-check" title="Dans les hautes herbes, une plage bonus du dé donne un Pokémon rare : du quart des Pokémon évolués les moins probables, ou qui ne se trouve dans aucune autre zone"><input type="checkbox" checked={fan} onChange={(event) => setFan(event.target.checked)} /> Titre {FAN_TITLE}</label>
         <button type="button" className="primary" disabled={!block} onClick={draw}>🎲 Lancer</button>
       </div>
       {!block && <p className="combat-note">Rien ne se rencontre ici dans ces conditions.</p>}
@@ -199,7 +205,7 @@ function EncounterTab({ data, drops }: { data: EncounterData; drops: Record<stri
                     <h3>{entry?.emoji} {nameOf(one.slot.pokemonId)}{one.sex && <span title={SEX_LABELS[one.sex]}> {one.sex === "m" ? "♂️" : "♀️"}</span>}{one.shiny && <span title="Chromatique"> ✨</span>} <small>{one.slot.pokemonId}</small></h3>
                     <p>Niv. {one.slot.level} {one.slot.types.map((each) => <TypeIcon key={each} type={each} />)}</p>
                     <p className="zone-roll">
-                      Dé : {one.roll} / {one.faces}{one.bonus && " · zone bonus du Capstick"} · Chromaticité : {one.shinyRoll} / {CHARM_ROLL}
+                      Dé : {one.roll} / {one.faces}{one.bonus && ` · zone bonus du ${one.rare ? `titre ${FAN_TITLE}` : "Capstick"}`} · Chromaticité : {one.shinyRoll} / {CHARM_ROLL}
                     </p>
                     {one.slot.restricted && <p className="zone-roll">Capture impossible avant la dernière amélioration du Capstick.</p>}
                     {one.drop && <p>Objet laissé : <DropLine drop={one.drop} die={drops[met.zoneId].die} /></p>}
@@ -214,7 +220,8 @@ function EncounterTab({ data, drops }: { data: EncounterData; drops: Record<stri
         <section className="panel" aria-labelledby="zone-block-title">
           <h2 id="zone-block-title">{block.label}</h2>
           <p className="combat-note">
-            Dé à {blockDie(block)} faces{capstickRange(block, type || null, capstick) > 0 && `, ${blockDie(block) + capstickRange(block, type, capstick)} avec le Capstick : au-delà de ${blockDie(block)}, un Pokémon de type ${type}`}.
+            Dé à {blockDie(block)} faces{capstickRange(block, type || null, capstick) > 0 && `, ${blockDie(block) + capstickRange(block, type, capstick)} avec le Capstick : au-delà de ${blockDie(block)}, un Pokémon de type ${type}`}
+            {rare.size > 0 && `, ${blockDie(block) + capstickRange(block, type || null, capstick) + fanRange(block, rare)} avec le titre ${FAN_TITLE} : les derniers résultats donnent un Pokémon rare (⭐ dans la liste)`}.
           </p>
           <div className="zone-table-wrap">
             <table className="zone-table">
@@ -224,7 +231,7 @@ function EncounterTab({ data, drops }: { data: EncounterData; drops: Record<stri
                   <tr key={slot.min} data-sought={(type && slot.types.includes(type)) || undefined}>
                     <td>{rangeText(slot.min, slot.max)}</td>
                     <td>{shareText(slot.max - slot.min + 1, blockDie(block))}</td>
-                    <td>{entries.get(slot.pokemonId)?.emoji} {nameOf(slot.pokemonId)}</td>
+                    <td>{entries.get(slot.pokemonId)?.emoji} {nameOf(slot.pokemonId)}{rare.has(slot.pokemonId) && <span title={`Rare, pour le titre ${FAN_TITLE}`}> ⭐</span>}</td>
                     <td>{slot.level}</td>
                     <td>{slot.types.map((each) => <TypeIcon key={each} type={each} round />)}</td>
                   </tr>
@@ -343,7 +350,7 @@ function ShopTab({ data }: { data: Record<string, ZoneShops> }) {
   );
 }
 
-const loadEncounterTab = () => Promise.all([loadEncounters(), loadDrops()]);
+const loadEncounterTab = () => Promise.all([loadEncounters(), loadDrops(), evolvedForms()]);
 
 export type ZoneTool = "rencontres" | "drops" | "magasins";
 
@@ -353,7 +360,7 @@ export default function ZoneSimulator({ tool }: { tool: ZoneTool }) {
 
 function Encounters() {
   const data = useLoaded(loadEncounterTab);
-  return data === null || data === "échec" ? <Loading failed={data !== null} /> : <EncounterTab data={data[0]} drops={data[1]} />;
+  return data === null || data === "échec" ? <Loading failed={data !== null} /> : <EncounterTab data={data[0]} drops={data[1]} evolved={data[2]} />;
 }
 function Drops() {
   const data = useLoaded(loadDrops);

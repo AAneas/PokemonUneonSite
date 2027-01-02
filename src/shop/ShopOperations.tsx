@@ -1,10 +1,11 @@
 import { shopName, zoneName } from "../data/zoneNames";
 import { basketText, signedPtdr } from "../domain/rules/shop";
+import { ofName } from "../domain/words";
 import type { ShopOperation } from "../types";
 
 /** « l'achat de Poké Ball ×5, Potion »: what « Annuler » is about. */
 export function operationText({ kind, lines }: ShopOperation): string {
-  return `${kind === "purchase" ? "l'achat" : "la vente"} de ${basketText(lines, 4)}`;
+  return `${kind === "purchase" ? "l'achat" : "la vente"} ${ofName(basketText(lines, 4))}`;
 }
 
 /**

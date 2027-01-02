@@ -1,10 +1,13 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { blockDie, capstickRange, currentSeason, drawEncounterSlot, ENCOUNTER_ZONES, encounterBlock, encounterZones, zonesOfScenario, type EncounterData } from "./encounterRules";
+import {
+  blockDie, capstickRange, currentSeason, drawEncounterSlot, ENCOUNTER_ZONES, encounterBlock, encounterZones, fanRange, rareForms, zonesOfScenario, type EncounterBlock, type EncounterData,
+} from "./encounterRules";
 import { ENCOUNTERS_END, ENCOUNTERS_START, encounterSlotsSql, withEncounters } from "./encounterSql";
 import encounters from "./encounters.json";
 import evolutions from "./evolutions.json";
+import { evolvedForms } from "./localRules";
 import workbook from "./pokedex.json";
 
 /** The migration the encounters go into, while it is not applied (scripts/update-rules-sql.mjs): the 0011 is. */
@@ -110,6 +113,67 @@ describe("The encounters of the zones", () => {
     // The share of each in the bonus range follows its usual one: the last of them at the very end.
     const high = [0.9999, 0.9999];
     expect(drawEncounterSlot(plain, "Fée", 4, () => high.shift()!)!.slot).toBe(plain.slots.filter((slot) => slot.types.includes("Fée")).at(-1));
+  });
+
+  it("call rare, for the title Pokéfan, a quarter of the evolved Pokémon of the zone and those met nowhere else", async () => {
+    const evolved = await evolvedForms();
+    const rare = (zone: string, period: "jour" | "nuit", season: "automne-hiver" | "printemps-ete" = "automne-hiver") =>
+      [...rareForms(DATA, zone, encounterBlock(DATA[zone], "herbes", period, season)!, evolved)].sort();
+    // 20 evolved Pokémon in the Plaine Conscience by day: the five least likely, and a sixth one as likely as the fifth. And those met there
+    // only, evolved or not, Shaymin among them.
+    expect(rare("R1", "jour")).toEqual(["U18", "U221", "U832", "U754", "U421", "U400", "U915", "U16", "U674", "U434", "U946-1", "U906", "U17", "U492"].sort());
+    // A Pokémon is the same one whatever its sex and the hour: Évoli de jour and Tournegrin femelle are met elsewhere, by night or male.
+    const meadow = rare("V2", "jour", "printemps-ete");
+    expect(encounterBlock(DATA.V2, "herbes", "jour", "printemps-ete")!.slots.map((slot) => slot.pokemonId)).toEqual(expect.arrayContaining(["U133J", "U191f", "U787"]));
+    expect(meadow).not.toContain("U133J");
+    expect(meadow).not.toContain("U191f");
+    expect(meadow).toContain("U787");
+    // Conjurat and Compignoble have the same number but are two Pokémon.
+    expect(rare("V4", "jour")).toContain("U925J");
+
+    const block = (shares: Record<string, number>): EncounterBlock => {
+      let roll = 0;
+      return { scenario: null, place: "herbes", period: null, phase: null, season: null, label: "Essai", sides: 100,
+        slots: Object.entries(shares).map(([pokemonId, share]) => ({ min: roll + 1, max: (roll += share), pokemonId, level: 5, types: ["Normal"], restricted: false, femaleRatio: 0.5 })) };
+    };
+    const found = (shares: Record<string, number>, grown: string[], elsewhere = Object.keys(shares)) => {
+      const here = block(shares);
+      const data = { A: { name: "Ici", blocks: [here] }, B: { name: "Ailleurs", blocks: [block(Object.fromEntries(elsewhere.map((id) => [id, 1])))] } };
+      const ids = rareForms(data, "A", here, new Set(grown));
+      return { ids: [...ids], range: fanRange(here, ids) };
+    };
+    const shares = { U1: 1, U2: 2, U3: 3, U4: 3, U5: 5, U6: 6, U7: 7, U8: 8, U9: 9, U10: 16 };
+    // Two of eight, whatever those that do not come from an evolution; a third one has the share of the second.
+    expect(found(shares, ["U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9"])).toEqual({ ids: ["U2", "U3", "U4"], range: 10 });
+    // One at least; then those met nowhere else only; then none, and no bonus range.
+    expect(found(shares, ["U9", "U10"]).ids).toEqual(["U9"]);
+    expect(found(shares, [], ["U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9"]).ids).toEqual(["U1", "U10"]);
+    expect(found(shares, [])).toEqual({ ids: [], range: 0 });
+  });
+
+  it("make the rare Pokémon of the tall grass more likely for the title Pokéfan", async () => {
+    const evolved = await evolvedForms();
+    for (const [id, zone] of Object.entries(DATA)) {
+      for (const block of zone.blocks) {
+        const rare = rareForms(DATA, id, block, evolved);
+        // « d140 au lieu de d120 », for the tall grass only, where every zone has some.
+        expect(fanRange(block, rare), `${id} ${block.label}`).toBe(block.place === "herbes" ? Math.round(blockDie(block) / 6) : 0);
+      }
+    }
+    const grass = encounterBlock(DATA.R1, "herbes", "jour", "automne-hiver")!;
+    const rare = rareForms(DATA, "R1", grass, evolved);
+    const rareSlots = grass.slots.filter((slot) => rare.has(slot.pokemonId));
+    const [die, fan] = [blockDie(grass), fanRange(grass, rare)];
+    const roll = (values: number[], type: string | null = null, level = 0, aimed: ReadonlySet<string> | undefined = rare) => drawEncounterSlot(grass, type, level, () => values.shift()!, aimed)!;
+    expect(roll([(die - 0.5) / (die + fan)])).toMatchObject({ roll: die, faces: die + fan, bonus: false, slot: grass.slots.at(-1) });
+    expect(roll([(die + 0.5) / (die + fan), 0])).toMatchObject({ roll: die + 1, bonus: true, slot: rareSlots[0] });
+    expect(roll([0.9999, 0.9999]).slot).toBe(rareSlots.at(-1));
+    expect(drawEncounterSlot(grass, null, 0, () => 0.9999)).toMatchObject({ faces: die, bonus: false });
+    // After the range of the Capstick, both counting.
+    const sought = capstickRange(grass, "Plante", 4);
+    const faces = die + sought + fan;
+    expect(roll([(die + sought - 0.5) / faces, 0], "Plante", 4).slot.types).toContain("Plante");
+    expect(roll([(die + sought + 0.5) / faces, 0], "Plante", 4)).toMatchObject({ faces, bonus: true, slot: rareSlots[0] });
   });
 
   it("follow the seasons of France", () => {

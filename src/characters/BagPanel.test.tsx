@@ -5,6 +5,7 @@ import type { GameAdapter } from "../data/gameAdapter";
 import { loadItems } from "../data/itemsData";
 import { RpcError } from "../data/rpc";
 import { emptySheet } from "../domain/character";
+import { ofName } from "../domain/words";
 import type { BagItem, Character, OwnedPokemon, Table, TableCharacter } from "../types";
 import { BagPanel, bagAfterHold } from "./BagPanel";
 
@@ -317,6 +318,19 @@ describe("the bag of a character", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Impossible d'utiliser cet objet : la base n'est pas encore à jour (migration 0013).");
   });
 
+  it("says what the Miel and the Repousse do out of a fight, for the map of the zone (V0, step 8)", async () => {
+    const adapter = { ...fakeAdapter(), applyItem: vi.fn(async (): Promise<Character> => character({ items: [] })) };
+    render(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items: [{ item: "Miel", quantity: 2 }, { item: "Repousse", quantity: 1 }] })} own masterTable={null} contextTable="t1"
+      tables={TABLES} onChanged={vi.fn()} />);
+    openUse("Repousse");
+    expect(within(screen.getByRole("group", { name: "Utiliser Repousse" })).getByText(/^Pour ce personnage, jusqu'à ce que la table change de zone : pas de rencontre obligatoire/)).toBeInTheDocument();
+    openUse("Miel");
+    const use = within(screen.getByRole("group", { name: "Utiliser Miel" }));
+    expect(use.getByText("Hors combat : un Pokémon visible de plus apparaît dans la zone de la table.")).toBeInTheDocument();
+    fireEvent.click(use.getByRole("button", { name: "Utiliser" }));
+    await waitFor(() => expect(adapter.applyItem).toHaveBeenCalledWith("t1", "iris", "Miel", null, "", {}));
+  });
+
   it("lets a game master change the Bracelet Téra into the Bracelet Téra-Méga from its menu", async () => {
     const adapter = fakeAdapter();
     const onChanged = vi.fn();
@@ -418,7 +432,7 @@ describe("the bag of a character", () => {
 
     // The Tente opens the game of camping and cooking (src/characters/CampingPanel.test.tsx), not « Utiliser ».
     openUse("Tente");
-    expect(screen.getByLabelText("Camping de Iris")).toBeInTheDocument();
+    expect(screen.getByLabelText("Camping d'Iris")).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: /^Utiliser / })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Utiliser" })).not.toBeInTheDocument();
   });
@@ -524,7 +538,7 @@ describe("the bag of a character", () => {
     // No picture yet (the Masques, a CT): said soberly.
     for (const name of ["Masques", "CT Lance-Soleil"]) {
       fireEvent.click(screen.getByRole("button", { name: `Voir l'illustration : ${name}` }));
-      const none = screen.getByRole("dialog", { name: `Illustration de ${name}` });
+      const none = screen.getByRole("dialog", { name: `Illustration ${ofName(name)}` });
       expect(within(none).getByText("Pas encore d'illustration pour cet objet.")).toBeInTheDocument();
       expect(within(none).queryByRole("img")).not.toBeInTheDocument();
       fireEvent.click(none);
@@ -678,7 +692,7 @@ describe("the bag of a character", () => {
     rerender(<BagPanel adapter={adapter as unknown as GameAdapter} character={character({ items, capstick: true, capstickUpgrades: 2 })} own={false} masterTable="t1" contextTable="t1"
       tables={TABLES} onChanged={onChanged} />);
     fireEvent.click(screen.getByRole("button", { name: "Retirer du sac : Capstick" }));
-    expect(confirm).toHaveBeenCalledWith("Retirer le Capstick de Iris ? Ses améliorations seront perdues.");
+    expect(confirm).toHaveBeenCalledWith("Retirer le Capstick d'Iris ? Ses améliorations seront perdues.");
     expect(adapter.updateCharacter).toHaveBeenCalledTimes(1);
     confirm.mockRestore();
   });

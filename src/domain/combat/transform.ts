@@ -10,6 +10,7 @@
 import { createDice, type Dice } from "../dice";
 import { withSpice } from "../rules/camping";
 import { statsAtLevel, withGains, withVitamins, type StatName } from "../rules/stats";
+import { ofName } from "../words";
 import { copyOf, trainerKey, type BattleState, type Combatant, type TrainerKey } from "./state";
 import { withdraw } from "./turn";
 
@@ -199,7 +200,7 @@ export function battleItemRefusal(state: BattleState, item: string, targetId: st
   if (cures) return null;
   if (effect.heal !== undefined && !effect.cure) return `${target.name} a déjà tous ses PV.`;
   if (effect.heal !== undefined) return `${target.name} a déjà tous ses PV, sans altération d'état.`;
-  return `« ${item} » ne soigne pas l'état de ${target.name}.`;
+  return `« ${item} » ne soigne pas l'état ${ofName(target.name)}.`;
 }
 
 /**

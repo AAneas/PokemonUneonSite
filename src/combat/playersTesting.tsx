@@ -7,6 +7,7 @@ import { expect, vi } from "vitest";
 import { HOLD_DELAY } from "../components/HoldButton";
 import type { TestAccount } from "../data/localTesting";
 import { PlayerBattle } from "./PlayerBattle";
+import { ofName } from "../domain/words";
 
 export const SLOW = { timeout: 8000 };
 export type View = ReturnType<typeof within>;
@@ -23,7 +24,7 @@ export const until = (check: () => unknown) => waitFor(async () => { await refre
 export const openPlayer = ({ adapter }: TestAccount, tableId: string, master = false): View => within(render(<PlayerBattle adapter={adapter} tableId={tableId} master={master} />).container);
 
 /** What the player of a character chooses. */
-export const choiceOf = (view: View, name: string) => within(view.getByRole("region", { name: `Choix de ${name}` }));
+export const choiceOf = (view: View, name: string) => within(view.getByRole("region", { name: `Choix ${ofName(name)}` }));
 /** What the page of the game master says of a character. */
 export const seat = (view: View, name: string) => within(view.getByRole("list", { name: "Choix des joueurs" })).getAllByRole("listitem").find((line) => line.textContent?.startsWith(name))?.textContent ?? "";
 

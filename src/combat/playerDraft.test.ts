@@ -23,8 +23,8 @@ describe("what a player prepares", () => {
   });
 
   it("asks for a move that may be used, aimed at the first opponent unless another one is chosen", () => {
-    expect(composed(action(), NO_DRAFT)).toEqual({ choice: { actors: [{ id: "i1" }] }, missing: "Choisissez la capacité de I1." });
-    expect(composed(action(), { swaps: {}, plays: { i1: { move: 1 } } }).missing).toBe("Choisissez la capacité de I1.");
+    expect(composed(action(), NO_DRAFT)).toEqual({ choice: { actors: [{ id: "i1" }] }, missing: "Choisissez la capacité d'I1." });
+    expect(composed(action(), { swaps: {}, plays: { i1: { move: 1 } } }).missing).toBe("Choisissez la capacité d'I1.");
     expect(composed(action(), { swaps: {}, plays: { i1: { move: 0 } } })).toEqual({ choice: { actors: [{ id: "i1", move: 0, targets: ["w1"] }] }, missing: "" });
     expect(composed(action(), { swaps: {}, plays: { i1: { move: 0, targets: ["w2", "w1"] } } }).choice.actors).toEqual([{ id: "i1", move: 0, targets: ["w2"] }]);
     expect(targetsOf(move(0, { upTo: 2 }), ["w9", "w2", "w1"])).toEqual(["w2", "w1"]);

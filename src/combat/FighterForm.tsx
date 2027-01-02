@@ -11,6 +11,7 @@ import { TypeIcon } from "../components/TypeIcon";
 import { MAX_MOVES } from "../domain/combat/battle";
 import { defaultMoves, movesetOf, sexesOf, type Learnset, type Sex } from "../domain/combat/moveData";
 import { statsAtLevel } from "../domain/rules/stats";
+import { ofName } from "../domain/words";
 import {
   BATTLE_FORMS, FIGHTERS, FIGHTERS_BY_ID, FIGHTERS_BY_LABEL, FIGHTER_OPTIONS, LEARNSETS, MOVES_BY_NAME, MOVE_OPTIONS, SEX_LABELS, labelOf, learnsetOf,
   originName,
@@ -171,9 +172,9 @@ export function FighterForm({ title, choice, onChange, onRemove, onPokedex, sing
         <fieldset className="combat-moves">
           <legend>{single ? "Capacité" : `Capacités : ${choice.moves.length} / ${MAX_MOVES}`}</legend>
           {!learnset && <p className="combat-note">Le classeur ne donne pas encore les capacités de ce Pokémon : choisissez-les dans la liste complète.</p>}
-          {origin && <p className="combat-note">Capacités de {originName(origin)} : une Méga-évolution ou une forme Gigamax garde celles du Pokémon qui se transforme.</p>}
+          {origin && <p className="combat-note">Capacités {ofName(originName(origin))} : une Méga-évolution ou une forme Gigamax garde celles du Pokémon qui se transforme.</p>}
           {listed.length > 0 && (
-            <ul className="move-list move-choices" aria-label={`Capacités de ${pokemon.nameFr}`}>
+            <ul className="move-list move-choices" aria-label={`Capacités ${ofName(pokemon.nameFr)}`}>
               {listed.map(({ name, how }) => {
                 const chosen = choice.moves.includes(name);
                 return (

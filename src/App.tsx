@@ -15,6 +15,7 @@ import { PokedexLink } from "./components/Zoomable";
 import type { GameAdapter } from "./data/gameAdapter";
 import { useButtonLabels } from "./buttonLabels";
 import { charactersEmoji, DEFAULT_SCENARIO, SCENARIOS } from "./domain/character";
+import { ofName } from "./domain/words";
 import { forgetLogUser, log, setLogUser, useLogsOpen, withLogging } from "./logger";
 import LogsScreen from "./LogsScreen";
 import { startSpeciesChanges } from "./speciesChanges";
@@ -616,7 +617,7 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
   /** Moderation: a game master gives another pseudonym to a player of the table, who signs in with it from then on. */
   function renameMember(table: Table, member: TableMembership) {
     const current = member.displayName ?? "";
-    const pseudonyme = window.prompt(`Nouveau pseudonyme de ${current || "ce joueur"} (c'est lui qu'il écrira pour se connecter)`, current);
+    const pseudonyme = window.prompt(`Nouveau pseudonyme ${ofName(current || "ce joueur")} (c'est lui qu'il écrira pour se connecter)`, current);
     if (pseudonyme === null || pseudonyme.trim() === current) return;
     void tableAction(() => adapter.renameMember(table.id, member.userId, pseudonyme), "Changement de pseudonyme impossible.");
   }
@@ -898,7 +899,7 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
                         type="button"
                         className="table-card-copy"
                         onClick={() => { void copyInviteCode(table.inviteCode); }}
-                        aria-label={`Copier le code d'invitation de ${table.name}`}
+                        aria-label={`Copier le code d'invitation ${ofName(table.name)}`}
                       >
                         <span className="table-icon">⌂</span>
                         <span className="table-card-details">
@@ -995,7 +996,7 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
                           {/* Short names in the card; the level of the first Pokémon in the tooltip. */}
                           <select
                             className="table-scenario"
-                            aria-label={`Scénario de ${table.name}`}
+                            aria-label={`Scénario ${ofName(table.name)}`}
                             title={SCENARIOS.find((scenario) => scenario.value === (table.scenario ?? DEFAULT_SCENARIO))?.label}
                             value={table.scenario ?? DEFAULT_SCENARIO}
                             onChange={(event) => changeScenario(table, event.target.value as Scenario)}
@@ -1034,7 +1035,7 @@ function TableScreen({ user, onUser, onSignOut, onSessionEnd, onAccountDeleted }
                           🫣
                         </button>
                         {phobiasOf === table.id && (
-                          <span className="table-phobias-list" role="list" aria-label={`Phobies de ${table.name}`}>
+                          <span className="table-phobias-list" role="list" aria-label={`Phobies ${ofName(table.name)}`}>
                             {tablePhobiaLabels(phobias).map((label) => <span role="listitem" key={label}>{label}</span>)}
                           </span>
                         )}

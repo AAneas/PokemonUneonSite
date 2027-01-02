@@ -2,6 +2,7 @@ import { useEffect, type CSSProperties, type ReactNode } from "react";
 import zoneMapData from "../data/zoneMap.json";
 import zoneData from "../data/zones.json";
 import { contrast } from "../palette";
+import { ofName } from "../domain/words";
 
 /** The zones of Uneon, in the order of the journey. */
 export const MAP_ZONES = zoneData as Array<{ id: string; name: string; emoji: string; kind: string }>;
@@ -198,7 +199,7 @@ export function RegionFigure({ zones, dwellers, grayOthers = false, chosen, onPi
               <span
                 className="region-map-dwellers"
                 role="list"
-                aria-label={`Pokémon de ${name}`}
+                aria-label={`Pokémon ${ofName(name ?? "cette zone")}`}
                 style={{ "--map-icon": dwellerSide(box, layout) } as CSSProperties}
               >
                 {here.slice(0, shown).map((dweller) => (

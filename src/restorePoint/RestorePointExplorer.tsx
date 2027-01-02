@@ -11,6 +11,7 @@ import { isMissingFunction } from "../data/rpc";
 import { zoneLabel } from "../data/zoneNames";
 import { genderOf, SCENARIOS } from "../domain/character";
 import { clockLabel, DAY_STARTS } from "../domain/rules/clock";
+import { ofName } from "../domain/words";
 import type { OwnedPokemon, PointCharacter, RestorePoint, RestorePointView, TableState } from "../types";
 import type { PokemonEntry } from "../types/pokemon";
 import {
@@ -106,7 +107,7 @@ function SheetPage({ adapter, character }: { adapter: GameAdapter; character: Po
       <div className="point-illustration">
         <Spot id={spot("illustration")} block>
           {illustrationSource(illustration)
-            ? <IllustrationImage adapter={adapter} illustration={illustration} alt={`Illustration de ${characterLabel(character)}`} />
+            ? <IllustrationImage adapter={adapter} illustration={illustration} alt={`Illustration ${ofName(characterLabel(character))}`} />
             : <span className="empty">Sans illustration</span>}
         </Spot>
       </div>

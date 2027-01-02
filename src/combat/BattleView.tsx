@@ -22,6 +22,7 @@ import { stepOf } from "../domain/combat/shownBattle";
 import { BALLS, CAPSTICK_BONUSES, CAPSTICK_CENTERS, capstickRefusal, type Ball } from "../domain/rules/capture";
 import { MAJOR_STATUSES, VOLATILE_STATUSES, type MajorStatus, type Parity } from "../domain/rules/status";
 import { clampStage } from "../domain/rules/stats";
+import { listed, ofName, ofNames } from "../domain/words";
 import { log } from "../logger";
 import type { PokemonEntry, SpeciesData } from "../types/pokemon";
 import { NO_CHOICE, actionOf, megaChoicesOf, megaEvolved, planOf, type ActorChoice, type SideTransforms, type Vitamins } from "./battlePlan";
@@ -90,7 +91,7 @@ function FighterCard({ battle, combatant, pokemon, trainer, onChange, sends = []
       {trainer && <p className="combat-trainer">{trainer}</p>}
       <p className="combat-types">{combatant.types.map((type) => <TypeIcon key={type} type={type} isMaster />)}</p>
       {combatant.talent && <p className="combat-talent">Talent : <strong>{combatant.talent}</strong></p>}
-      <progress className="combat-hp" max={combatant.stats.hp} value={combatant.hp} aria-label={`PV de ${combatant.name}`} />
+      <progress className="combat-hp" max={combatant.stats.hp} value={combatant.hp} aria-label={`PV ${ofName(combatant.name)}`} />
       <p className="combat-hp-text">PV {combatant.hp} / {combatant.stats.hp}{state && <> · <strong>{state}</strong></>}</p>
       {sends.length > 0 && (
         <div className="combat-send">
@@ -100,7 +101,7 @@ function FighterCard({ battle, combatant, pokemon, trainer, onChange, sends = []
         </div>
       )}
       {changed.length + stages.length + conditions.length > 0 && (
-        <ul className="combat-tags" aria-label={`État de ${combatant.name}`}>
+        <ul className="combat-tags" aria-label={`État ${ofName(combatant.name)}`}>
           {changed.map((label) => <li key={label} className="combat-tag is-changed">{label}</li>)}
           {stages.map((label) => <li key={label} className={`combat-tag ${label.includes("+") ? "is-up" : "is-down"}`}>{label}</li>)}
           {conditions.map((label) => <li key={label} className="combat-tag">{label}</li>)}
@@ -139,7 +140,7 @@ function FighterCard({ battle, combatant, pokemon, trainer, onChange, sends = []
         <label title="Multiplicateur des dégâts : objet tenu, talent, Épice bonus…">Bonus (×)
           <input type="number" min={0} step={0.05} value={combatant.bonus} onChange={(event) => onChange((target) => { target.bonus = Math.max(0, Number(event.target.value) || 0); })} />
         </label>
-        <div className="combat-adjust-stages" role="group" aria-label={`Crans de ${combatant.name}`}>
+        <div className="combat-adjust-stages" role="group" aria-label={`Crans ${ofName(combatant.name)}`}>
           {(Object.keys(STAGE_NAMES) as Array<keyof Stages>).map((name) => (
             <label key={name}>{STAGE_NAMES[name]}
               <input
@@ -182,6 +183,27 @@ function FighterCard({ battle, combatant, pokemon, trainer, onChange, sends = []
   );
 }
 
+/** A wild Pokémon of an encounter of the table, which the players may throw Balls at. */
+export interface BallTarget {
+  /** Its identifier in the fight. */
+  id: string;
+  /** The characters who made a Ball ready for it, in order. */
+  ready: readonly string[];
+  /** A Ball failed before the page was loaded again: what it does is still to say. */
+  awaiting?: boolean;
+}
+
+/** What a wild Pokémon does in this turn, once the game master said it. */
+type WildAction = "attack" | "flee";
+
+/** What is said of the wild Pokémon for one step of the fight: those that came out of a Ball, and what each one does. */
+interface WildTurn {
+  step: string;
+  out: readonly string[];
+  said: Readonly<Record<string, WildAction>>;
+}
+const QUIET_TURN: WildTurn = { step: "", out: [], said: {} };
+
 export interface BattleViewProps {
   battle: BattleState;
   onChange: (battle: BattleState) => void;
@@ -200,18 +222,16 @@ export interface BattleViewProps {
   /** The names of the trainers who share a side, by the `owner` of their Pokémon. */
   trainers?: Readonly<Record<string, string>>;
   /**
-   * The Balls of an encounter of the table, thrown from the bags of the characters in place of those of the bench: how
-   * many are ready, and what throws them (it gives back whether the wild Pokémon is caught).
+   * The Balls of the encounters of the table, thrown from the bags of the characters in place of those of the bench: the
+   * wild Pokémon they are for, and what throws those ready for one (it gives back whether it is caught).
    */
   balls?: {
-    ready: number;
-    /** A Ball failed before the page was loaded again: what the wild Pokémon does is still to say. */
-    awaiting?: boolean;
-    /** Who threw a Ball in this turn (the `owner` of their Pokémon): the others play once it failed. */
-    threw?: readonly string[];
-    onThrow: () => Promise<"captured" | "failed" | null>;
-    /** What the game master said the wild Pokémon does after a failed Ball. */
-    onAfter?: (action: "attack" | "flee") => void;
+    on: readonly BallTarget[];
+    /** Who threw a Ball in this turn (the `owner` of their Pokémon), caught or not: it stands for their turn. */
+    threw: readonly string[];
+    onThrow: (id: string) => Promise<"captured" | "failed" | null>;
+    /** What the game master said a wild Pokémon does after a failed Ball. */
+    onAfter: (id: string, action: WildAction) => void;
   };
   /** What the bracelet of each side allows (of each trainer, where several share a side); a side left out has none. */
   transforms?: Partial<Record<TrainerKey, SideTransforms>>;
@@ -234,8 +254,6 @@ export interface BattleViewProps {
   players?: BattlePlayers;
 }
 
-/** « Iris », « Iris et Noé », « Iris, Noé et Zoé ». */
-const listed = (names: readonly string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}` : names[0] ?? "");
 const without = <T,>(record: Readonly<Record<string, T>>, key: string): Record<string, T> => Object.fromEntries(Object.entries(record).filter(([one]) => one !== key));
 
 export function BattleView({ battle: current, onChange, entries, speciesById, vitamins, spices, duel: championDuel = false, opponent, trainers, balls, transforms, distortion = false, items, auto, reward, secret, players, lookup = workbookEntry }: BattleViewProps) {
@@ -246,8 +264,9 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
   const [ballTarget, setBallTarget] = useState<string | null>(null);
   const [captureBonus, setCaptureBonus] = useState("");
   const [capstickLevel, setCapstickLevel] = useState(0);
-  // After a Ball that failed, the game master says whether the Pokémon flees or attacks before anything else.
-  const [afterBall, setAfterBall] = useState<string | null>(null);
+  // After a Ball that failed, the game master says whether the Pokémon flees or attacks before anything else. Several may
+  // have come out of one in the same turn, each of its own encounter: one answer after the other, then the turn.
+  const [wildTurn, setWildTurn] = useState(QUIET_TURN);
   const [itemName, setItemName] = useState("");
   const [itemTarget, setItemTarget] = useState("");
   const [busy, setBusy] = useState(false);
@@ -269,6 +288,11 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
   // ——— The players who choose on their own screen (migration 0018) ———
 
   const step = stepOf(current);
+  const { out: cameOut, said } = wildTurn.step === step ? wildTurn : QUIET_TURN;
+  const noteWild = (change: (turn: WildTurn) => Partial<WildTurn>) => setWildTurn((last) => {
+    const turn = last.step === step ? last : { ...QUIET_TURN, step };
+    return { ...turn, ...change(turn) };
+  });
   const seats = current.outcome ? [] : players?.seats ?? [];
   const seatOf = (combatant: Combatant) => (combatant.side === "joueurs" ? seats.find((seat) => seat.tools.belongs(combatant)) : undefined);
   /** The game master plays in the place of its player this turn: what the player chose waits aside. */
@@ -339,8 +363,9 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
   const field = fieldLabels(current);
   const anyLaid = sideLabels(current, "joueurs").length + sideLabels(current, "adversaires").length > 0;
   const aimedBall = opponents.find((combatant) => combatant.id === ballTarget) ?? opponents[0];
-  const waiting = afterBall ? active.find((combatant) => combatant.id === afterBall)
-    : balls?.awaiting ? active.find((combatant) => combatant.side === "adversaires") : undefined;
+  /** The wild Pokémon that came out of a Ball in this turn, and the first of them the game master said nothing of yet. */
+  const out = opponents.filter((combatant) => cameOut.includes(combatant.id) || balls?.on.some((one) => one.id === combatant.id && one.awaiting));
+  const waiting = out.find((combatant) => !said[combatant.id]);
   const otherPlayer = opponent ?? (duel ? "le champion" : "les Pokémon adverses");
 
   const turns: Array<{ turn: number; events: BattleState["log"] }> = [];
@@ -351,10 +376,12 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
 
   /**
    * Plays the turn: what the players chose on their own screen first (they change Pokémon, use an object, then their
-   * bracelet), then the moves, theirs and those the game master chose for the others. The turn is tried before anything
-   * leaves a bag; `before` is called once it is played. Nothing is played yet when a Pokémon has to be sent in first.
+   * bracelet), then the moves, theirs and those the game master chose for the others; a wild Pokémon said to flee leaves
+   * first. The turn is tried before anything leaves a bag. Nothing is played yet when a Pokémon has to be sent in first.
    */
-  async function round(acts: (combatant: Combatant) => boolean, before?: () => void) {
+  async function play(actions: WildTurn["said"] = said) {
+    // A Ball is the turn of who threw it: their Pokémon does nothing else.
+    const acts = (combatant: Combatant) => !threw(combatant) && !throws(combatant);
     setError("");
     setNotes([]);
     // Those whose turn is a Ball do nothing else; one with nobody on the field may still use an object (a Rappel).
@@ -365,12 +392,13 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
     const tried = (kept: ReadonlySet<string>) => {
       const ready = prepareTurn(current, chosen, kept);
       if (ready.stopped) return { ...ready, next: ready.state };
-      const actions = ready.state.combatants.filter((one) => isActive(one) && acts(one)).flatMap((one): BattleAction[] => {
+      const played = ready.state.combatants.filter((one) => isActive(one) && acts(one)).flatMap((one): BattleAction[] => {
         const seat = seatOf(one);
         if (seat && leaves(seat)) return [{ kind: "flee", actor: one.id, whole: true }];
+        if (one.side === "adversaires" && actions[one.id] === "flee") return [{ kind: "flee", actor: one.id }];
         return [actionOf(ready.state, one, bySite(one) ? NO_CHOICE : ready.moves[one.id] ?? choices[one.id] ?? NO_CHOICE)].flatMap((action) => action ?? []);
       });
-      return { ...ready, next: playTurn(ready.state, actions) };
+      return { ...ready, next: playTurn(ready.state, played) };
     };
     try {
       let turn = tried(new Set());
@@ -390,7 +418,7 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
         // Caught meanwhile, from the page of the table: the fight is over.
         if (latest.current.outcome) return;
       }
-      if (!turn.stopped) before?.();
+      if (!turn.stopped) settle(actions);
       onChange(withAutoEntries(turn.next));
       players?.onTaken(seats.map((seat) => seat.character));
       setNotes([...lost, ...turn.notes]);
@@ -408,13 +436,22 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
     const seat = seatOf(combatant);
     return seat !== undefined && holdsBall(seat);
   };
-  const threw = (combatant: Combatant) => !balls?.threw || (combatant.owner !== undefined && balls.threw.includes(combatant.owner));
-  const play = () => round((combatant) => !throws(combatant));
-  /** After a failed Ball: the wild Pokémon plays, with those of the trainers who threw none. */
-  const playAfterBall = (wild: Combatant) => round(
-    (combatant) => combatant.id === wild.id || (combatant.side === "joueurs" && !threw(combatant) && !throws(combatant)),
-    () => { balls?.onAfter?.("attack"); setAfterBall(null); },
-  );
+  const threw = (combatant: Combatant) => combatant.side === "joueurs"
+    && (balls ? combatant.owner !== undefined && balls.threw.includes(combatant.owner) : out.length > 0);
+  /** The Balls of this turn are behind: the encounters hear what their Pokémon did. */
+  const settle = (actions: WildTurn["said"]) => {
+    for (const wild of out) balls?.onAfter(wild.id, actions[wild.id] ?? "attack");
+    setWildTurn(QUIET_TURN);
+  };
+
+  /** What the game master says of a wild Pokémon that came out of a Ball; the turn is played once all of them are told. */
+  function tell(wild: Combatant, action: WildAction, whole = false) {
+    const actions = whole ? Object.fromEntries(opponents.map((one) => [one.id, "flee" as const])) : { ...said, [wild.id]: action };
+    if (out.some((one) => !actions[one.id])) noteWild(() => ({ said: actions }));
+    else if (opponents.some((one) => actions[one.id] !== "flee")) void play(actions);
+    // Nobody of the other side fights on: no turn is played.
+    else if (attempt((state) => playTurn(state, opponents.map((one) => ({ kind: "flee", actor: one.id, ...(whole ? { whole } : {}) }))))) settle(actions);
+  }
 
   // The Pokémon the players send in on their own screen enter by themselves.
   useEffect(() => {
@@ -438,19 +475,19 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
       });
       onChange(state);
       // The turn of the trainer who threw holds only the Ball: the game master then says what the wild Pokémon does.
-      if (result.outcome === "failed") setAfterBall(target.id);
+      if (result.outcome === "failed") noteWild((turn) => ({ out: [...turn.out, target.id] }));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Action impossible.");
     }
   }
 
-  /** The Balls of the encounter of the table: caught, the page ends the fight; failed, what the wild Pokémon does. */
+  /** The Balls ready for a wild Pokémon of the table: caught, it leaves the fight; failed, the game master says what it does. */
   async function throwReady(target: Combatant) {
     if (!balls) return;
     setError("");
     setBusy(true);
     try {
-      if (await balls.onThrow() === "failed") setAfterBall(target.id);
+      if (await balls.onThrow(target.id) === "failed") noteWild((turn) => ({ out: [...turn.out, target.id] }));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Lancer impossible.");
     } finally {
@@ -513,11 +550,11 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
     // The bracelet must recharge: said once under the buttons, a pointer shows nothing on a phone.
     const recharge = [teraTypes.length > 0 ? teraRefusal : null, mayMega ? megaRefusal : null].filter((refusal): refusal is string => Boolean(refusal) && /recharger/.test(refusal ?? ""));
     return (
-      <div className="combat-transform" role="group" aria-label={`Bracelet de ${combatant.name}`}>
+      <div className="combat-transform" role="group" aria-label={`Bracelet ${ofName(combatant.name)}`}>
         {teraTypes.length > 0 && (
           <span className="combat-transform-part">
             {teraTypes.length > 1 && !combatant.tera && (
-              <select aria-label={`Type Téra de ${combatant.name}`} value={teraType} disabled={Boolean(teraRefusal)} onChange={(event) => setChoice(combatant, { tera: event.target.value })}>
+              <select aria-label={`Type Téra ${ofName(combatant.name)}`} value={teraType} disabled={Boolean(teraRefusal)} onChange={(event) => setChoice(combatant, { tera: event.target.value })}>
                 {teraTypes.map((type) => <option key={type} value={type}>{type}</option>)}
               </select>
             )}
@@ -533,7 +570,7 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
         {mayMega && (
           <span className="combat-transform-part">
             {forms.length > 1 && !combatant.mega && (
-              <select aria-label={`Forme Méga de ${combatant.name}`} value={form?.id} disabled={Boolean(megaRefusal)} onChange={(event) => setChoice(combatant, { mega: event.target.value })}>
+              <select aria-label={`Forme Méga ${ofName(combatant.name)}`} value={form?.id} disabled={Boolean(megaRefusal)} onChange={(event) => setChoice(combatant, { mega: event.target.value })}>
                 {forms.map((one) => <option key={one.id} value={one.id}>{one.form.name}</option>)}
               </select>
             )}
@@ -565,7 +602,7 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
     return (
       <div className="combat-swap" role="group" aria-label={`Changer ${combatant.name}`}>
         <label>Changer de Pokémon
-          <select aria-label={`Remplaçant de ${combatant.name}`} value={next.id} disabled={Boolean(refusal)} onChange={(event) => setChoice(combatant, { swap: event.target.value })}>
+          <select aria-label={`Remplaçant ${ofName(combatant.name)}`} value={next.id} disabled={Boolean(refusal)} onChange={(event) => setChoice(combatant, { swap: event.target.value })}>
             {reserve.map((one) => (
               <option key={one.id} value={one.id}>{one.name} · Nv {one.level} · PV {one.hp} / {one.stats.hp}{one.status ? ` · ${one.status.name}` : ""}</option>
             ))}
@@ -588,9 +625,23 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
     const seat = seatOf(combatant);
     if (!seat) return null;
     if (leaves(seat)) return "🏳️ Quitte le combat quand le tour se joue.";
+    if (threw(combatant)) return "🎯 Une Ball a été lancée : elle tient lieu de tour.";
     if (throws(combatant)) return "🎯 Une Ball est prête : elle tient lieu de tour.";
     const pick = pickOf(combatant);
     return pick?.swap === undefined ? null : `📱 ${textOf({ actors: [pick] })}`;
+  }
+
+  /** One wild Pokémon among several leaves the fight with the turn, the others go on; what came out of a Ball is asked apart. */
+  function fleeRow(combatant: Combatant) {
+    if (duel || opponents.length < 2 || combatant.side !== "adversaires" || out.includes(combatant)) return null;
+    return (
+      <button
+        type="button" className="secondary combat-flee" aria-label={`${combatant.name} s'enfuit ce tour`} title="Il quitte le combat au début du tour ; les autres continuent"
+        onClick={() => noteWild(({ said: now }) => ({ said: { ...now, [combatant.id]: "flee" } }))}
+      >
+        💨 Il s'enfuit
+      </button>
+    );
   }
 
   function actorPanel(combatant: Combatant) {
@@ -598,6 +649,15 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
     const plan = planFor(combatant);
     const { move, used, among, targets } = plan;
     const other = combatant.side === "adversaires";
+    if (said[combatant.id] === "flee") {
+      return (
+        <fieldset key={combatant.id} className="combat-by-site">
+          <legend>{combatant.name}</legend>
+          <p className="combat-note">💨 S'enfuit quand le tour se joue.</p>
+          <button type="button" className="secondary combat-flee" aria-label={`${combatant.name} reste`} onClick={() => noteWild(({ said: now }) => ({ said: without(now, combatant.id) }))}>Annuler</button>
+        </fieldset>
+      );
+    }
     if (bySite(combatant)) {
       const aimed = active.find((one) => one.id === targets[0]);
       return (
@@ -607,6 +667,7 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
             {plan.rests ? `${combatant.name} doit se reposer ce tour.` : `Le site joue ${used?.name ?? STRUGGLE_MOVE.name}${aimed && aimed.id !== combatant.id ? ` sur ${aimed.name}` : ""}.`}
           </p>
           {transformRow(combatant)}
+          {fleeRow(combatant)}
         </fieldset>
       );
     }
@@ -615,7 +676,7 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
     if (aside) {
       return (
         <fieldset key={combatant.id}>
-          <legend>Capacité de {combatant.name}{trainer}</legend>
+          <legend>Capacité {ofName(combatant.name)}{trainer}</legend>
           <p className="combat-note">{aside}</p>
           {combatant.id === firstAlly?.id && itemBox}
         </fieldset>
@@ -627,7 +688,7 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
     const most = Math.min(plan.upTo, among.length);
     return (
       <fieldset key={combatant.id}>
-        <legend>Capacité de {combatant.name}{trainer}{other ? " (jouée par le meneur)" : ""}</legend>
+        <legend>Capacité {ofName(combatant.name)}{trainer}{other ? " (jouée par le meneur)" : ""}</legend>
         {plan.rests ? (
           <p className="combat-note">{combatant.name} doit se reposer ce tour.</p>
         ) : plan.held ? (
@@ -662,13 +723,13 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
             {used?.effect && <p className="combat-note combat-move-text">À appliquer par le meneur : {used.effect}</p>}
             {most === 1 && among.length > 1 && (
               <label>Cible
-                <select aria-label={`Cible de ${combatant.name}`} value={targets[0]} onChange={(event) => setChoice(combatant, { targets: [event.target.value], move })}>
+                <select aria-label={`Cible ${ofName(combatant.name)}`} value={targets[0]} onChange={(event) => setChoice(combatant, { targets: [event.target.value], move })}>
                   {among.map((one) => <option key={one.id} value={one.id}>{one.name}{sideOf(one)}</option>)}
                 </select>
               </label>
             )}
             {most > 1 && (
-              <div className="combat-targets" role="group" aria-label={`Cibles de ${combatant.name}`}>
+              <div className="combat-targets" role="group" aria-label={`Cibles ${ofName(combatant.name)}`}>
                 <span>Cibles ({most} au plus{used?.split ? ", la puissance est partagée entre elles" : ""})</span>
                 {among.map((one) => {
                   const aimed = targets.includes(one.id);
@@ -705,6 +766,7 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
         {!other && combatant.id === firstAlly?.id && itemBox}
         {swapRow(combatant)}
         {transformRow(combatant)}
+        {fleeRow(combatant)}
       </fieldset>
     );
   }
@@ -752,7 +814,7 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
     }
     if (choosing.length > 0 || !mayEnter(current, combatant)) return [];
     return active.filter((one) => one.side === combatant.side && one.owner === combatant.owner && !swapRefusal(current, one.id)).map((one) => ({
-      key: one.id, label: `🔄 Remplacer ${one.name}`, name: `Envoyer ${combatant.name} à la place de ${one.name}`,
+      key: one.id, label: `🔄 Remplacer ${one.name}`, name: `Envoyer ${combatant.name} à la place ${ofName(one.name)}`,
       title: `Sans coût de tour : ${one.name} revient en réserve, ${combatant.name} entre et joue ce tour.`,
       run: () => attempt((state) => swapIn(state, one.id, combatant.id)),
     }));
@@ -795,7 +857,7 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
     const on = fielded.filter(seat.tools.belongs);
     if (choosing.length > 0 ? !sends : on.length === 0 && !standing) return null;
     // It threw its Ball in this turn: it is played.
-    if (waiting && on.length > 0 && on.every(threw)) return null;
+    if (on.length > 0 && on.every(threw)) return null;
     const instead = { label: "Jouer à sa place", title: "Ce que vous choisissez ici compte à la place du choix du joueur, pour ce tour", run: () => setTaken((all) => ({ ...all, [character]: step })) };
     if (takenOver(seat)) {
       if (!seat.awaited && !standing) return null;
@@ -812,11 +874,42 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
   const seatList = <PlayerSeats lines={lines} />;
   const asking = lines.filter((line) => line.state === "asks").map((line) => line.name);
   const awaited = lines.filter((line) => line.state === "waits").map((line) => line.name);
-  const holding = waiting || !balls ? [] : seats.filter((seat) => fielded.some((combatant) => seat.tools.belongs(combatant) && throws(combatant))).map((seat) => seat.name);
+  // The Balls that may leave before the turn is played; one made ready for a Pokémon that just came out of another waits for the next turn.
+  const aims = (balls?.on ?? []).flatMap((aim) => {
+    const target = opponents.find((combatant) => combatant.id === aim.id);
+    return target && !out.includes(target) ? [{ ...aim, target }] : [];
+  });
+  const toThrow = aims.filter((aim) => aim.ready.length > 0);
+  const holding = seats.filter((seat) => toThrow.some((aim) => aim.ready.includes(seat.character)) && fielded.some((combatant) => seat.tools.belongs(combatant) && throws(combatant)))
+    .map((seat) => seat.name);
   /** What keeps the turn from being played; then what is to be known before it is. */
-  const blocked = asking.length > 0 ? `🏳️ Répondez d'abord à la demande de ${listed(asking)}.`
+  const blocked = asking.length > 0 ? `🏳️ Répondez d'abord à la demande ${ofNames(asking)}.`
     : holding.length > 0 ? `🎯 ${holding.length > 1 ? "Balls prêtes" : "Ball prête"} (${listed(holding)}) : à lancer d'abord, ou jouez à ${holding.length > 1 ? "leur" : "sa"} place.` : "";
   const unanswered = awaited.length > 0 ? `⏳ Sans attendre ${listed(awaited)} : ce qui est affiché ici sera joué.` : "";
+
+  /** The Balls the players made ready, for each wild Pokémon they are for. */
+  const ballBox = !duel && balls && aims.length > 0 && (
+    <fieldset className="combat-capture">
+      <legend>Capture</legend>
+      {toThrow.length === 0 && <p className="combat-note">Aucune Ball prête : les joueurs les préparent depuis la rencontre, sur leur écran.</p>}
+      {(toThrow.length > 0 ? toThrow : aims.slice(0, 1)).map(({ target, ready }) => {
+        const several = ready.length > 1 ? "s" : "";
+        const who = opponents.length > 1 && ready.length > 0;
+        return (
+          <div className="combat-capture-row" key={target.id}>
+            {ready.length > 0 && (
+              <p className="combat-note">
+                {who ? `${target.name} : ` : ""}{ready.length} Ball{several} prête{several}{who ? ` (${listed(ready.map((id) => trainers?.[id] ?? "?"))})` : ""}, tirée{several} des sacs.
+              </p>
+            )}
+            <button className="secondary" type="button" disabled={busy || ready.length === 0} onClick={() => void throwReady(target)}>
+              Lancer {ready.length > 1 ? "les Balls prêtes" : "la Ball prête"}{who ? ` sur ${target.name}` : ""}
+            </button>
+          </div>
+        );
+      })}
+    </fieldset>
+  );
 
   const itemBox = items && (
     <div className="combat-capture combat-items" role="group" aria-label="Objet du sac">
@@ -900,21 +993,29 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
       ) : waiting && choosing.length === 0 ? (
         <section className="panel combat-actions combat-after-ball" aria-label="Après la Ball ratée">
           <p className="combat-after-ball-title">{waiting.name} est sorti de la Ball : le meneur choisit s'il attaque ou s'enfuit.</p>
+          {out.filter((one) => said[one.id] === "attack").map((one) => (
+            <p className="combat-note" key={one.id}>
+              {one.name} attaque quand le tour se joue.{" "}
+              <button type="button" className="secondary combat-flee" aria-label={`Changer ce que fait ${one.name}`} onClick={() => noteWild(({ said: now }) => ({ said: without(now, one.id) }))}>Changer</button>
+            </p>
+          ))}
           {seatList}
-          {/* The trainers who threw no Ball play in the same turn. */}
+          {/* The trainers who threw no Ball play in the same turn, and the other wild Pokémon too. */}
           {fielded.filter((combatant) => !threw(combatant)).map(actorPanel)}
-          {actorPanel(waiting)}
+          {opponents.map(actorPanel)}
+          {toThrow.length > 0 && ballBox}
           <div className="combat-buttons">
-            <button className="primary" type="button" disabled={busy || asking.length > 0} onClick={() => void playAfterBall(waiting)}>Il attaque</button>
+            <button className="primary" type="button" disabled={busy || blocked !== ""} onClick={() => tell(waiting, "attack")}>Il attaque</button>
             {/* A click: this Pokémon flees, the next one enters; a long click: its whole team flees (demand of 27/12/2026). */}
             <HoldButton
-              title="Clic : il s'enfuit, le suivant entre ; clic maintenu : toute l'équipe sauvage s'enfuit"
-              onClick={() => { attempt((state) => playTurn(state, [{ kind: "flee", actor: waiting.id }])); setAfterBall(null); balls?.onAfter?.("flee"); }}
-              onHold={() => { attempt((state) => playTurn(state, [{ kind: "flee", actor: waiting.id, whole: true }])); setAfterBall(null); balls?.onAfter?.("flee"); }}
+              title={opponents.length > 1 ? "Clic : il s'enfuit, les autres continuent ; clic maintenu : tous les Pokémon sauvages s'enfuient" : "Clic : il s'enfuit, le suivant entre ; clic maintenu : toute l'équipe sauvage s'enfuit"}
+              disabled={busy || (blocked !== "" && opponents.length > 1)}
+              onClick={() => tell(waiting, "flee")}
+              onHold={() => tell(waiting, "flee", true)}
             >
               Il s'enfuit
             </HoldButton>
-            {(asking.length > 0 ? blocked : unanswered) && <p className="combat-note combat-turn-note">{asking.length > 0 ? blocked : unanswered}</p>}
+            {(blocked || unanswered) && <p className="combat-note combat-turn-note">{blocked || unanswered}</p>}
           </div>
         </section>
       ) : choosing.length > 0 ? (
@@ -968,11 +1069,11 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
                 <button className="secondary" type="button" title={fielded.length > 1 ? "Le meneur accepte la fuite de tous les joueurs" : "Le meneur accepte la fuite du joueur"} onClick={allFlee}>Fuir</button>
                 {/* A click: the wild Pokémon flees, the next one enters; a long click: the whole wild team (demand of 27/12/2026). */}
                 <HoldButton
-                  title="Clic : le Pokémon sauvage fuit, le suivant entre ; clic maintenu : toute l'équipe sauvage fuit"
+                  title={opponents.length > 1 ? "Clic : tous ceux du terrain fuient, les suivants entrent ; clic maintenu : toute l'équipe sauvage fuit" : "Clic : le Pokémon sauvage fuit, le suivant entre ; clic maintenu : toute l'équipe sauvage fuit"}
                   onClick={() => attempt((state) => playTurn(state, opponents.map((combatant) => ({ kind: "flee", actor: combatant.id }))))}
                   onHold={() => attempt((state) => playTurn(state, opponents.map((combatant) => ({ kind: "flee", actor: combatant.id, whole: true }))))}
                 >
-                  Le sauvage fuit
+                  {opponents.length > 1 ? "Les sauvages fuient" : "Le sauvage fuit"}
                 </HoldButton>
               </>
             )}
@@ -980,17 +1081,7 @@ export function BattleView({ battle: current, onChange, entries, speciesById, vi
           </div>
           {/* No Pokémon of the players on the field (all wait for a choice): the object goes under the buttons. */}
           {!firstAlly && itemBox}
-          {!duel && balls && aimedBall && (
-            <fieldset className="combat-capture">
-              <legend>Capture</legend>
-              <p className="combat-note">
-                {balls.ready === 0 ? "Aucune Ball prête : les joueurs les préparent depuis la rencontre, sur leur écran." : `${balls.ready} Ball${balls.ready > 1 ? "s" : ""} prête${balls.ready > 1 ? "s" : ""}, tirée${balls.ready > 1 ? "s" : ""} des sacs.`}
-              </p>
-              <button className="secondary" type="button" disabled={busy || balls.ready === 0} onClick={() => void throwReady(aimedBall)}>
-                Lancer {balls.ready > 1 ? "les Balls prêtes" : "la Ball prête"}
-              </button>
-            </fieldset>
-          )}
+          {ballBox}
           {!duel && !balls && aimedBall && (
             <fieldset className="combat-capture">
               <legend>Capture</legend>

@@ -117,6 +117,24 @@ export interface TableMap {
   fighting: string[];
   /** Those in sight in the zone, this game day (migration 0029); absent before it. */
   pokemon?: MapPokemon[];
+  /** The object on the ground of the zone, this game day; null: none, or taken. Absent before the migration 0030: one encounter at a time then. */
+  ground?: GroundItem | null;
+  /** The characters whose Repousse acts, until the table leaves the zone (0030). */
+  repelled?: string[];
+  /** The fights that go on: who fights, and the encounters each brings together (0030). */
+  fights?: Array<{ characters: string[]; encounters: string[] }>;
+}
+
+/** An object on the ground of a zone (migration 0030): once in ten, the Pokémon that looks like it, which nobody is told. */
+export interface GroundItem {
+  id: string;
+  item: string;
+}
+
+/** What a character found instead of the object: its encounter, or null: the object is in its bag. */
+export interface GroundTaken {
+  item: string;
+  encounter: Encounter | null;
 }
 
 /** A wild Pokémon in sight on the map of a zone, in its form of the hour; the map chooses its place from its identifier. */
@@ -128,7 +146,25 @@ export interface MapPokemon {
   shiny: boolean;
   /** null: the character of the reader never saw the species. */
   types: string[] | null;
+  /** Where it was met, or who made it come stood (migration 0030); none: the map chooses a place. */
+  place?: EncounterPlace;
+  spot?: MapSpot | null;
+  /** Its character ran away from it: it stays until the table leaves the zone, whatever the day. */
+  left?: boolean;
+  /** It ate a Baie Nanab: +15 to its capture. */
+  fed?: boolean;
+  /** The level of the Capstick that took control of it: its bonus of capture stays. */
+  capstick?: number | null;
+  /** The character whose Capstick controls it; the one who tries, before a game master says what it gives. */
+  heldBy?: string | null;
+  triedBy?: string | null;
 }
+
+/**
+ * The Capstick on a Pokémon in sight (migration 0030). « try », « stop »: a character tries, or gives up. Then a game master says what it
+ * gives: « caught »; or it failed, and the Pokémon attacks, flees or stays. « free »: a game master ends the control.
+ */
+export type CapstickAction = "try" | "stop" | "caught" | "attack" | "flee" | "stay" | "free";
 
 /** A character moved on the map; an NPC without a spot leaves it. */
 export interface MapMove extends Partial<MapSpot> {
@@ -653,6 +689,11 @@ export interface Encounter {
   mandatory?: boolean;
   /** The one in sight on the map that was approached (migration 0029). */
   visibleId?: string | null;
+  /** It ate a Baie Nanab, which its bonus counts; the level of the Capstick that took control of it (migration 0030). */
+  fed?: boolean;
+  capstick?: number | null;
+  /** The object on the ground that it was: what it leaves once beaten or caught (0030). */
+  carries?: string | null;
   /** What it left once beaten or caught; null: nobody has it yet. */
   loot?: Loot | null;
   /** Its HP as the reader may know them (S14, migration 0019): a share, or a word for a beginner. */
@@ -680,10 +721,12 @@ export interface ChosenEncounter {
   restricted: boolean;
 }
 
-/** The fight a game master starts from the encounter of a table: the characters who take part. */
+/** The fight a game master starts from the encounters of a table: the characters who take part, and the wild Pokémon they face. */
 export interface FightLaunch {
   tableId: string;
+  /** None: the fight that goes on against these encounters, to lead it. */
   characters: string[];
+  encounters: string[];
 }
 
 /** A Ball made ready by a character in this turn: it leaves the bag only when the game master throws it. */
@@ -757,7 +800,9 @@ export interface BattleDraft {
   kind: BattleKind;
   /** The trainer or the champion faced; empty against a wild Pokémon. */
   title: string;
+  /** The encounters it brings together (migration 0030), and the first of them, which a base of before only knows. */
   encounterId: string | null;
+  encounterIds?: string[];
   characters: string[];
   save: BattleSave;
 }
@@ -768,7 +813,9 @@ export interface SharedBattle {
   tableId: string;
   kind: BattleKind;
   title: string;
+  /** As in `BattleDraft`; see `encountersOf`. */
   encounterId: string | null;
+  encounterIds?: string[];
   /** Every character who fights, then those of the reader. */
   characters: string[];
   mine: string[];
@@ -792,7 +839,7 @@ export interface SharedBattle {
 }
 
 /** A whole fight, for the game master who goes on with it. */
-export type LoadedBattle = Pick<SharedBattle, "id" | "tableId" | "kind" | "title" | "encounterId" | "characters" | "step" | "version" | "ended">
+export type LoadedBattle = Pick<SharedBattle, "id" | "tableId" | "kind" | "title" | "encounterId" | "encounterIds" | "characters" | "step" | "version" | "ended">
   & { writer: string; closed: boolean; state: unknown };
 
 /**

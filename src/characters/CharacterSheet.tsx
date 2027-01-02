@@ -20,6 +20,7 @@ import { spiceEffects } from "../domain/rules/camping";
 import { CAPSTICK_FINAL_LEVEL, capstickUpgradeLabel } from "../domain/rules/capture";
 import { BREEDER_TITLE, levelAdvice, levelAdviceText } from "../domain/rules/levelAdvice";
 import { statsAtLevel, withVitamins } from "../domain/rules/stats";
+import { ofName } from "../domain/words";
 import { log } from "../logger";
 import type { BagItem, Character, CharacterChanges, CharacterSheet, Expertise, OwnedPokemon, PokemonChanges, PokemonSex, Table } from "../types";
 import type { PokemonEntry } from "../types/pokemon";
@@ -739,7 +740,7 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
     void act(async () => {
       const labels = Object.fromEntries(team.map((pokemon) => [pokemon.id, labelOf(pokemon)]));
       const changed = await adapter.levelUpTeam(fromTable, character.id, delta, labels);
-      log("action", delta > 0 ? `⬆️ L'équipe de ${name} monte d'un niveau` : `⬇️ L'équipe de ${name} redescend d'un niveau`);
+      log("action", delta > 0 ? `⬆️ L'équipe ${ofName(name)} monte d'un niveau` : `⬇️ L'équipe ${ofName(name)} redescend d'un niveau`);
       onChanged(changed);
     }, delta > 0 ? "Montée de niveau impossible." : "Baisse de niveau impossible.");
   }
@@ -768,7 +769,7 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
     if (!masterTable) return;
     void act(async () => {
       const changed = await adapter.healTeam(masterTable, character.id);
-      log("action", `💖 L'équipe de ${name} est soignée`);
+      log("action", `💖 L'équipe ${ofName(name)} est soignée`);
       onChanged(changed);
     }, "Soin impossible.");
   }
@@ -830,7 +831,7 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
     setError("");
     try {
       const changed = await adapter.reorderTeam(fromTable, character.id, order);
-      log("action", `↕️ Nouvel ordre de l'équipe de ${name}`);
+      log("action", `↕️ Nouvel ordre de l'équipe ${ofName(name)}`);
       onChanged(changed);
     } catch (caught) {
       setError(reason(caught, "Changement de l'ordre impossible."));
@@ -841,7 +842,7 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
   async function setHp(pokemon: OwnedPokemon, hp: number | null) {
     if (!masterTable) return;
     const changed = await adapter.setPokemonHp(masterTable, pokemon.id, hp, labelOf(pokemon));
-    log("action", `❤️ PV de ${labelOf(pokemon)} (${name}) : ${hp ?? "max"}`);
+    log("action", `❤️ PV ${ofName(labelOf(pokemon))} (${name}) : ${hp ?? "max"}`);
     onChanged({ ...character, pokemon: character.pokemon.map((item) => item.id === changed.id ? changed : item) });
   }
 
@@ -939,13 +940,13 @@ export function CharacterSheetView({ adapter, character, own, masterTable, conte
             {own && <button type="button" className="secondary" aria-label={`Supprimer ${name}`} title="Supprimer ce personnage partout" onClick={() => { void remove(); }}>🗑️</button>}
           </div>
         </header>
-        {!own && <p className="hint">Personnage de {character.ownerName}.</p>}
+        {!own && <p className="hint">Personnage {ofName(character.ownerName)}.</p>}
         <div className="sheet-identity-body">
           {illustrationSource(illustration) && (
             <div className="sheet-illustration">
               {/* A click shows it large, as in the Pokédex (questionnaire 111). */}
-              <Zoomable label={name} large={<IllustrationImage adapter={adapter} illustration={illustration} alt={`Illustration de ${name}`} className="zoomed-illustration" />}>
-                <IllustrationImage adapter={adapter} illustration={illustration} alt={`Illustration de ${name}`} />
+              <Zoomable label={name} large={<IllustrationImage adapter={adapter} illustration={illustration} alt={`Illustration ${ofName(name)}`} className="zoomed-illustration" />}>
+                <IllustrationImage adapter={adapter} illustration={illustration} alt={`Illustration ${ofName(name)}`} />
               </Zoomable>
               <IllustrationModeration adapter={adapter} illustration={illustration} master={master} />
             </div>

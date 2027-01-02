@@ -226,14 +226,15 @@ const gap = ({ x, y, w, h }: Area, spot: MapSpot) => Math.max(x - spot.x, 0, spo
 
 /**
  * Where a character goes from `from` when its user clicks a place (demand of 01/01/2027): to the door of a building; else to the spot of the
- * place that it reaches first, or beside it when nobody walks there.
+ * place that it reaches first, or beside it when nobody walks there. `taken`: the spots left to who stands there, as long as there is another.
  */
-export function entranceOf(map: ZoneMap, place: Area, from: MapSpot): MapSpot {
+export function entranceOf(map: ZoneMap, place: Area, from: MapSpot, taken: readonly MapSpot[] = []): MapSpot {
   if (place.look === "rien" || place.look === "panneau") {
-    const { order } = walk(map, from);
+    const ways = walk(map, from).order.map((index) => spotOf(map, index));
     for (const near of standsInTheWay(place) ? [1] : [0, 1]) {
-      const index = order.find((one) => gap(place, spotOf(map, one)) <= near);
-      if (index !== undefined) return spotOf(map, index);
+      const reached = ways.filter((spot) => gap(place, spot) === near);
+      const spot = reached.find((one) => !taken.some((other) => sameSpot(one, other))) ?? reached[0];
+      if (spot) return spot;
     }
   }
   return doorOf(map, place);
@@ -286,54 +287,82 @@ const WILD_GROUND: ReadonlySet<TileId | undefined> = new Set<TileId>(["herbe", "
 const ROOM = 12;
 const APART = 4;
 
+/** The open ground of each map: its tiles are weighed once. */
+const grounds = new WeakMap<ZoneMap, MapSpot[]>();
 /** Where a wild Pokémon may stand out of the tall grass: where one walks from where a table comes in, rather away from it, from the places and from the roads. */
 function openGround(map: ZoneMap): MapSpot[] {
+  const known = grounds.get(map);
+  if (known) return known;
   const open = around(map, arrivalOf(map, null), map.width * map.height).filter((spot) => tileAt(map, spot)?.id !== "hautes" && !placeAt(map, spot));
   const arrivals = Object.values(map.arrivals);
   const quiet = open.filter((spot) => map.places.every((place) => gap(place, spot) > 1) && arrivals.every((one) => distance(one, spot) >= APART));
-  return [quiet.filter((spot) => WILD_GROUND.has(tileAt(map, spot)?.id)), quiet].find((spots) => spots.length >= ROOM) ?? open;
+  const ground = [quiet.filter((spot) => WILD_GROUND.has(tileAt(map, spot)?.id)), quiet].find((spots) => spots.length >= ROOM) ?? open;
+  grounds.set(map, ground);
+  return ground;
 }
 
-/** Where the Pokémon in sight stand, by their identifiers: always the same place for everyone, one place each. */
-export function visibleSpots(map: ZoneMap, ids: readonly string[]): Map<string, MapSpot> {
-  const spots = openGround(map);
-  const taken = new Set<number>();
-  return new Map(ids.slice(0, spots.length).map((id) => {
-    let at = hash(id) % spots.length;
-    while (taken.has(at)) at = (at + 1) % spots.length;
-    taken.add(at);
-    return [id, spots[at]];
-  }));
+/** The ground of a place: the tall grass; the water near a bank, else any; the open ground of the others, or of a map without them. */
+function groundOf(map: ZoneMap, place: Encounter["place"] | undefined): readonly MapSpot[] {
+  const tiles = (id: TileId) => map.rows.flatMap((row, y) => Array.from(row, (_, x) => ({ x, y }))).filter((one) => tileAt(map, one)?.id === id);
+  const bank = ({ x, y }: MapSpot) => STEPS.some((step) => isFree(map, { x: x + step.x, y: y + step.y }));
+  const found = place === "herbes" ? tiles("hautes").filter((one) => isFree(map, one)) : place === "eau" ? tiles("eau") : [];
+  const near = place === "eau" ? found.filter(bank) : [];
+  return near.length > 0 ? near : found.length > 0 ? found : openGround(map);
+}
+
+/** What stands on the map besides the characters: a wild Pokémon, in sight or met, or the object on the ground. */
+export interface Found {
+  id: string;
+  place?: Encounter["place"];
+  /** Where the character who met it stood, or the one who made it come: it is beside. None: the map chooses. */
+  spot?: MapSpot | null;
+}
+
+/** How far from a character its Pokémon may be when others stand all around it, in tiles reached on foot. */
+const NEAR = 40;
+
+/**
+ * Where each of them stands, by their identifiers: always the same place for everyone, one each, the first ones first. Beside a character, in the
+ * tall grass too when it was met there (decision of 30/12/2026), or in the water; never on `taken`, where the characters who met one stood. Left
+ * out: one the map has no room for.
+ */
+export function wildSpots(map: ZoneMap, all: readonly Found[], taken: readonly MapSpot[] = []): Map<string, MapSpot> {
+  const key = ({ x, y }: MapSpot) => y * map.width + x;
+  const held = new Set(taken.map(key));
+  const used = new Set<number>();
+  const spots = new Map<string, MapSpot>();
+  for (const { id, place, spot } of all) {
+    const beside = spot && inside(map, spot) ? STEPS.map((step) => ({ x: spot.x + step.x, y: spot.y + step.y })) : null;
+    /** The first one nobody stands on, from the one its identifier gives. */
+    const pick = (choice: readonly MapSpot[], from = hash(id)) => {
+      for (let step = 0; step < choice.length; step += 1) {
+        const one = choice[(from + step) % choice.length];
+        if (!used.has(key(one)) && !(beside && held.has(key(one)))) return one;
+      }
+      return undefined;
+    };
+    const ground = { herbes: "hautes", eau: "eau", visible: null }[place ?? "visible"];
+    const best = ground && beside ? pick(beside.filter((one) => tileAt(map, one)?.id === ground && (ground === "eau" || isFree(map, one)))) : undefined;
+    const at = best ?? (beside && spot && place !== "eau" ? pick(beside.filter((one) => isFree(map, one))) ?? pick(around(map, spot, NEAR), 0) ?? spot : pick(groundOf(map, place)));
+    if (!at) continue;
+    used.add(key(at));
+    spots.set(id, at);
+  }
+  return spots;
+}
+
+/** The stretch of tall grass a spot is in, named by its first tile; null: it is in none. */
+export function grassAt(map: ZoneMap, spot: MapSpot): number | null {
+  if (tileAt(map, spot)?.id !== "hautes") return null;
+  const closed = Uint8Array.from({ length: map.width * map.height }, (_, index) => (tileAt(map, spotOf(map, index))?.id === "hautes" ? 0 : 1));
+  return walk(map, spot, closed).order.reduce((first, index) => Math.min(first, index));
 }
 
 /**
- * Where the wild Pokémon of an encounter stands. In the tall grass, beside who met it (decision of 30/12/2026); else anywhere on the
- * map, always the same place for everyone: in the water near a bank, or on open ground. Null when it is met in another zone. One that was
- * in sight stays where it was (`visibleSpots`).
+ * The section of the fight where the Pokémon of an encounter is (DOCUMENT_CODAGE.md, §8): those met in sight make one together, each stretch of tall
+ * grass another; one that was fished is fought alone. `at`: where it stands, else where the character who met it does.
  */
-export function encounterSpot(map: ZoneMap, zone: string, encounter: Pick<Encounter, "id" | "zone" | "place" | "spot" | "visibleId">): MapSpot | null {
-  if (encounter.zone !== zone) return null;
-  const { spot, visibleId } = encounter;
-  if (visibleId) return visibleSpots(map, [visibleId]).get(visibleId) ?? null;
-  if (spot && inside(map, spot)) {
-    const beside = STEPS.map((step) => ({ x: spot.x + step.x, y: spot.y + step.y })).filter((one) => isFree(map, one));
-    const grass = beside.filter((one) => tileAt(map, one)?.id === "hautes");
-    const choice = grass.length > 0 ? grass : beside;
-    return choice.length > 0 ? choice[hash(encounter.id) % choice.length] : spot;
-  }
-  const spots = (fits: (one: MapSpot, tile: Tile) => boolean) => map.rows.flatMap((row, y) => Array.from(row, (char, x) => ({ x, y, tile: tileOfChar(char)! })))
-    .filter(({ tile, ...one }) => fits(one, tile)).map(({ x, y }) => ({ x, y }));
-  const grounds: Record<Encounter["place"], Array<typeof openGround>> = {
-    herbes: [() => spots((one, tile) => tile.id === "hautes" && isFree(map, one))],
-    eau: [
-      () => spots((one, tile) => tile.id === "eau" && STEPS.some((step) => isFree(map, { x: one.x + step.x, y: one.y + step.y }))),
-      () => spots((_, tile) => tile.id === "eau"),
-    ],
-    visible: [],
-  };
-  for (const found of [...grounds[encounter.place], openGround]) {
-    const choice = found(map);
-    if (choice.length > 0) return choice[hash(encounter.id) % choice.length];
-  }
-  return null;
+export function sectionOf(map: ZoneMap, { id, place, spot }: Pick<Encounter, "id" | "place" | "spot">, at: MapSpot | undefined): string {
+  const grass = place === "herbes" ? [at, spot].map((one) => (one ? grassAt(map, one) : null)).find((one) => one !== null) : undefined;
+  return place === "visible" ? "visible" : grass === undefined ? id : `herbes ${grass}`;
 }

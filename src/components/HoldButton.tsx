@@ -7,9 +7,10 @@ export const HOLD_DELAY = 600;
  * A button with two actions (demand of 27/12/2026): a click does `onClick`, a press held for `HOLD_DELAY` ms does
  * `onHold` (the click that ends it then does nothing). The keyboard clicks only.
  */
-export function HoldButton({ className = "secondary", title, onClick, onHold, children }: {
+export function HoldButton({ className = "secondary", title, disabled, onClick, onHold, children }: {
   className?: string;
   title?: string;
+  disabled?: boolean;
   onClick: () => void;
   onHold: () => void;
   children: ReactNode;
@@ -28,6 +29,7 @@ export function HoldButton({ className = "secondary", title, onClick, onHold, ch
       type="button"
       className={`${className} hold-button${holding ? " holding" : ""}`}
       title={title}
+      disabled={disabled}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         held.current = false;

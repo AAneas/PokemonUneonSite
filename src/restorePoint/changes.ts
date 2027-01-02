@@ -9,6 +9,7 @@ import { zoneLabel } from "../data/zoneNames";
 import { cleanHeight, expertiseLabel, genderOf, pokemonName, SCENARIOS, SEX_LABELS } from "../domain/character";
 import { capstickUpgradeLabel } from "../domain/rules/capture";
 import { clockLabel, DAY_STARTS } from "../domain/rules/clock";
+import { ofName } from "../domain/words";
 import type { OwnedPokemon, PointCharacter, TableState } from "../types";
 
 /**
@@ -183,7 +184,7 @@ function characterChanges(before: PointCharacter, now: PointCharacter, view: { b
   for (const pokemon of now.pokemon) {
     if (before.pokemon.some((one) => one.id === pokemon.id)) continue;
     const giver = holder(view.before, pokemon.id);
-    changes.push({ spot: spots.pokemon(id, pokemon.id), character: id, page: pokemonPage(pokemon), emoji: giver ? "🤝" : "🎉", text: `${label(pokemon, nameOf)} : ${giver ? `reçu de ${characterLabel(giver)}` : "arrivé"} (${placeOf(pokemon)})` });
+    changes.push({ spot: spots.pokemon(id, pokemon.id), character: id, page: pokemonPage(pokemon), emoji: giver ? "🤝" : "🎉", text: `${label(pokemon, nameOf)} : ${giver ? `reçu ${ofName(characterLabel(giver))}` : "arrivé"} (${placeOf(pokemon)})` });
   }
 
   if (before.items && now.items) {

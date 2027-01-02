@@ -14,6 +14,7 @@ import { TILES, tileOfId, type TileId } from "../domain/map/tiles";
 import {
   grasslessWays, inside, LOOK_NAMES, MAP_MAX, openingOf, placeAt, PLACE_LOOKS, PLACE_NAME_MAX, PLACE_NOTE_MAX, PLACES_MAX, readZoneMap, sameSpot, type MapPlace, type PlaceLook, type ZoneMap,
 } from "../domain/map/zoneMap";
+import { ofName } from "../domain/words";
 import { log } from "../logger";
 import { saveFile } from "../saveFile";
 import { decodeText, fileBytes } from "../scene/noteFile";
@@ -398,7 +399,7 @@ export default function MapEditor({ adapter, tableId, zone, map: first, version:
             )}
           </div>
           <div className="terrain-stage" style={{ "--w": map.width, "--h": map.height } as CSSProperties}>
-            <div ref={view} className="terrain-view" tabIndex={0} role="group" aria-label={`Carte de ${zoneName(zone)}`} {...(tool === "main" ? hand.handlers : {})}>
+            <div ref={view} className="terrain-view" tabIndex={0} role="group" aria-label={`Carte ${ofName(zoneName(zone))}`} {...(tool === "main" ? hand.handlers : {})}>
               <div ref={ground} className="terrain-ground" data-tool={tool} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => setOver(null)}>
                 <MapGround map={map} season={seasonLetter()} />
                 <div className="map-grid" aria-hidden="true" />

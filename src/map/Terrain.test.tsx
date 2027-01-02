@@ -1,109 +1,20 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { useCallback, useEffect, useState } from "react";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GameAdapter } from "../data/gameAdapter";
-import { localAccounts, tableOf, withoutDrops, type TestAccount } from "../data/localTesting";
 import { siteMap } from "../data/maps";
-import { MAP_MISSING } from "../domain/map/mapRules";
 import { RpcError } from "../data/rpc";
-import { distance, isFree, tileAt } from "../domain/map/zoneMap";
 import { trainerFight } from "../domain/combat/fightTesting";
-import type { Character, Encounter, MapPokemon, MapSpot, Table, TableCharacter } from "../types";
-import Terrain, { SAVE_MS } from "./Terrain";
+import { MAP_MISSING } from "../domain/map/mapRules";
+import { distance, isFree, tileAt } from "../domain/map/zoneMap";
+import { SAVE_MS } from "./Terrain";
+import { IRIS, MASTER, NOE, SLOW, terrainStage } from "./terrainTesting";
 
 // The map of the zone on the page of the table (V0, step 7), on the local adapter: who stands where, the walks of a player, the places
 // where they lead, the first step in the tall grass, the Pokémon in sight, what a game master puts, sets and opens, a fight, who waits.
-// Without motion: a walk is over at once.
-
-const SLOW = { timeout: 8000 };
-const MASTER = "Meneuse";
-const IRIS = "Joueur d'Iris";
-const NOE = "Joueur de Noé";
-const SIDE = 32;
+// What a character does with the wild Pokémon and the object on the ground: Terrain.wild.test.tsx.
 
 describe("the map of the zone on the page of the table", () => {
-  let accounts: Record<string, TestAccount>;
-  let tableId: string;
-  let characters: Record<string, Character>;
-  let guard: Character;
-  const opened = vi.fn();
-  const scanned = vi.fn();
-  const seen = vi.fn<(pokemon: readonly MapPokemon[]) => void>();
-
-  beforeAll(async () => {
-    localStorage.clear();
-    await withoutDrops();
-    accounts = await localAccounts(MASTER, IRIS, NOE);
-    ({ tableId, characters } = await tableOf(accounts, MASTER, { [IRIS]: { name: "Iris", pokemonId: "U1" }, [NOE]: { name: "Noé", pokemonId: "U7" } }));
-    guard = await master().createCharacter({ npc: true, tableId });
-    await master().saveCharacter(guard.id, { ...guard.sheet, tables: [tableId], name: "Garde", starter: { pokemonId: "U4", nickname: "", sex: "f", shiny: false } } as Character["sheet"]);
-    guard = await master().completeCharacter(guard.id, { 5: ["Charge"] });
-  });
-  beforeEach(() => {
-    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduced-motion") }));
-    // Each tile is 32 pixels wide, the map from the top left corner of the page.
-    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-      const stage = this.classList.contains("terrain-ground") ? this.closest<HTMLElement>(".terrain-stage") : null;
-      const [width, height] = ["--w", "--h"].map((side) => Number(stage?.style.getPropertyValue(side) ?? 0) * SIDE);
-      return { left: 0, top: 0, right: width, bottom: height, x: 0, y: 0, width, height } as DOMRect;
-    });
-  });
-  afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); opened.mockReset(); scanned.mockReset(); seen.mockReset(); });
-  afterAll(() => localStorage.clear());
-
-  const master = () => accounts[MASTER].adapter;
-  const places = async () => new Map((await master().tableMap(tableId)).places.map(({ characterId, zone, x, y, searched }) => [characterId, { zone, x, y, searched }]));
-  /** Where the base keeps a character. */
-  const kept = (id: string, spot: MapSpot, zone = "R1") => waitFor(async () => expect((await places()).get(id)).toMatchObject({ zone, ...spot }), SLOW);
-  const put = (moves: Array<[Character, MapSpot]>, zone = "R1") => master().moveOnMap(tableId, zone, moves.map(([{ id }, spot]) => ({ characterId: id, ...spot })));
-
-  /** The page of the table: it reads its table and its characters again, and the encounter once someone met one. */
-  function Page({ who, adapter: given, version = 0 }: { who: string; adapter?: GameAdapter; version?: number }) {
-    const { adapter: own, user } = accounts[who];
-    const adapter = given ?? own;
-    const [table, setTable] = useState<Table | null>(null);
-    const [list, setList] = useState<TableCharacter[] | null>(null);
-    const [encounter, setEncounter] = useState<Encounter | null>(null);
-    const read = useCallback(async () => {
-      setTable((await own.listTables(user.id)).tables[0]);
-      setList(await own.listTableCharacters(tableId));
-      setEncounter(await own.getTableEncounter(tableId));
-    }, [own, user.id]);
-    useEffect(() => { void read(); }, [read, version]);
-    return table && <Terrain adapter={adapter} table={table} master={who === MASTER} userId={user.id} characters={list} encounter={encounter} version={version} onOpen={opened} onMoved={read} onMet={() => void read()} onPokemon={seen} onScan={scanned} />;
-  }
-  const open = async (who: string, name = /Plaine Conscience/) => {
-    await master().listTableEvents(0, null);
-    const page = render(<Page who={who} />);
-    await screen.findByRole("region", { name }, SLOW);
-    await screen.findByText(/Iris$/, { selector: ".terrain-name" }, SLOW);
-    let version = 0;
-    return { news: () => page.rerender(<Page who={who} version={(version += 1)} />) };
-  };
-  const token = (name: string) => [...document.querySelectorAll<HTMLElement>(".terrain-token")].find((one) => one.querySelector(".terrain-name")?.textContent?.endsWith(name))!;
-  const spotOf = (element: HTMLElement): MapSpot => ({ x: Number(element.style.getPropertyValue("--x")), y: Number(element.style.getPropertyValue("--y")) });
-  const view = () => document.querySelector<HTMLElement>(".terrain-view")!;
-  const click = ({ x, y }: MapSpot) => fireEvent.click(document.querySelector(".terrain-ground")!, { clientX: (x + 0.5) * SIDE, clientY: (y + 0.5) * SIDE });
-  const press = (key: string) => { fireEvent.keyDown(view(), { key }); fireEvent.keyUp(view(), { key }); };
-  const place = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
-  const stands = (name: string, spot: MapSpot) => waitFor(() => expect(spotOf(token(name))).toEqual(spot), SLOW);
-  /** The one met has its name alone; those in sight, their level too. */
-  const met = () => screen.findByRole("button", { name: /sauvage$/ }, SLOW);
-  const inSight = () => screen.findAllByRole("button", { name: /sauvage, niv\. \d+/ }, SLOW);
-  const menu = () => within(document.querySelector<HTMLElement>(".terrain-menu")!);
-  const going = () => master().getTableEncounter(tableId);
-  const end = async () => {
-    const encounter = await going();
-    if (encounter?.state === "active") await master().encounterAction(encounter.id, "end");
-  };
-  /** The game master was last seen more than an hour ago, until what it returns is called. */
-  const leaveMaster = () => {
-    const users = JSON.parse(localStorage.getItem("capture-styler.users")!) as Array<{ id: string; pseudonyme: string }>;
-    const here = localStorage.getItem("capture-styler.presence")!;
-    const away = { [users.find((one) => one.pseudonyme === MASTER)!.id]: new Date(Date.now() - 61 * 60_000).toISOString() };
-    localStorage.setItem("capture-styler.presence", JSON.stringify({ ...JSON.parse(here), ...away }));
-    return () => localStorage.setItem("capture-styler.presence", here);
-  };
+  const { stage, accounts, characters, told: { opened, scanned, seen }, master, places, kept, put, Page, open, token, spotOf, click, press, place, stands, met, inSight, menu, last, end, leaveMaster } = terrainStage();
 
   it("shows the places of the zone, and the characters of the players where they come in", async () => {
     await open(IRIS, /Bourg Saint Fines-Herbes/);
@@ -191,7 +102,7 @@ describe("the map of the zone on the page of the table", () => {
     click({ x: 37, y: 18 });
     expect(spotOf(token("Iris"))).toEqual({ x: 37, y: 18 });
     await kept(characters.Iris.id, { x: 37, y: 18 }, "V1");
-    expect(await going()).toBeNull();
+    expect(await last()).toBeNull();
     expect(screen.getByRole("button", { name: "🌿 Fouiller les hautes herbes" })).toBeEnabled();
   });
 
@@ -220,9 +131,9 @@ describe("the map of the zone on the page of the table", () => {
     place("Centre Pokémon");
     expect(opened).toHaveBeenLastCalledWith({ kind: "center" }, null);
     expect(spotOf(token("Noé"))).toEqual({ x: 26, y: 13 });
-    fireEvent.change(who, { target: { value: guard.id } });
+    fireEvent.change(who, { target: { value: characters.Garde.id } });
     click({ x: 25, y: 14 });
-    await kept(guard.id, { x: 25, y: 14 }, "V1");
+    await kept(characters.Garde.id, { x: 25, y: 14 }, "V1");
     await waitFor(() => expect(within(who).getByRole("option", { name: "Garde (PNJ)" })).toBeInTheDocument(), SLOW);
     // A click on someone takes them, another one lets them go.
     fireEvent.click(token("Iris"));
@@ -230,10 +141,10 @@ describe("the map of the zone on the page of the table", () => {
     expect(token("Iris")).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(token("Iris"));
     expect(who).toHaveValue("");
-    fireEvent.change(who, { target: { value: guard.id } });
+    fireEvent.change(who, { target: { value: characters.Garde.id } });
     fireEvent.click(screen.getByRole("button", { name: "🚪 Retirer de la carte" }));
     await waitFor(() => expect(token("Garde")).toBeUndefined(), SLOW);
-    expect((await places()).has(guard.id)).toBe(false);
+    expect((await places()).has(characters.Garde.id)).toBe(false);
   });
 
   it("has a game master set the weather, which everyone sees, and take the table to the next zone", async () => {
@@ -242,7 +153,7 @@ describe("the map of the zone on the page of the table", () => {
     await waitFor(() => expect(document.querySelector(".terrain-weather")).toHaveAttribute("data-weather", "Pluie"), SLOW);
     cleanup();
     const player = await open(IRIS, /Bourg Saint Fines-Herbes.*Pluie/);
-    await master().setTableWeather(tableId, null);
+    await master().setTableWeather(stage.tableId, null);
     player.news();
     await waitFor(() => expect(document.querySelector(".terrain-weather")).toBeNull(), SLOW);
     cleanup();
@@ -264,8 +175,8 @@ describe("the map of the zone on the page of the table", () => {
     // Further in the grass: she stops at its edge. She runs away: she is back out of it, and the encounter still waits for her.
     click({ x: 6, y: 29 });
     expect(spotOf(token("Iris"))).toEqual({ x: 8, y: 29 });
-    await screen.findByRole("button", { name: /sauvage$/ }, SLOW);
-    const first = (await master().getTableEncounter(tableId))!;
+    await met();
+    const first = (await last())!;
     expect(first).toMatchObject({ state: "active", mandatory: true, spot: { x: 8, y: 29 } });
     await master().encounterAction(first.id, "escape");
     await kept(characters.Iris.id, { x: 9, y: 29 });
@@ -274,9 +185,9 @@ describe("the map of the zone on the page of the table", () => {
     await waitFor(() => expect(spotOf(token("Iris"))).toEqual({ x: 9, y: 29 }), SLOW);
     click({ x: 6, y: 29 });
     expect(spotOf(token("Iris"))).toEqual({ x: 8, y: 29 });
-    const wild = await screen.findByRole("button", { name: /sauvage$/ }, SLOW);
+    const wild = await met();
     expect(tileAt(map, spotOf(wild))?.id).toBe("hautes");
-    expect(await master().getTableEncounter(tableId)).toMatchObject({ state: "active", place: "herbes", metBy: characters.Iris.id, spot: { x: 8, y: 29 } });
+    expect(await last()).toMatchObject({ state: "active", place: "herbes", metBy: characters.Iris.id, spot: { x: 8, y: 29 } });
     await kept(characters.Iris.id, { x: 8, y: 29 });
     // The small menu of the wild Pokémon.
     fireEvent.click(wild);
@@ -295,10 +206,10 @@ describe("the map of the zone on the page of the table", () => {
     click({ x: 6, y: 29 });
     expect(spotOf(token("Iris"))).toEqual({ x: 6, y: 29 });
     await kept(characters.Iris.id, { x: 6, y: 29 });
-    expect((await master().getTableEncounter(tableId))?.state).not.toBe("active");
+    expect((await last())?.state).not.toBe("active");
     fireEvent.click(screen.getByRole("button", { name: "🌿 Fouiller les hautes herbes" }));
-    await screen.findByRole("button", { name: /sauvage$/ }, SLOW);
-    expect(await master().getTableEncounter(tableId)).toMatchObject({ state: "active", spot: { x: 6, y: 29 } });
+    await met();
+    expect(await last()).toMatchObject({ state: "active", spot: { x: 6, y: 29 } });
     await end();
   });
 
@@ -307,14 +218,14 @@ describe("the map of the zone on the page of the table", () => {
     await open(MASTER);
     await stands("Noé", { x: 12, y: 29 });
     const who = screen.getByLabelText("Déplacer");
-    fireEvent.change(who, { target: { value: guard.id } });
+    fireEvent.change(who, { target: { value: characters.Garde.id } });
     click({ x: 6, y: 30 });
-    await kept(guard.id, { x: 6, y: 30 });
-    expect((await going())?.state).not.toBe("active");
+    await kept(characters.Garde.id, { x: 6, y: 30 });
+    expect((await last())?.state).not.toBe("active");
     fireEvent.change(who, { target: { value: characters.Noé.id } });
     click({ x: 6, y: 29 });
     await met();
-    const first = (await going())!;
+    const first = (await last())!;
     expect(first).toMatchObject({ state: "active", mandatory: true, place: "herbes", metBy: characters.Noé.id, spot: { x: 8, y: 29 } });
     // Nobody takes him out of it, alone or with the group.
     click({ x: 12, y: 29 });
@@ -336,12 +247,12 @@ describe("the map of the zone on the page of the table", () => {
     const edge = spotOf(token("Noé"));
     expect([edge.y - 1, edge.y].map((row) => tileAt(siteMap("R1"), { x: edge.x, y: row })?.id === "hautes")).toEqual([false, true]);
     await met();
-    const crossing = (await going())!;
+    const crossing = (await last())!;
     expect(crossing).toMatchObject({ state: "active", mandatory: true, metBy: characters.Noé.id, spot: edge });
     expect(screen.queryByRole("group", { name: /Bourg Saint Fines-Herbes/ })).toBeNull();
     await master().encounterAction(crossing.id, "escape");
     await put([[characters.Noé, { x: 12, y: 29 }]]);
-    await master().moveOnMap(tableId, "R1", [{ characterId: guard.id }]);
+    await master().moveOnMap(stage.tableId, "R1", [{ characterId: characters.Garde.id }]);
     cleanup();
     // On his way to a place, he crosses the tall grass: it stops him there, and the place does not open.
     await open(NOE);
@@ -350,12 +261,13 @@ describe("the map of the zone on the page of the table", () => {
     const { x, y } = spotOf(token("Noé"));
     expect([y - 1, y].map((row) => tileAt(siteMap("R1"), { x, y: row })?.id === "hautes")).toEqual([false, true]);
     await met();
-    expect(await going()).toMatchObject({ state: "active", mandatory: true, metBy: characters.Noé.id, spot: { x, y } });
+    expect(await last()).toMatchObject({ state: "active", mandatory: true, metBy: characters.Noé.id, spot: { x, y } });
     expect(screen.queryByRole("group", { name: /Bourg Saint Fines-Herbes/ })).toBeNull();
     await end();
   });
 
   it("shows the two Pokémon in sight, to which a player walks to meet them, one at a time", async () => {
+    await end();
     await put([[characters.Iris, { x: 17, y: 30 }]]);
     await open(IRIS);
     await stands("Iris", { x: 17, y: 30 });
@@ -373,18 +285,18 @@ describe("the map of the zone on the page of the table", () => {
     const beside = spotOf(token("Iris"));
     expect(distance(beside, spot)).toBe(1);
     expect(spotOf(await met())).toEqual(spot);
-    const encounter = (await going())!;
+    const encounter = (await last())!;
     expect(encounter).toMatchObject({ state: "active", place: "visible", visibleId: one.id, metBy: characters.Iris.id, mandatory: false });
     await kept(characters.Iris.id, beside);
     // The other one waits for the end of this encounter.
     fireEvent.click((await inSight())[0]);
-    expect(menu().getByText("Une rencontre est déjà en cours : il faut attendre sa fin.")).toBeInTheDocument();
+    expect(menu().getByText("🌿 Iris fait une rencontre : il faut attendre qu'elle se termine.")).toBeInTheDocument();
     expect(menu().queryByRole("button", { name: /L'approcher/ })).toBeNull();
     await master().encounterAction(encounter.id, "flee");
     cleanup();
     await open(IRIS);
     expect(await inSight()).toHaveLength(1);
-    expect(screen.queryByRole("button", { name: /sauvage$/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /rencontré par/ })).toBeNull();
   });
 
   it("has a game master begin the encounter of one in sight for the table, or bring someone to it", async () => {
@@ -392,7 +304,7 @@ describe("the map of the zone on the page of the table", () => {
     fireEvent.click((await inSight())[0]);
     fireEvent.click(menu().getByRole("button", { name: "🐾 Lancer la rencontre" }));
     await met();
-    const forAll = (await going())!;
+    const forAll = (await last())!;
     expect(forAll).toMatchObject({ state: "active", place: "visible", metBy: null });
     // The group goes away: it is still there.
     await master().encounterAction(forAll.id, "escape");
@@ -405,29 +317,29 @@ describe("the map of the zone on the page of the table", () => {
     fireEvent.click(menu().getByRole("button", { name: "🐾 L'approcher avec Noé" }));
     expect(distance(spotOf(token("Noé")), spot)).toBe(1);
     await met();
-    expect(await going()).toMatchObject({ state: "active", visibleId: forAll.visibleId, metBy: characters.Noé.id });
+    expect(await last()).toMatchObject({ state: "active", visibleId: forAll.visibleId, metBy: characters.Noé.id });
     await end();
   });
 
   it("offers the types of the Capstick of who searches, to a game master too", async () => {
-    await master().updateCharacter(tableId, characters.Noé.id, { capstick: true, badges: ["Fossile"] });
+    await master().updateCharacter(stage.tableId, characters.Noé.id, { capstick: true, badges: ["Fossile"] });
     await put([[characters.Noé, { x: 6, y: 30 }]]);
     await open(MASTER);
     fireEvent.change(screen.getByLabelText("Déplacer"), { target: { value: characters.Noé.id } });
     fireEvent.change(await screen.findByLabelText("Type attiré au Capstick", {}, SLOW), { target: { value: "Roche" } });
     fireEvent.click(screen.getByRole("button", { name: "🌿 Fouiller les hautes herbes avec Noé" }));
-    await screen.findByRole("button", { name: /sauvage$/ }, SLOW);
-    expect(await master().getTableEncounter(tableId)).toMatchObject({ metBy: characters.Noé.id });
+    await met();
+    expect(await last()).toMatchObject({ metBy: characters.Noé.id });
     await end();
   });
 
   it("gathers who fights around the wild Pokémon on a smaller map, and holds them there", async () => {
     await put([[characters.Iris, { x: 17, y: 30 }], [characters.Noé, { x: 17, y: 20 }]]);
-    const met = await master().startChosenEncounter(tableId, { zone: "R1", place: "herbes", formId: "0016", level: 3, sex: "m", shiny: false, types: ["Normal", "Vol"], restricted: false, characterId: characters.Iris.id });
-    const [fight] = await master().startBattles(tableId, [trainerFight(characters.Iris)]);
+    const encounter = await master().startChosenEncounter(stage.tableId, { zone: "R1", place: "herbes", formId: "0016", level: 3, sex: "m", shiny: false, types: ["Normal", "Vol"], restricted: false, characterId: characters.Iris.id });
+    const [fight] = await master().startBattles(stage.tableId, [{ ...trainerFight(characters.Iris), kind: "rencontre", encounterId: encounter.id, encounterIds: [encounter.id] }]);
     await open(IRIS);
     await waitFor(() => expect(document.querySelector(".terrain")).toHaveAttribute("data-small"), SLOW);
-    const wild = await screen.findByRole("button", { name: /sauvage$/ }, SLOW);
+    const wild = await met();
     await waitFor(() => expect(Math.abs(spotOf(token("Iris")).x - spotOf(wild).x) + Math.abs(spotOf(token("Iris")).y - spotOf(wild).y)).toBeLessThanOrEqual(2), SLOW);
     expect(token("Iris")).toHaveTextContent("⚔️ Iris");
     expect(spotOf(token("Noé"))).toEqual({ x: 17, y: 20 });
@@ -441,7 +353,7 @@ describe("the map of the zone on the page of the table", () => {
     await open(NOE);
     expect(document.querySelector(".terrain")).not.toHaveAttribute("data-small");
     await master().closeBattle(fight.id, fight.version);
-    await master().encounterAction(met.id, "end");
+    await end();
     cleanup();
     // The fight over, she is where she was.
     await open(IRIS);
@@ -474,7 +386,7 @@ describe("the map of the zone on the page of the table", () => {
 
   it("does without the Pokémon in sight until the base has them, which it tells a game master only", async () => {
     const old = (who: string) => new Proxy(accounts[who].adapter, {
-      get: (target, key) => (key === "tableMap" ? async (id: string) => { const { pokemon: _pokemon, ...map } = await target.tableMap(id); return map; } : Reflect.get(target, key)),
+      get: (target, key) => (key === "tableMap" ? async (id: string) => { const { pokemon: _pokemon, ground: _ground, fights: _fights, repelled: _repelled, ...map } = await target.tableMap(id); return map; } : Reflect.get(target, key)),
     }) as GameAdapter;
     const page = render(<Page who={MASTER} adapter={old(MASTER)} />);
     await screen.findByText(/Les Pokémon visibles attendent la mise à jour de la base \(migration 0029\)/, {}, SLOW);

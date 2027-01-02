@@ -290,7 +290,7 @@ describe("the shops on the page of the table", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
     const undo = within(last).getByRole("button", { name: "Annuler la vente de Nautile ×2" });
     fireEvent.click(undo);
-    expect(confirm.mock.calls[0][0]!.replace(/\s+/g, " ")).toBe("Annuler la vente de Nautile ×2 ? Les objets reviennent dans le sac de Iris, qui rend 21 000 PtdR.");
+    expect(confirm.mock.calls[0][0]!.replace(/\s+/g, " ")).toBe("Annuler la vente de Nautile ×2 ? Les objets reviennent dans le sac d'Iris, qui rend 21 000 PtdR.");
     expect((await bag()).Nautile).toBeUndefined();
     fireEvent.click(undo);
     await waitFor(async () => expect((await bag()).Nautile).toBe(2), SLOW);

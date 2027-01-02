@@ -13,6 +13,8 @@ const MASTER = "Meneuse";
 const PLAYER = "Joueur d'Iris";
 /** The pages of a table are loaded on demand, and its journal is read again every few seconds. */
 const SLOW = { timeout: 8000 };
+/** The first time, all the code of the page of a table is read as well. */
+const FIRST = { timeout: 20_000 };
 const SESSION_KEY = "capture-styler.session";
 
 /** What someone does in another tab: this one is hidden meanwhile, then shown again, and reads the base at once. */
@@ -42,7 +44,7 @@ describe("The hour of a table", () => {
     for (const item of ["Tente", "Miel"]) await accounts[MASTER].adapter.addItem(tableId, iris.id, item, 1);
     render(<App />);
     fireEvent.click(await screen.findByRole("button", { name: "Personnages de la table (Uneon)" }, SLOW));
-    const title = await screen.findByRole("heading", { name: "Personnages de « Uneon »" }, SLOW);
+    const title = await screen.findByRole("heading", { name: "Personnages de « Uneon »" }, FIRST);
     // Over all that is played at the table: only the header of the page comes before.
     const region = screen.getByRole("region", { name: "Heure de la table" });
     expect(region.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

@@ -1,4 +1,4 @@
-import { outOfReach } from "../domain/combat/sharedBattle";
+import { encountersOf, outOfReach } from "../domain/combat/sharedBattle";
 import type { Encounter, MapPokemon, PokemonSex, SharedBattle } from "../types";
 
 /** A Pokémon the scanner has before it. */
@@ -20,9 +20,9 @@ export interface Target {
   hidden: boolean;
 }
 
-/** What is to be seen around a character: the fights of the table, its encounter and the Pokémon on its map, as the page last read them. */
+/** What is to be seen around a character: the fights of the table, its encounters and the Pokémon on its map, as the page last read them. */
 export interface Sight {
-  encounter: Encounter | null;
+  encounters: readonly Encounter[];
   battles: readonly SharedBattle[];
   pokemon: readonly MapPokemon[];
 }
@@ -47,22 +47,24 @@ function fightersOf(battle: SharedBattle): Target[] {
 }
 
 /**
- * The Pokémon in sight, in the order of the scanner: the fights of the character first, then the encounter, then those on the map, then the
+ * The Pokémon in sight, in the order of the scanner: the fights of the character first, then the encounters, then those on the map, then the
  * fights of the others. A wild Pokémon is there only once: where it fights, else where it is met. Neither the characters nor the NPCs are
  * scanned.
  */
-export function inSight({ encounter, battles, pokemon }: Sight): Target[] {
+export function inSight({ encounters, battles, pokemon }: Sight): Target[] {
   const going = battles.filter((battle) => !battle.ended && battle.shown);
   const fights = going.map(fightersOf);
   const own = fights.filter((fight) => fight.some((one) => one.side === "own"));
-  const active = encounter?.state === "active" ? encounter : null;
-  const met = active && !going.some((battle) => battle.encounterId === active.id) ? active : null;
+  const active = encounters.filter((one) => one.state === "active");
+  const met = active.filter((one) => !going.some((battle) => encountersOf(battle).includes(one.id)));
+  // One approached is its encounter, and one left behind has the identifier of its own, which is over.
+  const hidden = new Set(active.flatMap((one) => [one.id, one.visibleId]));
   const wild = ({ id, formId, level, sex, shiny }: Pick<MapPokemon, "id" | "formId" | "level" | "sex" | "shiny">, from: Target["from"], types: Target["types"]): Target =>
     ({ key: id, from, species: formId, art: formId, name: null, side: "wild", level, sex, shiny, types, hidden: false });
   return [
     ...own.flat(),
-    ...(met ? [wild(met, { encounterId: met.id }, met.typesKnown === false ? undefined : met.types)] : []),
-    ...pokemon.filter((one) => one.id !== active?.visibleId).map((one) => wild(one, { pokemonId: one.id }, one.types ?? undefined)),
+    ...met.map((one) => wild(one, { encounterId: one.id }, one.typesKnown === false ? undefined : one.types)),
+    ...pokemon.filter((one) => !hidden.has(one.id)).map((one) => wild(one, { pokemonId: one.id }, one.types ?? undefined)),
     ...fights.filter((fight) => !own.includes(fight)).flat(),
   ];
 }

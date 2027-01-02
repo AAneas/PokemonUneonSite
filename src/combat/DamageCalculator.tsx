@@ -11,6 +11,7 @@ import { estimateDamage, type DamageEstimate, type DamageSide, type Span } from 
 import { WEATHERS, effectivenessText, type Weather } from "../domain/rules/damage";
 import { MAJOR_STATUSES, type MajorStatus } from "../domain/rules/status";
 import { MAX_STAGE, MIN_STAGE, statsAtLevel } from "../domain/rules/stats";
+import { ofName } from "../domain/words";
 import { logError } from "../logger";
 import type { PokemonEntry, SpeciesData } from "../types/pokemon";
 import { FIGHTERS, FIGHTERS_BY_ID, SEASONS, movesOf } from "./combatData";
@@ -107,7 +108,7 @@ function SettingsFields({ who, pokemonId, settings, onChange, max, bonus, aim }:
 }) {
   const stages: readonly StageKey[] = aim ? [...STAGES, aim] : STAGES;
   return (
-    <div className="calc-adjust" role="group" aria-label={`Réglages de ${who}`}>
+    <div className="calc-adjust" role="group" aria-label={`Réglages ${ofName(who)}`}>
       <div className="calc-fields">
         <label>PV
           {/* Its maximum typed: all its HP again, which then follow its level. */}
@@ -125,7 +126,7 @@ function SettingsFields({ who, pokemonId, settings, onChange, max, bonus, aim }:
           </label>
         )}
       </div>
-      <div className="calc-fields" role="group" aria-label={`Crans de ${who}`}>
+      <div className="calc-fields" role="group" aria-label={`Crans ${ofName(who)}`}>
         {stages.map((name) => (
           <label key={name}>{STAGE_NAMES[name]}
             <NumberField min={MIN_STAGE} max={MAX_STAGE} value={settings.stages[name]} onChange={(stage) => onChange({ ...settings, stages: { ...settings.stages, [name]: stage } })} />
@@ -242,7 +243,7 @@ export function DamageCalculator({ speciesById, onPokedex }: {
               {estimate && moveName && (
                 <>
                   <p className="calc-title">
-                    <strong>{moveName}</strong> de {attackerEntry.nameFr} (niv. {attacker.level}) sur {targetEntry.nameFr} (niv. {target.level})
+                    <strong>{moveName}</strong> {ofName(attackerEntry.nameFr)} (niv. {attacker.level}) sur {targetEntry.nameFr} (niv. {target.level})
                   </p>
                   <ul className="calc-lines">
                     {accuracy && (
@@ -265,7 +266,7 @@ export function DamageCalculator({ speciesById, onPokedex }: {
                     {dealt && effectiveness !== null && effectiveness !== 1 && (
                       <li>🎯 Efficacité : × {MULTIPLIERS[effectiveness] ?? effectiveness} — {effectivenessText(effectiveness)}</li>
                     )}
-                    {dealt && <li>❤️ PV de {targetEntry.nameFr} : {estimate.targetHp} / {estimate.targetMaxHp}. {verdictOf(estimate)}</li>}
+                    {dealt && <li>❤️ PV {ofName(targetEntry.nameFr)} : {estimate.targetHp} / {estimate.targetMaxHp}. {verdictOf(estimate)}</li>}
                     {estimate.mayDealNothing && <li>🎲 Selon son dé, la capacité peut aussi n'infliger aucun dégât{estimate.told.length > 0 ? ` : ${estimate.told.join(" ")}` : "."}</li>}
                     {move?.effect && <li>✋ À appliquer par le meneur : {move.effect}</li>}
                   </ul>

@@ -59,7 +59,7 @@ describe("the damage calculator of the game master", () => {
       `💥 Dégâts : ${damage} PV (${Math.round((100 * damage) / hp)} % des PV max)`,
       `⚡ Coup critique : ${critical} PV (${Math.round((100 * critical) / hp)} %)`,
       "🎯 Efficacité : × ½ — Ce n'est pas très efficace…",
-      `❤️ PV de Hippopotas mâle : ${hp} / ${hp}. Il lui resterait ${hp - damage} PV sans coup critique.`,
+      `❤️ PV d'Hippopotas mâle : ${hp} / ${hp}. Il lui resterait ${hp - damage} PV sans coup critique.`,
     ]);
     expect(within(answer).getByText("La capacité est supposée toucher.")).toBeInTheDocument();
 
@@ -94,7 +94,7 @@ describe("the damage calculator of the game master", () => {
     expect(theirs.getByLabelText("PV")).toHaveValue(hp);
     fireEvent.change(theirs.getByLabelText("PV"), { target: { value: "1" } });
     expect(first()).toContain(told({ level: 50, attackStage: 2, burnt: true, bonus: 2 }));
-    expect(linesOf(answer).at(-1)).toBe(`❤️ PV de Hippopotas mâle : 1 / ${hp}. K.O. assuré en une utilisation.`);
+    expect(linesOf(answer).at(-1)).toBe(`❤️ PV d'Hippopotas mâle : 1 / ${hp}. K.O. assuré en une utilisation.`);
     // Another target comes with all its HP.
     pokemon(target, "Gourmelet [U915]");
     const other = statsAtLevel(FIGHTERS_BY_ID.get("U915")!.baseStats!, 10).hp;
@@ -121,13 +121,13 @@ describe("the damage calculator of the game master", () => {
     // Emptied to type another number: nothing is shown in it, and the target keeps the HP it had.
     fireEvent.change(field, { target: { value: "" } });
     expect(field).toHaveValue(null);
-    expect(last()).toContain(`PV de Hippopotas mâle : ${hp} / ${hp}.`);
+    expect(last()).toContain(`PV d'Hippopotas mâle : ${hp} / ${hp}.`);
     fireEvent.change(field, { target: { value: "7" } });
     expect(field).toHaveValue(7);
-    expect(last()).toContain(`PV de Hippopotas mâle : 7 / ${hp}.`);
+    expect(last()).toContain(`PV d'Hippopotas mâle : 7 / ${hp}.`);
     // More than its maximum HP: all its HP, written once the field is left.
     fireEvent.change(field, { target: { value: "999" } });
-    expect(last()).toContain(`PV de Hippopotas mâle : ${hp} / ${hp}.`);
+    expect(last()).toContain(`PV d'Hippopotas mâle : ${hp} / ${hp}.`);
     fireEvent.blur(field);
     expect(field).toHaveValue(hp);
     // All its HP typed back: they follow its level again, where 7 HP typed stay 7 HP.
@@ -135,12 +135,12 @@ describe("the damage calculator of the game master", () => {
     const grown = statsAtLevel(FIGHTERS_BY_ID.get("U449m")!.baseStats!, 30).hp;
     expect(grown).toBeGreaterThan(hp);
     expect(field).toHaveValue(grown);
-    expect(last()).toContain(`PV de Hippopotas mâle : ${grown} / ${grown}.`);
+    expect(last()).toContain(`PV d'Hippopotas mâle : ${grown} / ${grown}.`);
     fireEvent.change(field, { target: { value: "7" } });
     fireEvent.blur(field);
     fireEvent.change(within(target).getByLabelText("Niveau"), { target: { value: "10" } });
     expect(field).toHaveValue(7);
-    expect(last()).toContain(`PV de Hippopotas mâle : 7 / ${hp}.`);
+    expect(last()).toContain(`PV d'Hippopotas mâle : 7 / ${hp}.`);
 
     // A stage past +6 counts as +6.
     const stage = within(within(attacker).getByRole("group", { name: "Crans de l'attaquant" })).getByLabelText("Attaque");

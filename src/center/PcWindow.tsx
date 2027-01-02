@@ -12,6 +12,7 @@ import { zoneLabel } from "../data/zoneNames";
 import { restsAt } from "../domain/character";
 import { TEAM_SIZE } from "../domain/rules/capture";
 import { pcAccess } from "../domain/rules/pc";
+import { ofName } from "../domain/words";
 import { log, logError } from "../logger";
 import type { Character, PcHeldItem } from "../types";
 import { setPcHeldItem, useUserData } from "../userData";
@@ -137,7 +138,7 @@ export default function PcWindow({ adapter, tableId, character: given, center = 
   }
   const store = (member: TeamMember) => leave(member, (toBag) => adapter.storePokemon(tableId, member.pokemon.id, toBag), `${member.name} est au PC.`);
   const swap = (from: TeamMember, to: TeamMember) => leave(from, (toBag) => adapter.takePokemon(tableId, to.pokemon.id, from.pokemon.id, toBag),
-    `${to.name} rejoint l'équipe à la place de ${from.name}, qui est au PC.`);
+    `${to.name} rejoint l'équipe à la place ${ofName(from.name)}, qui est au PC.`);
   const take = (member: TeamMember) => { void act(() => adapter.takePokemon(tableId, member.pokemon.id, null, false), `${member.name} rejoint l'équipe.`); };
 
   /** A new place in its own list: nothing is said, it shows. */

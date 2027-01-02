@@ -1,5 +1,5 @@
 import type {
-  AppUser, BagItem, BattleDraft, BattleSave, CampMeal, Character, CharacterChanges, CharacterSheet, ChosenEncounter, ClockOffer, Encounter, EncounterAction, EncounterChanges, EncounterPlace, IllustrationFile, IllustrationList, ItemChoice,
+  AppUser, BagItem, BattleDraft, BattleSave, CampMeal, CapstickAction, Character, CharacterChanges, CharacterSheet, ChosenEncounter, ClockOffer, Encounter, EncounterAction, EncounterChanges, EncounterPlace, GroundTaken, IllustrationFile, IllustrationList, ItemChoice,
   LoadedBattle, MapMove, MapSpot, MapWeather, MasterlessTable, OwnedPokemon, PasswordResetRequest, PokedexMark, PokemonChanges, PseudonymeLookup, PtdrLine, RestorePoint, RestorePointView, SavedZoneMap, Scenario, SceneNote, SceneNoteDraft, SharedBattle, ShopBagItem, ShopGood, ShopOperation, ShopVisit,
   SpeciesChanges, Suggestion, TableShopping,
   SuggestionCategory, SuggestionExtras, SuggestionImage, SuggestionReaction, SuggestionStatus, Table, TableCharacter, TableEvent, TableExport, TableItem, TableMap, TableMembership, ThrowResult, ThrowsResolved, UserSettings,
@@ -12,11 +12,15 @@ import {
 import { isMissingFunction, RpcError, SESSION_REQUIRED, TEMPORARY_PASSWORD, type Rpc } from "./rpc";
 import { cleanAttachments, cleanCategory } from "../suggestions/attachments";
 import type { PlayerChoice } from "../domain/combat/sharedBattle";
-import { MAP_MISSING, VISIBLE_MISSING } from "../domain/map/mapRules";
+import { MAP_MISSING, MENU_MISSING, VISIBLE_MISSING } from "../domain/map/mapRules";
 import type { ZoneMap } from "../domain/map/zoneMap";
 import type { Trader } from "../domain/rules/barter";
 import type { TradeKind, TradeLine } from "../domain/rules/shop";
 import { cleanSceneNote, cleanSceneNotes, NOTES_MISSING, sortSceneNotes, TELLING_MISSING } from "../domain/rules/sceneNotes";
+
+const ONE_ENCOUNTER = "La base n'est pas encore à jour : une rencontre par personnage attend la migration 0030.";
+/** A function the base did not have is asked for again after a while: its game master may have applied the migration since. */
+const RETRY_MS = 60_000;
 
 /**
  * Where this browser keeps the token of the session. With it the user stays signed in on this device until they
@@ -739,11 +743,13 @@ export class SupabaseAdapter implements GameAdapter {
     return this.callCenter("order_pc", { p_table: tableId, p_character: characterId, p_order: order });
   }
 
-  async startEncounter(tableId: string, zone: string, place: EncounterPlace, type: string | null = null): Promise<Encounter> {
+  async startEncounter(tableId: string, zone: string, place: EncounterPlace, type: string | null = null, characterId: string | null = null): Promise<Encounter> {
+    // The base follows the clock of the table, whatever the period; one before the migration 0026 has no clock: it is day there.
+    const asked = { p_table: tableId, p_zone: zone, p_place: place, p_period: "jour" };
+    if (characterId) return this.callMap("start_encounter", { ...asked, p_type: type, p_character: characterId }, ONE_ENCOUNTER);
     try {
-      // The base follows the clock of the table, whatever the period; one before the migration 0026 has no clock: it is day there.
       // The type sought with the Capstick only when there is one: a base before the migration 0016 does not know it.
-      return (await this.call("start_encounter", { p_table: tableId, p_zone: zone, p_place: place, p_period: "jour", ...(type ? { p_type: type } : {}) })) as Encounter;
+      return (await this.call("start_encounter", { ...asked, ...(type ? { p_type: type } : {}) })) as Encounter;
     } catch (caught) {
       if (type && isMissingFunction(caught)) throw new Error("La base n'est pas encore à jour (migration 0016) : la recherche d'un type au Capstick l'attend.");
       throw caught;
@@ -797,6 +803,22 @@ export class SupabaseAdapter implements GameAdapter {
     }, VISIBLE_MISSING);
   }
 
+  async takeGround(tableId: string, groundId: string, characterId: string, { x, y }: MapSpot): Promise<GroundTaken> {
+    return this.callMap("take_ground", { p_table: tableId, p_ground: groundId, p_character: characterId, p_x: x, p_y: y }, MENU_MISSING);
+  }
+
+  async feedPokemon(tableId: string, characterId: string, targetId: string): Promise<TableMap> {
+    return this.callMap("feed_pokemon", { p_table: tableId, p_character: characterId, p_target: targetId }, MENU_MISSING);
+  }
+
+  async capstickPokemon(tableId: string, pokemonId: string, action: CapstickAction, characterId: string | null = null): Promise<TableMap> {
+    return this.callMap("capstick_pokemon", { p_table: tableId, p_character: characterId, p_pokemon: pokemonId, p_action: action }, MENU_MISSING);
+  }
+
+  async sweetScent(tableId: string, characterId: string, pokemonId: string, label: string): Promise<TableMap> {
+    return this.callMap("sweet_scent", { p_table: tableId, p_character: characterId, p_pokemon: pokemonId, p_label: label }, MENU_MISSING);
+  }
+
   async scanFighter(battleId: string, fighterId: string): Promise<string> {
     return (await this.callMap<{ species: string }>("scan_fighter", { p_battle: battleId, p_fighter: fighterId })).species;
   }
@@ -819,6 +841,22 @@ export class SupabaseAdapter implements GameAdapter {
 
   async saveZoneMap(tableId: string, zone: string, map: ZoneMap | null, version: number): Promise<SavedZoneMap> {
     return this.callMap("save_zone_map", { p_table: tableId, p_zone: zone, p_map: map, p_version: version });
+  }
+
+  /** When the base last said that it does not know the encounters by character (before the migration 0030). */
+  private oneEncounterAt = -Infinity;
+
+  async listEncounters(tableId: string): Promise<Encounter[]> {
+    if (Date.now() - this.oneEncounterAt > RETRY_MS) {
+      try {
+        return ((await this.call("list_encounters", { p_table: tableId })) as Encounter[] | null) ?? [];
+      } catch (caught) {
+        if (!isMissingFunction(caught)) throw caught;
+        this.oneEncounterAt = Date.now();
+      }
+    }
+    const only = await this.getTableEncounter(tableId);
+    return only ? [only] : [];
   }
 
   async getTableEncounter(tableId: string): Promise<Encounter | null> {

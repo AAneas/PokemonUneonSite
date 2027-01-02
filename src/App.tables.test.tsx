@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { LocalAdapter, writeLocalUserSettings } from "./data/localAdapter";
 import { endUserSession } from "./userData";
+import { ofName } from "./domain/words";
 
 async function connect(name: string, password = "motdepasse-123") {
   fireEvent.change(await screen.findByLabelText("Pseudonyme"), { target: { value: name } });
@@ -31,7 +32,7 @@ async function tableOfChen() {
 }
 
 const card = (name: string) =>
-  screen.getByRole("button", { name: `Copier le code d'invitation de ${name}` }).closest(".table-card") as HTMLElement;
+  screen.getByRole("button", { name: `Copier le code d'invitation ${ofName(name)}` }).closest(".table-card") as HTMLElement;
 
 describe("Managing a table", () => {
   afterEach(async () => {

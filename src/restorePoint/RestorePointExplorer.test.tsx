@@ -85,7 +85,7 @@ describe("what changed since a restore point", () => {
       "Badges : — → Piment", "Histoire : changée", "Illustration : changée", "Expertise : Débutant → Expert",
       "U1 : espèce U1 → U2", "U1 : niveau 5 → 16", "U1 : PV au maximum → 12", "U1 : capacités + Rugissement", "U1 : objet tenu — → Baie Oran",
       "U1 : place équipe, place 1 → équipe, place 2", "U1 : vitamines — → Attaque ×2",
-      "Flamme : parti", "U7 : place PC → équipe, place 1", "U16 : passé à Zoé", "U16 : reçu de Iris (équipe, place 1)", "Pika : arrivé (PC)",
+      "Flamme : parti", "U7 : place PC → équipe, place 1", "U16 : passé à Zoé", "U16 : reçu d'Iris (équipe, place 1)", "Pika : arrivé (PC)",
       "Potion : 3 → 1", "Baie Oran : 1 → 0", "Super Bonbon : 0 → 2",
       "Tombe : espèce U971J → U972N", "Pokédex, U1 : possédé → possédé ✨", "Pokédex, U4 : vu → possédé", "Pokédex, U25 : inconnu → possédé",
     ]) expect(told).toContain(line);

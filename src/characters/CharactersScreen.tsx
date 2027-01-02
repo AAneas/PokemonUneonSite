@@ -13,6 +13,7 @@ import { isMissingFunction } from "../data/rpc";
 import type { Opening } from "../domain/map/zoneMap";
 import { ofName } from "../domain/words";
 import { log } from "../logger";
+import type { EncounterGround } from "../map/wild";
 import type { PhoneAppId, PhoneServices } from "../phone/apps";
 import { ScenePanel } from "../scene/ScenePanel";
 import { ShopPanel, type PlaceAsked } from "../shop/ShopPanel";
@@ -58,7 +59,7 @@ interface Props {
   onSignOut: () => void;
   /** Grows with each new event of the journal of the tables: what is shown is read again. */
   journalVersion?: number;
-  /** A game master starts the fight against the encounter of a table, on the page of the fights. */
+  /** A game master starts the fight against encounters of a table, on the page of the fights; without one, goes on there with those that go on. */
   onFight?: (launch: FightLaunch) => void;
 }
 
@@ -175,7 +176,7 @@ function CharacterList({ adapter, user, tables, memberships, characters, onView,
                 {character.draft && <span className="draft-mark">brouillon</span>}
               </button>
               {eligible.length > 0 && (
-                <ul className="character-tables" aria-label={`Tables de ${characterName(character)}`}>
+                <ul className="character-tables" aria-label={`Tables ${ofName(characterName(character))}`}>
                   {eligible.map((table) => {
                     const inTable = character.tableIds.includes(table.id);
                     const active = character.activeIn.includes(table.id);
@@ -382,6 +383,8 @@ function TableDiscoveries({ adapter, table }: { adapter: GameAdapter; table: Tab
   );
 }
 
+const NO_ENCOUNTERS: readonly Encounter[] = [];
+
 function TableCharacters({ adapter, user, memberships, tables, characters, tableId, onView, onChanged, onTablesChanged, journalVersion = 0, onFight }: Omit<Props, "view" | "onBack" | "onSignOut"> & { tableId: string }) {
   const [list, setList] = useState<TableCharacter[] | null>(null);
   const [error, setError] = useState("");
@@ -391,9 +394,13 @@ function TableCharacters({ adapter, user, memberships, tables, characters, table
   const [reloads, setReloads] = useState(0);
   /** The Balls made ready, or taken back, on this page: each stands for a turn of the fight. */
   const [readied, setReadied] = useState(0);
-  /** The encounter of the table, as its panel read it; those that began on the map, after which it reads it again. */
-  const [encounter, setEncounter] = useState<Encounter | null>(null);
+  /** The encounters of the table, as their panel read them; those that began on the map, after which it reads them again. */
+  const [encounters, setEncounters] = useState<readonly Encounter[]>(NO_ENCOUNTERS);
   const [searches, setSearches] = useState(0);
+  /** Where each of them is on the map, and the one to show in their panel. */
+  const [grounds, setGrounds] = useState<ReadonlyMap<string, EncounterGround> | null>(null);
+  const [wanted, setWanted] = useState<{ id: string; n: number } | null>(null);
+  const see = (id: string) => setWanted((before) => ({ id, n: (before?.n ?? 0) + 1 }));
   /** The last place clicked on the map, which « 📍 Lieux » opens. */
   const [asked, setAsked] = useState<PlaceAsked | null>(null);
   /** The fights of the table and the Pokémon on its map, as their panels read them; the scans of the Smartphone, after which they read them again. */
@@ -427,7 +434,7 @@ function TableCharacters({ adapter, user, memberships, tables, characters, table
     team: teamOf(scannerOf(list, user.id, master)),
     pokedex: ({ pokemonId, zone } = {}) => openPokedex?.(pokemonId ?? null, carrier?.id ?? null, zone),
     sight: {
-      encounter, battles, pokemon,
+      encounters, battles, pokemon,
       scan: async ({ from }) => {
         if ("encounterId" in from) await adapter.encounterAction(from.encounterId, "scan");
         else if ("pokemonId" in from) await adapter.scanPokemon(from.pokemonId);
@@ -465,8 +472,8 @@ function TableCharacters({ adapter, user, memberships, tables, characters, table
     {table && <ClockBar adapter={adapter} table={table} master={master} onChanged={async () => { setReloads((count) => count + 1); await onTablesChanged?.(); }} />}
     {table && (
       <Suspense fallback={<section className="panel"><p className="empty" role="status">Chargement du terrain…</p></section>}>
-        <Terrain adapter={adapter} table={table} master={master} userId={user.id} characters={list} encounter={encounter} version={journalVersion + scans}
-          onOpen={enter} onMoved={async () => { await onTablesChanged?.(); }} onMet={() => setSearches((count) => count + 1)} onPokemon={setPokemon}
+        <Terrain adapter={adapter} table={table} master={master} userId={user.id} characters={list} encounters={encounters} version={journalVersion + scans}
+          onOpen={enter} onMoved={async () => { await onTablesChanged?.(); }} onMet={() => setSearches((count) => count + 1)} onSee={see} onBags={() => void readAgain()} onPokemon={setPokemon} onGrounds={setGrounds}
           onScan={openPhone && (() => openPhone("scanner"))} onPhone={openPhone && (() => openPhone("accueil"))} />
       </Suspense>
     )}
@@ -477,7 +484,8 @@ function TableCharacters({ adapter, user, memberships, tables, characters, table
       </Suspense>
     )}
     {/* A fight going on comes first: each player chooses there what their character does. */}
-    <PlayerBattle adapter={adapter} tableId={tableId} master={master} version={journalVersion + readied} scans={scans} onBattles={setBattles} onScan={openPhone && (() => openPhone("scanner"))} />
+    <PlayerBattle adapter={adapter} tableId={tableId} master={master} version={journalVersion + readied} scans={scans} onBattles={setBattles} onScan={openPhone && (() => openPhone("scanner"))}
+      onBall={(fought) => { const met = encounters.filter((one) => one.state === "active" && fought.includes(one.id)); see((met.find((one) => list?.some((who) => who.id === one.metBy && who.userId === user.id)) ?? met[0])?.id ?? ""); }} />
     <section className="panel" aria-labelledby="table-characters-title">
       <header className="sheet-header">
         <h2 id="table-characters-title">Personnages de « {table?.name ?? "la table"} »</h2>
@@ -487,7 +495,7 @@ function TableCharacters({ adapter, user, memberships, tables, characters, table
               type="button"
               className="secondary"
               aria-label="Pokédex"
-              title={activeCharacter ? `Pokédex de ${activeCharacter.full ? activeCharacter.sheet.name : activeCharacter.name}` : "Pokédex"}
+              title={activeCharacter ? `Pokédex ${ofName(activeCharacter.full ? activeCharacter.sheet.name : activeCharacter.name)}` : "Pokédex"}
               onClick={() => openPokedex(null, activeCharacter?.id ?? null)}
             >📕</button>
           )}
@@ -530,8 +538,8 @@ function TableCharacters({ adapter, user, memberships, tables, characters, table
       </ul>
     </section>
     <EncounterPanel adapter={adapter} tableId={tableId} master={master} userId={user.id} characters={list} scenario={table?.scenario} zone={table?.zone} version={journalVersion + searches}
-      onEncounter={setEncounter} onThrown={() => void readAgain()} onReady={() => setReadied((count) => count + 1)}
-      onFight={onFight && ((fighters) => onFight({ tableId, characters: fighters }))} />
+      battles={battles} grounds={grounds} ask={wanted} onEncounters={setEncounters} onThrown={() => void readAgain()} onReady={() => setReadied((count) => count + 1)}
+      onFight={onFight && ((fight) => onFight({ tableId, ...fight }))} />
     {table && (
       <ShopPanel adapter={adapter} table={table} master={master} userId={user.id} characters={list} version={journalVersion} ask={asked}
         onMoved={async () => { await onTablesChanged?.(); }} onTraded={() => void readAgain()} />

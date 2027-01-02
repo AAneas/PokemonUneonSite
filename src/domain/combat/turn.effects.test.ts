@@ -73,7 +73,7 @@ describe("the statuses a move gives", () => {
     expect(told(first).slice(0, 3)).toEqual(["Alpha utilise Bluff sur Bêta.", `Bêta perd ${dmg(40, { type: "Normal" })} PV.`, "Bêta a peur."]);
     expect(get(first, "a").hp).toBe(400);
     const second = playTurn(first, [act("a", "b"), act("b", "a")], loaded());
-    expect(told(second)).toContain("Bluff échoue : ce n'est plus le premier tour de Alpha au combat.");
+    expect(told(second)).toContain("Bluff échoue : ce n'est plus le premier tour d'Alpha au combat.");
   });
 
   it("are cured by the moves that say so", () => {
@@ -99,14 +99,14 @@ describe("the stages a move changes", () => {
     expect(told(lowered)).toContain("L'Attaque de Bêta baisse (−1).");
     const raised = playTurn(start, [act("a", "b", 1)], loaded());
     expect(get(raised, "a").stages.attack).toBe(2);
-    expect(told(raised)).toEqual(["Alpha utilise Danse Lames.", "L'Attaque de Alpha augmente beaucoup (+2)."]);
-    expect(told(playTurn(start, [act("a", "b", 2)], loaded()))).toContain("La Défense de Alpha augmente énormément (+3).");
+    expect(told(raised)).toEqual(["Alpha utilise Danse Lames.", "L'Attaque d'Alpha augmente beaucoup (+2)."]);
+    expect(told(playTurn(start, [act("a", "b", 2)], loaded()))).toContain("La Défense d'Alpha augmente énormément (+3).");
     expect(get(playTurn(start, [act("a", "b", 3)], loaded()), "b").stages.attack).toBe(-2);
     // Six stages at most.
     const full = playTurn(withStage(start, "a", "attack", 5), [act("a", "b", 1)], loaded());
     expect(get(full, "a").stages.attack).toBe(6);
-    expect(told(full)).toContain("L'Attaque de Alpha augmente (+1).");
-    expect(told(playTurn(full, [act("a", "b", 1)], loaded()))).toContain("L'Attaque de Alpha ne peut plus augmenter.");
+    expect(told(full)).toContain("L'Attaque d'Alpha augmente (+1).");
+    expect(told(playTurn(full, [act("a", "b", 1)], loaded()))).toContain("L'Attaque d'Alpha ne peut plus augmenter.");
   });
 
   it("change with the chances of the move", () => {

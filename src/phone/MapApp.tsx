@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useMemo, useState, type CSSProperties } from "react";
 import { besideZone, regionSpot, RegionFigure, ZONE_MAP } from "../components/RegionMap";
 import { siteMap } from "../data/maps";
 import { seasonLetter } from "../data/seasonForms";
@@ -42,7 +42,8 @@ export default function MapApp({ places, pokedex }: Pick<PhoneServices, "places"
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const zone = state?.zone ?? null;
-  useEffect(() => setPlace(null), [zone]);
+  // Before the new zone shows: a click on it is already for it.
+  useLayoutEffect(() => setPlace(null), [zone]);
 
   const people = useMemo(() => peopleOf(characters), [characters]);
   const self = playedBy(people, userId, master);

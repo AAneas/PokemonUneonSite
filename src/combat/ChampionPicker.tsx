@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { TypeIcon } from "../components/TypeIcon";
 import { BADGES, badgeImage } from "../data/badges";
 import { CHAMPIONS, championFaces, type Champion } from "../domain/rules/gym";
+import { ofName } from "../domain/words";
 
 /** The address of an illustration of the Drive folder of the characters, `size` pixels at most. */
 export function championArt(file: string, size = 192): string {
@@ -71,7 +72,7 @@ export function ChampionPicker({ value, label, onChange }: {
         const badge = badgeImage(champion.badge, 64);
         const types = favouriteTypes(champion);
         const host = hostOf(champion);
-        const told = `${champion.name}, arène ${champion.arena}, badge ${champion.badge}${host ? `, à la place de ${host.name}` : ""}`;
+        const told = `${champion.name}, arène ${champion.arena}, badge ${champion.badge}${host ? `, à la place ${ofName(host.name)}` : ""}`;
         return (
           <li key={champion.id}>
             <button
@@ -87,7 +88,7 @@ export function ChampionPicker({ value, label, onChange }: {
                   : <span className="arena-champion-badge-name">{champion.badge}</span>}
               </span>
               <span className="arena-champion-name">{champion.name}</span>
-              {host && <small className="arena-champion-stands">à la place de {host.name}</small>}
+              {host && <small className="arena-champion-stands">à la place {ofName(host.name)}</small>}
               <span className="arena-champion-types">{types.map((type) => <TypeIcon key={type} type={type} isMaster round />)}</span>
             </button>
           </li>
